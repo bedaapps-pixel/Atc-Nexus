@@ -17,9 +17,8 @@ from typing import Any
 from django.db.models import Q
 
 from planning import changes
-from planning.models import Batch, Idle, Order, Receipt, User
+from planning.models import Batch, Order, Receipt, User
 from planning.steps import LATE
-from planning.store import lines
 from planning.web import DEFAULT_MONTHS
 
 from . import left_out, notices, things
@@ -36,17 +35,8 @@ def _orders(batch: Batch, keys: Collection[str]) -> States:
 
 
 def _materials(batch: Batch, keys: Collection[str]) -> States:
-    """What is said of it first; `idle`: it is in stock, and no open order asks for it."""
-    wanted = {*keys}
-    out = {
-        key: "idle"
-        for c, u in Idle.shown.filter(batch=batch).values_list("code", "uom")
-        if (key := f"{c}|{u}") in wanted
-    }
-    for x in lines(batch.pk, DEFAULT_MONTHS):
-        if (key := f"{x.code}|{x.uom}") in wanted:
-            out[key] = changes.material_state(x)
-    return out
+    """What is said of it first."""
+    return {key: x.state for key, x in changes.material_stands(batch.pk, DEFAULT_MONTHS, keys).items()}
 
 
 def _suppliers(batch: Batch, keys: Collection[str]) -> States:
@@ -139,22 +129,18 @@ def _of_stars(by: User, did: str, before: Batch, after: Batch, at: datetime) -> 
     if refs := keys.get(things.ORDER):
         now += [(things.ORDER, *x) for x in changes.orders(before, after, refs).items()]
     if names := set(things.shown(things.MATERIAL, keys.get(things.MATERIAL, ()))):
-        old, new = _materials(before, names), _materials(after, names)
-        now += [(things.MATERIAL, *x) for x in changes.between(old, new).items()]
+        now += [(things.MATERIAL, *x) for x in changes.materials(before, after, DEFAULT_MONTHS, names).items()]
     now.sort(key=lambda x: (FIRST.index(x[2].what), x[0], x[1]))
     for user, theirs in stars.items():
         some = [_said(*x) for x in now if x[:2] in theirs]
         if some:
-            notices.write(
-                user, by, notices.FOLLOWED, at, did=did, cutoff=after.cutoff.isoformat(),
-                things=some, tasks=0, more=0,
-            )  # fmt: skip
+            notices.write(user, by, notices.FOLLOWED, at, did=did, cutoff=after.cutoff.isoformat(), things=some)
 
 
 def _said(kind: str, key: str, of: changes.Change) -> dict[str, Any]:
     """`now` is empty where the plan does not have it any more. Of the days those that are other ones."""
     days = {
-        name: [x and x.isoformat() for x in two]
+        name: [notices.day(x) for x in two]
         for name in ("start", "ready")
         if of.before and of.now and (two := (getattr(of.before, name), getattr(of.now, name)))[0] != two[1]
     }

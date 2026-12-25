@@ -3103,7 +3103,7 @@ tr[data-ring] > * {
 .hd-row > .nx-follows {
   margin-block-start: 0;
 }
-.nx-stands {
+.nx-marks-state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3134,7 +3134,7 @@ tr[data-ring] > * {
   align-self: start;
   block-size: 1.5em;
 }
-.nx-since {
+.nx-marks-foot {
   white-space: normal;
 }
 /* The cards of a phone have no column to keep, and room for whole sentences. */
@@ -3146,7 +3146,7 @@ tr[data-ring] > * {
   .nx-marks > :empty {
     display: none;
   }
-  .nx-two > .nx-one {
+  .nx-cards .nx-two .nx-one {
     white-space: normal;
   }
 }

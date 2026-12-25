@@ -60,7 +60,7 @@ test("a star goes on by key without opening the row, stands on Following, and is
 
 test("the count at the foot and the filter agree", async ({ page }) => {
   await open(page, "/orders?view=all");
-  const foot = page.locator(".nx-since");
+  const foot = page.locator(".nx-marks-foot");
   const said = Number((await foot.getByRole("button", { name: /got worse$/ }).innerText()).split(" ")[0]);
   await foot.getByRole("button", { name: /got worse$/ }).click();
   await expect(page).toHaveURL(/mark=worse/);

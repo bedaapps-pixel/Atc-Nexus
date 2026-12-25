@@ -14,14 +14,11 @@ from planning import changes, store
 from planning.changes import Change, Changes, NoneBefore, Stand
 from planning.models import Batch
 from planning.orders import order_rows
+from planning.reports.frame import pair_of
 from planning.web import DEFAULT_MONTHS, active, call, months_of, with_steps
 
 from . import follows, things
 from .things import MATERIAL, ORDER
-
-WHAT = {
-    changes.BETTER: "better", changes.WORSE: "worse", changes.NEW: "new", changes.GONE: "gone", changes.OTHER: "other",
-}  # fmt: skip
 
 
 def _stand(of: Stand | None) -> dict[str, Any] | None:
@@ -29,17 +26,26 @@ def _stand(of: Stand | None) -> dict[str, Any] | None:
 
 
 def said(of: Change) -> dict[str, Any]:
-    return {"what": WHAT[of.what], "before": _stand(of.before), "now": _stand(of.now)}
+    return {"what": of.what, "before": _stand(of.before), "now": _stand(of.now)}
 
 
-def _than(batch: Batch, kind: str, months: int) -> tuple[Changes, dict[str, Any]]:
-    """What stands otherwise, and which plan it is held against; or why there is none."""
+def _before(batch: Batch) -> tuple[Batch | None, dict[str, Any]]:
+    """Which plan it is held against, or why there is none."""
     try:
         was = changes.before(batch)
     except NoneBefore as e:
-        return {}, {"than": None, "why": e.why}
-    found = changes.orders(was, batch) if kind == ORDER else changes.materials(was, batch, months)
-    return found, {"than": {"cutoff": was.cutoff, "publishedAt": was.published_at}, "why": None}
+        return None, {"than": None, "why": e.why}
+    return was, {"than": {"cutoff": was.cutoff}, "why": None}
+
+
+def _found(was: Batch | None, now: Batch, kind: str, months: int, keys: Collection[str] | None = None) -> Changes:
+    if was is None:
+        return {}
+    return changes.orders(was, now, keys) if kind == ORDER else changes.materials(was, now, months, keys)
+
+
+def _idle(of: Stand | None) -> bool:
+    return of is not None and of.state == "idle"
 
 
 @call("GET", right="read")
@@ -49,13 +55,17 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     kind = things.kind_of(request.GET.get("kind"))
     site = active(request.GET.get("revision"))
     if kind == MATERIAL and request.GET.get("months") == "0":
-        found, than = {}, {"than": None, "why": "period"}
+        than, found = {"than": None, "why": "period"}, {}
     else:
-        found, than = _than(site.active, kind, months_of(request))
-    count = Counter(WHAT[x.what] for x in found.values())
+        months = months_of(request)
+        was, than = _before(site.active)
+        found = _found(was, site.active, kind, months)
+    # The list of materials has what orders ask for. What none asks for any more has left it.
+    asked = [x for x in found.values() if not (_idle(x.before) and (_idle(x.now) or not x.now))]
+    count = Counter(changes.GONE if _idle(x.now) else x.what for x in asked)
     return than | {
         "revision": site.revision,
-        "counts": {what: count[what] for what in WHAT.values()},
+        "counts": {what: count[what] for what in changes.EVERY},
         "changed": {key: said(found[key]) for key in things.shown(kind, found) if found[key].now},
         "follows": follows.of(request.user, kind),
         "notes": things.notes(kind),
@@ -65,41 +75,34 @@ def listed(request: HttpRequest) -> dict[str, Any]:
 # ------------------------------------------------------------------ the page of what somebody follows
 
 
-def _rows(keys: Collection[str], kind: str, found: Changes, rows: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """`row`: as the list of its page has it. None: the plan in use does not have it."""
-    notes = things.notes(kind, keys)
-    return [
-        {
-            "key": key,
-            "row": rows.get(key),
-            "change": said(found[key]) if key in found else None,
-            "note": notes.get(key),
-        }
-        for key in keys
-    ]
-
-
 @call("GET", right="read")
 def following(request: HttpRequest) -> dict[str, Any]:
+    """The last one first. The notes stand in `listed`, which this page asks too."""
     site = with_steps(request.GET.get("revision"))
-    batch, out = site.active, {}
+    batch = site.active
     orders, materials = (follows.of(request.user, kind) for kind in (ORDER, MATERIAL))
-    than: dict[str, Any] = {"than": None, "why": "none"}
-    for name, kind, keys, read in (("orders", ORDER, orders, _orders), ("materials", MATERIAL, materials, _materials)):
-        found, than = _than(batch, kind, DEFAULT_MONTHS)
-        out[name] = _rows(keys, kind, found, read(batch, set(keys)) if keys else {})
-    return than | {"revision": site.revision} | out
+    was, than = _before(batch)
+    return than | {
+        "revision": site.revision,
+        "orders": _rows(orders, _orders(batch, orders), _found(was, batch, ORDER, DEFAULT_MONTHS, orders)),
+        "materials": _rows(
+            materials, _materials(batch, materials), _found(was, batch, MATERIAL, DEFAULT_MONTHS, materials)
+        ),
+    }
 
 
-def _orders(batch: Batch, keys: Collection[str]) -> dict[str, Any]:
-    return {x["ref"]: x for x in reversed(order_rows(batch, MAX_MONTHS, refs=keys))}
+def _rows(keys: Collection[str], rows: Mapping[str, Any], found: Changes) -> list[dict[str, Any]]:
+    """`row`: as the list of its page has it. None: the plan in use does not have it."""
+    return [{"key": k, "row": rows.get(k), "change": said(found[k]) if k in found else None} for k in keys]
+
+
+def _orders(batch: Batch, refs: Collection[str]) -> dict[str, Any]:
+    return {x["ref"]: x for x in reversed(order_rows(batch, MAX_MONTHS, refs=refs))} if refs else {}
 
 
 def _materials(batch: Batch, keys: Collection[str]) -> dict[str, Any]:
     """One that is in stock and that no open order asks for has no figures of any month: `conditions` is empty."""
-    idle = {key: x | {"conditions": []} for x in store.not_requested(batch.pk, "") if (key := _key(x)) in keys}
-    return idle | {key: x for x in store.material_rows(batch.pk, DEFAULT_MONTHS) if (key := _key(x)) in keys}
-
-
-def _key(x: Mapping[str, Any]) -> str:
-    return f"{x['code']}|{x['uom']}"
+    if not keys:
+        return {}
+    idle = {key: x | {"conditions": []} for x in store.not_requested(batch.pk, "") if (key := pair_of(x)) in keys}
+    return idle | {pair_of(x): x for x in store.material_rows(batch.pk, DEFAULT_MONTHS, {*keys})}

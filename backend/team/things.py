@@ -3,15 +3,14 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
-from django.db.models import TextField, Value
+from django.db.models import Count, TextField, Value
 from django.db.models.functions import Concat
 
 from planning.models import Batch, Idle, Material, Order
-from planning.web import UNREADABLE, Stop
+from planning.web import UNREADABLE, Stop, readable
 
 from . import left_out
 from .models import Remark, Thing
@@ -30,7 +29,12 @@ def kind_of(given: Any) -> str:
 
 def thing_of(given: Any) -> tuple[str, str]:
     """`{kind, key}`, as a page names what it speaks of."""
-    if not isinstance(given, Mapping) or not isinstance(key := given.get("key"), str) or not 0 < len(key) <= KEY_MOST:
+    if (
+        not isinstance(given, Mapping)
+        or not isinstance(key := given.get("key"), str)
+        or not 0 < len(key) <= KEY_MOST
+        or not readable(key)
+    ):
         raise Stop(400, "bad_request", UNREADABLE)
     return kind_of(given.get("kind")), key
 
@@ -51,8 +55,8 @@ def shown(kind: str, keys: Iterable[str]) -> list[str]:
     """Without the materials that are excluded by now, also while the plan is still judged with the list before."""
     if kind == ORDER:
         return [*keys]
-    excluded = {f"{code}|{uom}" for code, uom in left_out.keys()[MATERIAL]}
-    return [key for key in keys if key not in excluded]
+    excluded = left_out.now()
+    return [key for key in keys if not excluded.has(kind, key)]
 
 
 def needs(batch: Batch, kind: str, keys: Collection[str]) -> None:
@@ -65,11 +69,11 @@ def notes(kind: str, keys: Collection[str] | None = None) -> dict[str, dict[str,
     rows = Remark.objects.filter(kind=kind, taken_at=None)
     if keys is not None:
         rows = rows.filter(key__in=keys)
-    every: dict[str, list[Remark]] = defaultdict(list)
-    for x in rows.select_related("by").order_by("pk"):
-        every[x.key].append(x)
-    return {
-        key: {"count": len(every[key]), "words": short(last.words), "by": last.by.shown, "at": last.at}
-        for key in shown(kind, every)
-        if (last := every[key][-1])
-    }
+    count = dict(rows.values_list("key").annotate(Count("pk")))
+    last = {x.key: x for x in rows.select_related("by").order_by("key", "-pk").distinct("key")}
+    return {key: told(last[key], count[key]) for key in shown(kind, last)}
+
+
+def told(last: Remark, count: int) -> dict[str, Any]:
+    """What stands beside a row."""
+    return {"count": count, "words": short(last.words), "by": last.by.shown, "at": last.at}

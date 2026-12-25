@@ -7,7 +7,7 @@ import { may } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Follow, MarkFilter, MarksFoot, Remarks, markIn, markSaid, markedBy, marksColumn, useMarks, type Marks } from "../Marks";
+import { Follow, MarkFilter, MarksFoot, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Code, CopyButton, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
 import { inAddress } from "../range";
 import { useOffer } from "../ring/offers";
@@ -40,7 +40,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const category = idle ? "" : get("category");
   const todo = idle ? "" : get("do");
   const marks = useMarks("material", cut ? 0 : months);
-  const mark = markIn(marks, get("mark"));
+  const mark = idle ? "" : markIn(marks, get("mark"));
+  const marked = useMarked(marks, mark);
   const list = useList("materials", plan.revision, view);
   const idleTable = useTable("idle", plan.revision);
 
@@ -63,11 +64,11 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
     const asks = (r: Row, kinds: string[]) => r.actions.some((a) => kinds.includes(a.kind) && (a.kind !== "check" || r.disputed));
     const said = (data?.rows ?? []).filter(fits);
     return (now: Chosen) => {
-      const [inCategory, kinds, marked] = [among(now.category), partsOf(now.todo), markedBy(marks, now.mark)];
-      return said.filter((r) => inCategory(r.category) && (!kinds.length || asks(r, kinds)) && marked(keyOf(r)));
+      const [inCategory, kinds] = [among(now.category), partsOf(now.todo)];
+      return said.filter((r) => inCategory(r.category) && (!kinds.length || asks(r, kinds)) && now.marked(keyOf(r)));
     };
-  }, [data, text, marks]);
-  const found = useMemo(() => leaves({ category, todo, mark }), [leaves, category, todo, mark]);
+  }, [data, text]);
+  const found = useMemo(() => leaves({ category, todo, marked }), [leaves, category, todo, marked]);
   const has = (r: Row, of: Condition[]) => r.conditions.some((c) => of.includes(c));
   const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
   // Those of the address stand in the list also when this plan does not have them: a filter that is on is seen.
@@ -93,8 +94,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   });
 
   const many = (now: Chosen) => leaves(now).filter((r) => has(r, tab.of)).length;
-  const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: many({ category, todo: value, mark }) }));
-  const words = [tab.label, either(partsOf(todo).flatMap((a) => DO[a as ActionKind]?.label ?? [])), category && `Category ${either(partsOf(category))}`, !idle && either(markSaid(mark)), text && `“${text}”`].filter(Boolean).join(", ");
+  const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: many({ category, todo: value, marked }) }));
+  const words = [tab.label, either(partsOf(todo).flatMap((a) => DO[a as ActionKind]?.label ?? [])), category && `Category ${either(partsOf(category))}`, either(markSaid(mark)), text && `“${text}”`].filter(Boolean).join(", ");
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const unasked = open && nobody.data?.rows.find((r) => keyOf(r) === open);
   const write = () => {
@@ -109,8 +110,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
       {!idle && (
         <>
           <Chooser label="Action" several="actions" all="All actions" value={todo} onChange={(v) => set({ do: v })} options={todos} />
-          <Chooser label="Category" several="categories" all="All categories" value={category} onChange={(v) => set({ category: v })} options={categories.map((c) => ({ value: c, label: c, count: many({ category: c, todo, mark }) }))} />
-          {marks && <MarkFilter value={mark} onChange={(v) => set({ mark: v })} many={(m) => many({ category, todo, mark: m })} />}
+          <Chooser label="Category" several="categories" all="All categories" value={category} onChange={(v) => set({ category: v })} options={categories.map((c) => ({ value: c, label: c, count: many({ category: c, todo, marked }) }))} />
+          <MarkFilter marks={marks} value={mark} onChange={(v) => set({ mark: v })} many={(by) => many({ category, todo, marked: by })} />
           <Periods of={range} plan={plan} format={format} set={set} />
         </>
       )}
@@ -140,7 +141,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           shows={words}
           ticks={ticked(columns, list.state, format.monthShort)}
           months={idle ? undefined : months}
-          on={(mark && !idle ? 1 : 0) + (category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
+          on={(mark ? 1 : 0) + (category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
           filters={filters}
           plan={plan}
           active={active}
@@ -172,7 +173,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               key={view}
               {...shared}
               list={list}
-              answer={mark && marks?.busy ? { ...answer, busy: true, old: true } : answer}
+              answer={awaiting(answer, marks, mark)}
               failed="The materials could not be read"
               label={`Material Explorer: ${tab.label}`}
               columns={columns}
@@ -238,7 +239,8 @@ function Unasked({ of: m, marks, mayExclude, onClose }: { of: IdleMaterial; mark
 interface Chosen {
   category: string;
   todo: string;
-  mark: string;
+  /** Whether a row has one of the chosen marks. */
+  marked: (key: string) => boolean;
 }
 /** What the server said, whole months or not: those have no last day. */
 interface Shown {

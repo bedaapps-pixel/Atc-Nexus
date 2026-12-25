@@ -117,13 +117,13 @@ export function MaterialPanel({ n, view, marks, revision, at, mayExclude, onStop
   );
 }
 
-/** What makes the figure that was pressed: its sum, and the orders or deliveries in it (p17). */
 /** A press further down, such as in the chart, puts it above what is in sight: the browser keeps that where it was. */
 function Shown({ children }: { children: ReactNode }) {
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => bring(top.current), []);
   return <div ref={top}>{children}</div>;
 }
+/** What makes the figure that was pressed: its sum, and the orders or deliveries in it (p17). */
 function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Speak; period: Reach }) {
   const { format } = useHadi();
   const i = m.months.findIndex((t) => keyIn(t) === at.month);

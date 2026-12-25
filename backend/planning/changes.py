@@ -9,16 +9,18 @@ from datetime import date
 from functools import lru_cache
 from typing import NamedTuple
 
+from engine.advice import Advice
 from engine.model import SEVERITY, Status
+from engine.steps import material_key
 
 from . import store
 from .jobs import plan_changes
-from .models import Batch, Order, Site
+from .models import Batch, Idle, Order, Site
 from .steps import judging, standing
 
-BETTER, WORSE, NEW, GONE, OTHER = "Better", "Worse", "New", "Gone", "Another day"
-# Of a material, by what is said of it first (`material_state`).
-TURN = ("check", "short", "wait", "enough")
+BETTER, WORSE, NEW, GONE, OTHER = EVERY = "better", "worse", "new", "gone", "other"
+# Of a material, by what is said of it first (`material_state`). One that no open order asks for lacks nothing either.
+TURN = {"check": 0, "short": 1, "wait": 2, "enough": 3, "idle": 3}
 
 
 class NoneBefore(Exception):
@@ -100,35 +102,36 @@ def _of_order(was: Stand, now: Stand) -> str:
 # ------------------------------------------------------------------ materials
 
 
-def material_state(x: store.Line) -> str:
-    """What is said of it first. The pages have one name for the two that wait for a delivery. `idle`: nothing is."""
-    first = str(x.advice.conditions[0]) if x.advice.conditions else "idle"
+def material_state(of: Advice) -> str:
+    """What is said of it first. The pages have one name for the two that wait for a delivery."""
+    first = str(of.conditions[0])
     return "wait" if first == "risk" else first
 
 
-def materials(was: Batch, now: Batch, months: int) -> Changes:
-    """Those that open orders ask for, in another state. Each plan is read for as many months from its own first."""
-    return _materials(was.pk, was.written, now.pk, now.written, months)
+def materials(was: Batch, now: Batch, months: int, keys: Collection[str] | None = None) -> Changes:
+    """Every material in another state. Each plan is read for as many months from its own first. `keys`: these alone."""
+    if keys is None:
+        return _materials(was.pk, was.written, now.pk, now.written, months)
+    return _compared(material_stands(was.pk, months, keys), material_stands(now.pk, months, keys), _of_material)
 
 
 @lru_cache(maxsize=8)
 def _materials(was: int, was_written: int, now: int, now_written: int, months: int) -> Changes:
-    old, new = (
-        {f"{x.code}|{x.uom}": Stand(material_state(x)) for x in rows}
-        for rows in (store.lines_once(was, months), store.lines(now, months))
-    )
-    return _compared(old, new, _of_material)
+    return _compared(material_stands(was, months), material_stands(now, months), _of_material)
 
 
-def between(old: Mapping[str, str], new: Mapping[str, str]) -> Changes:
-    """Of materials whose states are known already (`team/changed.py`)."""
-    old, new = ({key: Stand(state) for key, state in of.items()} for of in (old, new))
-    return _compared(old, new, _of_material)
+def material_stands(batch: int, months: int, keys: Collection[str] | None = None) -> dict[str, Stand]:
+    """`idle`: it is in stock, and no open order asks for it."""
+    codes = None if keys is None else {key.rpartition("|")[0] for key in keys}
+    idle = Idle.shown.filter(batch=batch)
+    out = {material_key(x): Stand("idle") for x in (idle if codes is None else idle.filter(code__in=codes))}
+    out |= {material_key(m): Stand(material_state(of)) for m, of in store.conditions(batch, months, codes)}
+    return out if keys is None else {key: out[key] for key in keys if key in out}
 
 
 def _of_material(was: Stand, now: Stand) -> str:
-    a, b = (TURN.index(x.state) if x.state in TURN else -1 for x in (was, now))
-    return OTHER if min(a, b) < 0 else BETTER if b > a else WORSE
+    a, b = TURN[was.state], TURN[now.state]
+    return OTHER if a == b else BETTER if b > a else WORSE
 
 
 # ------------------------------------------------------------------ both

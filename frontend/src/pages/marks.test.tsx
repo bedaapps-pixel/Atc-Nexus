@@ -212,12 +212,14 @@ describe("the notes", () => {
 
 describe("the page of what I follow", () => {
   it("has each with its state, what became of it and the last note, also one that the plan does not have", async () => {
-    const all = await said<Following>(serve(), "/api/following?revision=7");
+    const plant = serve();
+    const all = await said<Following>(plant, "/api/following?revision=7");
+    const { notes } = await said<Marks>(plant, "/api/marks?kind=order&revision=7");
     open("/following");
-    for (const { key, change, note } of all.orders) {
+    for (const { key, change } of all.orders) {
       const text = (await row(key)).textContent!;
       if (change) expect(text).toContain(changeSaid("order", change, format).split(". ")[0]!.replace(/\.$/, ""));
-      if (note) expect(text).toContain(note.words);
+      if (notes[key]) await waitFor(async () => expect((await row(key)).textContent).toContain(notes[key]!.words));
     }
     expect((await row("P/MO/00990")).textContent).toContain(FOLLOWING.gone);
     expect(screen.getByRole("tab", { name: /^Orders/ }).textContent).toBe(`Orders${all.orders.length}`);

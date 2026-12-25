@@ -1,7 +1,7 @@
 import { Button, Checkbox, Empty, Popover, SearchInput, SidePanel, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { OF_MATERIAL, to } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
@@ -9,8 +9,8 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
-import { MarkFilter, MarksFoot, MarksLine, markIn, markSaid, markedBy, marksColumn, useMarks, type Marks } from "../Marks";
-import { Bar, Day, Do, List, outside, Paper, Period, Top, Views, useExcel, type PageProps } from "../parts";
+import { MarkFilter, MarksFoot, MarksLine, awaiting, awaits, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
+import { Bar, Day, Do, List, outside, Paper, Period, Top, Two, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
@@ -79,6 +79,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
 
   const marks = useMarks("order");
   const mark = markIn(marks, view.get("mark"));
+  const marked = useMarked(marks, mark);
 
   const answer = useAnswer(`${revision} ${months} ${material}`, () => (material ? ordersWith(material, revision, months) : orders(revision, months)), onStop);
   const { data } = answer;
@@ -94,7 +95,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const asked = new Set(using?.rows.map((r) => r.n));
     const starts = oneOf(partsOf(start).map((which) => startsIn(which, cutoff)));
     const [inGroup, inState] = [among(group), among(odoo)];
-    const marked = markedBy(marks, mark);
     const by = held ? oneOf(heldParts(held, kind).map(({ key, kind }) => { const fits = heldBy(key, kind); return (r) => fits(r) && (!alone || aloneIn(r, key)); })) : (r: OrderRow) => !alone || aloneIn(r, "");
     return (out?: "start" | "group" | "odoo" | "held" | "mark") => all.filter(
       (r) =>
@@ -106,7 +106,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
         (out === "held" || by(r)) &&
         (out === "mark" || marked(r.ref)),
     );
-  }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone, marks, mark]);
+  }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone, marked]);
   const found = useMemo(() => but(), [but]);
   /** What each choice of a filter would leave on this view. */
   const near = useMemo(() => {
@@ -120,7 +120,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     return text.trim() ? rows.filter((r) => !says(r)).length : 0;
   }, [rows, text]);
 
-  const known = !!data && !answer.old && !asks.busy && !(mark && marks?.busy);
+  const known = !!data && !answer.old && !asks.busy && !awaits(marks, mark);
   // Counted for the filter itself: how many rows it leaves, also while it is off.
   const waitForDate = known ? rows.filter((r) => r.unconfirmed).length : null;
   // Said only where a component may have been meant.
@@ -146,7 +146,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     <>
       <Chooser label="Product group" several={GROUP.several} all={GROUP.all} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NONE), group).map((g) => ({ value: g, label: g === NONE ? GROUP.none : g, count: near.group.filter((r) => (r.group || NONE) === g).length }))} />
       <Chooser label="State in Odoo" several="states" all={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s, count: near.odoo.filter((r) => r.state === s).length }))} />
-      {marks && <MarkFilter value={mark} onChange={sets("mark")} many={(m) => near.mark.filter((r) => markedBy(marks, m)(r.ref)).length} />}
+      <MarkFilter marks={marks} value={mark} onChange={sets("mark")} many={(by) => near.mark.filter((r) => by(r.ref)).length} />
       <Checkbox label={ALONE.label} hint={ALONE.means} checked={alone} onChange={(e) => view.set({ alone: e.target.checked ? "1" : null })} />
     </>
   );
@@ -236,7 +236,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             key={tab.id}
             list={list}
             // Before the server has looked for a component nobody can say that nothing is found.
-            answer={{ ...answer, busy: answer.busy || asks.busy || (!!mark && !!marks?.busy), old: answer.old || (asks.busy && !rows.length) || (!!mark && !!marks?.busy) }}
+            answer={awaiting({ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }, marks, mark)}
             failed="The orders could not be read"
             instead={outside(months, plan, active, answer, view.set)}
             mayPublish={user.mayPublish}
@@ -374,13 +374,6 @@ function columnsOf({ format, cutoff, phone, marks, onAsk }: Drawn): Column<Order
     { id: "late", header: "Days late", kind: "number", value: (r) => r.lateDays, cell: (r) => (r.lateDays ? <strong>{format.number(r.lateDays)}</strong> : format.number(r.lateDays)), width: 106, ...own },
   ];
 }
-/** Two lines, each cut at the edge and whole in its title. */
-const Two = ({ first, then, more }: { first: string; then: string; more?: ReactNode }) => (
-  <span className="nx-two">
-    <span className="nx-one" title={first}>{first}</span>
-    {(then || more) && <span className="hd-note nx-tail"><span className="nx-one" title={then}>{then}</span>{more}</span>}
-  </span>
-);
 
 /** The thing, and who has to answer for it. */
 function told(h: Held, format: Format): { what: string; who: string } {
@@ -412,7 +405,7 @@ function OnPhone({ r, format, marks }: { r: OrderRow; format: Format; marks: Mar
   return (
     <span className="nx-order">
       <span className="nx-ends"><span><strong>{r.sec || r.ref}</strong> {r.sec && <span className="hd-muted">{r.ref}</span>}</span> <span>{r.start ? format.date(r.start) : FILTER.noStart}</span></span>{" "}
-      <span className="nx-stands"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status> <MarksLine marks={marks} of={r.ref} /></span>{" "}
+      <span className="nx-marks-state"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status> <MarksLine marks={marks} of={r.ref} /></span>{" "}
       {first && <span className="nx-one">{what}</span>}{" "}
       <span className="hd-note">{first ? `${who}${rest.length ? `, +${rest.length} more` : ""}` : r.why ? (r.why === "written_twice" && r.twiceWith ? TAKEN.with(r.twiceWith) : NO_DAY(r.why)) : wantsReason(r) ? reason : r.product}{r.leftOut > 0 && `, ${EXCLUDED.materials(r.leftOut)}`}{r.twiceWith && r.why !== "written_twice" && `, ${TAKEN.with(r.twiceWith)}`}</span>
     </span>

@@ -118,6 +118,13 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
   );
 }
 
+/** Two lines, each cut at the edge and whole in its title. */
+export const Two = ({ first, then, more }: { first: string; then?: string; more?: ReactNode }) => (
+  <span className="nx-two">
+    <span className="nx-one" title={first}>{first}</span>
+    {(then || more) && <span className="hd-note nx-tail"><span className="nx-one" title={then}>{then}</span>{more}</span>}
+  </span>
+);
 /** The filters in the bar of the table: `toolbar={<Bar>{filters}</Bar>}`. On a small screen they are in `Top`. */
 export const Bar = ({ children }: { children: ReactNode }) => (useSmall() ? null : children);
 

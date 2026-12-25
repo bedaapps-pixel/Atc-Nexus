@@ -10,21 +10,22 @@ export const stateSaid = (kind: MarkKind, state: Stand["state"]): string => (kin
 export const toneOf = (kind: MarkKind, state: Stand["state"]): Tone => (kind === "order" ? STATE[state as State].tone : state === "idle" ? "neutral" : CONDITION[state as Exclude<MaterialState, "idle">].tone);
 
 const day = (format: Format, iso: string | null) => (iso ? format.date(iso) : "no day");
-/** Such as: Was “Late Material”, now “Ready Now”. Its start was 3 Jan 2027, now 10 Jan 2027. */
-export function changeSaid(kind: MarkKind, { what, before, now }: Change, format: Format): string {
-  if (!before) return "New in this plan.";
-  if (!now) return `Was “${stateSaid(kind, before.state)}”. This plan does not have it.`;
-  return [
+/** One sentence each, such as: Was “Late Material”, now “Ready Now”. Its start was 3 Jan 2027, now 10 Jan 2027. */
+export function changesSaid(kind: MarkKind, { what, before, now }: Change, format: Format): string[] {
+  if (!before) return ["New in this plan."];
+  if (!now) return [`Was “${stateSaid(kind, before.state)}”.`, "This plan does not have it."];
+  const said = [
     before.state !== now.state && `Was “${stateSaid(kind, before.state)}”, now “${stateSaid(kind, now.state)}”.`,
     what !== "new" && before.start !== now.start && `Its start was ${day(format, before.start)}, now ${day(format, now.start)}.`,
     before.ready !== now.ready && before.ready && now.ready && `It could start on ${day(format, before.ready)}, now on ${day(format, now.ready)}.`,
-  ].filter(Boolean).join(" ") || "It can start on another day.";
+  ].filter((s): s is string => !!s);
+  return said.length ? said : ["It can start on another day."];
 }
+export const changeSaid = (kind: MarkKind, change: Change, format: Format) => changesSaid(kind, change, format).join(" ");
 
 export const MARKS = {
   /** The column and the filter. */
   title: "Marks",
-  means: "What changed since the plan before, your star, and the notes of the team",
   all: "All marks",
   several: "marks",
   failed: (why: string) => `What changed, the stars and the notes could not be read. ${why}`,

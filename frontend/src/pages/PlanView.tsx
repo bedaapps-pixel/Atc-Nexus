@@ -8,7 +8,7 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Changed, Follow, MarkFilter, MarksFoot, Remarks, markIn, markSaid, markedBy, marksColumn, useMarks, type Marks } from "../Marks";
+import { Changed, Follow, MarkFilter, MarksFoot, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Code, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
@@ -47,14 +47,16 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
   const { data, error, busy, again } = answer;
   const marks = useMarks("material", months);
   const mark = markIn(marks, get("mark"));
-  const many = (m: string) => { const [fits, marked] = [finder(text), markedBy(marks, m)]; return (data?.rows ?? []).filter((r) => fits(r) && marked(keyOf(r))).length; };
+  const marked = useMarked(marks, mark);
+  const fitting = useMemo(() => (data?.rows ?? []).filter(finder(text)), [data, text]);
+  const rows = useMemo(() => fitting.filter((r) => marked(keyOf(r))), [fitting, marked]);
   const reach = (m: string | null) => set(inAddress(m));
   useOffer("months", { at: months, show: reach });
   const period = <Period months={months} plan={plan} onChange={reach} />;
   const filters = open ? undefined : (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
-      {marks && <MarkFilter value={mark} onChange={(v) => set({ mark: v })} many={many} />}
+      <MarkFilter marks={marks} value={mark} onChange={(v) => set({ mark: v })} many={(by) => fitting.filter((r) => by(keyOf(r))).length} />
       {period}
     </>
   );
@@ -94,7 +96,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
       }
       table={
         !open ? (
-          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={mark && marks?.busy ? { ...answer, busy: true, old: true } : answer} marks={marks} mark={mark} onMark={(m) => set({ mark: m })} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null, mark: null })} />
+          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={awaiting(answer, marks, mark)} rows={rows} marks={marks} mark={mark} onMark={(m) => set({ mark: m })} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null, mark: null })} />
         ) : (
           <div className="nx-page nx-scroll">
             {error && !busy ? (
@@ -350,6 +352,8 @@ interface EveryProps extends Pick<PageProps, "onStop"> {
   /** The number of the plan. */
   plan: number;
   answer: ReturnType<typeof useAnswer<Awaited<ReturnType<typeof materials>>>>;
+  /** What the search and the marks leave. */
+  rows: MaterialRow[];
   marks: Marks | null;
   mark: string;
   onMark: (mark: string) => void;
@@ -359,13 +363,13 @@ interface EveryProps extends Pick<PageProps, "onStop"> {
   onOpen: (r: MaterialRow) => void;
   onAll: () => void;
 }
-function Every({ ref, view, onStop, plan, answer, marks, mark, onMark, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
+function Every({ ref, view, onStop, plan, answer, rows, marks, mark, onMark, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const { data } = answer;
   // Here and not above: Back from one material finds the list where it stood.
   const list = useList("plan", plan);
-  const lines = useMemo(() => (data?.rows ?? []).filter(finder(text)).filter(((marked) => (r: MaterialRow) => marked(keyOf(r)))(markedBy(marks, mark))).flatMap((r) => (data?.months ?? []).map((month, i): Line => ({ r, i, month }))), [data, text, marks, mark]);
+  const lines = useMemo(() => rows.flatMap((r) => (data?.months ?? []).map((month, i): Line => ({ r, i, month }))), [data, rows]);
   /** What only the first month has: in every other one there is none of it, unless it is not known at all. */
   const once = (q: number | null, i: number) => (i && q !== null ? 0 : q);
   /** As in Material Explorer: from four figures on without decimals, so that every column is in sight beside the open menu. “9,999,999” stands whole in 75, and in 82 where it is bold, also in the letters of the system. */

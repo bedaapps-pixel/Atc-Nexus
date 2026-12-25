@@ -1,10 +1,10 @@
 /** What stands beside an order or a material on every page (R071 to R073): the sign that it stands otherwise than in the plan before, the star, and the notes of the team. */
 import { ArrowDown, ArrowUp, MessageSquareText, Star } from "lucide-react";
 import { Button, Comments, Failed, IconButton, Notice, Section, Tooltip, useConfirm, useHadi, useMedia, useToast, type Column } from "hadi-ui";
-import { createContext, use, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, use, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { photoOf } from "./api/accounts";
 import { ApiError, forget } from "./api/call";
-import { follow, marks as ask, remark, remarks, takeBack, type Change, type LastNote, type MarkKind, type Marks as Said, type Remark, type What } from "./api/marks";
+import { follow, marks as ask, remark, remarks, takeBack, type Change, type LastNote, type MarkKind, type Marks as Said, type What } from "./api/marks";
 import { Chooser } from "./Chooser";
 import { useAct, useLoad, useWhileSeen } from "./hooks";
 import { usePress } from "./press";
@@ -70,7 +70,7 @@ async function star(kind: MarkKind, keys: string[], on: boolean): Promise<void> 
   try {
     const { follows } = await sent;
     forget("/api/marks");
-    if (mine === starred) put(kind, { follows: new Set(follows) });
+    if (mine === starred && (follows.length !== now.size || !follows.every((key) => now.has(key)))) put(kind, { follows: new Set(follows) });
   } catch (e) {
     // Only what this press changed goes back: others may have come since.
     const back = new Set(own[kind].follows);
@@ -81,13 +81,11 @@ async function star(kind: MarkKind, keys: string[], on: boolean): Promise<void> 
     throw e;
   }
 }
-/** Of a note that stands beside a row, as many letters as the server gives. */
-const SHORT = 200;
-/** Every note of one thing was read. */
-function noted(kind: MarkKind, key: string, of: Remark[]): void {
-  const last = of.at(-1);
-  const note = last && { count: of.length, words: last.words.length > SHORT ? `${last.words.slice(0, SHORT - 1)}…` : last.words, by: last.by.fullName, at: last.at };
+/** Every note of one thing was read, and `last` is what its row says of them. */
+function noted(kind: MarkKind, key: string, last: LastNote | null): void {
+  const note = last ?? undefined;
   heard = [...heard.filter((h) => h.kind !== kind || h.key !== key), { turn: ++turn, kind, key, note }];
+  if (JSON.stringify(own[kind].notes[key]) === JSON.stringify(note)) return;
   forget("/api/marks");
   put(kind, { notes: withNote(own[kind].notes, key, note) });
 }
@@ -123,17 +121,20 @@ export function useMarks(kind: MarkKind, months: Months = 0): Marks | null {
   );
   useWhileSeen(() => { if (!busy) { forget("/api/marks"); again(); } }, data?.why === "pending" ? 10_000 : null);
   const mine = useSyncExternalStore(watch, () => own[kind]);
-  const stop = here?.onStop;
+  // It is another one at each turn of the frame, and the rows are not to be worked out again for that.
+  const stop = useRef(here?.onStop);
+  useEffect(() => { stop.current = here?.onStop; });
+  const there = !!here;
   return useMemo(() => {
-    if (!stop) return null;
+    if (!there) return null;
     return {
       kind, busy: busy && !data, fault: error && !busy ? error.message : "", said: data,
       changeOf: (key) => data?.changed[key],
       follows: (key) => mine.follows.has(key),
       noteOf: (key) => mine.notes[key],
-      onStar: (keys, on) => void star(kind, keys, on).catch((e: ApiError) => { toast(e.message); stop(e); }),
+      onStar: (keys, on) => void star(kind, keys, on).catch((e: ApiError) => { toast(e.message); stop.current?.(e); }),
     };
-  }, [stop, kind, busy, error, data, mine, toast]);
+  }, [there, kind, busy, error, data, mine, toast]);
 }
 
 // ------------------------------------------------------------------ the filter
@@ -150,24 +151,31 @@ export function markedBy(marks: Marks | null, chosen: string): (key: string) => 
   const on = partsOf(chosen) as Mark[];
   return (key) => !on.length || on.some((m) => tests[m](key));
 }
+/** `markedBy` for a list. With no mark chosen it stays the same whatever becomes of the stars and notes, so the list is not filtered anew. */
+export function useMarked(marks: Marks | null, chosen: string) {
+  const of = chosen ? marks : null;
+  return useMemo(() => markedBy(of, chosen), [of, chosen]);
+}
+/** A list that is filtered by a mark is not known before the marks are. */
+export const awaits = (marks: Marks | null, chosen: string) => !!chosen && !!marks?.busy;
+export const awaiting = <T extends { busy: boolean; old: boolean }>(answer: T, marks: Marks | null, chosen: string): T => (awaits(marks, chosen) ? { ...answer, busy: true, old: true } : answer);
 /** What of the address is a mark. While they are not there none is on. */
 export const markIn = (marks: Marks | null, chosen: string) => (marks ? known(chosen, MARKS.choice) : "");
 export const markSaid = (chosen: string) => partsOf(chosen).map((m) => MARKS.choice[m as Mark]);
 
 /** `many`: how many rows a choice leaves with the other filters on. */
-export const MarkFilter = ({ value, many, onChange }: { value: string; many: (mark: string) => number; onChange: (value: string) => void }) => (
-  <Chooser label={MARKS.title} several={MARKS.several} all={MARKS.all} value={value} onChange={onChange} options={Object.entries(MARKS.choice).map(([mark, label]) => ({ value: mark, label, count: many(mark) }))} />
-);
+export const MarkFilter = ({ marks, value, many, onChange }: { marks: Marks | null; value: string; many: (marked: (key: string) => boolean) => number; onChange: (value: string) => void }) =>
+  marks && <Chooser label={MARKS.title} several={MARKS.several} all={MARKS.all} value={value} onChange={onChange} options={Object.entries(MARKS.choice).map(([mark, label]) => ({ value: mark, label, count: many(markedBy(marks, mark)) }))} />;
 
 /** At the foot of a list: what became of all there is since the plan before. A press on a part shows those alone. On a phone the rows need its lines, and the filter has the same counts. */
 export function MarksFoot({ marks, onMark }: { marks: Marks | null; onMark: (mark: Mark) => void }) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
-  if (marks?.fault) return <span className="nx-since">{MARKS.failed(marks.fault)}</span>;
+  if (marks?.fault) return <span className="nx-marks-foot">{MARKS.failed(marks.fault)}</span>;
   const foot = marks?.said && footSaid(marks.said, format);
   if (!foot || (phone && foot.parts.length)) return null;
   return (
-    <span className="nx-since">
+    <span className="nx-marks-foot">
       {foot.says}
       {foot.parts.map(({ says, mark }, i) => <span key={says}>{i ? ", " : " "}{mark ? <button type="button" className="hd-link" onClick={() => onMark(mark)}>{says}</button> : says}</span>)}
       {foot.parts.length > 0 && "."}
@@ -288,8 +296,9 @@ function Written({ about, here: { mayWrite, onStop } }: { about: About; here: He
   const { again } = found;
   const { kind, key } = about;
   const notes = found.data?.notes;
+  const last = found.data?.last;
   // The list beside it says how many there are, also of those that somebody else wrote meanwhile.
-  useEffect(() => { if (notes) noted(kind, key, notes); }, [notes, kind, key]);
+  useEffect(() => { if (last !== undefined) noted(kind, key, last); }, [last, kind, key]);
   const add = async (words: string) => {
     setFault("");
     try {

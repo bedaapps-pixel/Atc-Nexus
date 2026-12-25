@@ -12,13 +12,13 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from planning.models import User
-from planning.web import UNREADABLE, Stop, active, body, call, note, one_address, readable, speaks_of
+from planning.web import UNREADABLE, Stop, active, body, call, note, one_address, speaks_of
 
 from . import things
 from .accounts import key_of, photos
 from .models import Remark
 from .rights import SUPER_ADMIN, role
-from .tasks import text_of
+from .tasks import person_of, text_of
 
 WORDS_MOST = 1000
 HOUR_MOST = 200  # of one person: a stolen session cannot fill what everybody reads
@@ -31,7 +31,7 @@ def may_take_back(user: User, one: Remark) -> bool:
 
 
 def of(user: User, kind: str, key: str) -> dict[str, Any]:
-    """The oldest first, as people talk."""
+    """The oldest first, as people talk. `last`: what the row beside them says."""
     rows = Remark.objects.filter(kind=kind, key__in=things.shown(kind, [key]), taken_at=None)
     rows = [*rows.select_related("by").order_by("pk")]
     pictures = photos(user__in={x.by_id for x in rows})
@@ -39,13 +39,14 @@ def of(user: User, kind: str, key: str) -> dict[str, Any]:
         "notes": [
             {
                 "id": x.pk,
-                "by": {"id": x.by_id, "fullName": x.by.shown, "photo": pictures.get(x.by_id)},
+                "by": person_of(x.by, pictures),
                 "at": x.at,
                 "words": x.words,
                 "mayTakeBack": may_take_back(user, x),
             }
             for x in rows
-        ]
+        ],
+        "last": things.told(rows[-1], len(rows)) if rows else None,
     }
 
 
@@ -91,8 +92,6 @@ def _read(request: HttpRequest) -> dict[str, Any]:
 def _write(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     kind, key = things.thing_of(data.get("about"))
-    if not readable(key):
-        raise Stop(400, "bad_request", UNREADABLE)
     speaks_of(request, key)
     write(request.user, kind, key, text_of(data, "words", WORDS_MOST, needed="Write something first."), key_of(data))
     return of(request.user, kind, key)

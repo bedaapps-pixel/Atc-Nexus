@@ -21,6 +21,7 @@ from django.views.decorators.http import require_safe
 from psycopg import Cursor
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
+from engine.steps import material_key
 from engine.workbooks import MAX_FILE, REFERENCE
 from team import beside, changed, things
 from team.acts import UNKNOWN
@@ -563,9 +564,7 @@ def shortages_excel(request):
 
 def _beside(batch: Batch, rows: Iterable[store.Line], months: int | None) -> list[tuple[Column, Callable]]:
     """`months=None`: other periods, for which a state of before means nothing."""
-    key = lambda x: f"{x.code}|{x.uom}"  # noqa: E731
-    more = beside.cells(batch, things.MATERIAL, {key(x) for x in rows}, beside.MATERIAL_STATE, months)
-    return [(column, lambda x, of=of: of(key(x))) for column, of in more]
+    return beside.cells(batch, things.MATERIAL, rows, material_key, beside.MATERIAL_STATE, months)
 
 
 def _excel(request: HttpRequest, report: str, target: str) -> HttpResponse:

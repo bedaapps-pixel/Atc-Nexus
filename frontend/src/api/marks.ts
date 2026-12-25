@@ -31,7 +31,7 @@ export interface LastNote {
 interface Than {
   revision: number;
   /** The plan that this one is held against. */
-  than: { cutoff: string; publishedAt: string } | null;
+  than: { cutoff: string } | null;
   /** Why there is none. `period`: a state of before means nothing for other periods than whole months from the first. */
   why: "none" | "pending" | "never" | "period" | null;
 }
@@ -47,10 +47,10 @@ export interface Followed<Row> {
   /** None: the plan in use does not have it. */
   row: Row | null;
   change: Change | null;
-  note: LastNote | null;
 }
 /** One that no open order asks for has no figures of any month. */
 export type FollowedMaterial = MaterialRow | (IdleMaterial & { conditions: [] });
+export const materialState = ({ conditions: [first] }: Pick<FollowedMaterial, "conditions">): MaterialState => (first === "risk" ? "wait" : (first ?? "idle"));
 export interface Following extends Than {
   /** The star that was given last comes first. */
   orders: Followed<OrderRow>[];
@@ -63,6 +63,11 @@ export interface Remark {
   words: string;
   mayTakeBack: boolean;
 }
+export interface Remarks {
+  notes: Remark[];
+  /** What the row beside them says. */
+  last: LastNote | null;
+}
 
 /** Other people write notes, so after a minute it is asked for again. `months`: of materials; 0 for other periods. */
 export const marks = (kind: MarkKind, revision: number, months?: number) => once<Marks>(`/api/marks?${query({ kind, revision, months })}`, revision, 60_000);
@@ -72,7 +77,7 @@ export const follow = async (kind: MarkKind, keys: string[], on: boolean) => rea
 
 type About = { kind: MarkKind; key: string };
 /** The oldest first. */
-export const remarks = ({ kind, key }: About) => get<{ notes: Remark[] }>(`/api/remarks?${query({ kind, key })}`);
+export const remarks = ({ kind, key }: About) => get<Remarks>(`/api/remarks?${query({ kind, key })}`);
 /** `key`: of the press (`usePress`), so that one that comes twice writes one note. */
-export const remark = async (about: About, words: string, key: string) => read<{ notes: Remark[] }>(await send("/api/remarks", { about, words, key }));
-export const takeBack = async (id: number) => read<{ notes: Remark[] }>(await send(`/api/remarks/${id}/back`, {}));
+export const remark = async (about: About, words: string, key: string) => read<Remarks>(await send("/api/remarks", { about, words, key }));
+export const takeBack = async (id: number) => read<Remarks>(await send(`/api/remarks/${id}/back`, {}));

@@ -127,7 +127,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     },
     press: [PANEL.undo],
   },
-  { it: "the marks of a list", go: async () => { open("/orders"); await userEvent.click(await screen.findByRole("combobox", { name: MARKS.title })); }, stands: [MARKS.title, MARKS.choice.worse, MARKS.choice.better] },
+  { it: "the marks of a list", go: async () => { open("/orders"); await userEvent.click(await screen.findByRole("button", { name: /^Filters/ })); await userEvent.click(await screen.findByRole("combobox", { name: MARKS.title })); }, stands: [MARKS.title, MARKS.choice.worse, MARKS.choice.better] },
   { it: "what the team says of an order", go: () => open(to.order("P/MO/26043")), stands: [NOTES.title], press: [STAR.says(false)] },
   { it: "the ring of a page", go: async () => { open("/overview"); await press(like(RING.title)); }, press: [RING.title, MACROS.label] },
   { it: "the ring of an order", go: async () => { open(to.order(ORDERS[0]!.ref)); await screen.findByRole("complementary"); await press(like(RING.title)); }, press: [ON_ORDER.open.label] },

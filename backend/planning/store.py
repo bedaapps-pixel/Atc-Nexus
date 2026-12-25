@@ -20,7 +20,7 @@ from engine.model import ZERO, Plan, Stock
 from engine.months import WAITING, Cut, Month, View, counted_in, gap_at_start, ledger, overdue_demand
 from engine.readiness import disagree
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, month_end, next_month
-from engine.steps import is_late
+from engine.steps import is_late, material_key
 
 from . import bulk, deductions, periods
 from .models import BATCH_TABLES, Batch, Finding, Idle, Material, Need, Order, Receipt, Take
@@ -345,9 +345,12 @@ def lines(batch_id: int, months: int, skip: int = 0) -> tuple[Line, ...]:
     return _now(batch_id, months, skip)[0]
 
 
-def lines_once(batch_id: int, months: int) -> tuple[Line, ...]:
-    """The same of a plan that is looked at beside the one in use, without keeping it: it would push that one out."""
-    return tuple(x for x in _of_materials(batch_id, months) if not x.excluded)
+def conditions(batch_id: int, months: int, codes: Collection[str] | None = None) -> Iterator[tuple[Material, Advice]]:
+    """What is said of each material that is shown, and none of its figures: for a plan that is looked at beside the
+    one in use, whose lines would push that one out. `codes`: of these alone."""
+    rows = Material.shown.filter(batch_id=batch_id)
+    for m in (rows if codes is None else rows.filter(code__in=codes)).iterator():
+        yield m, _advice(m, _months_in(m.months, 0, months))
 
 
 def every_line(batch_id: int, months: int) -> tuple[Line, ...]:
@@ -382,14 +385,7 @@ def _of_materials(
         series = _months_in(m.months, skip, months)
         here = [x for x in served[m.n] if not skip or x[0] >= series[0].first]
         left_out = m.excluded if excluded is None else (m.code, m.uom) in excluded
-        advice = advise(
-            series,
-            fault=m.fault,
-            unread=m.unread,
-            freed=freed(m.on_hand, m.opening),
-            differ=disagree(m),
-            excluded=left_out,
-        )
+        advice = _advice(m, series, left_out)
         until = next_month(series[-1].first)
         blind = m.unread and not any(Decimal(x["demand"]) for x in m.months)
         if blind:
@@ -406,6 +402,17 @@ def _of_materials(
         )
     out.sort(key=lambda x: (x.advice.short_from or date.max, -x.advice.waiting, x.code, x.uom))
     return tuple(out)
+
+
+def _advice(m: Material, series: list[Month], excluded: bool = False) -> Advice:
+    return advise(
+        series,
+        fault=m.fault,
+        unread=m.unread,
+        freed=freed(m.on_hand, m.opening),
+        differ=disagree(m),
+        excluded=excluded,
+    )
 
 
 def by_affected(orders: int | None, first: date | None, code: str, uom: str) -> tuple:
@@ -483,8 +490,8 @@ def _head(x: Line) -> dict[str, Any]:
     } | ({"off": number(x.off)} if x.off else {})
 
 
-def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
-    """What stands month by month is one list for each figure, in the order of the months."""
+def material_rows(batch_id: int, months: int, keys: Collection[str] | None = None) -> list[dict[str, Any]]:
+    """What stands month by month is one list for each figure, in the order of the months. `keys`: these alone."""
     return [
         _head(x)
         | {
@@ -500,6 +507,7 @@ def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
             "credit": number(x.unconfirmed),
         }
         for x in lines(batch_id, months)
+        if keys is None or material_key(x) in keys
     ]
 
 

@@ -105,10 +105,44 @@ def test_r071_every_state_of_an_order_is_worse_than_the_one_after_it():
         for j, now in enumerate(turn):
             want = changes.OTHER if i == j else changes.BETTER if j > i else changes.WORSE
             assert changes._of_order(was, now) == want
-    better = changes.between({"a": "short", "b": "enough", "c": "check", "d": "idle"}, {"a": "wait", "b": "short", "c": "enough", "d": "short"})  # fmt: skip
-    assert {k: x.what for k, x in better.items()} == {
-        "a": changes.BETTER, "b": changes.WORSE, "c": changes.BETTER, "d": changes.OTHER,
-    }  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("was", "now", "want"),
+    [
+        ("short", "wait", "better"),
+        ("enough", "short", "worse"),
+        ("check", "enough", "better"),
+        ("idle", "short", "worse"),  # orders ask for it now, and it is not there
+        ("short", "idle", "better"),
+        ("idle", "enough", "other"),
+    ],
+)
+def test_r071_a_material_that_nobody_asks_for_lacks_nothing_either(was, now, want):
+    assert changes._of_material(changes.Stand(was), changes.Stand(now)) == want
+
+
+def test_r071_a_material_that_orders_begin_or_cease_to_ask_for_says_the_same_everywhere():
+    """The mark, the page Following and the notice of one star."""
+    s = chief()
+    idle = [stock_row("RM-01", 9), stock_row("RM-03", 2)]
+    with_it = [order_row(ONE, day(20), 5, code="RM-01"), order_row(TWO, day(23), 7, code="RM-03")]
+    publish(s, some_plan(orders=with_it[:1], stock=idle))
+    done(star(s, "RM-03|KG", kind="material"))
+
+    def said():
+        (row,) = done(s.get("/api/following"))["materials"]
+        of = marks(s, "material")
+        assert row["change"] == of["changed"]["RM-03|KG"]
+        (notice, *_) = done(s.get("/api/notices"))["rows"]
+        (thing,) = notice["of"]["things"]
+        assert [thing["before"], thing["now"]] == [row["change"][k]["state"] for k in ("before", "now")]
+        return row["change"]["what"], thing["before"], thing["now"], of["counts"]["gone"]
+
+    publish(s, some_plan(orders=with_it, stock=idle))
+    assert said() == ("worse", "idle", "short", 0)
+    publish(s, some_plan(orders=with_it[:1], stock=idle))
+    assert said() == ("better", "short", "idle", 1)  # it has left the list of what orders ask for
 
 
 def test_r071_nothing_is_marked_while_one_of_the_two_plans_is_worked_out():
@@ -304,10 +338,11 @@ def test_r072_the_page_has_each_with_its_row_and_what_changed():
     rows = {x["key"]: x for x in of["orders"]}
     listed = {x["ref"]: x for x in done(s.get("/api/orders", {"months": 12}))["rows"]}
     assert {k: x["row"] for k, x in rows.items()} == listed
-    assert rows[TWO]["change"]["what"] == "better" and rows[ONE]["change"] is None and rows[ONE]["note"] is None
+    assert rows[TWO]["change"]["what"] == "better" and rows[ONE]["change"] is None
     rows = {x["key"]: x for x in of["materials"]}
     assert rows[CORE]["row"]["conditions"] == ["enough"] and rows["IDLE|KG"]["row"]["conditions"] == []
-    assert rows[CORE]["note"]["words"] == "Ask for a certificate" and rows[CORE]["change"]["before"]["state"] == "wait"
+    assert rows[CORE]["change"]["before"]["state"] == "wait"
+    assert marks(s, "material")["notes"][CORE]["words"] == "Ask for a certificate"
     # One that no plan has any more stays on the page until its star is taken off.
     publish(s, some_plan(orders=[order_row(TWO, day(22), 5, code="RM-02")]))
     of = done(s.get("/api/following"))

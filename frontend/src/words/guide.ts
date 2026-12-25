@@ -173,7 +173,7 @@ export const EVERYONE: Topic[] = [
     steps: [
       step`Open ${at.orders} or ${at.materials}. In the column ${w(MARKS.title)}, an arrow up means that the row stands better than in the plan before, an arrow down that it stands worse.`,
       step`Rest the pointer on the arrow, or open the row: it says how it stood and how it stands now.`,
-      step`To see these alone, press their count under the list, or choose ${w(MARKS.choice.worse)} or ${w(MARKS.choice.better)} in the filter ${w(MARKS.title)}.`,
+      step`To see these alone, press their count under the list, or choose ${w(MARKS.choice.worse)} or ${w(MARKS.choice.better)} in the filter ${w(MARKS.title)}. ${at.orders} has it under ${w("Filters")}.`,
       step`A row that stands as before has no arrow, also when a quantity in it is another one.`,
     ],
   },

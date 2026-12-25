@@ -3,19 +3,19 @@ import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { ofKey, to } from "../addresses";
-import { following, type Followed, type FollowedMaterial, type MarkKind } from "../api/marks";
+import { following, materialState, type Followed, type FollowedMaterial, type MarkKind } from "../api/marks";
 import { materialsExcel } from "../api/materials";
 import { ordersExcel, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useView } from "../hooks";
 import { marksColumn, useMarks, type Marks } from "../Marks";
-import { Bar, Day, List, Top, Views, useExcel, type PageProps } from "../parts";
+import { Bar, Day, List, Top, Two, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { finder, wordsOf } from "../search";
 import { monthsAfter } from "../range";
 import { shown } from "../table";
 import { MATERIALS, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { IDLE } from "../words/materials";
-import { FOLLOWING, NOTES, changeSaid, stateSaid, toneOf } from "../words/marks";
+import { FOLLOWING, MARKS, NOTES, changeSaid, changesSaid, stateSaid, toneOf } from "../words/marks";
 import { NO_DAY, STATE } from "../words/orders";
 
 type View = keyof typeof FOLLOWING.views;
@@ -64,7 +64,7 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
     ) : (
       <Empty title={FOLLOWING.none[view]} action={<Button onClick={() => void go(view === "orders" ? to.orders() : to.materials())}>{FOLLOWING.open[view]}</Button>}>{FOLLOWING.noneMeans[view]}</Empty>
     ),
-    note: [FOLLOWING.means, data?.than && `${FOLLOWING.change}: the files of ${format.date(data.than.cutoff)}.`].filter(Boolean).join(" "),
+    note: [FOLLOWING.means, data?.than && `${FOLLOWING.change}: the files of ${format.date(data.than.cutoff)}.`, marks[view]?.fault && MARKS.failed(marks[view].fault)].filter(Boolean).join(" "),
   };
   return (
     <DataPage
@@ -106,19 +106,11 @@ const keyOf = (r: { key: string }) => r.key;
 /** One that no open order asks for stands in a view of its own. */
 const leadsTo = ({ key, row }: Followed<FollowedMaterial>) => (row && !row.conditions.length ? to.idle(ofKey(key)) : to.material(ofKey(key)));
 
-/** Two lines, each cut at the edge and whole in its title. */
-const Two = ({ first, then }: { first: string; then?: string }) => (
-  <span className="nx-two">
-    <span className="nx-one" title={first}>{first}</span>
-    {then && <span className="hd-note nx-one" title={then}>{then}</span>}
-  </span>
-);
 const Gone = () => <span className="nx-two"><Status tone="neutral">{FOLLOWING.gone}</Status><span className="hd-note nx-one" title={FOLLOWING.goneMeans}>{FOLLOWING.goneMeans}</span></span>;
 
 /** What both lists say of the plan before and of the notes. `held`: whether there is a plan to compare with. */
 function told<Row>(kind: MarkKind, format: Format, marks: Marks | null, held: boolean): { change: Column<Followed<Row>>; note: Column<Followed<Row>> } {
-  // Of the lists it is the newer one: a note may have been taken back since.
-  const noteOf = (r: Followed<Row>) => (marks && !marks.busy ? marks.noteOf(r.key) : r.note);
+  const noteOf = (r: Followed<Row>) => marks?.noteOf(r.key);
   const said = (r: Followed<Row>) => (r.change ? changeSaid(kind, r.change, format) : held && r.row ? FOLLOWING.same : "");
   return {
     change: {
@@ -126,7 +118,7 @@ function told<Row>(kind: MarkKind, format: Format, marks: Marks | null, held: bo
       cell: (r) => {
         const { change } = r;
         if (!change) return <span className="hd-muted">{said(r) || "—"}</span>;
-        const [first, ...then] = changeSaid(kind, change, format).split(/(?<=\.) (?=It|This)/);
+        const [first, ...then] = changesSaid(kind, change, format);
         return <Two first={first!} then={then.join(" ")} />;
       },
     },
@@ -151,12 +143,11 @@ function orderColumns(format: Format, cutoff: string, marks: Marks | null, held:
 }
 function materialColumns(format: Format, marks: Marks | null, held: boolean): Column<Followed<FollowedMaterial>>[] {
   const { change, note } = told<FollowedMaterial>("material", format, marks, held);
-  const stateOf = ({ row }: Followed<FollowedMaterial>) => { const first = row?.conditions[0]; return first === "risk" ? "wait" : (first ?? "idle"); };
   return [
     { id: "code", header: "Code", value: (r) => ofKey(r.key).code, pinned: true, width: 150, filterable: false, cell: (r) => <><strong>{ofKey(r.key).code}</strong> <small>{ofKey(r.key).uom}</small></> },
     ...marksColumn(marks, (r: Followed<FollowedMaterial>) => r.key, (r) => ofKey(r.key).code),
     { id: "name", header: "Description", value: (r) => r.row?.name, width: 220, filterable: false, cell: ({ row }) => (row ? <Two first={row.name} then={"category" in row ? row.category : IDLE.label} /> : "—") },
-    { id: "state", header: FOLLOWING.now, value: (r) => (r.row ? stateSaid("material", stateOf(r)) : FOLLOWING.gone), width: 200, cell: (r) => (r.row ? <Status tone={toneOf("material", stateOf(r))}>{stateSaid("material", stateOf(r))}</Status> : <Gone />) },
+    { id: "state", header: FOLLOWING.now, value: ({ row }) => (row ? stateSaid("material", materialState(row)) : FOLLOWING.gone), width: 200, cell: ({ row }) => (row ? <Status tone={toneOf("material", materialState(row))}>{stateSaid("material", materialState(row))}</Status> : <Gone />) },
     change,
     { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.row?.onHand, width: 90, filterable: false, cell: ({ row }) => (row ? inList(row.onHand) : "—") },
     { id: "short", header: "Short from", kind: "date", value: (r) => (r.row && "shortFrom" in r.row ? r.row.shortFrom : null), width: 104, filterable: false, cell: ({ row }) => (row && "shortFrom" in row && row.shortFrom ? format.monthShort(row.shortFrom) : "—") },

@@ -50,7 +50,7 @@ COMPLETED = "This task is completed. It stays as it is, and you can still write 
 # ------------------------------------------------------------------ what is told of a task
 
 
-def _person(user: User, pictures: Mapping[int, int | None]) -> dict[str, Any]:
+def person_of(user: User, pictures: Mapping[int, int | None]) -> dict[str, Any]:
     return {"id": user.pk, "fullName": user.shown, "photo": pictures.get(user.pk)}
 
 
@@ -68,15 +68,15 @@ def _row(turn: Turn, me: User, everyone: bool, now: datetime, pictures: Mapping[
         "id": task.pk,
         "title": task.title,
         "about": _about(task),
-        "person": _person(turn.person, pictures),
+        "person": person_of(turn.person, pictures),
         "pending": days(turn.since, until),
         "days": days(task.at, until),
         "due": task.due,
         "late": task.done_at is None and task.due is not None and task.due < timezone.localdate(now),
         "at": task.at,
-        "by": _person(task.by, pictures),
+        "by": person_of(task.by, pictures),
         "touched": task.touched_at,
-        "done": task.done_at and {"at": task.done_at, "by": _person(task.done_by, pictures)},
+        "done": task.done_at and {"at": task.done_at, "by": person_of(task.done_by, pictures)},
         "version": task.version,
         # Whether whoever asks may hand it over, complete it and change its words (R058).
         "mayDo": task.done_at is None and (everyone or turn.person_id == me.pk),
@@ -98,7 +98,7 @@ def _line(line: TaskLine, names: Mapping[int, str], pictures: Mapping[int, int |
     return {
         "id": line.pk,
         "kind": line.kind,
-        "by": _person(line.by, pictures),
+        "by": person_of(line.by, pictures),
         "at": line.at,
         "words": line.words,
         "change": of or None,
@@ -118,7 +118,7 @@ def shown(pk: int, me: User) -> dict[str, Any]:
         "words": task.words,
         "turns": [
             {
-                "person": _person(t.person, pictures),
+                "person": person_of(t.person, pictures),
                 "since": t.since,
                 "until": t.until,
                 "days": days(t.since, t.until or now),

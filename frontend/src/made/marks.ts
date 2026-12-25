@@ -1,20 +1,19 @@
 /** What stands beside the orders and materials of the made-up plant: what changed since a plan before that nobody has, the stars and the notes. It remembers what is done. */
-import type { Change, Followed, FollowedMaterial, Marks as Said, MarkKind, MaterialState, Remark, What } from "../api/marks";
+import { materialState, type Change, type Followed, type FollowedMaterial, type Following, type Marks as Said, type MarkKind, type MaterialState, type Remark, type Remarks, type What } from "../api/marks";
 import type { MaterialRow } from "../api/materials";
 import type { OrderRow, State } from "../api/orders";
 import { IDLE } from "./stock";
 import { TODAY } from "./plant";
 
-const BEFORE = { cutoff: "2026-12-13", publishedAt: "2026-12-13T07:10:00Z" };
+const BEFORE = { cutoff: "2026-12-13" };
 const MOST = 300;
 const PEOPLE = { ann: { id: 1, fullName: "Ann Planner", photo: null }, omar: { id: 2, fullName: "Omar Planner", photo: null }, rana: { id: 3, fullName: "Rana Reader", photo: null } };
 /** Of the first orders and materials in their list, in turn. Null: it stands as before. */
 const TURNS = ["better", null, "worse", null, "other", "new", null, null] as const;
 const ORDERS: Record<State, [better: State | null, worse: State | null]> = { data: [null, "ready"], short: [null, "covered"], late: ["short", "ready"], covered: ["late", "ready"], ready: ["late", null], none: ["data", null] };
-const MATERIALS: Record<MaterialState, [MaterialState | null, MaterialState | null]> = { check: [null, "enough"], short: ["check", "wait"], wait: ["short", "enough"], enough: ["wait", null], idle: [null, null] };
+const MATERIALS: Record<MaterialState, [MaterialState | null, MaterialState | null]> = { check: [null, "enough"], short: ["check", "wait"], wait: ["short", "enough"], enough: ["wait", null], idle: ["short", null] };
 const counted = (): Record<What, number> => ({ better: 0, worse: 0, new: 0, gone: 0, other: 0 });
 const keyOf = (r: { code: string; uom: string }) => `${r.code}|${r.uom}`;
-export const stateOf = (r: Pick<MaterialRow, "conditions">): MaterialState => (r.conditions[0] === "risk" ? "wait" : (r.conditions[0] ?? "idle"));
 type Told = [number, unknown];
 
 export class Marks {
@@ -41,7 +40,7 @@ export class Marks {
         const what = this.is.none || this.is.pending ? null : TURNS[i % TURNS.length];
         if (!what) return [];
         const order = "ref" in r ? r : null;
-        const now = order ? { state: order.status, start: order.start, ready: order.status === "ready" ? null : order.ready } : { state: stateOf(r as MaterialRow), start: null, ready: null };
+        const now = order ? { state: order.status, start: order.start, ready: order.status === "ready" ? null : order.ready } : { state: materialState(r as MaterialRow), start: null, ready: null };
         const key = order ? order.ref : keyOf(r as MaterialRow);
         if (what === "new") return [[key, { what, before: null, now }]];
         if (what === "other") return order?.start ? [[key, { what, before: { ...now, start: "2026-12-01" }, now }]] : [];
@@ -69,11 +68,11 @@ export class Marks {
       return [200, { ...(period ? { than: null, why: "period" } : this.than()), revision, counts, changed, follows: this.follows[kind], notes } satisfies Said];
     }
     if (path === "/api/following") {
-      const row = <T,>(of: MarkKind, keys: string[], rows: Map<string, T>, changed: Record<string, Change>): Followed<T>[] => keys.map((key) => ({ key, row: rows.get(key) ?? null, change: changed[key] ?? null, note: this.last(of, key) }));
+      const row = <T,>(keys: string[], rows: Map<string, T>, changed: Record<string, Change>): Followed<T>[] => keys.map((key) => ({ key, row: rows.get(key) ?? null, change: changed[key] ?? null }));
       const [mine, theirs] = [orders(), materials(6)];
       const every = new Map<string, FollowedMaterial>([...IDLE.map((m): [string, FollowedMaterial] => [keyOf(m), { ...m, conditions: [] }]), ...theirs.map((m): [string, FollowedMaterial] => [keyOf(m), m])]);
       const gone: Change = { what: "gone", before: { state: "covered", start: "2026-12-18", ready: null }, now: null };
-      return [200, { ...this.than(), revision, orders: row("order", this.follows.order, new Map(mine.map((r) => [r.ref, r])), { ...this.changeOf("order", mine), ...(this.is.none ? {} : { "P/MO/00990": gone }) }), materials: row("material", this.follows.material, every, this.changeOf("material", theirs)) }];
+      return [200, { ...this.than(), revision, orders: row(this.follows.order, new Map(mine.map((r) => [r.ref, r])), { ...this.changeOf("order", mine), ...(this.is.none ? {} : { "P/MO/00990": gone }) }), materials: row(this.follows.material, every, this.changeOf("material", theirs)) } satisfies Following];
     }
     if (path === "/api/follow") {
       const { keys, on } = body as { keys: string[]; on: boolean };
@@ -83,7 +82,7 @@ export class Marks {
       return [200, { follows: this.follows[kind] }];
     }
     if (!path.startsWith("/api/remarks")) return null;
-    const of = (k: MarkKind, key: string): Told => [200, { notes: this.notes.filter((n) => n.kind === k && n.key === key).map(({ id, by, at, words }): Remark => ({ id, by, at, words, mayTakeBack: !this.is.reads })) }];
+    const of = (k: MarkKind, key: string): Told => [200, { notes: this.notes.filter((n) => n.kind === k && n.key === key).map(({ id, by, at, words }): Remark => ({ id, by, at, words, mayTakeBack: !this.is.reads })), last: this.last(k, key) } satisfies Remarks];
     if (path === "/api/remarks" && !("words" in body)) return of(kind, ask.get("key") ?? "");
     if (this.is.reads) return [403, { code: "not_allowed", message: "Your account may not do this." }];
     const back = /^\/api\/remarks\/(\d+)\/back$/.exec(path);
