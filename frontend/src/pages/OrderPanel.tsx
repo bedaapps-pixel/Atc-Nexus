@@ -14,6 +14,7 @@ import { TAKEN } from "../words/data";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
+import { TasksAbout } from "./TasksAbout";
 
 export interface PanelProps extends Omit<PageProps, "onChange"> {
   /** The row of the order in this plan. */
@@ -63,6 +64,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} />
+        <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
         <Parts title="It is a part of" of={data.partOf ? [data.partOf] : []} onFollow={onFollow} />

@@ -1641,10 +1641,10 @@ a.nx-over-bar:hover {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.nx-notices li > :is(a, button):hover {
+.nx-notices li > a:hover {
   background: var(--hd-quiet);
 }
-.nx-notices li > :is(a, button):focus-visible {
+.nx-notices li > a:focus-visible {
   outline: 2px solid var(--hd-action);
   outline-offset: -3px;
   border-radius: 10px;
@@ -1654,6 +1654,11 @@ a.nx-over-bar:hover {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 14px;
+}
+
+/* ---------- Tasks where the question arises (T123): under a delivery ---------- */
+.nx-tasks-of {
+  inline-size: 100%;
 }
 
 /* ---------- Tasks (T122): the panel of one ---------- */

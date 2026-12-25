@@ -8,6 +8,7 @@ import { Code, CopyText, Excluded, To, ToOrder, type PageProps } from "../parts"
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS, ORDERS } from "../words";
+import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS, source, whence } from "../words/buying";
 
 export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
@@ -47,6 +48,7 @@ export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, on
             {call.copied && <p className="hd-note">{COPY.done(format.dateShort(call.copied.at))} by {call.copied.by}</p>}
             {fault && <Notice tone="warning">{fault}</Notice>}
           </Section>
+          <TasksAbout about={{ kind: "supplier", key: call.key, label: call.key.slice(call.key.indexOf(":") + 1) }} />
           {(["late", "passed", "earlier"] as const).map((part) => {
             const some = of(part);
             return some.length > 0 && (
@@ -93,6 +95,7 @@ function Line({ d, months, onFollow }: { d: Delivery; months: Months; onFollow: 
       {d.check && <span>The deliveries say {quantity(d.check.deliveries)} {d.uom} and the stock report {quantity(d.check.stockReport)}: no earlier day is asked for until they agree.</span>}
       <span className="hd-note">{source(d.row, d.transfer)}</span>
       {d.serves.length > 0 && <Serves d={d} months={months} />}
+      <TasksOfDelivery transfer={d.transfer} code={d.material} uom={d.uom} />
     </li>
   );
 }

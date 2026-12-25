@@ -14,6 +14,7 @@ import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
 import { MaterialPanel, partOf } from "./MaterialPanel";
+import { TasksAbout } from "./TasksAbout";
 import { MissedOn, Periods, begins, keyIn, named, viewOf } from "./periods";
 
 /** A row, with what it says only by half month or week, or from a later month on. */
@@ -206,6 +207,7 @@ function Unasked({ of: m, mayExclude, onClose }: { of: IdleMaterial; mayExclude:
       <Status tone="neutral">{IDLE.label}</Status>
       <p>{IDLE.means}</p>
       <Facts items={[{ label: `On hand, in ${m.uom}`, value: quantity(m.onHand) }, { label: "On quality hold", value: quantity(m.held) }]} />
+      <TasksAbout about={{ kind: "material", key: keyOf(m), label: m.code }} />
       {m.excluded ? <ExcludedStory code={m.code} /> : mayExclude && <p><To href={to.exclude(m)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
   );

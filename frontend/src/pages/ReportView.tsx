@@ -18,6 +18,7 @@ import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { KEPT } from "../words/kept";
 import { FROM, REPORTS, SHARE } from "../words/reports";
 import { plantWide } from "../words/shortages";
+import { TasksOfReport } from "./TasksAbout";
 
 /** The rows as they are, in place of `by`: under no headings. */
 const FLAT = "-";
@@ -216,7 +217,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             instead={instead}
             mayPublish={user.mayPublish}
             label={data?.name ?? "Report"}
-            toolbar={<><Bar>{data && filters}</Bar>{data && kept.keep}</>}
+            toolbar={<><Bar>{data && filters}</Bar>{data && <TasksOfReport id={id} name={data.name} />}{data && kept.keep}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => String(r.key)}

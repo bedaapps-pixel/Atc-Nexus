@@ -11,6 +11,7 @@ import { ACTIONS } from "../words/actions";
 import { TAKEN } from "../words/data";
 import { COME, COPY, SOON_AS_POSSIBLE, STILL, UNASSIGNED, source, whence } from "../words/buying";
 import { OrdersThatWait, type PanelProps } from "./SupplierPanel";
+import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 
 /** What a hold would cover (p14). It is supply nowhere. */
 export function holdSays(format: Format, h: HoldReview): string {
@@ -106,6 +107,7 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
             )}
           </Part>
         )}
+        <TasksAbout about={{ kind: "material", key: keyOf(m), label: m.code }} />
         {deliveries.length > 0 && (
           <Part of="expedite late" title={`Deliveries to ask about (${deliveries.length})`}>
             <ul className="hd-lines nx-lines nx-asked">{deliveries.map((r) => <Line key={r.key} r={r} onFollow={onFollow} />)}</ul>
@@ -153,6 +155,7 @@ function Line({ r, onFollow }: { r: ActionRow; onFollow: (key: string) => void }
       {!late && <span>{r.passed ? COME : r.target ? <>Ask for it by <b>{format.date(r.target)}</b>, {format.count(r.daysEarlier!, DAYS)} earlier</> : <>Ask for it <b>{SOON_AS_POSSIBLE}</b></>}</span>}
       <span>{r.first ? <>Needed by {format.date(r.first)}, {format.count(r.orders!, ORDERS)}</> : r.orders === null ? "How much of it orders need is not known." : "No order of these months needs it."}</span>
       <span className="hd-note">{source(r.row!, r.transfer!)}</span>
+      <TasksOfDelivery transfer={r.transfer!} code={r.code} uom={r.uom} />
     </li>
   );
 }
