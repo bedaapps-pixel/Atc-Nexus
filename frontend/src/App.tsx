@@ -13,7 +13,8 @@ import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Wider, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
-import { useAsk } from "./ask";
+import { placeOf } from "./ai";
+import { OpenAsk, useAsk } from "./ask";
 import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
@@ -22,7 +23,7 @@ import type { TourProps } from "./Tour";
 import { NAMES, sizeOf, storeOf, USUAL, wider, type OwnStore, type Size } from "./own";
 import { Curtain, Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
+import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReplyView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -31,6 +32,8 @@ import { NexusRing } from "./ring";
 import { monthsIn } from "./range";
 import { SizeDialog } from "./SizeDialog";
 import { search as searchFor } from "./search";
+import { StorySign } from "./Story";
+import { Told } from "./story-of";
 import { isOn } from "./switches";
 import { Tells } from "./tells";
 import { AI } from "./words/ask";
@@ -351,6 +354,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
     return () => window.removeEventListener("keydown", keys);
   }, [mayAsk, asks, openAsk]);
 
+  const tale = plan.data && active ? { plan: plan.data, active, user, onStop: stop } : null;
   const bell = team && <Bell mine={may(user, "tasks")} told={told} onTold={() => void ask()} onStop={stop} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
@@ -391,6 +395,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
     >
       {!small && (
         <div className="nx-corner">
+          <Told value={tale}><StorySign /></Told>
           {mayAsk && <Button className="nx-ask" variant="quiet" icon={<Sparkles />} title={AI.open} aria-label={AI.open} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)}><span>{AI.name}</span></Button>}
           {bell}
         </div>
@@ -407,6 +412,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       {plan.data ? (
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
+        <Told value={tale}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
         {isOn("ring") && active && (
           <Suspense>
@@ -414,6 +420,12 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
           </Suspense>
         )}
         {active && explains && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
+        <OpenAsk value={mayAsk ? (question) => {
+          openAsk(true);
+          if (!question) return;
+          if (asking.busy) toast(AI.still);
+          else asking.send(question, placeOf(pathname, search).place);
+        } : null}>
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
@@ -437,6 +449,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
               ))}
               {mayAsk && isOpen(to.mine()) && <Route path={to.mine()} element={<MineView onStop={stop} onAsk={() => openAsk(true)} />} />}
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
+              {active && mayAsk && isOpen("/procurement/reply") && ["/procurement/reply", "/procurement/reply/:key"].map((path) => <Route key={path} path={path} element={<ReplyView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />} />)}
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
               {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}
@@ -453,7 +466,9 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
             </Routes>
           </Suspense>
         </Arrives>
+        </OpenAsk>
         </TeamHere>
+        </Told>
         </TakesFiles>
         </Written>
       ) : plan.error && !plan.busy ? (

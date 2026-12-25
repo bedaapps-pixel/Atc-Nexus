@@ -8,10 +8,12 @@ import { pairs } from "../api/pairs";
 import { may, type User } from "../api/session";
 import { useAct, useAnswer, useLoad } from "../hooks";
 import { Excluded, PlanLine, SmallTable } from "../parts";
+import { StorySign } from "../Story";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 import { START_WITHOUT, THEIRS, UPLOAD } from "../words/data";
 import { DataTabs } from "./DataTabs";
+import { Odd } from "./Odd";
 
 interface Props {
   plan: Data;
@@ -134,6 +136,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
               />
             </div>
           )}
+          {ready && active && !ready.tooOld && isOn("odd") && <Odd key={`odd ${ready.id}`} upload={ready.id} of={`${plan.revision} ${plan.written}`} onStop={onStop} />}
           {ready ? (
             <Checks key={ready.id} title="What was found in the new files" found={ready.summary.findings} before={active?.summary.findings} open={kind} onOpen={setKind} />
           ) : (
@@ -149,7 +152,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
 /** The other view of Data, with how many needs somebody has to look at. */
 function Tabs({ plan, onStop }: Pick<Props, "plan" | "onStop">) {
   const answer = useAnswer(`${plan.revision} ${plan.judging}`, () => pairs(plan.revision), onStop);
-  return <PageBar label="Data: views" views={<DataTabs value="files" pairs={answer} />} />;
+  return <PageBar label="Data: views" views={<DataTabs value="files" pairs={answer} />} actions={<StorySign phone />} />;
 }
 
 function InUse({ b, plan }: { b: Batch; plan: Data }) {
@@ -307,6 +310,7 @@ function Preview({ b, left, takenOff, inUse, today, months, busy, onPublish, onD
           {against && (
             <p>
               Short now and not before: {format.count(against.newlyShort, MATERIALS)}. No longer short: {format.count(against.noLongerShort, MATERIALS)}.
+              {against.upTo && ` ${UPLOAD.upTo(format.month(against.upTo))}`}
             </p>
           )}
           {!!b.summary.excluded && <p>{format.count(b.summary.excluded, MATERIALS)} excluded, and in none of these lines.</p>}

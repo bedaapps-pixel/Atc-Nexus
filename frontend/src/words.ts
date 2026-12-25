@@ -1,4 +1,5 @@
 /** Every word a person reads that belongs to a state, an action or a fault. Another language would replace this file. */
+import type { Part } from "./board";
 import type { Condition, LineStatus } from "./api/materials";
 
 export type Tone = "success" | "info" | "warning" | "danger" | "unknown" | "neutral";
@@ -100,11 +101,11 @@ export const FINDING: Record<string, { label: string; means: string; matters: bo
 };
 
 /** The four groups a person sorts the materials into, on the page and before publishing. */
-export const GROUPS: { id: string; of: Exclude<Condition, "excluded">[]; label: string; means: string; none: (months: number) => string }[] = [
-  { id: "short", of: ["short"], label: CONDITION.short.label, means: CONDITION.short.means, none: (m) => `Nothing runs short in ${m} months` },
-  { id: "wait", of: ["risk", "wait"], label: CONDITION.wait.label, means: CONDITION.wait.means, none: (m) => `Nothing waits for a delivery in ${m} months` },
-  { id: "check", of: ["check"], label: CONDITION.check.label, means: CONDITION.check.means, none: () => "Nothing has to be checked" },
-  { id: "enough", of: ["enough"], label: CONDITION.enough.label, means: CONDITION.enough.means, none: () => "" },
+export const GROUPS: { id: string; part: Part; of: Exclude<Condition, "excluded">[]; label: string; means: string; none: (months: number) => string }[] = [
+  { id: "short", part: "short", of: ["short"], label: CONDITION.short.label, means: CONDITION.short.means, none: (m) => `Nothing runs short in ${m} months` },
+  { id: "wait", part: "late", of: ["risk", "wait"], label: CONDITION.wait.label, means: CONDITION.wait.means, none: (m) => `Nothing waits for a delivery in ${m} months` },
+  { id: "check", part: "fix", of: ["check"], label: CONDITION.check.label, means: CONDITION.check.means, none: () => "Nothing has to be checked" },
+  { id: "enough", part: "ready", of: ["enough"], label: CONDITION.enough.label, means: CONDITION.enough.means, none: () => "" },
 ];
 /** The tabs: what needs a look, then all. A material can stand in more than one. */
 export const TABS = [

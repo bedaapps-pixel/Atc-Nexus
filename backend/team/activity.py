@@ -76,8 +76,8 @@ def about_of(e: Event) -> str:
             said = (str(d.get("report") or e.target), _rows(d), _plan(d))
         case "excluded" if not refused:
             return f"{e.target}: {d['why']}" if d.get("why") else e.target
-        case "copied_message" | "wrote_reason":
-            said = (e.target.partition(":")[2] or e.target,) if e.what == "copied_message" else said
+        case "copied_message" | "promise_kept" | "promise_back":
+            said = (e.target.partition(":")[2] or e.target,)
         case "taken_off" | "two_needs" | "undone" | "taken_back" if d.get("pair"):
             said = d["pair"]
         case "account_made" if not refused:

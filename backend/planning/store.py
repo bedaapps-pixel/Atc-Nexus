@@ -19,7 +19,7 @@ from engine.advice import Action, Advice, Condition, advice_of, advise, freed
 from engine.model import ZERO, Plan, Stock
 from engine.months import WAITING, Cut, Month, View, counted_in, gap_at_start, ledger, overdue_demand
 from engine.readiness import disagree
-from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, month_end, next_month
+from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, month_end, months_from, next_month
 from engine.steps import is_late, material_key
 
 from . import bulk, deductions, periods
@@ -804,6 +804,23 @@ def _counted(advice: Iterable[Advice]) -> dict[str, Any]:
     return out | ({"excluded": n} if (n := found[Condition.EXCLUDED]) else {})
 
 
+def months_between(before: date, now: date) -> int:
+    return max(0, (now.year - before.year) * 12 + now.month - before.month)
+
+
+def left_out_of(batch_id: int) -> frozenset[tuple[str, str]]:
+    """What the plan was judged without."""
+    rows = (t.objects.filter(batch=batch_id, excluded=True).values_list("code", "uom") for t in (Material, Idle))
+    return frozenset(x for of in rows for x in of)
+
+
+def short_before(before: Batch, cutoff: date, excluded: Collection[tuple[str, str]]) -> set[tuple[str, str]]:
+    """What ran short in the plan before the one of `cutoff`: up to the last month of that one, or a new month alone
+    would look like new shortages, and by the same list."""
+    months = DEFAULT_MONTHS + months_between(before.cutoff, cutoff)
+    return {(x.code, x.uom) for x in _of_materials(before.pk, months, excluded=excluded) if x.advice.short_from}
+
+
 def summarise(plan: Plan, before: Batch | None, excluded: frozenset[tuple[str, str]] = frozenset()) -> dict[str, Any]:
     """`excluded`: the list of now. The plan before is held against it too, whichever it was judged with."""
     now = {key: advice_of(p, plan.cutoff, DEFAULT_MONTHS) for key, p in plan.pools.items()}
@@ -816,12 +833,18 @@ def summarise(plan: Plan, before: Batch | None, excluded: frozenset[tuple[str, s
     }
     if before:
         short = {key for key, a in now.items() if a.short_from}
-        then = _of_materials(before.pk, DEFAULT_MONTHS, excluded=excluded)
-        was = {(x.code, x.uom) for x in then if x.advice.short_from}
-        same = not excluded and not before.judged  # there never was a list: what was said then stands
+        was = short_before(before, plan.cutoff, excluded)
+        if not excluded and not before.judged:  # there never was a list: what was said then stands
+            conditions = before.summary["conditions"]
+        else:
+            then = _of_materials(before.pk, DEFAULT_MONTHS, excluded=excluded)
+            conditions = _counted(x.advice for x in then)["conditions"]
+        later = months_between(before.cutoff, plan.cutoff)
         out["against"] = {
             "cutoff": before.cutoff.isoformat(),
-            "conditions": before.summary["conditions"] if same else _counted(x.advice for x in then)["conditions"],
+            "conditions": conditions,
+            # The month that both are read up to, where the plan before said its own figure up to an earlier one.
+            "upTo": months_from(plan.cutoff, DEFAULT_MONTHS)[-1].isoformat() if later else None,
             "newlyShort": len(short - was),
             "noLongerShort": len(was - short),
         }

@@ -165,9 +165,15 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 
 Five steps on the real pages, in the order of a morning: the first page, the states of the orders, the suppliers and what to do, the day of the files, the search and the help. The page goes dark but for the place that is spoken of, and a card stands beside it, never on it while there is room. It is a window: nothing under it is pressed by mistake, and Escape leaves it. It begins by itself once, on Overview, when there is a plan to show, and afterwards stands in the menu of the account. A step is two sentences at most and calls things by the names they have on the page. A new page gets no step of its own: five is the most that somebody reads before beginning.
 
+## The story of a page
+
+An open book on every page tells what the page is about, as a tale and not as a list of its buttons. It has four parts, always the same: the question the page answers, what happens on it now, what that means, and what there is to decide. Each part is one sentence with a figure, a line under it and one small drawing, and beside the first three the place on the page is lit that holds the figure. The last part is at most six decisions, each a button to the place where it is taken; when there is nothing to decide it says so. Nine pages are nine chapters: Data, Overview, MO Readiness, Shortage Analysis, Material Explorer, Material Plan, Procurement, Tasks, Reports. The last button opens the next one, which tells its own. It opens only when somebody asks for it.
+
+The figures come from the same answers as the page, never from a calculation of the story, and are of the whole plant: on a filtered page the card says so. A new page gets a line in `CHAPTERS` (`src/story-of.ts`), a file in `src/stories` and its words in `src/words/stories.ts`.
+
 ## Text and spacing
 
-Each person chooses in the menu of the account: letters of 13, 15 or 17 px in a table, and rows close together or with room. Everything begins as it always was: 13 px, close. The columns widen by the same share as the letters (`useWider`, `--nx-wider`), so what fits at first fits in every size and the list becomes wider instead of cutting a figure. A width that somebody pulled is kept as it would be at 13 px. A new width in `app.css` that holds text is multiplied by `var(--nx-wider, 1)`; paper does not change.
+Each person chooses in the menu of the account: letters of 13, 15 or 17 px in a table, and rows close together or with room. Everything begins as it always was: 13 px, close. The columns widen by the same share as the letters (`useWider`, `--nx-wider`), so what fits at first fits in every size and the list becomes wider instead of cutting a figure. A width that somebody pulled is kept as it would be at 13 px. A new width in `app.css` that holds text is multiplied by `var(--nx-wider, 1)`. The letters on paper stay 13 px.
 
 ## Pictures
 

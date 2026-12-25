@@ -712,6 +712,8 @@ None of them has a tie to `Batch`: a plan that is published, brought back or del
 
 **What a person set for themselves** (`Setting`, `team/own.py`) is one row for each thing: the columns and widths of a list, the size of a table, the size of the letters, which tour was seen. `GET /api/me` brings all of them with the person, and `POST /api/me/own` keeps those that changed, or forgets them with `null`. The pages ask `frontend/src/own.ts`, which is the store of the library's `useStored`, so whatever is kept with that hook is kept here. The last word counts and there is no version: only the person writes it. At most 120 things of 20,000 letters each; no figure of the plan. The version before does not know the table, and keeps in the browser what it kept before.
 
+**The story of a page** (`Story.tsx`, `StoryCard.tsx`, `src/stories`) asks the server for nothing new: it reads the addresses its page reads, through the same store of answers, and keeps nothing. Its card and the tour's stand on one window, `Lit.tsx`.
+
 Two more tables stand by themselves: `SignInTry` (name, address or known browser, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 
 Why the ties are so:

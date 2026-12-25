@@ -7,6 +7,7 @@ activity, the errors that happened. Whoever changes one writes the file again:
 import json
 import os
 import re
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -39,8 +40,11 @@ export const teamAnswers = """
 
 
 def counted_anew():
-    """The numbers begin at 1, whatever ran before."""
-    tables = [m for app in ("team", "planning", "ai") for m in apps.get_app_config(app).get_models()]
+    """The numbers begin at 1, whatever ran before. What is kept in memory for a plan goes by its number."""
+    for name in [x for x in sys.modules if x.startswith(("planning.", "ai.", "ahead."))]:
+        for kept in [x for x in vars(sys.modules[name]).values() if hasattr(x, "cache_clear")]:
+            kept.cache_clear()
+    tables = [m for app in ("team", "planning", "ai", "ahead") for m in apps.get_app_config(app).get_models()]
     with connection.cursor() as c:
         for line in connection.ops.sequence_reset_sql(no_style(), tables):
             c.execute(line)

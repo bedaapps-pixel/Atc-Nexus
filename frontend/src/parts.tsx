@@ -16,6 +16,7 @@ import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { Files } from "./Models";
 import { useOffer } from "./ring/offers";
+import { StorySign } from "./Story";
 import { ofPlan } from "./tells/plan";
 import { byRow, telling, useTells, type Answer } from "./tells/told";
 import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
@@ -107,7 +108,12 @@ export function Top({ title, views, filters, on, noTable, plan, active, mayPubli
         views={<>{views}<FullBeside /></>}
         filters={small || noTable ? filters : undefined}
         on={on}
-        actions={<PlanLine plan={plan} active={active} mayPublish={mayPublish} />}
+        actions={
+          <>
+            <PlanLine plan={plan} active={active} mayPublish={mayPublish} />
+            <StorySign phone />
+          </>
+        }
       />
       {fault && <Notice tone="danger">{fault}</Notice>}
       {notice}
@@ -326,7 +332,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
         {...table}
         toolbar={table.toolbar || full ? <>{table.toolbar}{full}</> : undefined}
         columns={drawn}
-        note={excel ? <><span className="nx-foot-says">{table.note}</span><Excel {...excel} /></> : table.note}
+        note={excel ? <>{table.note && <span className="nx-foot-says">{table.note}</span>}<Excel {...excel} /></> : table.note}
         fill
         name={plain ? undefined : list.name}
         state={larger(list.state, by)}

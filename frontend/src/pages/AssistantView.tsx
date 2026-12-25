@@ -2,12 +2,14 @@ import { Button, Checkbox, DataTable, Empty, Failed, Field, Loading, Notice, Num
 import { DataPage } from "hadi-ui/templates";
 import { useState } from "react";
 import { photoOf } from "../api/accounts";
-import { aiSettings, setLimits, setPerson, type AiPerson, type AiSettings } from "../api/ai";
+import { aiSettings, setLimits, setPerson, setVoice, type AiPerson, type AiSettings } from "../api/ai";
 import type { ApiError } from "../api/call";
 import type { User } from "../api/session";
 import { useAct, useLoad, useTold, useView } from "../hooks";
 import { wordsOf } from "../search";
 import { AI_SETTINGS as SAYS, AI_STATE, QUESTIONS } from "../words/ai";
+import { isOn } from "../switches";
+import { VOICE_SETTINGS } from "../words/voice";
 import { ACCOUNT_ROWS, ROLES } from "../words/team";
 import { SettingsTabs } from "./SettingsTabs";
 
@@ -46,6 +48,12 @@ export function AssistantView({ user, onStop }: { user: User; onStop: (e: ApiErr
           {data ? (
             <>
               <Limits key={data.version} data={data} busy={busy} onSave={(month, day) => void act(() => setLimits(data.version, month, day), (now) => tell(now, SAYS.saved))} />
+              {isOn("voice") && (
+                <Section title={VOICE_SETTINGS.title}>
+                  <Switch label={VOICE_SETTINGS.on} checked={data.voice} disabled={busy} onChange={(on) => void act(() => setVoice(on), (now) => tell(now, on ? VOICE_SETTINGS.opened : VOICE_SETTINGS.closed))} />
+                  <p className="hd-note">{VOICE_SETTINGS.where}</p>
+                </Section>
+              )}
               <Section title={SAYS.people}>
                 <DataTable
                   label={SAYS.people}

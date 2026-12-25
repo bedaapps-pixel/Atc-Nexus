@@ -30,7 +30,7 @@ services:
       traefik.http.middlewares.nexus-steady.ratelimit.burst: "500"
       # Files go straight through: Nexus asks who sends them, and that they may, before it reads any.
       traefik.http.routers.nexus-uploads.entrypoints: https
-      traefik.http.routers.nexus-uploads.rule: Host(`${NEXUS_DOMAIN}`) && Path(`/api/uploads`)
+      traefik.http.routers.nexus-uploads.rule: Host(`${NEXUS_DOMAIN}`) && (Path(`/api/uploads`) || Path(`/api/replies`))
       traefik.http.routers.nexus-uploads.priority: "1001"
       traefik.http.routers.nexus-uploads.tls: "true"
       traefik.http.routers.nexus-uploads.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}

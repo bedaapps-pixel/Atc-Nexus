@@ -8,9 +8,10 @@ import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { chosen as ordersOf, groupOf, nameOf, PARTS, type Part } from "../board";
 import { dims, useAnswer, useLoad, useView } from "../hooks";
+import { Morning, useMorning } from "../Morning";
 import { Excel, outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
-import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
+import { asked, countOf, monthsAfter, monthsIn, rangeOf, spanOf, type Months } from "../range";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ofGroup, ofPairs, ofReady, ofShortOrders } from "../tells/overview";
@@ -43,6 +44,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const { data, error, busy, again, waits } = answer;
   // The figures come first; what the drawing is made of comes beside them.
   const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
+  const summary = useMorning(plan.revision, onStop);
 
   const chosen = (data?.readiness ?? []).filter((x) => !group || (x.group || NONE) === group);
   const count = chosen.reduce((sum, x) => sum + x.orders, 0);
@@ -75,6 +77,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     return (
       // Without an order nothing in it takes the keyboard, so the page itself does: it is longer than a phone.
       <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={dims(answer) || dims(drawn) || undefined}>
+        <Morning of={summary} />
         <div className="nx-first">
           <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
           {isOn("excel") && <Excel onWrite={write} busy={excel.busy} />}
@@ -140,10 +143,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
 }
 
 /** The months of the figures, for the pages they open: the numbers of these, or the same range where it begins later. */
-const lengths = ({ cutoff, months }: Overview): Record<"orders" | "materials", Months> => {
-  const of = (all: string[]) => (all[0]!.slice(0, 7) > cutoff.slice(0, 7) ? rangeOf(all[0]!, all.length) : all.length);
-  return { orders: of(months.orders), materials: of(months.materials) };
-};
+const lengths = ({ cutoff, months }: Overview): Record<"orders" | "materials", Months> => ({ orders: spanOf(months.orders, cutoff), materials: spanOf(months.materials, cutoff) });
 
 /** The first and the last month of a range of one's own (p17), out of those the plan has. */
 function Own({ of, cutoff, onChange }: { of: Months; cutoff: string; onChange: (from: string, count: number) => void }) {
@@ -201,7 +201,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   const plant = group ? ` (${WHOLE_PLANT})` : "";
   const materials = (["purchase", "late", "expedite", "hold"] as const).map((id) => ({
     id,
-    part: ({ purchase: "short", late: "late", expedite: "covered", hold: "none" } as const)[id],
+    part: ACTIONS[id].part,
     name: ACTIONS[id].label,
     n: pairs[id],
     says: `${OF_MATERIALS[id][pairs[id] === 1 ? "one" : "other"]}${id === "late" && pairs.late ? `, ${NEEDED(format.number(of.needed), of.unsure ? format.number(of.unsure) : "")}` : ""}${plant}`,
