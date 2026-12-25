@@ -178,10 +178,10 @@ body {
 @media (min-width: 901px) {
   /* Overview has more to choose from than fits in one line of a small desk: it goes on in the next, and Export stays
      where it is. None is cut, and none of their words is broken. */
-  .hd-pagebar-views:has(> .nx-group-pick) {
+  .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) {
     flex-wrap: wrap;
   }
-  .hd-pagebar-views:has(> .nx-group-pick) > * {
+  .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) > * {
     flex: none;
     white-space: nowrap;
   }

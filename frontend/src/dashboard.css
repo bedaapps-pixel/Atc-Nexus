@@ -214,6 +214,10 @@
   gap: 10px;
   min-inline-size: 0;
 }
+/* Beside a trend, it is the trend that gives way. */
+.nx-figure > p:not(:only-child) {
+  flex: none;
+}
 .nx-figure strong {
   font-size: 46px;
   font-weight: 700;
@@ -612,7 +616,7 @@
   cursor: pointer;
 }
 .nx-gallery[data-low] button {
-  block-size: 158px;
+  block-size: 192px;
 }
 .nx-gallery[data-figures] button {
   flex-direction: row;
@@ -636,13 +640,30 @@
 }
 .nx-gallery button > span:not(.nx-thumb, .hd-sr) {
   display: grid;
+  align-content: start;
+  gap: 2px;
+  line-height: 1.35;
   padding: 9px 44px 11px 16px;
   border-block-start: 1px solid var(--hd-rule);
 }
-.nx-gallery :is(b, small) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Their names stand whole: those of a row have the height of the longest. */
+.nx-gallery:not([data-low], [data-figures]) {
+  row-gap: 0;
+}
+.nx-gallery:not([data-low], [data-figures]) > li {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  margin-block-end: 14px;
+}
+.nx-gallery:not([data-low], [data-figures]) button {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  block-size: auto;
+}
+.nx-gallery:not([data-low], [data-figures]) .nx-thumb {
+  block-size: 116px;
 }
 .nx-gallery b {
   font-weight: 600;

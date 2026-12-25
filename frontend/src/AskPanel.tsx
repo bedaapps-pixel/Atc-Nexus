@@ -16,6 +16,7 @@ import { Microphone } from "./Voice";
 import { AROUND, FIRST, LENGTH, OTHER_PAGES, PAGE_ASKS, SHARE, TALKS } from "./words/ai";
 import { AI } from "./words/ask";
 import { PAGE } from "./words/menu";
+import { WAYS } from "./words/overview";
 
 /** The height of the box to ask in: it grows with what is typed, to eight lines. */
 const BOX_MOST = 180;
@@ -146,7 +147,7 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
               <Box
                 ref={box}
                 busy={asking.busy}
-                sees={sees && page in PAGE ? { label: label ?? PAGE[page], onRemove: () => setWithout(here) } : null}
+                sees={sees && page in PAGE ? { label: label ?? (sees.board ? WAYS.mine : PAGE[page]), onRemove: () => setWithout(here) } : null}
                 detailed={asking.detailed}
                 onDetailed={asking.onDetailed}
                 onSend={(q) => asking.send(q, sees)}
