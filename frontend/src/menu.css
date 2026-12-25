@@ -24,7 +24,11 @@
   --steel-right: #6f7e76; /* hadi-ok: a colour of the signs */
   --rope: #c6d2cb; /* hadi-ok: a colour of the signs */
 }
+/* As large as this wherever else they stand, such as in the search: the library gives a size to its own signs alone. */
 .nx-model {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
   overflow: visible;
 }
 .nx-model-none {
@@ -36,7 +40,6 @@
 
 /* ---- The entries: every one as high as the next, and the files and settings at the foot ---- */
 .hd-side-list a > .nx-model {
-  flex: none;
   inline-size: 32px;
   block-size: 32px;
 }
@@ -132,7 +135,7 @@
 }
 
 /* ---- A lower screen: every entry in sight, eleven of them at 720 ---- */
-@media (max-height: 859px) {
+@media (max-height: 899px) {
   .hd-root .hd-shell > .hd-side {
     padding-block: 4px;
   }
