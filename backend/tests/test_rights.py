@@ -96,6 +96,8 @@ ADDRESSES = {
     ("POST", "/api/me/photo"): (SIGNED_IN, "read"),
     ("GET", "/api/people"): (SIGNED_IN, "read"),
     ("GET", "/api/people/7/photo"): (SIGNED_IN, "read"),
+    ("GET", "/api/activity"): (PUBLISHES, "activity"),
+    ("POST", "/api/activity.xlsx"): (PUBLISHES, "activity"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
 }
@@ -191,7 +193,8 @@ def test_t117_the_list_above_holds_every_address_there_is():
     assert named == {route: view.asks for route, view in there.items()}
     for route, view in there.items():
         files = [right for right in view.asks.values() if right == "export"]
-        assert bool(files) == route.endswith(".xlsx"), route
+        # The file of the activity is for whoever may read it: a Super Admin, who has both.
+        assert bool(files) == (route.endswith(".xlsx") and route != "api/activity.xlsx"), route
     assert "rules" not in {right for asked in named.values() for right in asked.values()}  # R049
 
 

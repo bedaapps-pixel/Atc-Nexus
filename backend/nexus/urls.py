@@ -17,7 +17,7 @@ from planning import (
     views,
 )
 from planning.web import asks, every_one_asks
-from team import accounts
+from team import accounts, activity
 
 # Each view names the right it asks for (`right=` of `planning.web.call`), or `asks` names it here.
 urlpatterns = [
@@ -66,7 +66,7 @@ urlpatterns = [
     path("api/pairs/undo", pairs.undo),
     path("api/rules", rules.fixed),
     path("api/reports", asks("read", reports.listed)),
-    path("api/reports/<str:name>.xlsx", asks("export", reports.excel)),
+    path("api/reports/<str:name>.xlsx", asks("export", reports.excel, act="exported")),
     path("api/reports/<str:name>", asks("read", reports.report)),
     path("api/views", kept.either),
     path("api/views/open", kept.open_with),
@@ -80,6 +80,8 @@ urlpatterns = [
     path("api/me/photo", accounts.set_photo),
     path("api/people", accounts.people),
     path("api/people/<int:pk>/photo", accounts.photo),
+    path("api/activity", activity.listed),
+    path("api/activity.xlsx", activity.excel),
     path("api/health", views.health),
     re_path(r"^api/(?P<rest>.*)$", views.unknown),
     re_path(r"^.*$", views.page),

@@ -9,6 +9,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 NEXUS = "Nexus"  # who did it, when it was the worker by itself
 AT_THE_SERVER = "at the server"  # who did it, when it was a command there: a blank stands in no name of an account
+UNKNOWN = "an unknown name"  # who tried to sign in with a name that no account has
 
 KINDS = {
     "sign_in": "Signing in",
@@ -19,7 +20,6 @@ KINDS = {
     "twice": "Written twice",
     "notes": "Reasons and messages",
     "files": "Excel files",
-    "tasks": "Tasks",
     "refused": "Not allowed",
 }
 
@@ -58,12 +58,31 @@ ACTS = {
     "wrote_reason": Act("notes", "Wrote a reason"),
     "copied_message": Act("notes", "Copied a message"),
     "exported": Act("files", "Took an Excel file"),
-    "task_given": Act("tasks", "Gave a task"),
-    "task_handed": Act("tasks", "Handed over a task"),
-    "task_changed": Act("tasks", "Changed a task"),
-    "task_done": Act("tasks", "Completed a task"),
     "asked": Act("refused", "Asked for what their account may not do"),
 }
+
+
+# Why something was refused, by the code of the refusal (`web.Stop`). The words of a refusal itself can name what a file
+# holds or what somebody typed, so they stand in no line.
+WHY = {
+    "wrong": "wrong password", "old": "wrong password", "wait": "too many wrong tries", "new": "not a password to take",
+    "new_password": "the temporary password first", "sign_in": "signed out meanwhile", "not_allowed": "not allowed",
+    "changed": "somebody else was quicker", "stale": "the plan changed meanwhile", "compare": "to be compared again",
+    "busy": "another upload was worked out", "theirs": "files of somebody else waited", "gone": "not there any more",
+    "not_yours": "files of somebody else", "cutoff": "the day of the files", "same": "the same as in use",
+    "files": "the files", "stopped": "the calculation stopped twice", "fault": "Nexus failed",
+    "no_plan": "no plan yet", "steps_pending": "the plan was being worked out",
+    "steps_never": "the plan could not be worked out", "working": "the plan was being worked out",
+    "decided": "decided already", "not_needed": "nothing to take off", "last": "the last Super Admin",
+    "closed": "the account is closed", "open": "the account is open", "own": "one's own account",
+    "given": "not with this role", "name": "the name", "fullName": "the name of the person", "email": "the e-mail",
+    "position": "the position", "department": "the department", "photo": "no photo", "too_large": "too large",
+    "too_many": "too many", "had": "had already", "why": "without a reason", "words": "the words", "codes": "the list",
+    "choice": "the reason", "orders": "the list", "proof": "without proof", "bad_request": "not readable",
+    "method": "not readable", "off": "nothing to take off", "never": "the plan cannot be worked out again",
+    "quantity": "the quantity", "same_row": "the same line twice", "material": "not the same material",
+    "twice": "the same lines twice", "chain": "reduced already", "kept": "more than there is",
+}  # fmt: skip
 
 
 def known(act: str) -> str:

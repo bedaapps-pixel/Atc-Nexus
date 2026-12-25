@@ -288,13 +288,9 @@ def not_done(who: str, what: str, why: str, target: str = "", *, ref: Any = "") 
 
 def _not_done(request: HttpRequest, act: str, why: str, at: dict[str, Any]) -> None:
     """Of an address that stands for an act; and of every other one, when somebody asked for what they may not do."""
-    if not (act or why == "not_allowed") or not request.user.is_authenticated:
-        return
-    if act:
-        said = {"what": act, "ref": at.get("pk", "")} | getattr(request, "spoken", {})
-    else:
-        said = {"what": "asked", "target": str(request.resolver_match.route) if request.resolver_match else ""}
-    not_done(request.user.username, why=why, **said)
+    if (act or why == "not_allowed") and request.user.is_authenticated:
+        said = {"what": act or "asked", "target": request.path.removeprefix("/api/"), "ref": at.get("pk", "")}
+        not_done(request.user.username, why=why, **said | getattr(request, "spoken", {}))
 
 
 def same_plan(site: Site, revision: Any) -> None:

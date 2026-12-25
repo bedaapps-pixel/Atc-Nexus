@@ -33,7 +33,7 @@ from planning.web import UNREADABLE, Stop, body, call, counted_as, needs, note, 
 from .acts import NEXUS
 from .models import Grant, Photo, Profile, Turn
 from .pictures import PHOTO_MOST, SIDE, NoPicture, picture
-from .rights import GIVEN, RIGHTS, one_super_admin_stays, rights_of, role
+from .rights import GIVEN, RIGHT_WORDS, RIGHTS, one_super_admin_stays, rights_of, role
 
 ROLES = ("super_admin", "engineer", "viewer")  # as the columns of `RIGHTS`
 ROLE_WORDS = ("Super Admin", "Engineer", "Viewer")
@@ -401,7 +401,10 @@ def _about(request: HttpRequest, pk: int, what: str = "") -> None:
 @call("GET", right="accounts")
 def listed(request: HttpRequest) -> dict[str, Any]:
     """With the table of rights: the page says what comes with a role, what can be given and what never."""
-    table = [{"right": right, **dict(zip(ROLES, how, strict=True))} for right, how in RIGHTS.items()]
+    table = [
+        {"right": right, "words": RIGHT_WORDS[right], **dict(zip(ROLES, how, strict=True))}
+        for right, how in RIGHTS.items()
+    ]
     return {"accounts": accounts(), "rights": table}
 
 

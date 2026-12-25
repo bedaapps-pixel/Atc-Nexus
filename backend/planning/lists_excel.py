@@ -180,7 +180,7 @@ LATER = (
 )
 
 
-@call("POST", right="export", reads=True, most=LIST_MOST)
+@call("POST", right="export", reads=True, most=LIST_MOST, act="exported")
 def orders_excel(request: HttpRequest) -> HttpResponse:
     """The rows on the screen; or, with the view `readiness`, the orders that the chart of Overview counts, of one
     product group or of all."""
@@ -291,7 +291,7 @@ ACTION_NOTES = [
 ]  # fmt: skip
 
 
-@call("POST", right="export", reads=True, most=LIST_MOST)
+@call("POST", right="export", reads=True, most=LIST_MOST, act="exported")
 def buying_excel(request: HttpRequest) -> HttpResponse:
     data, site, months = asked(request)
     view = data.get("view", "supplier")
@@ -341,7 +341,7 @@ PLAN_NOTES = [
 ]  # fmt: skip
 
 
-@call("POST", right="export", reads=True, most=LIST_MOST)
+@call("POST", right="export", reads=True, most=LIST_MOST, act="exported")
 def plan_excel(request: HttpRequest) -> HttpResponse:
     """A row is a material in a month: its `n`, and which month of the period, from 0."""
     data, site, months = asked(request, steps=False)

@@ -39,6 +39,22 @@ RIGHTS = {
     "rules":     (NO, NO, NO),  # nobody changes how Nexus counts, and there is no address for it (R049)
 }  # fmt: skip
 
+# As the pages and the activity call them.
+RIGHT_WORDS = {
+    "read": "Look at every page",
+    "tasks": "Take part in tasks",
+    "export": "Take Excel files",
+    "reasons": "Write reasons and marks",
+    "publish": "Upload and publish",
+    "leave_out": "Leave materials out",
+    "deduct": "Take off what is written twice",
+    "tasks_all": "Manage every task",
+    "restore": "Go back to an earlier plan",
+    "accounts": "Accounts and settings",
+    "activity": "See the activity",
+    "rules": "Change how Nexus counts",
+}
+
 REFUSED = {
     "read": "Your account cannot look at this.",
     "tasks": "Your account cannot take part in tasks.",

@@ -81,7 +81,8 @@ def handed(
     request: HttpRequest, site: Site, report: str, target: str, rows: int, shown: str, file: bytes, **more: str
 ) -> HttpResponse:
     """The file, under the name of its page and the day of the files. That it was taken stays written down."""
-    note(request.user.username, "exported", target, revision=site.revision, rows=rows, shown=shown, **more)
+    told = {"report": report, "revision": site.revision, "rows": rows, "shown": shown}
+    note(request.user.username, "exported", target, **told, **more)
     response = HttpResponse(file, content_type=XLSX)
     response["Content-Disposition"] = f'attachment; filename="Nexus {report} {site.active.cutoff}.xlsx"'
     return response

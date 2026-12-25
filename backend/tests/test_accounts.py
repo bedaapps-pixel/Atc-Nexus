@@ -391,7 +391,7 @@ def test_i08_whoever_is_no_super_admin_is_refused_at_every_address_and_that_is_w
             ("asked", "", "not_allowed"), ("account_made", "", "not_allowed"),
             *((w, str(a["id"]), "not_allowed") for w in ("account_changed", "password_given", "account_closed", "account_opened")),
         ]  # fmt: skip
-        assert rows[0].target == "api/accounts"
+        assert rows[0].target == "accounts"
     assert User.objects.filter(is_superuser=True).count() == 1
 
 
@@ -417,7 +417,7 @@ def test_t118_no_answer_and_no_line_holds_a_password_or_its_digest():
 def test_t118_the_page_is_told_the_table_of_rights():
     rows = {r["right"]: r for r in chief().get("/api/accounts").json()["rights"]}
     assert len(rows) == 12 and rows["export"] == {
-        "right": "export", "super_admin": "yes", "engineer": "yes", "viewer": "given"
+        "right": "export", "words": "Take Excel files", "super_admin": "yes", "engineer": "yes", "viewer": "given"
     }  # fmt: skip
 
 

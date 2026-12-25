@@ -227,7 +227,7 @@ def test_t043_many_tries_at_once_count_too(monkeypatch):
     seen = []
     monkeypatch.setattr("planning.views.authenticate", lambda *a, **k: seen.append(SignInTry.objects.count()))
     sign_in("ann")
-    assert seen == [1] and Event.objects.filter(what="signed_in").count() == 1
+    assert seen == [1] and Event.objects.filter(what="signed_in", result="done").count() == 1
 
 
 # ------------------------------------------------------------ one name, from many places
