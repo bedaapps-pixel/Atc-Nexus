@@ -1,0 +1,309 @@
+/* Two of a kind side by side (CompareView.tsx): the name of each fact in the middle, and a figure of each on both sides of it. */
+.nx-vs-page {
+  container: over / inline-size;
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 14px;
+}
+.nx-vs {
+  gap: 10px;
+  padding-block: 16px 6px;
+}
+.nx-vs-heads {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(190px * var(--nx-wider, 1)) minmax(0, 1fr);
+  align-items: start;
+  justify-items: center;
+  padding-inline: 16px;
+}
+.nx-vs-head {
+  display: grid;
+  gap: 5px;
+  inline-size: 100%;
+  justify-items: start;
+}
+.nx-vs-head[data-side="a"] {
+  justify-items: end;
+  text-align: end;
+}
+.nx-vs-head > .nx-pick.nx-vs-pick {
+  inline-size: 100%;
+  max-inline-size: 560px;
+}
+.nx-vs-pick > .nx-pick-face {
+  font-weight: 650;
+}
+.nx-vs-state,
+.nx-vs-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+[data-side="a"] > :is(.nx-vs-state, .nx-vs-ways) {
+  justify-content: end;
+}
+/* What comes of it. */
+.nx-over-box > p.nx-vs-verdict {
+  margin: 2px 16px;
+  padding: 11px 16px;
+  border-radius: var(--hd-radius-control);
+  background: var(--hd-quiet);
+  font-size: calc(15px * var(--nx-wider, 1));
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.nx-over-box > p.nx-vs-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-block-end: 0;
+  font-size: var(--hd-fs-table);
+}
+.nx-vs-hints button {
+  min-block-size: 28px;
+  padding: 3px 11px;
+  border: 1px solid var(--hd-border);
+  border-radius: 99px;
+  background: var(--hd-surface);
+  color: var(--hd-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.nx-vs-hints button b {
+  color: var(--hd-text);
+}
+.nx-vs-hints button:hover {
+  border-color: var(--hd-text);
+}
+.nx-vs-hints button[aria-pressed="true"] {
+  border-color: var(--hd-brand);
+  background: var(--hd-brand-tint);
+}
+.nx-vs-facts {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.nx-vs-facts :is(td, th) {
+  padding: 7px 16px;
+  border-block-start: 1px solid var(--hd-rule);
+  vertical-align: middle;
+}
+.nx-vs-names {
+  inline-size: calc(190px * var(--nx-wider, 1));
+}
+.nx-vs-facts tbody th {
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-table);
+  font-weight: 500;
+  text-align: center;
+}
+.nx-vs-value {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+[data-side="b"] > .nx-vs-value {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+[data-side="a"] > .nx-vs-value {
+  justify-content: flex-end;
+}
+.nx-vs-said {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+[data-side="a"] .nx-vs-said {
+  text-align: end;
+}
+[data-side="b"] .nx-vs-said {
+  flex-direction: row-reverse;
+}
+[data-better] .nx-vs-said {
+  font-weight: 700;
+}
+.nx-vs-said > svg {
+  flex: none;
+  inline-size: 15px;
+  color: var(--hd-success-fill);
+}
+.nx-vs-bar {
+  display: flex;
+  flex: 1;
+  block-size: 10px;
+}
+[data-side="a"] .nx-vs-bar {
+  justify-content: flex-end;
+}
+.nx-vs-bar > i {
+  min-inline-size: 0;
+  border-radius: 3px;
+  background: var(--hd-edge);
+}
+[data-better] .nx-vs-bar > i {
+  background: var(--hd-success-fill);
+}
+
+/* What stands under them: two beside each other end at one height. */
+.nx-vs-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.nx-vs-lines {
+  max-block-size: 640px;
+  overflow: auto;
+  padding: 0 16px 12px;
+}
+.nx-vs-shared {
+  justify-self: start;
+  margin-block-start: 8px;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: var(--hd-brand-tint);
+  color: var(--hd-link);
+  font-size: var(--hd-fs-note);
+  font-weight: 600;
+}
+.nx-vs-long {
+  max-block-size: 460px;
+}
+.nx-vs-chart {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 8px;
+}
+.nx-vs-chart > p {
+  padding-inline: 2px;
+}
+.nx-vs-needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.nx-vs-shares td {
+  inline-size: 34%;
+}
+.nx-vs-shares .nx-made-of {
+  max-inline-size: 340px;
+}
+/* What the two answers free: each alone at its own side, and in the middle what takes both. */
+.nx-vs-frees {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+.nx-vs-frees > span {
+  display: flex;
+  gap: 3px;
+  block-size: 34px;
+}
+.nx-vs-frees > span > i {
+  display: grid;
+  place-items: center;
+  min-inline-size: 34px;
+  border-radius: 5px;
+  color: var(--hd-surface);
+  font-style: normal;
+  font-weight: 700;
+}
+.nx-vs-frees [data-is] {
+  --is: var(--hd-hue-1);
+}
+.nx-vs-frees [data-is="both"] {
+  --is: var(--hd-success-fill);
+}
+.nx-vs-frees [data-is="b"] {
+  --is: var(--hd-hue-4);
+}
+.nx-vs-frees i {
+  background: var(--is);
+}
+.nx-vs-frees ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-vs-frees li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nx-vs-frees li > i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 3px;
+}
+@container over (max-width: 868px) {
+  .nx-vs-heads {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .nx-vs-head[data-side="a"] {
+    justify-items: start;
+    text-align: start;
+  }
+  [data-side="a"] > :is(.nx-vs-state, .nx-vs-ways) {
+    justify-content: start;
+  }
+  :is(.nx-vs-hints button, .nx-vs-ways a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    min-block-size: 44px;
+  }
+  .nx-vs-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The name of a fact stands over its two figures. */
+  .nx-vs-facts,
+  .nx-vs-facts tbody {
+    display: block;
+  }
+  .nx-vs-facts tbody tr {
+    display: grid;
+    grid-template: "name name" auto "a b" auto / minmax(0, 1fr) minmax(0, 1fr);
+    padding: 8px 16px;
+    border-block-start: 1px solid var(--hd-rule);
+  }
+  .nx-vs-facts tbody :is(td, th) {
+    padding: 2px 6px;
+    border: 0;
+  }
+  .nx-vs-facts tbody th {
+    grid-area: name;
+  }
+  .nx-vs-facts td[data-side="a"] {
+    grid-area: a;
+  }
+  .nx-vs-facts td[data-side="b"] {
+    grid-area: b;
+  }
+}
+@media print {
+  .nx-vs-lines,
+  .nx-vs-long {
+    max-block-size: none;
+    overflow: visible;
+  }
+  :is(.nx-vs-bar, .nx-vs-frees) * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+@media (forced-colors: active) {
+  :is(.nx-vs-bar, .nx-vs-frees) i {
+    forced-color-adjust: none;
+  }
+}

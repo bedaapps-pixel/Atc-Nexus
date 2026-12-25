@@ -4,7 +4,7 @@ import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
-import { Code, CopyButton, ExcludedStory, SmallTable, Taken, To, ToOrder } from "../parts";
+import { Beside, Code, CopyButton, ExcludedStory, SmallTable, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
@@ -111,6 +111,7 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
     >
       {at && <div ref={opened} className="nx-opened">{near ? held && <BehindNear m={data} at={at} by={near.by} month={near.month} since={view.every[0]!} revision={revision} period={reach} onStop={onStop} /> : <Behind m={data} at={at} as={as} period={reach} />}</div>}
       <Story m={data} />
+      <Beside kind="material" of={keyOf(data)} months={reach} />
       <BalanceChart m={data} revision={revision} at={at && near && held ? { day: at.month === "late" ? data.months[0]!.first : at.month, by: near.by } : null} onStop={onStop} onOpen={onPart} />
       <WhatToDo m={data} period={reach} />
       <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />

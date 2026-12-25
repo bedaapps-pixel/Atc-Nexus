@@ -119,6 +119,15 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - Late lines have a bar beside their number, against those of the first supplier. On a phone the number stands alone.
 - In the panel of an order each material has one bar over its figures: in stock green, late amber, dated blue, missing red (grey where the material is excluded). Where a figure is not known there is no bar.
 
+## The map of an order, and two side by side
+
+- The map reads from who gives to the order: supplier, material, part, order. A piece has the colour of its state at its edge; what holds the order is tinted, and what is to be done first shines. Nothing is said by colour alone: the same words stand in the piece, in the box beside it and in the table.
+- What is in stock stands together in one piece as soon as there are more than seven materials, and opens on a press. A line that comes in time moves; one that is stuck stands still. Nobody who asks for less movement sees any.
+- `frontend/src/order-map.ts` says what is drawn and where, and knows no React: no piece lies over another, and a line goes past what it does not join. It judges nothing. The pieces grow with the letters of the person.
+- A room narrower than 868 shows the same as a tree from the order down: that is a phone, and also a computer with the assistant open.
+- Side by side puts the name of a fact in the middle and a figure on each side. A bar is drawn only of two figures in one unit and on one side of zero, and only where one is better is one marked. A fact that neither has is left out.
+- Neither page has an entry in the menu: one comes from the three panels, and from two ticked orders. Without anything in the address they choose for themselves, so they are never empty. They have no Excel file: the lists have those figures.
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |

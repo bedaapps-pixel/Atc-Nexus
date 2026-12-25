@@ -102,8 +102,8 @@ export const excludedAnswers = {
     "order": {"n": 2, "ref": "P/MO/00001", "start": "2026-12-07", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-A", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 1, "ready": "2026-12-01", "lateDays": 0, "alone": ""},
     "todo": [],
     "lines": [
-      {"row": 2, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 5, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
-      {"row": 3, "code": "FB-1700", "name": "Test wire", "uom": "PC", "via": "", "need": 8, "stock": 3, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": true, "check": null},
+      {"row": 2, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 5, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "status": "ready", "excluded": false, "check": null},
+      {"row": 3, "code": "FB-1700", "name": "Test wire", "uom": "PC", "via": "", "need": 8, "stock": 3, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "status": "data", "excluded": true, "check": null},
     ],
     "noStart": [],
     "parts": [],

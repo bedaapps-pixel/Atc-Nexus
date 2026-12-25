@@ -68,6 +68,7 @@ To the owner: the table of rights (question 1 of the plan). The task does not wa
 | POST `/api/orders.xlsx` | signed in | `export` | Super Admin, Engineer, and a Viewer who was given it: every account of today |
 | GET `/api/orders/arrivals` | signed in | `read` | every account |
 | GET `/api/orders/{n}` | signed in | `read` | every account |
+| GET `/api/orders/{n}/map` | signed in | `read` | every account |
 | GET `/api/orders/{n}/let-go` | signed in | `read` | every account |
 | GET `/api/orders/{n}/from/{giver}` | signed in | `read` | every account |
 | POST `/api/notes/reasons` | may publish | `reasons` | Super Admin |

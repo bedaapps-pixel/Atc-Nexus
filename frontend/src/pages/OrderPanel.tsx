@@ -1,10 +1,11 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
-import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
+import { order, type Check, type Named, type OrderDetail, type OrderHead, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
 import { bring, useAnswer, useOpened } from "../hooks";
-import { Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
+import { Beside, Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
+import { Shares } from "../order-parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";
 import { isOn } from "../switches";
@@ -33,6 +34,18 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   onReason: (order: Asked) => void;
 }
 
+/** When it starts, and from when it can. */
+export function Starts({ o, cutoff }: { o: OrderHead; cutoff: string }) {
+  const { format } = useHadi();
+  const start = ago(format, o.start, cutoff);
+  return (
+    <p>
+      {o.start ? <>Start <b>{format.date(o.start)}</b>{start && `, ${start}`}. </> : o.why !== "no_start" && "It has no start date. "}
+      {canStart(o, format.date, (days) => format.count(days, DAYS))}
+    </p>
+  );
+}
+
 export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
@@ -49,16 +62,13 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
       </SidePanel>
     );
   const o = data.order;
-  const start = ago(format, o.start, active.cutoff);
   return (
     <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={o.product} onClose={onClose} panelKey={o.ref}>
       <div ref={body} className="nx-gap">
         <div className="nx-lines">
           <Status tone={STATE[o.status].tone}>{STATE[o.status].label}</Status>
-          <p>
-            {o.start ? <>Start <b>{format.date(o.start)}</b>{start && `, ${start}`}. </> : o.why !== "no_start" && "It has no start date. "}
-            {canStart(o, format.date, (days) => format.count(days, DAYS))}
-          </p>
+          <Starts o={o} cutoff={active.cutoff} />
+          <Beside kind="order" of={o.ref} months={months} />
         </div>
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
@@ -133,7 +143,8 @@ function WhatToDo({ data, months, format }: Shown) {
     </Section>
   );
 }
-function Entry({ t, months, format }: { t: Todo } & Pick<Shown, "months" | "format">) {
+/** One line of what is to be done, or two where quality is asked before anything is bought. */
+export function Entry({ t, months, format }: { t: Todo } & Pick<Shown, "months" | "format">) {
   const kind = t.come ? "come" : t.kind;
   // Held stock that would do is asked about before anything is bought.
   const release = t.kind === "buy" && (t.held ?? 0) > 0 ? t.held! : 0;
@@ -211,14 +222,7 @@ const FIGURES: { head: string; of: (l: OrderLine) => number | null }[] = [
   { head: "Dated", of: (l) => l.dated },
   { head: "Missing", of: (l) => l.missing },
 ];
-/** In the colours of the states of page 12 that they lead to. Missing raises no alert where the material is excluded (R042). */
-const FROM = (l: OrderLine) => [["good", l.stock], ["unsure", l.overdue], ["ahead", l.dated], [l.excluded ? "need" : "less", l.missing]] as const;
 const SAID = [["good", "In stock"], ["unsure", "Late"], ["ahead", "Dated"], ["less", "Missing"]] as const;
-/** The figures under it as one bar. Where one is not known there is none. */
-const From = ({ l }: { l: OrderLine }) =>
-  !l.need || FROM(l).some(([, q]) => q === null) ? null : (
-    <span className="nx-made-of" aria-hidden>{FROM(l).map(([look, q]) => q! > 0 && <i key={look} data-look={look} style={{ flexGrow: q! / l.need!, flexBasis: 0 }} />)}</span>
-  );
 /** What holds it, and the rest on demand (p18). The name stands over the figures, so that seven digits have their room. */
 function Materials({ data, months, format }: Shown) {
   const [every, setEvery] = useOpened(`all of ${data.order.ref}`);
@@ -256,7 +260,7 @@ function Materials({ data, months, format }: Shown) {
                       asksIn(l.row),
                     ].filter(Boolean).join(". ")}
                   </small>
-                  <From l={l} />
+                  <Shares of={l} />
                 </th>
               </tr>
               <tr>

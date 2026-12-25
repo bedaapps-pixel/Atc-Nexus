@@ -8,7 +8,7 @@ import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
 import type { Faults } from "../api/faults";
 import type { By, IdleMaterials, MaterialDetail, MaterialNear, MaterialPeriods, Materials, Shortages } from "../api/materials";
-import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
+import type { Cause, Check, Kind, OrderDetail, OrderMap, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Data } from "../api/data";
 import type { Notices } from "../api/notices";
 import type { Overview } from "../api/overview";
@@ -31,6 +31,8 @@ export interface Answers {
   order: OrderDetail[];
   /** What each waits for, by its day. */
   arrivals: Arrivals;
+  /** What the drawing of each order has beside its panel. */
+  map: Pick<OrderMap, "gives" | "ties">[];
   buying: Buying;
   /** By the key of the supplier. */
   supplier: Record<string, SupplierDetail>;

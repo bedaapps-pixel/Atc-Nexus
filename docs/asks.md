@@ -74,4 +74,6 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A073 | Size of the text and room between the rows, each person for themselves | 2026-12-25 | P072; pictures agreed by the owner on 25 December |
 | A074 | Reader of the tour and the settings: when a sign-in runs out with something unsent, and the same person changes the same list at another computer before signing in again in the first window, the older widths win | 2026-12-25 | later: harmless, P071 |
 | A075 | Reader of the text sizes: the names under the signs of the narrow menu, the action ring and the letters in the charts do not grow with the text | 2026-12-25 | later: harmless, P072 |
+| A080 | A drawing that joins an order to its materials and their suppliers, with the piece that is stuck lit | 2026-12-25 | P080, T130; pictures agreed by the owner on 25 December |
+| A081 | Two orders, two materials or two suppliers on one page | 2026-12-25 | P081, T130; pictures agreed by the owner on 25 December |
 | A090 | In the charts with dates the wheel goes into the time and not only closer: months, half months, weeks, days, each worked out anew; one press leads back | 2026-12-25 | in the release of the evening of 25 December; the look agreed by the owner that day, from a film and pictures |

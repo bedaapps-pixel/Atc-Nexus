@@ -4,7 +4,7 @@ import { markCopied, supplier, type Call, type Delivery, type Waiting } from "..
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
 import { useAct, useAnswer, useOpened } from "../hooks";
-import { Code, CopyText, Excluded, SmallTable, To, ToOrder, type PageProps } from "../parts";
+import { Beside, Code, CopyText, Excluded, SmallTable, To, ToOrder, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS, ORDERS } from "../words";
@@ -37,6 +37,7 @@ export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, on
         {call.dates ? <><b>{format.count(call.dates, LATE_LINES)}</b>, the oldest {format.count(call.oldest!, DAYS)}. </> : "Nothing is late. "}
         <span title={COUNTS.wait}>{WAITS(call.orders, call.ordersForLate, format.count(call.orders, ORDERS))}{call.frees > 0 && `; ${call.frees} can start after its answer`}.</span>
       </p>
+      <Beside kind="supplier" of={call.key} months={months} />
       {error && !busy ? (
         <Failed title="The supplier could not be read" onRetry={again}>{error.message}</Failed>
       ) : !data ? (

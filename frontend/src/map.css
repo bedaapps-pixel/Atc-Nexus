@@ -1,0 +1,290 @@
+/* The drawing of an order (MapView.tsx): its pieces stand where order-map.ts puts them, over the lines that join them. */
+.hd-pagebar-views > .nx-pick.nx-map-pick {
+  flex: none;
+  inline-size: auto;
+  max-inline-size: min(460px, 38vw);
+}
+/* Both pages go by the room they have, as Overview does. */
+.nx-map-page {
+  container: over / inline-size;
+  display: grid;
+  align-content: stretch;
+}
+.nx-map-room {
+  position: relative;
+  flex: 1;
+  min-block-size: 480px;
+  margin: 2px 8px 8px;
+  overflow-x: auto;
+}
+.nx-map {
+  position: relative;
+}
+.nx-map > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.nx-map-head {
+  position: absolute;
+  inset-block-start: 4px;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
+
+/* A piece. The edge at its side has the colour of what it is, and what holds the order is lit. */
+.nx-piece {
+  --glow: transparent;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-inline-size: 0;
+  padding: 7px 12px 7px 15px;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-block);
+  background: var(--hd-surface);
+  color: var(--hd-text);
+  font: inherit;
+  font-size: var(--hd-fs-table);
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+  transition: opacity 160ms, box-shadow 160ms;
+}
+.nx-map > .nx-piece {
+  position: absolute;
+}
+.nx-piece::before {
+  content: "";
+  position: absolute;
+  inset-block: 9px;
+  inset-inline-start: 6px;
+  inline-size: 3px;
+  border-radius: 2px;
+  background: var(--part);
+}
+.nx-piece :is(b, small, .nx-map-top > span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nx-piece b {
+  font-weight: 650;
+}
+.nx-piece small {
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
+.nx-map-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nx-map-top > span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.nx-piece .nx-made-of {
+  margin-block: 5px 1px;
+  block-size: 6px;
+}
+.nx-piece[data-is="root"] {
+  gap: 3px;
+  padding-block: 12px;
+}
+.nx-piece[data-is="root"] > b {
+  font-size: var(--hd-fs-heading);
+}
+.nx-piece[data-is="rest"] {
+  border-style: dashed;
+  background: transparent;
+}
+.nx-piece[data-holds] {
+  border-color: var(--part);
+  background: color-mix(in srgb, var(--part) 9%, var(--hd-surface));
+}
+.nx-piece[data-worst] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--part) 26%, transparent), 0 0 22px color-mix(in srgb, var(--part) 38%, transparent);
+}
+.nx-piece:hover {
+  border-color: var(--hd-text);
+}
+.nx-piece[aria-pressed="true"] {
+  border-color: var(--hd-action);
+  outline: 2px solid var(--hd-action);
+  outline-offset: 1px;
+}
+.nx-piece:focus-visible {
+  outline: 3px solid var(--hd-action);
+  outline-offset: 2px;
+}
+/* Another one is in hand: this one steps back, and can still be read. */
+.nx-piece[data-dim] {
+  border-color: var(--hd-border);
+  background: var(--hd-surface);
+  box-shadow: none;
+  color: var(--hd-muted);
+}
+.nx-piece[data-dim]::before,
+.nx-piece[data-dim] .nx-made-of {
+  opacity: 0.3;
+}
+
+/* The lines. One in time moves towards the order, and one that is stuck stands still in its colour. */
+.nx-map path {
+  fill: none;
+  stroke: var(--part);
+  stroke-linecap: round;
+  transition: opacity 160ms;
+}
+.nx-tie {
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
+[data-holds] > .nx-tie {
+  stroke-width: 2.5;
+  opacity: 0.9;
+}
+[data-worst] > .nx-tie {
+  stroke-width: 3.5;
+  opacity: 1;
+}
+.nx-tie-glow {
+  stroke-width: 13;
+  opacity: 0.2;
+}
+.nx-tie-moves {
+  stroke-width: 3;
+  stroke-dasharray: 1 15;
+  animation: nx-tie-moves 1.4s linear infinite;
+}
+@keyframes nx-tie-moves {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+.nx-map svg[data-at] g:not([data-lit]) path {
+  opacity: 0.1;
+}
+.nx-map-key {
+  margin: 0;
+  padding-block-start: 0;
+  list-style: none;
+  font-size: var(--hd-fs-note);
+}
+
+/* Beside it: what to do. */
+.nx-map-says {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--hd-space-3);
+  padding: 0 16px 14px;
+}
+.nx-map-says h3 {
+  margin: 0;
+  font-size: var(--hd-fs-table);
+}
+.nx-map-ways {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+@container over (min-width: 1131px) {
+  /* As high as the drawing, and what is longer moves in it. */
+  .nx-map-side {
+    max-block-size: 0;
+    min-block-size: 100%;
+  }
+}
+
+/* On a phone it is a tree, from the order down. */
+.nx-map-tree,
+.nx-map-tree ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-map-tree {
+  padding: 4px 16px 12px;
+}
+.nx-map-tree ul {
+  margin-block-start: 8px;
+  padding-inline-start: 18px;
+}
+.nx-map-tree ul > li {
+  position: relative;
+}
+.nx-map-tree ul > li::before {
+  content: "";
+  position: absolute;
+  inset-block: -8px 0;
+  inset-inline-start: -10px;
+  border-inline-start: 2px solid var(--hd-border);
+}
+.nx-map-tree ul > li:last-child::before {
+  inset-block-end: auto;
+  block-size: 32px;
+}
+.nx-map-tree ul > li::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 23px;
+  inset-inline-start: -10px;
+  inline-size: 10px;
+  border-block-start: 2px solid var(--hd-border);
+}
+.nx-map-tree ul > li[data-holds]::after {
+  border-color: var(--part);
+}
+.nx-map-tree .nx-piece {
+  inline-size: 100%;
+  min-block-size: 44px;
+}
+@container over (max-width: 868px) {
+  .nx-map-ways a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+}
+.nx-map-tree .nx-map-side {
+  margin-block-start: 8px;
+}
+@media (max-width: 900px) {
+  .hd-pagebar-views > .nx-pick.nx-map-pick {
+    flex: 1 1 60%;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-tie-moves {
+    animation: none;
+  }
+}
+@media print {
+  .nx-map-room {
+    min-block-size: 0;
+    overflow: visible;
+    break-inside: avoid;
+  }
+  .nx-map * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+@media (forced-colors: active) {
+  .nx-map path,
+  .nx-piece::before {
+    forced-color-adjust: none;
+  }
+}

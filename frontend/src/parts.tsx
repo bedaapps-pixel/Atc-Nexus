@@ -1,9 +1,9 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
-import { Copy } from "lucide-react";
+import { ChevronLeft, Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { use, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
-import { isOpen, to } from "./addresses";
+import { isOpen, to, type Thing } from "./addresses";
 import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
 import type { ExcludedBy } from "./api/materials";
@@ -17,7 +17,9 @@ import { Mark } from "./Mark";
 import { useOffer } from "./ring/offers";
 import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
+import { COMPARE_WORDS } from "./words/compare";
 import { TAKEN } from "./words/data";
+import { MAP } from "./words/map";
 import { EXPORT } from "./words/menu";
 import { OUTSIDE } from "./words/periods";
 
@@ -432,9 +434,19 @@ export function CopyText({ text, label, done, onCopied }: { text: string; /** â€
 export const Named = ({ code, under, excluded, off }: { code: string; under?: string; excluded?: boolean; /** What was taken off its need. */ off?: number }) =>
   under || excluded || off ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{under && excluded && ", "}{excluded && <Excluded />}{!!off && (under || excluded) && ", "}<Taken off={off} /></small></span> : <strong>{code}</strong>;
 
+/** The way back to the page it stands under, first in the strip. On a phone the arrow alone. */
+export const Up = ({ href, children }: { href: string; children: string }) => <HadiLink className="hd-link nx-up" href={href} aria-label={children}><ChevronLeft aria-hidden /><span>{children}</span></HadiLink>;
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>
   isOpen(href) ? <HadiLink className="hd-link" href={href}>{children}</HadiLink> : or;
+
+/** In a panel, under what it says first: the drawing of an order, and the way to hold what it is about against another one of its kind. */
+export const Beside = ({ kind, of, months }: { kind: Thing["kind"]; /** Its key, as in an address. */ of: string; months?: Months }) => (
+  <p className="nx-beside">
+    {kind === "order" && <To href={to.map(of, months)}>{MAP.see}</To>}
+    <To href={to.compare(kind, of, undefined, months)}>{COMPARE_WORDS.see}</To>
+  </p>
+);
 
 /**
  * An order in a list (p18): its SEC item first, by which people know it, and its number small under it, as MO Readiness

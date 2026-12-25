@@ -48,6 +48,7 @@ urlpatterns = [
     path("api/orders.xlsx", lists_excel.orders_excel),
     path("api/orders/arrivals", arrivals.arrivals),
     path("api/orders/<int:n>", order.order),
+    path("api/orders/<int:n>/map", order.order_map),
     path("api/orders/<int:n>/let-go", hands.letting_go),
     path("api/orders/<int:n>/from/<int:giver>", hands.handing_over),
     path("api/notes/reasons", notes.reasons),

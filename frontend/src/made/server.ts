@@ -204,6 +204,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/orders") return [200, ((list) => (ask.has("ref") ? { ...list, rows: list.rows.filter((r) => r.ref === ask.get("ref")) } : list))(plant.list(months, revision, ask.get("material") ?? ""))];
     if (path === "/api/orders/arrivals") return [200, { revision, rows: plant.arrivals() }];
     if (/^\/api\/orders\/\d+$/.test(path)) return ((o) => (o ? [200, o] : refuse("goneOrder")))(plant.one(n, revision)) as [number, unknown];
+    const map = /^\/api\/orders\/(\d+)\/map$/.exec(path);
+    if (map) return ((o) => (o ? [200, o] : refuse("goneOrder")))(plant.map(Number(map[1]), revision)) as [number, unknown];
     const letGo = /^\/api\/orders\/(\d+)\/let-go$/.exec(path);
     if (letGo) return ((a) => (a ? [200, a] : refuse("goneOrder")))(hands.letGo(Number(letGo[1]), revision)) as [number, unknown];
     const from = /^\/api\/orders\/(\d+)\/from\/(\d+)$/.exec(path);
