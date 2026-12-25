@@ -111,4 +111,11 @@ Held against the server of before, address by address, with a Super Admin, an ac
 - `management/commands/account.py`: both change the imports and the end of `handle`. Keep the `with one_super_admin_stays(…)` around the write, and put its line that forgets the tries after it.
 - Settings and middleware: it changes none. `door.py` asks for no right and needs none.
 
+### Run
+The whole backend suite, 986 passed; `npm run check`, 779 passed; `scripts/try-back.sh origin/main` with the stand-in for docker, true; the browser specs on the running application, `nexus` and `after` 24 passed, `pages` 261 passed and 1 failed. Not run: real containers.
+
+Two specs fail and neither file was changed here:
+- `find.spec.ts`, “back three times”, is unsteady: it counts the panel of the page before while that panel is going, and then waits for its title. With the pages of before this work it failed 4 times in 12, with these 3 times in 12.
+- `nexus.spec.ts`, “holds as many materials as a plant has”, looks for a figure that the large made-up sample no longer has when it is made afresh; it passes with an older one. Not tried on the version before.
+
 ## Review
