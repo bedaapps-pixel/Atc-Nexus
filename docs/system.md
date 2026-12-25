@@ -141,7 +141,7 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D003 | No Redis, no Celery. The queue is the table of uploads, and one worker takes from it | An upload is worked out in under ten seconds. Two programs less that can fail | Redis and Celery, as on 19 December | Agreed, in the plan |
 | D004 | The plan in use never changes: once it is published nothing in it is changed, and `Site` points to one of them | Going back is moving the pointer. Two people never read a half of each | Changing the rows in place | Agreed: page 5 |
 | D005 | Quantities are exact decimals from the file to the answer of the server: `Decimal` and `numeric(40,20)` | 0.1 + 0.2 is 0.3, and nothing is rounded before it is shown (R015). Only the last figure, worked out and ready, goes to the page or into the Excel file as a floating number | Floating numbers | Page 17 |
-| D006 | React 19 with `hadi-ui` 0.17.5, served by the same program | The library of the owner's other applications. One address, one sign-in, one image | A second server for the pages | Agreed |
+| D006 | React 19 with `hadi-ui` 0.17.6, served by the same program | The library of the owner's other applications. One address, one sign-in, one image | A second server for the pages | Agreed |
 | D007 | The session stands in the database as a digest, eight hours; passwords as Django keeps them | A copy of the database signs nobody in | Tokens in the browser: cannot be ended from here | Page 21 |
 | D008 | The files stay in the database, beside what was worked out from them | One backup holds all of it, and an old plan can be worked out again | A folder: a second thing to back up and to lose | Assumed; ten plans of about 5 MB |
 | D009 | The server fetches a new version; nobody reaches into it | No key exists that opens the server | A key for the release from outside, as the plan said | Built so on 23 December; the owner is told |
@@ -206,6 +206,8 @@ flowchart TB
   pages["frontend/src: pages, panel, words"] -- "/api/…" --> web["web: signed in, may they, the plan still the same, errors, tries"]
   web -- "may they" --> rights["team/rights: what each role may, and what one was given by name"]
   rights --> db
+  views --> door["door: whose turn it is to sign in, which browsers are known"]
+  door -- "one password at a time" --> db
   web --> views["views: is the input right; upload, publish, go back, drop"]
   web -- "are the steps there" --> steps
   web --> notes["notes: why an order did not start, which message was copied"]
@@ -314,7 +316,8 @@ frontend/src/        App (frame, door, search), pages/ (each loaded when it is o
 frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
 scripts/             release, follow, backup, restore, lock; try-release, try-gap, try-backup, try-worker, try-limits and try-back prove them
-                     together and touches-release: how the checks run them, and when try-gap is needed
+                     together, which-checks and touches-release: how the checks run them, which ones a push needs,
+                     and when try-gap
 scripts/server/      install: what is done once on the server
 .github/workflows/   the checks; on the main branch they move `live` when all are green
 docs/                this
@@ -679,7 +682,7 @@ None of them has a tie to `Batch`: a plan that is published, brought back or del
 | Fault | Place, kind and version | A year after it last happened |
 | Event | | Never |
 
-Two more tables stand by themselves: `SignInTry` (name, address, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
+Two more tables stand by themselves: `SignInTry` (name, address or known browser, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 
 Why the ties are so:
 
@@ -736,12 +739,14 @@ Why the ties are so:
 
 What differs from server to server comes from the environment: the address, the keys, the port, the network of the proxy, where backups go, how much room a release wants. Those a person must fill in stand in `.env.example`; the others have a value that works, and stand in `compose.yaml`, `backend/nexus/settings.py` and the scripts that read them. Nobody writes a secret into this repository.
 
-What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour, ten plans and the tries in `planning/jobs.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
+What is the same everywhere stands in the code: four days and the 25th in `engine/rules.py`, an hour and ten plans in `planning/jobs.py`, the tries in `planning/web.py`, five files, eight hours and ten letters in `nexus/settings.py`. A page for the rules is piece 3.
 
 ## What protects it
 
 - No figure is given without a sign-in. Open without one: the empty pages, signing in and out, “who am I”, and the health answer. Everything else asks for a right of the table, by name, and the server looks it up at each request: nothing of it is kept in the session, so it ends with the next press (R053, R054).
 - The session is kept as a digest: a copy of the database signs nobody in. It lasts eight hours. Five wrong passwords for one name wait a quarter of an hour; after twenty from one address each name has one try there, and whoever has no wrong one of their own still gets in.
+- Ten tries for one name in ten minutes, from everywhere together, and the next one waits. **Nobody is locked out by others for it:** a browser in which this person has signed in before has its own five tries and its own turn. It is known by a mark that only the right password gives (`planning/door.py`), which holds half a year, for this person and this password, and signs nobody in. Up to ten people have one in the same browser. A browser that is new, or the first one after a new password, waits for as long as somebody goes on guessing: `account NAME --let-in` on the server opens the door for it (`release.md`).
+- Passwords are looked at one after the other, whoever asks, and those of known browsers beside them in a turn of their own. Who comes when the places to wait are taken, or has waited a quarter of a minute, is told to try again in a moment: on the machine where it was built about 25 known people can sign in in the same second, and 16 with browsers that are new. One person has two of these places in each of the two processes. The application has two processors at most (`compose.yaml`), and one address has 100 requests a second after the first 500 (`compose.traefik.yaml`).
 - A request says how large it is, and is refused before it is read when that is too much: 4 KB to sign in, 512 KB for the rows of an Excel file of orders, actions or months, 128 KB elsewhere, five files of 32 MB for an upload, and those only after it is known who sends them and that they may. `/tmp` holds 200 MB, one upload of the largest files, and nothing stays there. Forty requests that stop half way keep nobody waiting; more than that Traefik holds back (`compose.traefik.yaml`).
 - The containers of the application run without rights of their own, with a disk they cannot write; that of the database must write. Only the application is on the network of the proxy.
 - Files are read in memory, by what is in them; formulas and errors in cells are refused; text in the Excel file is written as text.

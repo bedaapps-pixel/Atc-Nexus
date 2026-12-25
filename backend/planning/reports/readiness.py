@@ -55,12 +55,12 @@ READINESS = Report(
     opens="order",
     target=of("ref"),
     columns=(
+        Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=104, sheet=18),
         Col("ref", "Order", of("ref"), width=124, sheet=18),
         Col("state", "State", lambda x: STATE[x["status"]], width=144, sheet=22,
             under=Under("Why No Material Lines", _no_lines, "Why nothing has to be there for the order.", sheet=32)),
         Col("product", "Product", of("product"), width=180, sheet=44),
         Col("soLine", "Sales line", of("soLine"), width=92, sheet=16),
-        Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=90, sheet=18),
         Col("group", "Product group", lambda x: x["group"] or NO_GROUP, width=104, sheet=20),
         Col("start", "Start", lambda x: known(x["start"]), "date", 100),
         Col("ready", "Can start", _unless_none("ready"), "date", 100,

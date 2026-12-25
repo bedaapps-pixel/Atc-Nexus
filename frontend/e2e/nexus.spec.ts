@@ -337,6 +337,18 @@ test("holds as many materials as a plant has, with long codes and names, on ever
     await page.setViewportSize({ width, height: 900 });
     await picture(page, `16-many-${width}`);
   }
+  // On paper every row stands, not only those in sight (hadi-ui 0.17.6), under the name of the page and the day of its files.
+  await page.goto("/materials");
+  const short = page.getByRole("table", { name: /^Material Explorer/ });
+  await expect(short.locator("tbody tr").nth(20)).toBeVisible();
+  const all = Number((await page.locator(".nx-list .hd-table-foot").innerText()).match(/([\d,]+) materials/)![1]!.replace(",", ""));
+  await page.evaluate(() => addEventListener("beforeprint", () => { document.body.dataset.printed = String(document.querySelectorAll(".nx-list tbody tr:not([aria-hidden]) th").length); }));
+  await page.pdf();
+  expect(all).toBeGreaterThan(200);
+  expect(Number(await page.evaluate(() => document.body.dataset.printed))).toBe(all);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".nx-paper")).toHaveCSS("display", "block");
+  await page.emulateMedia({ media: null });
   // The largest figures the sample holds, seven digits of them below zero.
   await page.goto("/materials?view=all&q=millions");
   await expect(table.getByText(/^−\d,\d{3},\d{3}$/).first()).toBeVisible();

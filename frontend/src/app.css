@@ -1380,3 +1380,38 @@ a.nx-over-bar:hover {
   font-weight: 400;
   color: var(--hd-muted);
 }
+
+.nx-paper {
+  display: none;
+}
+/* ---------- On paper: the page lies on its side and is drawn smaller, so that all months of a list fit beside its names ---------- */
+@page {
+  size: A4 landscape;
+  margin: 9mm;
+}
+@media print {
+  .hd-root {
+    zoom: 0.62;
+  }
+  .nx-paper {
+    display: block;
+    margin: 0 0 var(--hd-space-2);
+    font-weight: 600;
+  }
+  .nx-paper::before {
+    content: attr(data-says);
+  }
+  .hd-table :is(th, td):first-child {
+    min-inline-size: 150px;
+  }
+  .hd-table :is(th, td):nth-child(2):not([data-kind="number"]) {
+    min-inline-size: 170px;
+  }
+  .hd-table :is(th, td)[data-kind="number"] {
+    white-space: nowrap;
+  }
+  .hd-table thead th {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}

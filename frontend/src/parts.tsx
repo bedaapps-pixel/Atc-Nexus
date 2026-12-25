@@ -11,7 +11,7 @@ import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
-import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS } from "./words";
+import { CONDITION, DAYS, EXCLUDED, FILTERS, NO_SEC, ORDERS } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
 import { OUTSIDE } from "./words/periods";
@@ -56,8 +56,12 @@ export interface TopProps {
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
 export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, excel, fault, notice }: TopProps) {
   const small = useSmall();
+  const { format } = useHadi();
+  // On paper the bar is gone, and a list without its day is worth nothing: the head of the sheet says what it is of (app.css).
+  const paper = `Nexus · ${title} · files of ${format.date(active.cutoff)} · plan ${plan.revision}${on ? ` · ${format.count(on, FILTERS)} on` : ""}`;
   return (
     <>
+      <p className="nx-paper" data-says={paper} aria-hidden />
       <PageBar
         label={`${title}: views and filters`}
         views={views}

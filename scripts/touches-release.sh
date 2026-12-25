@@ -3,7 +3,7 @@
 # last line, and the files before it. Then scripts/try-gap.sh has to be played (.github/workflows/ci.yml).
 #   scripts/touches-release.sh COMMIT
 # Named here is only what does not change how a version is built, started, watched or replaced; that it starts at all is
-# seen by try.sh and try-back.sh with every change. Everything else counts, also a file that nobody thought of, and also
+# seen by try.sh and try-back.sh before every release. Everything else counts, also a file that nobody thought of, and also
 # when git cannot say what changed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
