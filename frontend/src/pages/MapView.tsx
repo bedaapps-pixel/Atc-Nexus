@@ -1,6 +1,6 @@
 import { Button, Empty, Facts, Failed, Loading, Status, useHadi, useMedia, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { use, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useNavigationType } from "react-router";
 import { to } from "../addresses";
 import { nameOf } from "../board";
@@ -9,7 +9,7 @@ import { orderMap, orders, type Give, type OrderMap } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { useAnswer, useRoom, useStep, useView, Wider } from "../hooks";
 import "../map.css";
-import { drawingOf, orderId, pathOf, placed, REST, todoOf, treeOf, wayOf, type Branch, type Drawing, type Made, type Thing, type Who } from "../order-map";
+import { drawingOf, orderId, pathOf, placed, REST, todoOf, treeOf, unknownIn, wayOf, type Branch, type Drawing, type Made, type Thing, type Who } from "../order-map";
 import { firstHeld, Shares, useOrderChoices, useOrderRow } from "../order-parts";
 import { Excluded, outside, Period, To, Top, Up, Waits, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
@@ -89,7 +89,7 @@ function Drawn({ data, months, view, cutoff }: Shown & { view: ReturnType<typeof
   const o = data.order;
   // As the panel of the order counts them: each line of the file once.
   const holding = data.lines.filter((l) => l.holds).length;
-  const title = holding ? MAP.held(format.number(holding), holding === 1, format.number(data.lines.length)) : data.todo.length ? MAP.itself : MAP.free;
+  const title = unknownIn(data) === "itself" ? MAP.blank : holding ? MAP.held(format.number(holding), holding === 1, format.number(data.lines.length)) : data.todo.length ? MAP.itself : MAP.free;
   const detail = <Detail d={d} data={data} open={open} months={months} onClose={view.close} cutoff={cutoff} />;
   return (
     <div ref={main} className="nx-over-main nx-map-main">
@@ -119,12 +119,13 @@ function Key({ d }: { d: Drawing }) {
 // ------------------------------------------------------------------ the pieces
 
 /** The same words in the drawing and in the tree of a phone. */
-function whoSays({ is, gives, part }: Who, things: number, format: Format): [name: string | null, says: string] {
+function whoSays({ is, gives }: Pick<Who, "is" | "gives">, things: number, format: Format): [name: string | null, says: string] {
   if (is !== "supplier") return [MAP.who[is].name, MAP.who[is].says(things)];
   const late = Math.max(0, ...gives.map((g) => g.days ?? 0));
-  if (part === "confirm" || (part === "none" && late)) return [null, late ? MAP.late(format.count(late, DAYS)) : UNCONFIRMED_SHORT];
-  const day = gives.filter((g) => part !== "late" || g.waits).map((g) => g.usable).filter((u) => u !== null).sort().at(-1);
-  return [null, !day ? "" : part === "late" ? MAP.tooLate(format.dateShort(day)) : MAP.inTime(format.dateShort(day))];
+  if (gives.some((g) => !g.usable)) return [null, late ? MAP.late(format.count(late, DAYS)) : UNCONFIRMED_SHORT];
+  const slow = gives.filter((g) => g.late);
+  const day = (slow.length ? slow : gives).map((g) => g.usable!).sort().at(-1);
+  return [null, !day ? "" : slow.length ? MAP.tooLate(format.dateShort(day)) : MAP.inTime(format.dateShort(day))];
 }
 
 function WhoFace({ w, things }: { w: Who; things: number }) {
@@ -197,9 +198,30 @@ function Piece({ d, data, id, is, on, dim, style, onPress, onSeen }: PieceProps)
 
 // ------------------------------------------------------------------ the drawing
 
+/** The room of the drawing: as wide as its box, and as high as the page leaves free around it. The box itself grows with what is drawn, so its height says nothing. */
+function useFree(box: RefObject<HTMLElement | null>) {
+  const [room, setRoom] = useState({ w: 1000, h: 600 });
+  useLayoutEffect(() => {
+    const at = box.current;
+    const [main, page] = [at?.closest<HTMLElement>(".nx-map-main"), at?.closest<HTMLElement>(".nx-map-page")];
+    if (!at || !main || !page) return;
+    const measure = () => {
+      const { paddingBlockStart, paddingBlockEnd } = getComputedStyle(page);
+      const [w, h] = [at.clientWidth, page.clientHeight - (Number.parseFloat(paddingBlockStart) || 0) - (Number.parseFloat(paddingBlockEnd) || 0) - (main.offsetHeight - at.clientHeight)];
+      if (w) setRoom((was) => (was.w === w && was.h === h ? was : { w, h }));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const see = new ResizeObserver(measure);
+    for (const one of [at, page]) see.observe(one);
+    return () => see.disconnect();
+  }, [box]);
+  return room;
+}
+
 function Chart({ d, data, open, onPress, label }: PiecesProps & { label: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const room = useRoom(box, { w: 1000, h: 600 });
+  const room = useFree(box);
   const by = use(Wider);
   const { boxes, columns, w, h } = useMemo(() => placed(d, room, by), [d, room, by]);
   const [over, setOver] = useState<string | null>(null);
@@ -265,7 +287,7 @@ function Table({ d, data, months }: Shown & { d: Drawing }) {
   const whos = (t: Thing) => d.ties.filter((e) => e.to === t.id).map((e) => d.whos.find((w) => w.id === e.from)!);
   const figures = [["stock", MAP.parts.stock], ["overdue", MAP.parts.late], ["dated", MAP.parts.dated], ["missing", MAP.parts.missing]] as const;
   return (
-    <div className="hd-scroll nx-over-rows" tabIndex={0} role="group" aria-label={`${MAP.title}: ${data.order.ref}`}>
+    <div className="hd-scroll nx-over-rows nx-map-rows" tabIndex={0} role="group" aria-label={`${MAP.title}: ${data.order.ref}`}>
       <table className="hd-table hd-table-auto">
         <thead><tr><th scope="col">{MAP.table.material}</th><th scope="col" data-kind="number">{MAP.table.needs}</th>{figures.map(([of, name]) => <th key={of} scope="col" data-kind="number">{name}</th>)}<th scope="col">{MAP.table.who}</th><th scope="col">{MAP.table.for}</th></tr></thead>
         <tbody>
@@ -274,7 +296,7 @@ function Table({ d, data, months }: Shown & { d: Drawing }) {
               <th scope="row"><span className="nx-two"><strong>{t.code ? <To href={to.material(t, months)} or={t.code}>{t.code}</To> : MAP.noCode}</strong><small className="hd-note">{t.name}{t.uom && `, ${t.uom}`}{t.excluded && <>, <Excluded /></>}</small></span></th>
               <td data-kind="number">{quantity(t.need)}</td>
               {figures.map(([of]) => <td key={of} data-kind="number" data-tone={of === "missing" && t.holds && t.missing ? "danger" : undefined}>{quantity(t[of])}</td>)}
-              <td>{whos(t).map((w) => { const [name, says] = whoSays({ ...w, gives: w.gives.filter((g) => t.lines.some((l) => l.row === g.row)) }, 1, format); return <span key={w.id} className="nx-under">{name ?? <To href={to.supplier(w.key, months)} or={nameOf(w)}>{nameOf(w)}</To>}{says && <small className="hd-note">, {says}</small>}</span>; })}</td>
+              <td>{whos(t).map((w) => { const [name, says] = whoSays({ is: w.is, gives: w.gives.filter((g) => t.lines.some((l) => l.row === g.row)) }, 1, format); return <span key={w.id} className="nx-under">{name ?? <To href={to.supplier(w.key, months)} or={nameOf(w)}>{nameOf(w)}</To>}{says && <small className="hd-note"><span className="hd-sr">, </span>{says}</small>}</span>; })}</td>
               <td>{[...new Set(t.lines.map((l) => l.via || data.order.ref))].join(", ")}</td>
             </tr>
           ))}
@@ -325,7 +347,7 @@ function Detail({ d, data, open, months, onClose, cutoff }: Shown & { d: Drawing
           {part && <To href={to.map(part.ref, months)}>{MAP.open.order}</To>}
         </p>
       </div>
-      {whole && <footer className="hd-note">{format.count(new Set(data.lines.map(keyOf)).size, MATERIALS)}{data.parts.length > 0 && `, ${MAP.made(data.parts.length)}`}</footer>}
+      {whole && data.lines.length > 0 && <footer className="hd-note">{format.count(new Set(data.lines.map(keyOf)).size, MATERIALS)}{data.parts.length > 0 && `, ${MAP.made(data.parts.length)}`}</footer>}
     </section>
   );
 }

@@ -451,10 +451,10 @@ export class Plant {
     const gives = detail.lines.flatMap((l): Give[] => {
       if (l.check || !(l.overdue || l.dated)) return [];
       const late = [...o.waits, ...o.left].filter((w) => w.delivery && w.material?.code === l.code && (w.via === o.row.ref ? "" : w.via) === l.via);
-      if (late.length) return late.map((w) => ({ row: l.row, ...of(w.delivery!), qty: w.qty, waits: !l.excluded }));
+      if (late.length) return late.map((w) => ({ row: l.row, ...of(w.delivery!), qty: w.qty, late: true, waits: !l.excluded }));
       const m = find(l.code);
       const { name } = SUPPLIERS[m.supplier]!;
-      return [{ row: l.row, key: name ? `supplier:${name}` : `po:P0${2700 + m.n}`, supplier: name, transfer: `RM01/IN/${3800 + m.n}`, po: `P0${2700 + m.n}`, due: addDays(l.last!, -1), usable: l.last, days: null, qty: l.dated, waits: false }];
+      return [{ row: l.row, key: name ? `supplier:${name}` : `po:P0${2700 + m.n}`, supplier: name, transfer: `RM01/IN/${3800 + m.n}`, po: `P0${2700 + m.n}`, due: addDays(l.last!, -1), usable: l.last, days: null, qty: l.dated, late: false, waits: false }];
     });
     const ties = (x: Made): OrderMap["ties"] => x.parts.flatMap((p) => [{ ref: p.row.ref, to: x.row.ref }, ...ties(p)]);
     return { ...detail, gives, ties: ties(o) };

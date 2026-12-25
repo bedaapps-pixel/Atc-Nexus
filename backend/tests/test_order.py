@@ -711,7 +711,7 @@ def test_t130_the_map_is_the_answer_of_the_order_with_what_each_delivery_gives(t
         assert given == [
             {
                 "row": d["lines"][0]["row"], "key": VENDOR, "supplier": "Test Vendor", "transfer": "IN/1", "po": "PO-01",
-                "due": "2026-12-15", "usable": "2026-12-16", "days": None, "qty": qty, "waits": holds,
+                "due": "2026-12-15", "usable": "2026-12-16", "days": None, "qty": qty, "late": holds, "waits": holds,
             }
         ]  # fmt: skip
     one_ = Order.objects.get(ref="P/MO/1").n
@@ -730,6 +730,19 @@ def test_t130_what_deliveries_give_adds_up_to_the_shares_of_every_component():
         for line in d["lines"]:
             if line["overdue"] is not None:
                 assert (given[line["row"], True], given[line["row"], False]) == (line["overdue"], line["dated"])
+
+
+def test_t130_a_delivery_after_the_start_is_late_also_where_nobody_is_asked_for_an_earlier_day(today):
+    """The two files disagree (C43), so there is a check and no "bring it forward": it comes too late all the same."""
+    today(day(8))
+    c = person()
+    lots = [receipt_row("IN/1", day(15), 8)]
+    lines = [order_row("P/MO/1", day(10), 4), order_row("P/MO/2", day(30), 4)]
+    publish(c, fixture(orders=lines, receipts=lots, **stocks(RM_01=(0, 5))), cutoff="2026-12-08")
+    for ref, late in (("P/MO/1", True), ("P/MO/2", False)):
+        d = c.get(f"/api/orders/{Order.objects.get(ref=ref).n}/map").json()
+        assert {t["kind"] for t in d["todo"]} == {"check"}
+        assert [(g["usable"], g["late"], g["waits"]) for g in d["gives"]] == [("2026-12-16", late, False)]
 
 
 def test_t130_the_map_says_which_order_each_part_is_made_for():

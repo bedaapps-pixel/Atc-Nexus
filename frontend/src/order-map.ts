@@ -2,7 +2,7 @@
  * The drawing of one order: who gives what, for which material, for which order. Nothing is judged here: what holds the
  * order and what each delivery gives is as the server says it, and is only joined and put into places.
  */
-import type { Give, OrderLine, OrderMap, State, Todo } from "./api/orders";
+import type { Give, OrderDetail, OrderLine, OrderMap, State, Todo } from "./api/orders";
 import { OF_MATERIAL } from "./addresses";
 import { keyOf } from "./api/materials";
 import { partIn, type Part } from "./board";
@@ -80,13 +80,22 @@ export function partOfLine(l: Pick<OrderLine, "check" | "excluded" | "holds" | "
 /** What is worse stands first and gives the colour, as at the state of an order. */
 const WORST: Part[] = ["fix", "short", "confirm", "late", "covered", "ready", "none"];
 const worse = (parts: Part[]): Part => WORST.find((p) => parts.includes(p)) ?? "none";
-const partOfGive = (g: Give): Part => (!g.waits ? "covered" : g.usable ? "late" : "confirm");
+const partOfGive = (g: Give): Part => (!g.late ? "covered" : g.usable ? "late" : "confirm");
 
 export const orderId = (ref: string) => `order:${ref}`;
 export const whoId = (key: string) => `who:${key}`;
 const thingId = (l: Pick<OrderLine, "code" | "uom" | "row">) => (l.code ? OF_MATERIAL + keyOf(l) : `row:${l.row}`);
-/** The material that something is to be done about. Empty: it is about an order. */
-const thingOfTodo = (t: Todo) => t.material && OF_MATERIAL + keyOf({ code: t.material, uom: t.uom });
+/** The material that something is to be done about. Empty: it is about an order. A component without a code is found by its row. */
+const thingOfTodo = (t: Todo, lines: OrderLine[]) => {
+  if (t.material) return OF_MATERIAL + keyOf({ code: t.material, uom: t.uom });
+  const line = t.check && lines.find((l) => l.check?.row === t.check!.row && l.check.cause === t.check!.cause);
+  return line ? thingId(line) : "";
+};
+/** An order without a Start or without components: what it asks for is not known, so nothing of it may be counted as none. `itself`: the order, not only a part of it. */
+export function unknownIn({ order: { ref }, noStart, todo }: Pick<OrderDetail, "order" | "noStart" | "todo">): "itself" | "part" | null {
+  const refs = [...noStart, ...todo.filter((t) => t.check?.cause === "no_components").map((t) => t.check!.ref)];
+  return refs.includes(ref) ? "itself" : refs.length ? "part" : null;
+}
 /** By a key, in the order they came in. */
 function grouped<T, K>(all: T[], by: (one: T) => K): Map<K, T[]> {
   const out = new Map<K, T[]>();
@@ -117,7 +126,8 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   const root = orderId(o.ref);
 
   const every = thingsOf(lines);
-  const still = every.filter((t) => !t.holds && t.part !== "covered");
+  const still = every.filter((t) => !t.holds && t.lines.every((l) => l.status === "ready"));
+  const toBuy = new Set(todo.filter((t) => t.kind === "buy").map((t) => thingOfTodo(t, lines)));
   const folded = !all && still.length > 1 && every.length > FEW ? still : [];
   const seen = every.filter((t) => !folded.includes(t));
 
@@ -140,7 +150,7 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
       who(FIX, "fix", "fix");
       ties.push({ from: FIX, to: t.id, part: "fix", holds: true });
     }
-    if (t.missing && t.holds) {
+    if (toBuy.has(t.id)) {
       who(BUY, "buy", "short");
       ties.push({ from: BUY, to: t.id, part: "short", holds: true });
     }
@@ -182,7 +192,7 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   }
 
   // What holds it most first, then what else holds it, then what comes in time; whoever gives several has them together.
-  const rank = new Map(todo.map((t, i) => [thingOfTodo(t), i] as const).reverse()); // the first of a material counts
+  const rank = new Map(todo.map((t, i) => [thingOfTodo(t, lines), i] as const).reverse()); // the first of a material counts
   const into = grouped(ties, (e) => e.to);
   const turns = new Map(seen.map((t) => {
     const from = into.get(t.id) ?? [];
@@ -203,15 +213,15 @@ export function drawingOf(d: OrderMap, all: boolean): Drawing {
   return {
     whos: [...whos.values()].toSorted((a, b) => middle.get(a.id)! - middle.get(b.id)!),
     things, rest: folded.length ? { id: REST, part: "ready", things: folded } : null, orders, ties,
-    worst: worstOf(todo[0], ties, root),
+    worst: worstOf(todo[0], ties, root, lines),
   };
 }
 
 /** From whoever has to answer first, over the material, to the order. */
-function worstOf(t: Todo | undefined, ties: Tie[], root: string): ReadonlySet<string> {
+function worstOf(t: Todo | undefined, ties: Tie[], root: string, lines: OrderLine[]): ReadonlySet<string> {
   if (!t) return new Set();
   const lit = new Set<string>([root]);
-  const thing = thingOfTodo(t);
+  const thing = thingOfTodo(t, lines);
   const start = thing || (t.check?.ref ? orderId(t.check.ref) : root);
   for (const id of downFrom(start, ties.filter((e) => e.holds))) lit.add(id);
   const from = t.kind === "buy" ? BUY : t.check ? FIX : whoId(t.key);
@@ -262,15 +272,16 @@ export function treeOf(d: Drawing): Branch {
 
 /** What is to be done about a piece of the drawing. */
 export function todoOf(id: string, d: Drawing, todo: Todo[]): Todo[] {
+  const lines = d.things.flatMap((t) => t.lines);
   if (id === BUY) return todo.filter((t) => t.kind === "buy");
-  if (id === FIX) return todo.filter((t) => t.check && t.material);
+  if (id === FIX) return todo.filter((t) => t.check && thingOfTodo(t, lines));
   if (id.startsWith("who:")) return todo.filter((t) => whoId(t.key) === id);
-  if (id.startsWith(OF_MATERIAL)) return todo.filter((t) => thingOfTodo(t) === id);
+  if (d.things.some((t) => t.id === id)) return todo.filter((t) => thingOfTodo(t, lines) === id);
   const made = d.orders.find((x) => x.id === id);
   if (!made || made.depth === 0) return todo;
   // Of a part: what is asked for it, and for what is made for it.
   const its = new Set(d.ties.filter((e) => e.to === id && !e.from.startsWith("order:")).map((e) => e.from));
-  return todo.filter((t) => t.check?.ref === made.ref || its.has(thingOfTodo(t)));
+  return todo.filter((t) => t.check?.ref === made.ref || its.has(thingOfTodo(t, lines)));
 }
 
 // ------------------------------------------------------------------ where each piece stands

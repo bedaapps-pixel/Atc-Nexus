@@ -14,6 +14,8 @@ export const MAP = {
   free: "Nothing holds it",
   /** What does is none of its materials: a fault of the order, or the start of a part. */
   itself: "None of its materials holds it",
+  /** Without a Start or without components. */
+  blank: "What it asks for is not known",
   made: (n: number) => `${n} ${n === 1 ? "part" : "parts"} made for it`,
   who: {
     buy: { name: "Not ordered", says: (n: number) => `${n} ${n === 1 ? "material" : "materials"} to buy` },

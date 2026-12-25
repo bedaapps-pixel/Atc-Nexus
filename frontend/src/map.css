@@ -176,6 +176,15 @@
   font-size: var(--hd-fs-note);
 }
 
+/* Eight columns are wider than a phone: it is moved sideways there, and no word is cut into letters. */
+.nx-map-rows :is(th, td, b, a, small) {
+  overflow-wrap: break-word;
+}
+.nx-map-rows th:first-child,
+.nx-map-rows td:nth-last-child(2) {
+  min-inline-size: 150px;
+}
+
 /* Beside it: what to do. */
 .nx-map-says {
   flex: 1;

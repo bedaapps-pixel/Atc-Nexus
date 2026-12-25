@@ -113,6 +113,35 @@ test.describe("on a phone", () => {
     }
   });
 });
+test.describe("on a phone, the tables", () => {
+  test.use(PHONE);
+  test("cut no word into letters", async ({ page }) => {
+    for (const at of [MAPS[0]!, ...PAIRS]) {
+      await page.goto(at);
+      await there(page);
+      const table = page.locator(".nx-map-main").getByRole("button", { name: "Show as a table" });
+      if (await table.count()) await table.click();
+      expect(await page.locator("main :is(.nx-map-rows, .nx-vs-long) :is(td, th)").evaluateAll((all) => all.filter((e) => (e as HTMLElement).offsetParent && e.textContent!.trim().length > 8).filter((e) => e.getBoundingClientRect().width < 70).map((e) => `${e.textContent}: ${Math.round(e.getBoundingClientRect().width)}`)), at).toEqual([]);
+    }
+  });
+});
+test("the drawing gets shorter again when what is in stock is put together, and when the window does", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(MAPS[0]!);
+  await there(page);
+  const high = () => page.locator(".nx-map").evaluate((e) => (e as HTMLElement).offsetHeight);
+  const before = await high();
+  await page.setViewportSize({ width: 1440, height: 1300 });
+  await expect.poll(high).toBeGreaterThan(before + 300);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(high).toBe(before);
+  const rest = page.locator('.nx-piece[data-is="rest"]');
+  if (await rest.count()) {
+    await rest.click();
+    await page.getByRole("button", { name: "Put those in stock together" }).click();
+    await expect.poll(high).toBe(before);
+  }
+});
 test("stands still for whoever asks for less movement", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(MAPS[1]!);

@@ -234,8 +234,11 @@ def _lines(x: Read) -> list[dict[str, Any]]:
 
 def _gives(x: Read) -> list[dict[str, Any]]:
     """What a delivery gives to a component of this order or of its parts: the ledger of the plan, in the order of the
-    components. `waits`: it comes too late for it, or nobody knows when."""
-    needs = {need.n for need in x.needs}
+    components. `late`: it comes after the start of the part or of the order (R022), or nobody knows when. `waits`: the
+    order waits for it as well. It does not for what is excluded, nor where the files disagree: nobody is asked for an
+    earlier day then."""
+    start = {o.n: o.start for o in x.family}
+    needs = {need.n: min(s for s in (start[need.order_n], x.order.start, date.max) if s) for need in x.needs}
     takes = Take.objects.filter(batch=x.batch, material_n__in=set(x.materials), need_n__in=needs)
     given = sorted(takes.values_list("need_n", "receipt_n", "qty"))
     others = {receipt for _, receipt, _ in given} - x.receipts.keys()  # those it waits for are read already
@@ -252,6 +255,7 @@ def _gives(x: Read) -> list[dict[str, Any]]:
             "usable": r.usable,
             "days": (x.batch.cutoff - r.scheduled).days if r.overdue else None,
             "qty": number(qty),
+            "late": r.usable is None or r.usable > needs[need],
             "waits": (need, receipt) in waits,
         }
         for need, receipt, qty in given

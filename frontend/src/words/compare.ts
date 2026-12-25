@@ -12,11 +12,13 @@ export const COMPARE_WORDS = {
   first: { order: "First order", material: "First material", supplier: "First supplier" },
   second: { order: "Second order", material: "Second material", supplier: "Second supplier" },
   choose: "Choose one",
+  /** Of a figure of which nobody can say anything. */
+  unknown: "Not known",
   swap: "Change sides",
   hints: (name: string) => `Worth a look beside ${name}:`,
   because: { answer: "waits for the same answer", sec: "same SEC item", group: "same product group", category: "same category", material: "gives the same material", late: "late too", near: "next to it" } satisfies Record<Because, string>,
   better: "Better",
-  gone: (name: string) => `${name} is not in these months.`,
+  gone: { order: (name: string) => `${name} is not among the open orders.`, material: (name: string) => `${name} is not in these months.`, supplier: (name: string) => `${name} is not in these months.` },
   fewer: { title: "There are no two to compare in these months", means: "Choose more months, or upload newer files." },
   units: (a: string, b: string) => `One is counted in ${a} and the other in ${b}, so their quantities are not held against each other.`,
   open: { order: "Open its panel", map: "See it as a map", material: "Open the material", supplier: "Open the message to it" },
@@ -67,9 +69,18 @@ export const VERDICT = {
     who: { unnamed: (po: string) => `the supplier of ${po}`, buy: (code: string) => `${code} to be bought`, check: (what: string) => `${what} to be put right in Odoo` },
   },
   materials: {
+    /** In place of the month in which it runs short. */
+    month: { enough: "No month", excluded: "No alert, excluded", unknown: "Not known" },
     both: (a: string, inA: string, b: string, inB: string) => `Both run short: ${a} in ${inA}, ${b} in ${inB}.`,
     only: (name: string, month: string, other: string) => `Only ${name} runs short, in ${month}. ${other} does not in these months.`,
     none: "Neither runs short in these months.",
+    /** One of the two at a time, where one of them is excluded or not known. */
+    alone: {
+      short: (name: string, month: string) => `${name} runs short in ${month}.`,
+      enough: (name: string) => `${name} does not run short in these months.`,
+      excluded: (name: string) => `${name} is excluded and raises no alert.`,
+      unknown: (name: string) => `Nobody can say whether ${name} runs short.`,
+    },
     orders: (n: number, said: string) => (n ? `${said} ${n === 1 ? "needs" : "need"} both.` : `No order needs both.`),
   },
   suppliers: {
@@ -84,6 +95,7 @@ export const BOX = {
   shared: "Both wait for it",
   ask: "Materials both ask for",
   askNone: "They ask for no material in common.",
+  askUnknown: (names: string) => `What ${names} asks for is not known.`,
   need: "Orders that need both",
   needNone: "No order of these months needs both.",
   frees: "What their answers free",
