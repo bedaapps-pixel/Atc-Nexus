@@ -13,7 +13,7 @@ from planning.web import UNREADABLE, Stop, body, call, whole
 
 from .accounts import ROLE_WORDS, ROLES, photos
 from .models import Notice
-from .notices import unread
+from .notices import KINDS, unread
 from .rights import RIGHT_WORDS
 
 PAGE = 100
@@ -24,7 +24,8 @@ def _row(n: Notice, people: dict[int, User], pictures: dict[int, int | None]) ->
     if "to" in of:
         of["to"] = people[of["to"]].shown
     if "role" in of:
-        of = {"role": ROLE_WORDS[ROLES.index(of["role"])], "given": [RIGHT_WORDS[r] for r in of["given"]]}
+        given = [RIGHT_WORDS[r] for r in of["given"] if r in RIGHT_WORDS]
+        of = {"role": ROLE_WORDS[ROLES.index(of["role"])], "given": given}
     by = people[n.detail["by"]]
     return {
         "id": n.pk,
@@ -40,7 +41,7 @@ def _row(n: Notice, people: dict[int, User], pictures: dict[int, int | None]) ->
 @call("GET", right="read")
 def listed(request: HttpRequest) -> dict[str, Any]:
     """`next` is sent back as `before` for those that follow."""
-    rows = Notice.objects.filter(to=request.user).select_related("task").order_by("-pk")
+    rows = Notice.objects.filter(to=request.user, kind__in=KINDS).select_related("task").order_by("-pk")
     if before := request.GET.get("before"):
         rows = rows.filter(pk__lt=whole(before, "before", 1, 2**63 - 1))
     some = [*rows[: PAGE + 1]]
