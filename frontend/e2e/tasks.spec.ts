@@ -36,7 +36,7 @@ for (const { name, of } of SCREENS)
       });
   });
 
-test("every column that page 22 names is in sight at 1440, beside the open menu too", async ({ page }) => {
+test("every column that page 22 names is in sight at 1440", async ({ page }) => {
   await page.goto("/tasks?view=team");
   await still(page);
   for (const head of ["Task", "Pending with", "Pending days", "Days in all", "Last update", "Status"]) await expect(page.getByRole("columnheader", { name: head })).toBeInViewport({ ratio: 1 });
