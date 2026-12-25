@@ -38,6 +38,8 @@ const RELEASED = {
   reply: true,
   /** “What looks odd” in new files, on Data. */
   odd: true,
+  /** The microphone of Ask AI. A Super Admin opens it in its settings. */
+  voice: true,
 };
 export type Switch = keyof typeof RELEASED;
 

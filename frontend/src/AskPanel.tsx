@@ -5,14 +5,17 @@ import { beneath, filled, isOpen, placeOf, question, sourceOf } from "./ai";
 import type { Asked } from "./api/ai";
 import type { Asking } from "./ask";
 import { Beneath } from "./AskShows";
+import { isOn } from "./switches";
+import { Microphone, ReadAloud } from "./Voice";
 import { FIRST, OTHER_PAGES, WHY } from "./words/ai";
 import { AI } from "./words/ask";
 import { PAGE } from "./words/menu";
 
 /** `revision`: of the plan in use, to say when an answer speaks of another one. */
-function turnsOf(x: Asked, format: Format, revision: number | undefined, press: Asking["press"]): Turn[] {
+function turnsOf(x: Asked, format: Format, revision: number | undefined, press: Asking["press"], voice: boolean): Turn[] {
   const { answer } = x;
   const shown = answer ? beneath(answer) : [];
+  const text = answer ? filled(answer, format) : undefined;
   const files = answer && (answer.plan.revision === revision ? AI.files : AI.older)(format.date(answer.plan.cutoff));
   return [
     { id: `${x.key}?`, from: "person", text: question(x.question) },
@@ -22,8 +25,13 @@ function turnsOf(x: Asked, format: Format, revision: number | undefined, press: 
       when: x.at,
       state: isOpen(x) ? "writing" : x.state === "done" ? "done" : x.state === "stopped" ? "stopped" : "failed",
       steps: x.doing ? [{ label: x.doing, state: "running" }] : undefined,
-      text: answer ? filled(answer, format) : undefined,
-      body: shown.length > 0 && <Beneath of={x} all={shown} onPress={press} />,
+      text,
+      body: (shown.length > 0 || (voice && text)) && (
+        <>
+          {shown.length > 0 && <Beneath of={x} all={shown} onPress={press} />}
+          {voice && text && !isOpen(x) && <ReadAloud text={text} />}
+        </>
+      ),
       sources: answer ? answer.about.map((a, i) => { const { note, ...of } = sourceOf(a); return { ...of, note: [note, i === 0 && files].filter(Boolean).join(" · ") }; }) : undefined,
       error: x.state === "failed" ? (WHY[x.why] ?? WHY.fault) : undefined,
     },
@@ -41,12 +49,14 @@ export function AskPanel({ asking, revision }: { asking: Asking; revision: numbe
   const sees = without === here ? null : place;
   const page = place.page as keyof typeof PAGE;
   const { talk, sending } = asking;
-  const turns = (talk?.asks ?? []).flatMap((x) => turnsOf(x, format, revision, asking.press));
+  const voice = asking.voice && isOn("voice");
+  const turns = (talk?.asks ?? []).flatMap((x) => turnsOf(x, format, revision, asking.press, voice));
   if (sending) {
     turns.push({ id: `${sending.key}?`, from: "person", text: question(sending.question) });
     turns.push({ id: sending.key, from: "assistant", state: sending.fault ? "failed" : "writing", error: sending.fault || undefined });
   }
   return (
+    <>
     <Assistant
       name={AI.name}
       turns={turns}
@@ -62,5 +72,7 @@ export function AskPanel({ asking, revision }: { asking: Asking; revision: numbe
       onRetry={asking.closed ? undefined : (turn) => asking.again(turn.id, sees)}
       onRate={(turn, good) => asking.rate(turn.id, good)}
     />
+    {voice && !asking.closed && <Microphone />}
+    </>
   );
 }

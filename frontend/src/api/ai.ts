@@ -89,6 +89,8 @@ export type Closed = "" | "off" | "month" | "day" | "no_plan";
 export interface Opening {
   why: Closed;
   words: string;
+  /** Questions can be spoken, and answers read aloud. */
+  voice: boolean;
   /** The conversation of the last hours. */
   talk: Talked | null;
 }
@@ -173,6 +175,8 @@ export interface AiSettings {
   month: { spent: number; most: number | null; near: boolean; asks: number };
   /** Questions of one person in a day; null: no limit. */
   day: number | null;
+  /** Questions can be spoken. */
+  voice: boolean;
   /** Its program runs and has a key. */
   there: boolean;
   trouble: "" | "none" | "key" | "credit";
@@ -181,4 +185,5 @@ export interface AiSettings {
 }
 export const aiSettings = () => get<AiSettings>("/api/ai/settings");
 export const setLimits = (version: number, month: number | null, day: number | null) => post<AiSettings>("/api/ai/settings", { version, month, day });
+export const setVoice = (on: boolean) => post<AiSettings>("/api/ai/voice", { on });
 export const setPerson = (id: number, on: boolean) => post<AiSettings>(`/api/ai/people/${id}`, { on });

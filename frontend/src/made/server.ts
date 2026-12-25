@@ -51,6 +51,7 @@ export const SCENES = {
   ai_off: "The assistant has no key: it says that it is not there",
   ai_day: "The limit of the day is reached",
   ai_fails: "The provider does not answer",
+  voice: "Questions to the assistant can be spoken",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -76,7 +77,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     for (const [about, note] of notes ?? []) plant.notes.set(about, note);
     return { plant, stock: new Stockroom(plant, out), hands: new Hands(plant), excluded: [...out.keys()].filter((code) => MATERIALS.some((m) => m.code === code)).length };
   };
-  const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"));
+  const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"), is("voice"));
   let { plant, stock, hands, excluded } = judge();
   const replies = new Replies(() => plant, is("ai_fails"));
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */

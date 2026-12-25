@@ -137,6 +137,7 @@ ADDRESSES = {
     ("GET", "/api/ai/papers/00000000-0000-4000-8000-000000000000.pptx"): (SIGNED_IN, "export"),
     ("GET", "/api/ai/settings"): (PUBLISHES, "accounts"),
     ("POST", "/api/ai/settings"): (PUBLISHES, "accounts"),
+    ("POST", "/api/ai/voice"): (PUBLISHES, "accounts"),
     ("POST", "/api/ai/people/9999"): (PUBLISHES, "accounts"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
