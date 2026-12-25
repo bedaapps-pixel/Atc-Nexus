@@ -1,5 +1,5 @@
 /** Overview (T064, T103, T129; p17): each figure against the rows that its address opens, its two views, and the page in every state. */
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -331,6 +331,31 @@ describe("what the page says", () => {
     open("/overview?from=2027-01&months=3");
     await flow();
     expect(screen.queryByText(/^The last \d+ plans$/)).toBeNull();
+  });
+  it("holds Ready Now against an older plan as soon as that is judged with the materials that are excluded now", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { plans, ...of } = boardOf(plant, 6, 0, 7);
+      serve([], { "/api/overview/board?": { ...of, plans: plans.slice(-1), pending: true } });
+      open("/overview");
+      await flow();
+      expect(within(await band()).getByText("stock covers all they need")).toBeTruthy();
+      // Nexus is away for a moment: what is drawn stays.
+      serve([], { "/api/overview/board?": null });
+      await act(() => vi.advanceTimersByTimeAsync(31_000));
+      expect(asked.filter((a) => a.url.startsWith("/api/overview/board?")).length).toBeGreaterThan(1);
+      expect(screen.queryByText("The orders could not be read")).toBeNull();
+      expect(await flow()).toBeTruthy();
+      serve();
+      await act(() => vi.advanceTimersByTimeAsync(31_000));
+      expect(await screen.findByText(/ than in the plan of /)).toBeTruthy();
+      // Then it is known, and nobody asks any more.
+      asked.length = 0;
+      await act(() => vi.advanceTimersByTimeAsync(65_000));
+      expect(asked.filter((a) => a.url.startsWith("/api/overview/board?"))).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("on a phone the bars of page 12 stand in place of the flow, with the words of C24 inside Data Issue", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width: (900|640)px/.test(query), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
