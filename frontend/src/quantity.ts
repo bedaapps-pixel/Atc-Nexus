@@ -9,3 +9,7 @@ export function quantity(q: number | null | undefined): string {
 
 /** In a list a quantity of four figures or more goes without its decimals, so that it is never cut. The exact one is in the details. */
 export const inList = (q: number | null | undefined): string => quantity(q != null && Math.abs(q) >= 1_000 ? Math.sign(q) * Math.round(Math.abs(q)) : q); // a half goes away from zero on both sides
+
+/** To the last digit, where a figure is a limit that is typed against: “At most 0.12” would be wrong of 0.117. */
+const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 20 });
+export const exactly = (q: number): string => whole.format(q).replace("-", "−");

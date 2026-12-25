@@ -1151,3 +1151,9 @@ a.nx-over-bar:hover {
 .nx-taken {
   white-space: nowrap;
 }
+/* With all that may stand in it now, the line of the plan is longer than a phone is wide. */
+@media (max-width: 640px) {
+  .nx-plan {
+    white-space: normal;
+  }
+}

@@ -26,7 +26,6 @@ from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, month_of, product_code
 from engine.steps import Step
 
 from . import deductions, steps
-from .buying import quantity
 from .deductions import DUE, OFF, Both, Lines, Two, pairs_of, rows_of
 from .excel import Column, about, handed, workbook
 from .hands import MORE, in_turn, sheet
@@ -225,7 +224,8 @@ def _as_kept(off: Off, there: Sequence[Off], rows: Mapping[int, Row]) -> Decimal
 def _does_not_fit(e: NotFit, at: int, rows: Mapping[int, Row]) -> Stop:
     """`at`: which of the lines that were sent."""
     unit = rows[e.off.reduce].uom if e.off.reduce in rows else ""
-    left = f"{quantity(e.most)} {unit}".strip() if e.most else ""
+    # To the last digit: “at most 0.12” would be wrong of 0.117.
+    left = f"{Decimal(repr(number(e.most))).normalize():,f} {unit}".strip() if e.most else ""
     stop = Stop(400, e.why.value, NOTHING_LEFT if e.most == 0 else NOT_FIT[e.why].format(most=left))
     stop.body["row"] = at
     return stop

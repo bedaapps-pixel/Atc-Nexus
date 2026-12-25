@@ -7,7 +7,7 @@ import type { Data } from "../api/data";
 import { PROOF_MOST, approve, both, look, pair, pairThere, undo, type Couple, type Figures, type Off, type PairDetail, type PairLook, type Side, type Two } from "../api/pairs";
 import { useAct, useAnswer } from "../hooks";
 import { Excluded, To } from "../parts";
-import { inList, quantity } from "../quantity";
+import { exactly, inList, quantity } from "../quantity";
 import { DONE, LOOK, OTHERS, PANEL, UNDO } from "../words/data";
 import { Changes } from "./OrderHands";
 
@@ -147,8 +147,8 @@ function Beside({ p, couples, side, end }: { p: PairDetail; couples: Couple[]; s
         <tbody key={keyOf(c)}>
           <tr><th scope="rowgroup" colSpan={end ? 3 : 2}><To href={to.material(c)} or={c.code}>{c.code}</To> <span className="nx-name">{c.name}, {c.uom}</span></th></tr>
           <tr>
-            <td data-kind="number" title={quantity(c.keeps)}>{inList(c.keeps)}</td>
-            <td data-kind="number" title={quantity(c.has)}>{inList(c.has)}</td>
+            <td data-kind="number" title={exactly(c.keeps)}>{inList(c.keeps)}</td>
+            <td data-kind="number" title={exactly(c.has)}>{inList(c.has)}</td>
             {end && <td>{end(c)}</td>}
           </tr>
         </tbody>
@@ -187,7 +187,7 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
   });
   const wrong = (c: Couple) => {
     const qty = typed.get(keyOf(c));
-    return qty == null ? "" : qty <= 0 ? PANEL.above : qty > c.most ? PANEL.most(`${quantity(c.most)} ${c.uom}`) : "";
+    return qty == null ? "" : qty <= 0 ? PANEL.above : qty > c.most ? PANEL.most(`${exactly(c.most)} ${c.uom}`) : "";
   };
   const fine = off.length > 0 && !couples.some(wrong);
   const key = fine ? JSON.stringify(off) : "";
@@ -253,9 +253,8 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
                     aria-describedby={what ? said : undefined}
                     value={typed.get(keyOf(c)) ?? null}
                     onChange={(qty) => setTyped((all) => new Map(all).set(keyOf(c), qty))}
-                    unit={c.uom}
                   />
-                  {typed.get(keyOf(c)) !== c.most && <button type="button" className="hd-link" aria-label={`${PANEL.put(quantity(c.most))} ${c.uom}: ${c.code}`} onClick={() => put([{ keep: c.keep, reduce: c.reduce, qty: c.most }])}>{PANEL.put(quantity(c.most))}</button>}
+                  {typed.get(keyOf(c)) !== c.most && <button type="button" className="hd-link" aria-label={`${PANEL.put(exactly(c.most))} ${c.uom}: ${c.code}`} onClick={() => put([{ keep: c.keep, reduce: c.reduce, qty: c.most }])}>{PANEL.put(exactly(c.most))}</button>}
                 </span>
                 {what && <span id={said} className="nx-fault" role="alert">{what}</span>}
               </>

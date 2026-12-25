@@ -7,6 +7,7 @@ import { to } from "../addresses";
 import { forget, showing } from "../api/call";
 import { App } from "../App";
 import { pretend, type Scene } from "../made/server";
+import { exactly } from "../quantity";
 import { DECIDED, DONE, LOOK, PAIRS, PANEL, TAKEN, TOLD, UNDO } from "../words/data";
 
 let asked: { url: string; body?: Record<string, unknown>; written?: string }[] = [];
@@ -116,6 +117,9 @@ describe("taking off", () => {
     expect(document.activeElement).toBe(await proof());
     expect(screen.getByText(PANEL.proofMissing)).toBeTruthy();
     expect(posted("/api/pairs/approve")).toEqual([]);
+  });
+  it("writes a limit to its last digit", () => {
+    expect([0.117, 1314.6, 6, 0.0000001].map(exactly)).toEqual(["0.117", "1,314.6", "6", "0.0000001"]);
   });
   it("offers the smaller of the two, takes less, and nothing above it", async () => {
     serve("twice");

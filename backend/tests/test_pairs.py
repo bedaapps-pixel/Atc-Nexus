@@ -645,6 +645,7 @@ def test_t086_a_quantity_as_the_page_knows_it_is_all_of_it(c):
     Need.objects.filter(batch=batch, n=3).update(qty=exact)
     x = listed(c)[0]
     most = get(c, "pairs/{}/{}".format(*x["pair"]))["reduces"]["reservation"][0]["most"]
+    assert f"At most {most} KG" in ask(c, "approve", 0.124, status=400)["message"]  # and not 0.12
     approve(c, most, worker=False)
     assert Deduction.objects.get().qty == exact
 
