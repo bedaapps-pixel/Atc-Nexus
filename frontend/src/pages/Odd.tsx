@@ -5,7 +5,7 @@ import { odd, sayRight, type OddRow } from "../api/odd";
 import type { ApiError } from "../api/call";
 import { OpenAsk } from "../ask";
 import { useAct, useLoad, useTold } from "../hooks";
-import { DAYS, ROLE } from "../words";
+import { DAYS, ORDERS, ROLE } from "../words";
 import { askWhy, ODD, PERHAPS, PERHAPS_NOT, whatIsOdd } from "../words/odd";
 
 const sides = (x: OddRow, format: Format): [was: string, now: string] => {
@@ -49,6 +49,7 @@ export function Odd({ upload, of, onStop }: { upload: number; of: string; onStop
   return (
     <Section title={ODD.title(total - rows.filter((x) => x.right).length, total)} note={rows.length ? ODD.note : undefined}>
       {fault && <Notice tone="danger">{fault}</Notice>}
+      {data.learning && <Notice>{ODD.learning(format.count(data.learning.left, ORDERS), data.learning)}</Notice>}
       {rows.length > 0 && <DataTable label={ODD.table} columns={columns} rows={rows} rowKey={(x) => x.key} zoom={false} note={total > rows.length ? ODD.first(rows.length, total) : undefined} />}
     </Section>
   );

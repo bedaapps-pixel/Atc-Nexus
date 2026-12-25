@@ -25,6 +25,7 @@ from tests.test_server import person, publish
 pytestmark = pytest.mark.django_db
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 C = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 R = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 
 
@@ -68,6 +69,9 @@ class Deck:
         assert self.zip.testzip() is None
         self.names = self.zip.namelist()
         self.xml = {x: ElementTree.fromstring(self.zip.read(x)) for x in self.names if x.endswith((".xml", ".rels"))}
+        for name, of in self.xml.items():  # PowerPoint opens no file with a box that has no line in it
+            boxes = [x for x in of.iter() if x.tag in (f"{P}txBody", f"{A}txBody")]
+            assert all(x.find(f"{A}p") is not None for x in boxes), name
 
     def slide(self, n: int) -> list[str]:
         of = self.xml[f"ppt/slides/slide{n}.xml"]
@@ -202,6 +206,15 @@ def test_what_does_not_fit_on_a_slide_is_counted(c):
     many = Order.objects.count() - paper_slides.TABLE_ROWS
     said = deck("f1", d).slide(2)
     assert any(re.search(rf"\b{many} orders and \d+ columns? more, in Nexus", x) for x in said), said
+
+
+def test_a_chart_alone_has_no_empty_box_beside_it(c):
+    d = desk()
+    rows(d, "readiness", group_by=["state"], measures=[{"how": "count", "column": ""}])
+    alone = PART | {"front": True, "chart": "lying", "values": ["count"], "labels": "state"}
+    does(d, "make_report", **REPORT | {"files": ["powerpoint"], "parts": [alone]})
+    boxes = [x.get("name") for x in deck("f1", d).xml["ppt/slides/slide2.xml"].iter(f"{P}cNvPr") if x.get("name")]
+    assert boxes == ["Title", "Chart", "Slide number"]
 
 
 def a_chart(values, kind="lying", labels=None, **more):

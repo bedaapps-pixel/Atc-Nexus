@@ -255,6 +255,7 @@ export const aheadAnswers = {
         {"key": "stock CS-23 KG", "kind": "stock", "code": "CS-23", "uom": "KG", "name": "Name of CS-23", "file": "stock", "row": null, "ref": "", "po": "", "times": 10, "was": 500, "perhaps": "digit", "wasUom": "KG", "now": 5000, "orders": 2, "right": null},
         {"key": "zero PB-30 KG", "kind": "zero", "code": "PB-30", "uom": "KG", "name": "Name of PB-30", "file": "stock", "row": null, "ref": "", "po": "", "times": null, "was": 40, "perhaps": "used", "wasUom": "KG", "now": 0, "orders": 1, "right": null},
       ],
+      "learning": null,
     },
     "right": {
       "total": 3,
@@ -280,6 +281,7 @@ export const aheadAnswers = {
         {"key": "stock CS-23 KG", "kind": "stock", "code": "CS-23", "uom": "KG", "name": "Name of CS-23", "file": "stock", "row": null, "ref": "", "po": "", "times": 10, "was": 500, "perhaps": "digit", "wasUom": "KG", "now": 5000, "orders": 2, "right": null},
         {"key": "zero PB-30 KG", "kind": "zero", "code": "PB-30", "uom": "KG", "name": "Name of PB-30", "file": "stock", "row": null, "ref": "", "po": "", "times": null, "was": 40, "perhaps": "used", "wasUom": "KG", "now": 0, "orders": 1, "right": null},
       ],
+      "learning": null,
     },
   },
 } satisfies AheadAnswers;

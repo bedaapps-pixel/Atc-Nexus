@@ -175,10 +175,18 @@ def test_more_orders_left_than_usual_once_it_is_known_what_is_usual(c):
     use(many, STOCKS)
     batch = waits(many[7:], receipts=[])
     assert found(c, batch) == []
+    told = lambda: c.get(f"/api/uploads/{batch.pk}/odd").json()["learning"]  # noqa: E731
+    assert told() == {"left": 7, "seen": 0, "needed": 5}  # it is said, and nobody judges it yet
     for n, left in enumerate([1, 3, 3, 4, 9]):
         Learned.objects.create(batch=9000 + n, cutoff=on(-n - 1), orders_left=left)
     (x,) = found(c, batch)
     assert (x["kind"], x["was"], x["now"], x["orders"], x["file"]) == ("left", 3, 7, 7, "orders")
+    assert told() is None
+
+
+def test_where_no_order_left_nothing_is_said_of_it(c):
+    use(ORDERS, STOCKS, COMES)
+    assert c.get(f"/api/uploads/{waits().pk}/odd").json()["learning"] is None
 
 
 def test_an_excluded_material_is_not_looked_at(c):

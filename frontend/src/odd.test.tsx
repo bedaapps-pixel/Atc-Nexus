@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forget } from "./api/call";
-import type { OddRow } from "./api/odd";
+import type { Odd as Answer, OddRow } from "./api/odd";
 import { App } from "./App";
 import { pretend, type Scene } from "./made/server";
 import { AI } from "./words/ask";
@@ -12,11 +12,13 @@ import { askWhy, ODD, whatIsOdd } from "./words/odd";
 
 let asked: { url: string; body?: Record<string, unknown> }[] = [];
 let broken = false;
+let learning: Answer["learning"] = null;
 const open = (...scenes: Scene[]) => {
   const answer = pretend(...scenes);
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
     asked.push({ url, body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
     if (broken && url.endsWith("/odd")) return Promise.resolve(new Response(JSON.stringify({ code: "fault", message: "Nexus could not do that." }), { status: 500 }));
+    if (learning && url.endsWith("/odd")) return Promise.resolve(new Response(JSON.stringify({ total: 0, rows: [], learning })));
     return answer(url, init);
   }));
   render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: ["/data"] })} />);
@@ -27,6 +29,7 @@ beforeEach(() => {
   localStorage.clear();
   asked = [];
   broken = false;
+  learning = null;
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 const table = async () => within(await screen.findByRole("table", { name: ODD.table }));
@@ -66,6 +69,12 @@ describe("new files that wait", () => {
     await userEvent.click(row.getByRole("button", { name: ODD.ask }));
     expect(await screen.findByText(AI.still)).toBeTruthy();
     expect(count()).toBe(1);
+  });
+  it("says how many orders left while nobody can say yet whether that is many", async () => {
+    learning = { left: 1240, seen: 2, needed: 5 };
+    open("files");
+    expect(await screen.findByText(ODD.learning("1,240 orders", learning))).toBeTruthy();
+    expect(ODD.learning("1 order", { left: 1, seen: 0, needed: 5 })).toMatch(/^1 order of the plan in use is not /);
   });
   it("is not there without new files, for whoever cannot see them, and while it is switched off", async () => {
     open("theirs");

@@ -12,6 +12,6 @@ export class OddFiles {
   ];
   answer(body: { key?: string; right?: boolean }): [number, unknown] {
     if (body.key) this.rows = this.rows.map((x) => (x.key === body.key ? { ...x, right: body.right ? { by: "Ann Planner", at: "2026-12-21T07:20:00Z" } : null } : x));
-    return [200, { total: this.rows.length, rows: this.rows }];
+    return [200, { total: this.rows.length, rows: this.rows, learning: null }];
   }
 }
