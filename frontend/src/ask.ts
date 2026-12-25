@@ -1,7 +1,7 @@
 /** The conversation with the assistant, for the frame: it goes on while the person opens other pages, and with its panel closed. */
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { isOpen } from "./ai";
-import { ask, carryOut, opening, rate, stop, talk as read, type Closed, type Opening, type Place, type Talked } from "./api/ai";
+import { ask, carryOut, opening, rate, stop, talk as read, type Closed, type Place, type Talked } from "./api/ai";
 import { ApiError } from "./api/call";
 import { useWhileSeen } from "./hooks";
 
@@ -37,7 +37,7 @@ export interface Asking {
 export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const [open, setOpen] = useState(false);
   const [talk, setTalk] = useState<Talked | null>(null);
-  const [closed, setClosed] = useState<Pick<Opening, "why" | "words">>({ why: "", words: "" });
+  const [closed, setClosed] = useState("");
   const [sending, setSending] = useState<Sending | null>(null);
   const shown = may && open;
   const last = talk?.asks.at(-1);
@@ -45,23 +45,26 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
 
   const stopped = (e: unknown) => {
     if (!(e instanceof ApiError)) throw e;
-    if (CLOSES.includes(e.code as Closed)) setClosed({ why: e.code as Closed, words: e.message });
+    if (CLOSES.includes(e.code as Closed)) setClosed(e.message);
     else onStop(e);
     return e;
   };
   /** Each time the panel is opened: the limit of the month may be another one by now. The conversation of this window stays. */
   const begins = () => {
     opening().then((now) => {
-      setClosed(now);
+      setClosed(now.words);
       setTalk((before) => before ?? now.talk);
     }, stopped);
   };
   const first = useEffectEvent(begins);
   useEffect(() => { if (shown) first(); }, [shown]);
 
-  const isNow = (now: Talked) => setTalk((before) => (before?.key === now.key ? now : before));
+  /** The same as before stays the same object, so that nothing is drawn anew for it. */
+  const isNow = (now: Talked) => setTalk((before) => (before?.key === now.key && JSON.stringify(before) !== JSON.stringify(now) ? now : before));
+  const looking = useRef(false);
   const look = () => {
-    if (!talk) return;
+    if (!talk || looking.current) return; // a slow line is not asked twice at once
+    looking.current = true;
     read(talk.key).then(
       (now) => {
         isNow(now);
@@ -69,7 +72,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
         if (!isOpen(now.asks.at(-1))) begins();
       },
       (e: unknown) => { if (stopped(e).code === "gone") setTalk(null); },
-    );
+    ).finally(() => { looking.current = false; });
   };
   useWhileSeen(look, may && answering ? EVERY : null);
 
@@ -92,7 +95,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     talk,
     sending,
     busy: answering || (!!sending && !sending.fault),
-    closed: closed.why && closed.words,
+    closed,
     send,
     // The same press once more when the server did not hear it, else the same question anew.
     again: (key, place) => {

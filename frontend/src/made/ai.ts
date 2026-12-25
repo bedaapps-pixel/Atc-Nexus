@@ -233,7 +233,7 @@ export const aiAnswers = {
   },
   "settings": {
     "version": 1,
-    "month": {"spent": 0.08, "most": 50, "near": false, "asks": 8, "first": "2026-12-01"},
+    "month": {"spent": 0.08, "most": 50, "near": false, "asks": 8},
     "day": 20,
     "there": true,
     "trouble": "",

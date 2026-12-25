@@ -4,13 +4,12 @@ answers it is another container (`management/commands/assist.py`), and only that
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from django.utils.http import content_disposition_header
@@ -18,20 +17,20 @@ from django.utils.http import content_disposition_header
 from planning.excel import XLSX
 from planning.models import Site, User
 from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of
-from team import notices
-from team.accounts import ROLES, changing, photos, profile_of, touched
+from team.accounts import GONE, ROLES, changing, key_of, photos, profile_of, rights_changed, touched
 from team.models import Grant
-from team.rights import GIVEN, RIGHTS, may, rights_of, role
+from team.rights import GIVEN, RIGHTS, YES, may, rights_of, role
 
 from . import makes, money, regular
 from .models import Ask, Paper, Regular, Setting, Spent, Talk
-from .papers import file_name
+from .papers import FILES, file_name
 
 QUESTION_MOST = 2000  # letters
 GOES_ON = timedelta(hours=8)  # so long the panel opens with the last conversation
 SHOWN_MOST = 30  # questions of one conversation
 PAPERS_SHOWN = 100
 KINDS = ("order", "material", "supplier")
+LARGE = ("talk__said", "talk__ledger")  # what went to the provider: no page shows it
 
 CLOSED = {
     "off": "The assistant is not available just now. Everything else in Nexus works.",
@@ -59,7 +58,13 @@ def state(request: HttpRequest) -> dict[str, Any]:
     """What the panel opens with."""
     why = why_closed(request.user)
     since = timezone.now() - GOES_ON
-    last = Ask.objects.filter(talk__user=request.user, at__gt=since).order_by("-pk").select_related("talk").first()
+    last = (
+        Ask.objects.filter(talk__user=request.user, at__gt=since)
+        .order_by("-pk")
+        .select_related("talk")
+        .defer(*LARGE)
+        .first()
+    )
     return {"why": why, "words": CLOSED.get(why, ""), "talk": _talk(last.talk) if last else None}
 
 
@@ -70,7 +75,7 @@ def talk(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
 
 def _mine(user: User, key: uuid.UUID) -> Talk:
     """That of somebody else is said not to be there."""
-    if there := Talk.objects.filter(key=key, user=user).first():
+    if there := Talk.objects.filter(key=key, user=user).defer("said", "ledger").first():  # both are large
         return there
     raise Stop(404, "gone", "This conversation is not there any more.")
 
@@ -103,8 +108,8 @@ def ask(request: HttpRequest) -> dict[str, Any]:
         raise Stop(400, "question", "Write a question first.")
     if len(question) > QUESTION_MOST:
         raise Stop(400, "question", f"A question has {QUESTION_MOST:,} letters at most. Make it shorter.")
-    key, place = _key(data, "key"), _place(data.get("place"))
-    if there := Ask.objects.filter(key=key, talk__user=user).select_related("talk").first():
+    key, place = key_of(data, "key"), _place(data.get("place"))
+    if there := Ask.objects.filter(key=key, talk__user=user).select_related("talk").defer(*LARGE).first():
         return _talk(there.talk)  # the second press of the same question
     if why := why_closed(user):
         raise Stop(409, why, CLOSED[why])
@@ -113,19 +118,12 @@ def ask(request: HttpRequest) -> dict[str, Any]:
             User.objects.select_for_update(no_key=True).get(pk=user.pk)  # two at once are asked one after the other
             if Ask.objects.filter(talk__user=user, state__in=Ask.OPEN).exists():
                 raise Stop(409, "busy", "Your last question is still being answered.")
-            of = _mine(user, _key(data, "talk")) if data.get("talk") else Talk.objects.create(user=user)
+            of = _mine(user, key_of(data, "talk")) if data.get("talk") else Talk.objects.create(user=user)
             Ask.objects.create(talk=of, key=key, question=question.strip(), place=place)
             money.add(user, asks=1)
     except IntegrityError:  # the key of a question of somebody else
         raise Stop(400, "bad_request", UNREADABLE) from None
     return _talk(of)
-
-
-def _key(data: Mapping[str, Any], name: str) -> uuid.UUID:
-    try:
-        return uuid.UUID(data.get(name))
-    except (TypeError, ValueError, AttributeError):
-        raise Stop(400, "bad_request", UNREADABLE) from None
 
 
 def _place(given: Any) -> dict[str, str]:
@@ -171,7 +169,12 @@ def do(request: HttpRequest) -> dict[str, Any]:
 
 
 def _of_mine(request: HttpRequest) -> Ask:
-    x = Ask.objects.filter(key=_key(body(request), "key"), talk__user=request.user).select_related("talk").first()
+    x = (
+        Ask.objects.filter(key=key_of(body(request), "key"), talk__user=request.user)
+        .select_related("talk")
+        .defer(*LARGE)
+        .first()
+    )
     if x is None:
         raise Stop(404, "gone", "This question is not there any more.")
     return x
@@ -188,17 +191,15 @@ def mine(request: HttpRequest) -> dict[str, Any]:
 
 def _mine_all(user: User) -> dict[str, Any]:
     regulars = Regular.objects.filter(user=user).order_by("-pk")
-    papers = Paper.objects.filter(user=user).order_by("-pk").values("key", "title", "at", "cutoff", "rows")
-    has = {
-        of: {*Paper.objects.filter(user=user).exclude(**{of: None}).values_list("key", flat=True)}
-        for of in ("excel", "pdf")
-    }
+    papers = (
+        Paper.objects.filter(user=user)
+        .order_by("-pk")
+        .values("key", "title", "at", "cutoff", "rows", files=F("recipe__files"))
+    )
     return {
         "there": Setting.now().seen,
         "regulars": [regular.said_of(x) for x in regulars],
-        "papers": [
-            x | {"files": [of for of in ("excel", "pdf") if x["key"] in has[of]]} for x in papers[:PAPERS_SHOWN]
-        ],
+        "papers": [x | {"files": [of for of in FILES if of in x["files"]]} for x in papers[:PAPERS_SHOWN]],
     }
 
 
@@ -225,7 +226,7 @@ def change_regular(request: HttpRequest, pk: int) -> dict[str, Any]:
 
 def _paper(request: HttpRequest, key: uuid.UUID, of: str, kind: str, end: str) -> HttpResponse:
     """Only to the person for whom it was made; and that it was taken stays written down, as of every other file."""
-    there = Paper.objects.filter(key=key, user=request.user).exclude(**{of: None}).first()
+    there = Paper.objects.filter(key=key, user=request.user).exclude(**{of: None}).defer(*{*FILES} - {of}).first()
     if there is None:
         raise Stop(404, "gone", "This file is not there any more. They are kept for 30 days.")
     told = {"report": there.title, "revision": there.revision, "rows": there.rows, "shown": "Made by Ask AI"}
@@ -261,13 +262,18 @@ def _settings() -> dict[str, Any]:
         .values("user")
         .annotate(cost=Sum("cost"), asks=Sum("asks"))
     }
-    given = {*Grant.objects.filter(right="assistant").values_list("user", flat=True)}
+    given = {*Grant.objects.filter(right__in=("assistant", "export")).values_list("user", "right")}
+
+    def has(u: User, right: str) -> bool:
+        how = RIGHTS[right][role(u)]
+        return how == YES or (how == GIVEN and (u.pk, right) in given)
+
     pictures = photos()
     people = sorted(User.objects.filter(is_active=True), key=lambda u: (role(u), u.shown.casefold(), u.pk))
     asks = sum(x["asks"] for x in used.values())
     return {
         "version": of.version,
-        "month": money.month_of_settings(of) | {"asks": asks, "first": day.replace(day=1)},
+        "month": money.month_of_settings(of) | {"asks": asks},
         "day": of.day_most,
         "there": of.there,
         "trouble": of.trouble if of.has_key else "none",
@@ -278,14 +284,13 @@ def _settings() -> dict[str, Any]:
         "people": [
             {
                 "id": u.pk, "fullName": u.shown, "photo": pictures.get(u.pk), "role": ROLES[role(u)],
-                "on": how != GIVEN or u.pk in given,
-                "byRole": how != GIVEN,  # it comes with the role, so there is nothing to switch
-                "files": "export" in rights_of(u),
+                "on": has(u, "assistant"),
+                "byRole": RIGHTS["assistant"][role(u)] != GIVEN,  # so there is nothing to switch
+                "files": has(u, "export"),
                 "asks": used.get(u.pk, {}).get("asks", 0),
                 "cost": float(round(used.get(u.pk, {}).get("cost", 0), 2)),
             }
             for u in people
-            for how in (RIGHTS["assistant"][role(u)],)
         ],
     }  # fmt: skip
 
@@ -341,7 +346,7 @@ def switch(request: HttpRequest, pk: int) -> dict[str, Any]:
     with changing(by):
         user = User.objects.select_for_update(no_key=True).filter(pk=pk).first()
         if user is None:
-            raise Stop(404, "gone", "There is no such account.")
+            raise Stop(404, "gone", GONE)
         speaks_of(request, user.shown, ref=pk)
         if RIGHTS["assistant"][role(user)] != GIVEN:
             raise Stop(409, "given", "It comes with this role, so it cannot be switched here.")
@@ -352,9 +357,7 @@ def switch(request: HttpRequest, pk: int) -> dict[str, Any]:
             else:
                 Grant.objects.filter(user=user, right="assistant").delete()
             touched(profile_of(user))  # a panel of this account that is open elsewhere reads it again
-            after = _given(user)
-            note(by.username, "rights_changed", user.shown, ref=pk, name=user.username, before=before, after=after)
-            notices.tell([user], by, notices.RIGHTS, timezone.now(), **after)
+            rights_changed(by, user, before, _given(user))
     return _settings()
 
 

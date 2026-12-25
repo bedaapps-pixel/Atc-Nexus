@@ -30,7 +30,6 @@ from .looks import (
     MUTED,
     OF_WORD,
     ON_DEEP,
-    PARTS,
     TINT,
     TINTS,
     colours,
@@ -396,7 +395,7 @@ def _chart(book: xlsxwriter.Workbook, of: Section, sheet: Worksheet, hidden: _Hi
     if where != f"'{sheet.get_name()}'":
         chart.show_hidden_data()
         chart.show_blanks_as("gap")
-    several = [asked["looks"][i] for i in range(len(labels))] if asked.get("looks") else None
+    several = asked.get("looks")
     high = max((sum(v or 0 for v in some) for some in zip(*values, strict=True)), default=0)
     for x, place, colour in zip(series, places, colours([s["look"] for s in series]), strict=True):
         one = {
@@ -437,8 +436,7 @@ def _marks(kind: str, colour: str, several: Sequence[str] | None, many: int, ser
         return {"line": {"color": colour, "width": 2.25},
                 "marker": {"type": "circle", "size": 6, "fill": fill, "border": {"color": "#FFFFFF"}}}  # fmt: skip
     if kind == "ring":
-        looks = [LOOKS[x] for x in several] if several and len(set(several)) == many else PARTS
-        return {"points": [{"fill": {"color": looks[i % len(looks)]}, "border": white} for i in range(many)]}
+        return {"points": [{"fill": {"color": x}, "border": white} for x in colours(several or [""] * many)]}
     out = {"fill": fill, "border": white}
     if kind != "area":
         out |= {"gap": 45 if series == 1 or "stacked" in kind else 60, "overlap": 100 if "stacked" in kind else 0}

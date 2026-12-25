@@ -26,7 +26,7 @@ from team.rights import may
 from . import papers
 from .ledger import Ledger, plain
 from .models import Regular
-from .query import UNIT, Found, Query, Refused, Without, in_words
+from .query import UNIT, Found, Query, Refused, bare, in_words
 from .tables import TABLES
 from .tools import Desk
 
@@ -163,14 +163,14 @@ def condition_in_words(recipe: Mapping[str, Any]) -> str:
 def _fitting(desk: Desk, recipe: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The rows that the alert is about, each with what tells it from the others and what a person calls it."""
     found = desk.ask(Query.of(recipe["query"]))
-    at = next((i for i, c in enumerate(found.columns) if c.id == recipe["column"]), None)
+    at = found.at(recipe["column"])
     if recipe["column"] and at is None:
         raise Refused("The alert asks for a column that is not there any more.")
     edge = Decimal(recipe["value"]) if recipe["column"] else None
     out = []
     for row in found.rows:
         if at is not None:
-            value = row[at].value if isinstance(row[at], Without) else row[at]
+            value = bare(row[at])
             if not isinstance(value, (int, float, Decimal)) or isinstance(value, bool):
                 continue
             if not (value > edge if recipe["op"] == "above" else value < edge):

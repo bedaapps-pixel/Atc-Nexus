@@ -1,20 +1,13 @@
 import { Clock, Play, Sparkles, Trash2 } from "lucide-react";
 import { Button, Checkbox, DataTable, Dialog, Empty, Failed, Field, IconButton, Loading, Notice, PageBar, RadioGroup, Section, Status, Switch, TimeInput, useConfirm, useHadi, useMedia, useToast, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { use, useEffect, useState } from "react";
-import { to } from "../addresses";
-import { changeRegular, mine, type MadePaper, type Mine, type Regular, type RegularChange } from "../api/ai";
+import { use, useState } from "react";
+import { changeRegular, mine, type MadePaper, type Regular, type RegularChange } from "../api/ai";
 import type { ApiError } from "../api/call";
 import { TakeFiles } from "../AskShows";
-import { TakesFiles, useAct, useLoad, useWhileSeen } from "../hooks";
-import { Ways } from "../parts";
+import { TakesFiles, useAct, useLoad, useTold, useWhileSeen } from "../hooks";
 import { DAYS, FILE, LAST, MINE as SAYS, WHEN } from "../words/ai";
-import { REPORTS } from "../words/reports";
-
-/** The two views of Reports: the pages of the plan, and what comes to me by itself. */
-export const ReportTabs = ({ value }: { value: "all" | "mine" }) => (
-  <Ways label={REPORTS.all} value={value} tabs={[{ value: "all", label: REPORTS.all, href: to.reports() }, { value: "mine", label: SAYS.tab, href: to.mine() }]} />
-);
+import { ReportTabs } from "./ReportTabs";
 
 /** Short lists: a filter in each head would be more to read than the rows. */
 const plain = <Row,>(columns: Column<Row>[]) => columns.map((c) => ({ ...c, filterable: false }));
@@ -28,23 +21,14 @@ export function MineView({ onStop, onAsk }: { onStop: (e: ApiError) => void; onA
   const takes = use(TakesFiles);
   const [confirm, dialog] = useConfirm();
   const loaded = useLoad("mine", mine, onStop);
-  // One can come while the page is open.
-  useWhileSeen(() => { if (!loaded.busy) loaded.again(); }, 60_000);
-  /** What a change of this window was answered with, until the next reading. */
-  const [told, setTold] = useState<{ of: Mine | null; now: Mine } | null>(null);
-  const data = told && told.of === loaded.data ? told.now : loaded.data;
-  // One that was asked for now is made within seconds.
+  const [data, setTold] = useTold(loaded);
+  // One that was asked for now is made within seconds, and one can come by itself while the page is open.
   const making = data?.there && data.regulars.some((r) => r.making);
-  const again = loaded.again;
-  useEffect(() => {
-    if (!making) return;
-    const timer = setInterval(again, 4_000);
-    return () => clearInterval(timer);
-  }, [making, again]);
+  useWhileSeen(() => { if (!loaded.busy) loaded.again(); }, making ? 4_000 : 60_000);
   const { busy, fault, act } = useAct((e) => { if (e.code === "changed" || e.code === "gone") loaded.again(); onStop(e); });
   const [changing, setChanging] = useState<Regular | null>(null);
   const change = (of: Regular, next: RegularChange, said: string) =>
-    act(() => changeRegular(of, next), (now) => { setTold({ of: loaded.data, now }); setChanging(null); toast(said); });
+    act(() => changeRegular(of, next), (now) => { setTold(now); setChanging(null); toast(said); });
   const remove = async (of: Regular) => {
     if (await confirm({ title: SAYS.removeAsks(of.title), body: SAYS.removeMeans, confirm: SAYS.removeIt, danger: true })) void change(of, { remove: true }, SAYS.removed(of.title));
   };

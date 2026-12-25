@@ -66,13 +66,11 @@ class Assistant:
             clean_up()
             self.cleaned = now
 
-    def answers(self) -> None:
-        """One thread, with one question after the other."""
-        of = self.make()
+    def goes_on(self, one: Callable[[], object], every: float) -> None:
+        """`one` again and again, whatever happens to it: at once while there was something to do, else after a rest."""
         while not self.stop.is_set():
             try:
-                if ask := take():
-                    answer(ask, of)
+                if one():
                     continue
             except DatabaseError:
                 log.warning("the database did not answer as it should, trying again")
@@ -80,23 +78,24 @@ class Assistant:
             except Exception as e:
                 faults.caught(e, "assistant")
                 log.error("the assistant goes on after %s", type(e).__name__)
-            self.stop.wait(1)
+            self.stop.wait(every)
         connection.close()
+
+    def answers(self) -> None:
+        """One thread, with one question after the other."""
+        of = self.make()
+
+        def one() -> bool:
+            if ask := take():
+                answer(ask, of)
+            return ask is not None
+
+        self.goes_on(one, 1)
 
     def regulars(self) -> None:
         """Reports and alerts at their hour. In a thread of its own, so that a long one keeps nobody waiting; and it
         goes on without a key."""
-        while not self.stop.is_set():
-            try:
-                regular.round_of()
-            except DatabaseError:
-                log.warning("the database did not answer as it should, trying again")
-                close_old_connections()
-            except Exception as e:
-                faults.caught(e, "assistant")
-                log.error("the reports go on after %s", type(e).__name__)
-            self.stop.wait(LOOK_EVERY)
-        connection.close()
+        self.goes_on(regular.round_of, LOOK_EVERY)
 
     def run(self) -> None:
         threads = [threading.Thread(target=self.answers, daemon=True) for _ in range(AT_ONCE if self.make else 0)]

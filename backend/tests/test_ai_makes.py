@@ -7,6 +7,7 @@ import json
 import uuid
 import zipfile
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 
 import pytest
 from django.utils import timezone
@@ -88,8 +89,7 @@ def rows(d: Desk, table: str, **more) -> str:
 
 def kept(d: Desk, symbol: str) -> dict:
     """The rows of a set as the page has them, by their first column."""
-    asked = {k: v for k, v in d.ledger.sets[symbol].items() if k != "revision"}
-    return {r[0]: r[1:] for r in d.ask(Query.of(asked)).rows}
+    return {r[0]: r[1:] for r in d.ask(Query.of(d.ledger.sets[symbol])).rows}
 
 
 SHORT = {"table": "materials", "columns": ["code", "state", "shortage"]}
@@ -689,6 +689,16 @@ def test_long_lists_share_the_paper_and_say_what_is_not_there(two):
     assert first in said["note"]
     assert "All of it stands in the Excel file." in paper_pdf._section(orders, True, of_orders)["note"]
     assert "stand here" not in paper_pdf._section(needs, True, of_needs)["note"]
+
+
+@pytest.mark.parametrize(
+    "value, says",
+    [("0.025", "0.03"), ("0.005", "0.01"), ("1234.565", "1,234.57"), ("-0.025", "−0.03"), ("0.004", "< 0.01"),
+     ("-0.004", "> −0.01"), ("-2", "−2"), ("1500", "1,500"), ("2.50", "2.5")],
+)  # fmt: skip
+def test_a_quantity_in_a_file_is_rounded_as_on_the_page(value, says):
+    """frontend/src/quantity.ts: a half goes away from zero."""
+    assert papers.number(Decimal(value)) == says
 
 
 def test_what_if_refuses_what_it_cannot_do(two):

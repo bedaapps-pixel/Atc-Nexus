@@ -10,7 +10,8 @@ import { forget } from "./api/call";
 import { App } from "./App";
 import { aiAnswers } from "./made/ai";
 import { pretend, type Scene } from "./made/server";
-import { AI, AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
+import { AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
+import { AI } from "./words/ask";
 import { saysOfNotice } from "./words/notices";
 
 const format = createFormat("en-GB", "latn");

@@ -34,13 +34,13 @@ def before(batch: Batch) -> Batch:
     return there
 
 
-def _orders(batch: Batch) -> dict[str, Order]:
+def orders_of(batch: Batch) -> dict[str, Order]:
     return {o.ref: o for o in Order.objects.filter(batch=batch).order_by("-n") if o.ref}
 
 
 def orders(source: Source) -> Iterator[Mapping[str, Any]]:
     """Every open order of both plans, whatever the months: whose state, Start or day of all material is another one."""
-    old, new = _orders(before(source.batch)), _orders(source.batch)
+    old, new = orders_of(before(source.batch)), orders_of(source.batch)
     for ref in sorted({*old, *new}):
         was, now = old.get(ref), new.get(ref)
         if was and now and _stands(was) == _stands(now):
@@ -68,27 +68,23 @@ def _what(was: Order | None, now: Order | None) -> str:
     return BETTER if SEVERITY[Status(now.status)] > SEVERITY[Status(was.status)] else WORSE
 
 
-def materials(sheet: Callable[[Source], Any]) -> Callable[[Source], Iterator[Mapping[str, Any]]]:
+def materials(source: Source, sheet: Callable[[Source], Any]) -> Iterator[Mapping[str, Any]]:
     """`sheet`: the rows of Material Explorer of one plan. Each plan is read for as many months from its own first."""
-
-    def rows(source: Source) -> Iterator[Mapping[str, Any]]:
-        earlier = Source(before(source.batch), source.months, source.skip)
-        old, new = ({(x["code"], x["uom"]): x for x in sheet(s)} for s in (earlier, source))
-        for key in sorted({*old, *new}):
-            was, now = old.get(key), new.get(key)
-            if was and now and (was["state"], was["shortage"]) == (now["state"], now["shortage"]):
-                continue
-            of = now or was
-            a, b = was and was["shortage"], now and now["shortage"]
-            known = was and now and a is not UNKNOWN and b is not UNKNOWN and a is not None and b is not None
-            yield {
-                "code": key[0], "uom": key[1], "name": of["name"], "category": of["category"],
-                "what": _of_material(was, now, b - a if known else None),
-                "before": was["state"] if was else "", "now": now["state"] if now else "",
-                "short_before": a, "short": b, "more": b - a if known else UNKNOWN if was and now else None,
-            }  # fmt: skip
-
-    return rows
+    earlier = Source(before(source.batch), source.months, source.skip)
+    old, new = ({(x["code"], x["uom"]): x for x in sheet(s)} for s in (earlier, source))
+    for key in sorted({*old, *new}):
+        was, now = old.get(key), new.get(key)
+        if was and now and (was["state"], was["shortage"]) == (now["state"], now["shortage"]):
+            continue
+        of = now or was
+        a, b = was and was["shortage"], now and now["shortage"]
+        known = was and now and a is not UNKNOWN and b is not UNKNOWN and a is not None and b is not None
+        yield {
+            "code": key[0], "uom": key[1], "name": of["name"], "category": of["category"],
+            "what": _of_material(was, now, b - a if known else None),
+            "before": was["state"] if was else "", "now": now["state"] if now else "",
+            "short_before": a, "short": b, "more": b - a if known else UNKNOWN if was and now else None,
+        }  # fmt: skip
 
 
 def _of_material(was: Mapping[str, Any] | None, now: Mapping[str, Any] | None, more: Any) -> str:

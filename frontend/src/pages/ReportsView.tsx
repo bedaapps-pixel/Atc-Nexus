@@ -12,7 +12,7 @@ import { List, spanOf, Top, type PageProps } from "../parts";
 import { rangeOf } from "../range";
 import { inList } from "../quantity";
 import { REPORTS } from "../words/reports";
-import { ReportTabs } from "./MineView";
+import { ReportTabs } from "./ReportTabs";
 
 /** Before each report had an address of its own its name stood behind the one of this page (T090). Such a link goes on leading to it, with all that is in it. */
 export function ReportsView(props: PageProps) {

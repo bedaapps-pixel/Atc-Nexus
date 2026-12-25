@@ -18,7 +18,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from django.utils import timezone
@@ -26,9 +26,9 @@ from django.utils import timezone
 from planning.excel import UNKNOWN
 from planning.models import Material, Site, User
 
-from .looks import OF_WORD, of_figure
+from .looks import of_figure
 from .models import Paper
-from .query import UNIT, Found, Out, Query, Refused, Without, in_words
+from .query import UNIT, Found, Out, Query, Refused, Without, bare, in_words
 from .tables import TABLES
 from .tools import Desk, chart_of, in_time, unit_of
 
@@ -74,7 +74,6 @@ class Section:
     table: bool  # its rows stand in the PDF, too
     under: int | None  # the column whose words stand over the rows
     most: int  # rows in the PDF; 0: a short list
-    means: list[tuple[str, str]]
     called: dict[str, str] = field(default_factory=dict)  # the description of a code that stands over its rows
     sums: dict[int, Decimal] = field(default_factory=dict)  # by the place of a column, where a total says something
 
@@ -99,7 +98,6 @@ class Decision:
     why: str
     first: Any  # the first day it is needed on
     orders: Any
-    look: str
 
 
 @dataclass(slots=True)
@@ -159,11 +157,11 @@ def figure_of(desk: Desk, of: Mapping[str, Any]) -> Figure:
     more = {"label": of["label"], "show": of["show"]}
     if not column:
         return Figure(Decimal(found.total), "number", "", look=of_figure(query.table, words, ""), **more)
-    at = next((i for i, c in enumerate(found.columns) if c.id == column), None)
+    at = found.at(column)
     if at is None:
         raise Refused(f"The set has no column “{column}”. It has: {', '.join(c.id for c in found.columns)}.")
     c = found.columns[at]
-    look = of_figure(query.table, words, c.field.id if c.field and c.field.adds else "" if c.how == "count" else c.id)
+    look = of_figure(query.table, words, c.field.id if c.quantity else "" if c.how == "count" else c.id)
     if not found.rows:
         return Figure(None, c.kind, "", look="", **more)
     value, without = found.rows[0][at], 0
@@ -212,7 +210,7 @@ def _decision(x: Mapping[str, Any], others: int) -> Decision:
     }.get(x["action"], (f"{x['action']}: {much}{thing}", ""))  # fmt: skip
     more = f" {others} more {'delivery' if others == 1 else 'deliveries'} of it." if others else ""
     why = f"{x['code'] if short else name}. {why}{more}"
-    return Decision(do, why, x["first"], x["orders"], OF_WORD.get(x["action"], ""))
+    return Decision(do, why, x["first"], x["orders"])
 
 
 # ------------------------------------------------------------------ a part
@@ -242,7 +240,6 @@ def _section(desk: Desk, part: Mapping[str, Any]) -> Section:
         table=part["table"] or not drawn,
         under=under,
         most=part["rows"],
-        means=[(c.head, c.field.means) for c in columns if c.field and c.field.means],
         called=_called(desk, columns[under], rows, under) if under is not None else {},
         sums=_sums(columns, rows),
     )
@@ -302,7 +299,7 @@ def _known_apart(found: Found) -> tuple[list[Out], list[list[Any]]]:
     def cell(value: Any, without: bool) -> Any:
         if without:
             return Decimal(value.rows) if isinstance(value, Without) else None
-        return value.value if isinstance(value, Without) else value
+        return bare(value)
 
     return columns, [[cell(row[i], without) for i, without in takes] for row in found.rows]
 
@@ -323,7 +320,7 @@ def _chosen(
     order = [name for name in dict.fromkeys(name for name, _ in asked) if name != under]
     order = [x for name in order for x in (name, f"{name}{WITHOUT}") if x in at]
     order += [x for x in (part["chart"] or {}).get("values", ()) if x in at and x not in order]
-    quantities = any((f := columns[at[x]].field) and f.adds and columns[at[x]].how != "different" for x in order)
+    quantities = any(columns[at[x]].quantity for x in order)
     if quantities and UNIT in at and UNIT not in (*order, under):
         order.append(UNIT)
     if under:
@@ -344,7 +341,7 @@ def _sums(columns: Sequence[Out], rows: Sequence[Sequence[Any]]) -> dict[int, De
     out = {}
     for i, c in enumerate(columns):
         counts = c.how == "count"
-        quantity = c.field and c.field.adds and c.how in ("", "sum") and not c.field.still and one_unit
+        quantity = c.quantity and c.how in ("", "sum") and not c.field.still and one_unit
         values = [row[i] for row in rows]
         if (counts or quantity) and not any(v is UNKNOWN or v is None or isinstance(v, str) for v in values):
             out[i] = sum((Decimal(str(v)) for v in values), Decimal(0))
@@ -388,6 +385,7 @@ def number(value: Any) -> str:
         return "> −0.01" if value < 0 else "< 0.01"
     if value == value.to_integral_value():
         return f"{value:,.0f}".replace("-", "−")
+    value = value.quantize(Decimal("0.01"), ROUND_HALF_UP)  # as the pages: a half goes away from zero
     return f"{value:,.2f}".rstrip("0").rstrip(".").replace("-", "−")
 
 

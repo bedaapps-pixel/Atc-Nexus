@@ -5,6 +5,7 @@ import io
 import json
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from itertools import pairwise
@@ -23,9 +24,12 @@ from ai.names import hidden
 from ai.offered import DO, TOOLS, carried_out
 from ai.prompt import SYSTEM
 from ai.provider import Away, Reply
-from ai.tables import TABLES
-from ai.tools import Desk
+from ai.tables import NEVER, TABLES, _sent
+from ai.tools import Desk, _said
 from planning.models import Batch, Event, Site, User
+from planning.reports import REPORTS
+from planning.reports.frame import Col, of
+from planning.search import typed
 from team.models import Grant, Notice
 from tests.make import CUTOFF, line, order, receipt, stock
 from tests.test_buying import use
@@ -145,6 +149,20 @@ def test_no_name_of_the_plan_leaves_nexus_whatever_is_asked_for(c, here):
     assert len(whole) > 1000
     for secret in (SECRET_ORDER, "P/MO/00322", SECRET_CODE, "RM-0148", SECRET_SUPPLIER, "planner"):
         assert secret not in whole, secret
+    # One that is written otherwise, or together with another word, is a name as well.
+    for part in (typed(SECRET_CODE), typed(SECRET_SUPPLIER).split()[0]):
+        assert part not in typed(whole), part
+
+
+def test_what_nobody_has_looked_at_yet_stays_in_nexus(c, here):
+    """A column or a word of the panel that is new may name somebody."""
+    desk = Desk(User.objects.get(), Site.objects.select_related("active").get(), Ledger())
+    new = Col("buyer", "Buyer", of("buyer"))
+    assert not _sent("late", new) and _sent("late", replace(new, kind="number"))
+    assert _said(desk, {"kind": "buy", "buyer": "Somebody", "inside": {"buyer": "Somebody"}}, "", "") == ["kind: buy"]
+    # Those that are left out today, by name: whoever adds a column decides about it here or in `tables.OPEN`.
+    left = {(r.id, x.id) for r in REPORTS for x in r.columns if not _sent(r.id, x)}
+    assert {x for _, x in left} <= NEVER | {"deliveries"}
 
 
 def test_a_figure_that_the_provider_writes_itself_is_never_shown(c, here):
@@ -412,6 +430,10 @@ def test_a_name_is_hidden_however_it_is_typed(c, here):
         f"ليه {SECRET_ORDER.lower()}، و«{SECRET_CODE}» من hidden متأخر 250؟ والـ{SECRET_CODE}ده؟", batch, ledger
     )
     assert said == "ليه O1، و«M1» من S1 متأخر 250؟ والـM1ده؟"
+    joined = f"buy:{SECRET_CODE}|M, supplier:{SECRET_SUPPLIER}, {SECRET_CODE}/RM-0148 of ref={SECRET_ORDER}: 2.5/250"
+    assert hidden(joined, batch, ledger) == "buy:M1|M, supplier:S1., M1/M2 of ref=O1: 2.5/250"
+    assert hidden(f"Ask {SECRET_SUPPLIER}", batch, ledger).startswith("Ask S1")
+    assert "trading" not in hidden(f"Ask {SECRET_SUPPLIER} today", batch, ledger).casefold()
 
 
 @pytest.mark.parametrize("why, says", [("", ""), ("key", "does not take"), ("away", "did not answer")])

@@ -100,7 +100,7 @@ def _decision(x: Decision) -> dict[str, Any]:
     known = isinstance(x.orders, (int, float, Decimal))
     first = f" Needed by {shown(x.first, 'date')}." if isinstance(x.first, date) else ""
     return {"do": x.do, "why": x.why + first, "many": shown(x.orders, "number") if known else "",
-            "waits": "order waits" if x.orders == 1 else "orders wait", "ink": INKS.get(x.look, looks.INK)}  # fmt: skip
+            "waits": "order waits" if x.orders == 1 else "orders wait"}  # fmt: skip
 
 
 # ------------------------------------------------------------------ a table
@@ -156,7 +156,7 @@ class _Place:
 
 def _places(of: Section) -> list[_Place]:
     at = {c.id: i for i, c in enumerate(of.columns) if i != of.under}
-    quantities = [i for i in at.values() if (c := of.columns[i]).field and c.field.adds and c.how != "different"]
+    quantities = [i for i in at.values() if of.columns[i].quantity]
     # With one quantity its unit stands beside it, and needs no column.
     unit = at.get(UNIT) if len(quantities) == 1 else None
     pairs = {at[a]: at[b] for a, b in PAIRS.items() if a in at and b in at}
@@ -306,9 +306,7 @@ def _bars(
 
 def _ring(of: Mapping[str, Any], labels: Sequence[str], values: Sequence[float | None]) -> dict[str, Any]:
     whole = sum(v or 0 for v in values)
-    tones = of.get("looks")
-    several = [LOOKS[x] for x in tones] if tones and len(set(tones)) == len(tones) else [
-        looks.PARTS[i] for i in range(len(labels))]  # fmt: skip
+    several = colours(of.get("looks") or [""] * len(labels))
     slices, at = [], 0.0
     for label, v, colour in zip(labels, values, several, strict=True):
         part = (v or 0) / whole if whole else 0

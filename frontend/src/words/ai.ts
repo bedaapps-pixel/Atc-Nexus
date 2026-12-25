@@ -2,15 +2,6 @@
 import type { Format } from "hadi-ui";
 import type { Regular } from "../api/ai";
 
-export const AI = {
-  name: "Ask AI",
-  open: "Ask AI (Ctrl and I)",
-  first: "Ask about orders, materials and suppliers, in Arabic or English. It reads the plan in use, makes charts, Excel and PDF, and changes nothing without your press.",
-  stoppedAt: "It did not answer",
-  files: (cutoff: string) => `Files of ${cutoff}`,
-  older: (cutoff: string) => `Files of ${cutoff}, no longer the plan in use`,
-  notKnown: "not known",
-};
 /** Why a question got no answer: `Ask.why` of the server. */
 export const WHY: Record<string, string> = {
   no_plan: "There is no plan yet, so there is nothing to ask about.",

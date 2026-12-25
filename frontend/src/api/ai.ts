@@ -161,7 +161,7 @@ export interface AiSettings {
   /** Sent back with every change. */
   version: number;
   /** Dollars. `most`: null when there is no limit. `near`: most of it is spent. */
-  month: { spent: number; most: number | null; near: boolean; asks: number; first: string };
+  month: { spent: number; most: number | null; near: boolean; asks: number };
   /** Questions of one person in a day; null: no limit. */
   day: number | null;
   /** Its program runs and has a key. */

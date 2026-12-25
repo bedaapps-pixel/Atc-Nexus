@@ -26,7 +26,7 @@ import { NoPlan, type PageProps } from "./parts";
 import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
 import { isOn } from "./switches";
-import { AI } from "./words/ai";
+import { AI } from "./words/ask";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE } from "./words/menu";

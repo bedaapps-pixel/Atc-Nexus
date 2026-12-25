@@ -21,7 +21,7 @@ from planning.order import order_detail
 from planning.reports.frame import Source
 from planning.search import typed, wanted
 
-from .ledger import Ledger, lines_of, plain
+from .ledger import Ledger, bare_symbol, lines_of, plain
 from .looks import OF_WORD, of_field, rank
 from .names import ARABIC, hidden
 from .query import (
@@ -33,6 +33,7 @@ from .query import (
     Query,
     Refused,
     Without,
+    bare,
     called_otherwise,
     in_order,
     in_words,
@@ -57,6 +58,7 @@ class Desk:
     site: Site
     ledger: Ledger
     sources: dict[tuple[int, str], Source] = field(default_factory=dict)
+    answers: dict[Query, Found] = field(default_factory=dict)
     looks_at: str = ""  # the symbol of the order whose panel is read: its figures come from there
 
     @property
@@ -71,7 +73,10 @@ class Desk:
         return self.sources[key]
 
     def ask(self, query: Query) -> Found:
-        return run(query, self.source(query))
+        """The same is asked again for the chart of a set, for its file and for each figure beside it."""
+        if query not in self.answers:
+            self.answers[query] = run(query, self.source(query))
+        return self.answers[query]
 
     def said(self, text: str) -> str:
         """What a file says, in which a code or a supplier can stand, too."""
@@ -92,13 +97,13 @@ class Desk:
 def told(desk: Desk, found: Found, most: int = READ_MOST) -> str:
     """The set with its symbol, then its columns, then its rows."""
     ledger = desk.ledger
-    symbol = ledger.keep(found.query.kept() | {"revision": desk.site.revision})
+    symbol = ledger.keep(found.query.kept())
     noun = found.table.noun[1] if not found.query.by and not found.query.measures else "rows"
     total = ledger.figure(found.total, "number", f"Number of {noun}", source=symbol)
     said = [f"Set {symbol}: {total} {noun}" + (f", the first {most} are here" if len(found.rows) > most else "")]
     if not found.rows:
         return said[0]
-    unit_at = next((i for i, c in enumerate(found.columns) if c.id == UNIT), None)
+    unit_at = found.at(UNIT)
     rows = [[c.id for c in found.columns]]
     for row in found.rows[:most]:
         unit = row[unit_at] if unit_at is not None else ""
@@ -131,8 +136,7 @@ def _cell(desk: Desk, c: Out, value: Any, unit: str, about: str, source: str) ->
             return ledger.name(f.hides, value, **({"uom": unit} if f.hides == "M" else {}))
         return desk.said(f.sent(value) if f else value)
     of = f"{c.head}{f', {about}' if about else ''}"
-    quantity = c.kind == "number" and c.field is not None and c.field.adds and c.how != "different"
-    return ledger.figure(value, c.kind, of, unit if quantity else c.unit, source, without)
+    return ledger.figure(value, c.kind, of, unit if c.quantity else c.unit, source, without)
 
 
 # ------------------------------------------------------------------ what can be asked
@@ -197,7 +201,7 @@ def find(desk: Desk, given: Mapping[str, Any]) -> str:
     for title, table in (("Materials", Material), ("Materials in stock that no open order asks for", Idle)):
         found = table.objects.filter(batch=batch).order_by("n").values_list("code", "name", "uom")
         found = [x for x in found if fits(x[0], x[1])]
-        some(title, _lazy(found, lambda x: (ledger.name("M", x[0], uom=x[2], name=x[1]), _bare(desk, x), x[2])))
+        some(title, _lazy(found, lambda x: (ledger.name("M", x[0], uom=x[2], name=x[1]), _words_of(desk, x), x[2])))
     refs = Order.objects.filter(batch=batch).values_list("ref", "product")
     some("Orders", _lazy([x for x in refs if fits(x[0], x[1])],
                          lambda x: (ledger.name("O", x[0]), desk.said(IN_BRACKETS.sub("", x[1])))))  # fmt: skip
@@ -215,7 +219,8 @@ def _lazy(found: list[Any], row: Callable[[Any], tuple[str, ...]]) -> list[tuple
     return [row(x) if i < FOUND_MOST else () for i, x in enumerate(found)]
 
 
-def _bare(desk: Desk, x: Sequence[str]) -> str:
+def _words_of(desk: Desk, x: Sequence[str]) -> str:
+    """What a material is, without its code, which can stand there once more."""
     return desk.said(x[1].replace(x[0], "").strip() or "-")
 
 
@@ -254,6 +259,8 @@ _HIDDEN = {"code": "M", "material": "M", "ref": "O", "supplier": "S", "po": "P",
            "via": "O", "above": "O"}  # fmt: skip
 _LEFT = {"key", "row", "n", "soLine", "excluded", "parentN", "file", "note", "twiceWith", "held", "why"}
 _NOTHING = {"stock", "overdue", "dated", "late", "missing", "leftOut"}  # said only where there is some
+# Words of the panel that name nobody. One that stands in neither list may, and is left out.
+_OPEN = {"product", "name", "group", "uom", "state", "status", "kind", "cause", "next", "secFrom"}
 _PLAIN = {"days": "days", "lateDays": "days"}
 
 
@@ -280,12 +287,15 @@ def _said(desk: Desk, value: Any, name: str, about: str, unit: str = "") -> list
         about = str(value.get("code") or value.get("material") or about)
         flat, deep = [], []
         for k, v in value.items():
-            if k in _LEFT or v is False or v in (None, "", [], {}) or (k in _NOTHING and v == 0):
+            if k in _LEFT or (isinstance(v, str) and k not in _OPEN and k not in _HIDDEN):
+                continue
+            if v is False or v in (None, "", [], {}) or (k in _NOTHING and v == 0):
                 if v is None and k in ("ready", "start", "need", "missing", "qty"):
                     flat.append(f"{k}: not known")
                 continue
             if isinstance(v, (Mapping, list)):
-                deep += [f"{k}:", *(f"  {x}" for x in _said(desk, v, k, about, unit))]
+                if some := _said(desk, v, k, about, unit):
+                    deep += [f"{k}:", *(f"  {x}" for x in some)]
             else:
                 flat.append(f"{k}: {_one(desk, k, v, about, unit)}")
         return [*(["; ".join(flat)] if flat else []), *deep]
@@ -339,7 +349,7 @@ def told_whole(desk: Desk, places: Mapping[str, Mapping[str, Any]]) -> dict[str,
 
 def work_out(desk: Desk, given: Mapping[str, Any]) -> str:
     """The provider never does a sum of its own, so it can ask for one."""
-    how, symbols = given["how"], [x.strip().strip("[]") for x in given["figures"]]
+    how, symbols = given["how"], [bare_symbol(x) for x in given["figures"]]
     figures = [desk.ledger.figures.get(x) for x in symbols]
     if missing := [x for x, f in zip(symbols, figures, strict=True) if f is None]:
         raise Refused(f"These figures were never given: {', '.join(missing)}.")
@@ -385,16 +395,16 @@ def in_english(said: str) -> str:
 
 
 def set_of(desk: Desk, symbol: str) -> Query:
-    there = desk.ledger.sets.get(symbol.strip().strip("[]"))
+    there = desk.ledger.sets.get(bare_symbol(symbol))
     if there is None or "table" not in there:
         raise Refused(f"There is no set “{symbol}”. Ask a table first.")
-    return Query.of({k: v for k, v in there.items() if k != "revision"})
+    return Query.of(there)
 
 
 def draw(desk: Desk, given: Mapping[str, Any]) -> str:
     """The provider says which columns; every point is put in by Nexus, from the set as it was asked for."""
     chart = chart_of(desk, set_of(desk, given["set"]), given | {"title": in_english(given["title"])})
-    symbol = desk.ledger.show("c", chart | {"set": given["set"].strip().strip("[]")})
+    symbol = desk.ledger.show("c", chart | {"set": bare_symbol(given["set"])})
     return f"{symbol} is drawn. Put [[{symbol}]] on a line of its own where it belongs."
 
 
@@ -470,18 +480,19 @@ def _split(
 
 
 def _look(c: Out) -> str:
-    return of_field(c.field.id) if c.field and c.field.adds and c.how != "different" else ""
+    return of_field(c.field.id) if c.quantity else ""
 
 
 def unit_of(found: Found, row: Sequence[Any], name: str) -> str:
     c = next(c for c in found.columns if c.id == name)
-    if c.field and c.field.adds and c.how != "different":
-        return next((row[i] for i, x in enumerate(found.columns) if x.id == UNIT), "")
+    if c.quantity:
+        at = found.at(UNIT)
+        return "" if at is None else row[at]
     return c.unit
 
 
 def _point(value: Any) -> Any:
-    value = value.value if isinstance(value, Without) else value
+    value = bare(value)
     return None if value is UNKNOWN else plain(value)
 
 

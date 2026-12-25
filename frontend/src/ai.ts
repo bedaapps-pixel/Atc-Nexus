@@ -4,7 +4,7 @@ import { to } from "./addresses";
 import type { Answered, Asked, Drawn, From, Place, Put, Shown } from "./api/ai";
 import { quantity } from "./quantity";
 import { rangeOf } from "./range";
-import { AI } from "./words/ai";
+import { AI } from "./words/ask";
 
 const SYMBOL = /\[\[\s*([a-zA-Z]{1,2}\d+)(\.name)?\s*\]\]/g;
 const ARABIC = /[\u0600-\u06ff]/;
@@ -40,7 +40,7 @@ function pageOf(x: Extract<Put, { label: string }>): string | null {
 export function figure({ value, kind, unit }: { value: number | string | null; kind: string; unit: string }, format: Format): string {
   if (value === null) return AI.notKnown;
   if (kind === "date") return format.date(String(value));
-  if (kind === "month") return format.month(String(value).length === 7 ? `${value}-01` : String(value));
+  if (kind === "month") return format.month(String(value));
   const said = typeof value === "number" ? quantity(value) : value;
   return unit === "%" ? `${said}%` : unit ? `${said} ${unit}` : said;
 }
