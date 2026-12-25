@@ -3,11 +3,14 @@ the deductions held against slow and simple sums on many made-up plans."""
 
 import copy
 import json
+import os
 import random
 import threading
 from collections import Counter, defaultdict
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from django.db import connection
@@ -21,6 +24,7 @@ from engine.steps import step, waits
 from planning import deductions, jobs, steps, store
 from planning.models import Batch, Deduction, Event, Material, Need, Order, Pair, Site, User
 from tests.make import CUTOFF, fixture, order, order_row, receipt_row, stock, stock_row
+from tests.test_answers import written
 from tests.test_buying import keep
 from tests.test_left_out import exclude, get, judge
 from tests.test_material_book import _a_plan
@@ -992,3 +996,108 @@ def at_once(inputs):
     out = in_rows(other)
     other.delete()
     return out
+
+
+# ------------------------------------------------------------ what the pages are built on
+
+
+FILE = Path(__file__).parents[2] / "frontend/src/made/pairs.ts"
+HEAD = """/**
+ * What the server really answers of one small made-up plan with orders that are written twice: before anything is
+ * decided, while the plan is worked out again, with two deductions in every figure, and when new files ask again.
+ * Written by backend/tests/test_pairs.py and never by hand:
+ *
+ *   cd backend && WRITE_ANSWERS=1 python -m pytest tests/test_pairs.py -k built_on
+ *
+ * `satisfies` holds it against the types of the pages: a field more, a field less or another name is a fault of `tsc`.
+ */
+import type { PairAnswers } from "./shape";
+
+export const pairAnswers = """
+
+
+def written_twice():
+    """One order and its reservation, of which 6 KG and 5 KG are one need, and an order that waits for these 6; two
+    that ask for the same, two that share no material."""
+    row = lambda ref, day, qty, code="RM-01", so="S-A", x="FG-X": order_row(  # noqa: E731
+        ref, ref and date(2026, 12, day), qty, code, so=so, product=f"[{x}] Test assembly"
+    )
+    return {
+        "orders": [
+            row(MO, 9, 10), row(None, 0, 5, "RM-02"), row(PCON, 7, 6), row(None, 0, 5, "RM-02"),
+            row("P/MO/00003", 16, 4, so="S-C"),
+            row("P/MO/00004", 21, 3, "RM-03", "S-B", "FG-Y"), row("P/PCON/00005", 22, 3, "RM-03", "S-B", "FG-Y"),
+            row("P/MO/00006", 23, 2, "RM-02", "S-D", "FG-Y"), row("P/PCON/00007", 24, 1, "RM-03", "S-D", "FG-Y"),
+        ],
+        "stock": [stock_row("RM-01", 14), stock_row("RM-02", 4, 2), stock_row("RM-03", 5)],
+        "hold": [stock_row("RM-01", 0)],
+        "receipts": [receipt_row("IN/1", date(2026, 12, 12), 2, "RM-02")],
+    }  # fmt: skip
+
+
+@django
+def test_t087_the_answers_the_pages_are_built_on_are_those_of_the_server(c, monkeypatch):
+    monkeypatch.setattr("planning.pairs.timezone", SimpleNamespace(
+        now=lambda: datetime(2026, 12, 3, 7, 5, tzinfo=UTC), localtime=None
+    ))  # fmt: skip
+
+    def pairs_now():
+        rows_ = listed(c)
+        out = {"data": get(c, "data"), "pairs": get(c, "pairs")}
+        out["data"]["today"] = str(CUTOFF)
+        for batch in out["data"]["published"]:
+            batch |= {"uploadedAt": "2026-12-03T06:00:00Z", "publishedAt": "2026-12-03T06:05:00Z"}
+        return out | {"pair": [get(c, "pairs/{}/{}".format(*x["pair"])) for x in rows_]}
+
+    def every_page():
+        orders, materials, buying = get(c, "orders"), get(c, "materials"), get(c, "buying")
+        return pairs_now() | {
+            "materials": materials,
+            "material": [get(c, f"materials/{x['n']}") for x in materials["rows"]],
+            "shortages": get(c, "shortages"),
+            "orders": orders,
+            "order": [get(c, f"orders/{x['n']}") for x in orders["rows"]],
+            "overview": get(c, "overview"),
+            "buying": buying,
+            "supplier": {x["key"]: get(c, "buying/supplier", key=x["key"]) for x in buying["calls"]},
+            "toBuy": {
+                x["key"].removeprefix("purchase:"): get(c, f"buying/material/{x['n']}")
+                for x in buying["actions"] if x["action"] == "purchase"
+            },
+        }  # fmt: skip
+
+    def refused(r):
+        assert r.status_code >= 400
+        return {"status": r.status_code, "body": r.json()}
+
+    files = written_twice()
+    publish(c, fixture(**files))
+    of = {x["soLine"]: x for x in listed(c)}
+    out = {"open": every_page(), "look": ask(c, "look", 6, 5, pair=of["S-A"])}
+    right = {"revision": 1, "pair": of["S-A"]["pair"], "version": 0}
+    couples = out["open"]["pair"][0]["reduces"]["reservation"]
+    right["off"] = [{"keep": couples[0]["keep"], "reduce": couples[0]["reduce"], "qty": 7}]
+    out["refusals"] = {
+        "had": refused(post(c, "/api/pairs/look", **right)),
+        "proof": refused(post(c, "/api/pairs/approve", **right)),
+        "not_allowed": refused(post(person("reader", publish=False), "/api/pairs/both", **right)),
+        "changed": refused(post(c, "/api/pairs/both", **(right | {"version": 3}))),
+    }
+    ask(c, "both", pair=of["S-B"])
+    approve(c, 6, 5, pair=of["S-A"], worker=False)
+    out["refusals"]["working"] = refused(post(c, "/api/pairs/look", **right))
+    out["due"] = pairs_now()
+    judge()
+    out["off"] = every_page()
+    files["stock"][0] = stock_row("RM-01", 13)  # new files, and the two orders say the same
+    publish(c, fixture(**files))
+    out["again"] = pairs_now()
+    assert (out["look"]["ready"], out["look"]["worse"]) == (1, 0)
+    assert [x["soLine"] for x in out["again"]["pairs"]["rows"] if x["again"]] == ["S-A"]
+    assert {x["why"] for x in out["off"]["orders"]["rows"]} >= {"written_twice"}
+    now = f"{HEAD}{written(json.loads(json.dumps(out, default=str)))} satisfies PairAnswers;\n"
+    if os.environ.get("WRITE_ANSWERS"):
+        FILE.write_text(now, encoding="utf-8")
+    kept = FILE.read_text(encoding="utf-8") if FILE.exists() else ""
+    differ = [x for x in now.splitlines() if x not in set(kept.splitlines())]
+    assert now == kept, f"The answers changed. Write {FILE.name} again (see its top). First: {differ[:3]}"

@@ -1,13 +1,17 @@
-import { Badge, Button, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DataTable, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, PageBar, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
 import { get, type ApiError } from "../api/call";
 import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Data, type Finding } from "../api/data";
+import { pairs } from "../api/pairs";
 import type { User } from "../api/session";
-import { useAct, useLoad } from "../hooks";
+import { useAct, useAnswer, useLoad } from "../hooks";
 import { Excluded, PlanLine } from "../parts";
+import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
+import { START_WITHOUT } from "../words/data";
+import { DataTabs } from "./DataTabs";
 
 interface Props {
   plan: Data;
@@ -111,6 +115,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     <Page fill>
       <h1 className="hd-sr">Data</h1>
       {dialog}
+      {active && isOn("twice") && <Tabs plan={plan} onStop={onStop} />}
       <Beside panel={kind && <Findings key={`${ready?.id} ${kind}`} kind={kind} of={ready ? `upload=${ready.id}` : `revision=${plan.revision}`} onStop={onStop} onClose={() => setKind(null)} />}>
         <div className="nx-page nx-scroll">
           {fault && <div ref={told} tabIndex={-1}><Notice tone="danger">{fault}</Notice></div>}
@@ -139,6 +144,12 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
       </Beside>
     </Page>
   );
+}
+
+/** The other view of Data, with how many needs somebody has to look at. */
+function Tabs({ plan, onStop }: Pick<Props, "plan" | "onStop">) {
+  const answer = useAnswer(`${plan.revision} ${plan.judging}`, () => pairs(plan.revision), onStop);
+  return <PageBar label="Data: views" views={<DataTabs value="files" pairs={answer} />} />;
 }
 
 function InUse({ b, plan }: { b: Batch; plan: Data }) {
@@ -176,7 +187,7 @@ function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }
         )}
       </Section>
     );
-  if (b?.state === "ready") return <Preview b={b} left={plan.otherClassification} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
+  if (b?.state === "ready") return <Preview b={b} left={plan.otherClassification} takenOff={plan.takenOff} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
   return (
     <Section title="New files" note={plan.published.length ? "The plan in use stays as it is until you publish the new one." : undefined}>
       <div className="nx-gap">
@@ -249,7 +260,7 @@ function Upload({ draft, day, onDraft, today, first, busy, onSend }: DraftProps 
   );
 }
 
-function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b: Batch; left?: string | null; inUse?: Batch; today: string; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
+function Preview({ b, left, takenOff, inUse, today, months, busy, onPublish, onDrop }: { b: Batch; left?: string | null; /** Of the plan in use. */ takenOff?: number; inUse?: Batch; today: string; months: number; busy: boolean; onPublish: () => void; onDrop: () => void }) {
   const { format } = useHadi();
   const { conditions, against } = b.summary;
   const plain = { filterable: false, sortable: false };
@@ -290,6 +301,7 @@ function Preview({ b, left, inUse, today, months, busy, onPublish, onDrop }: { b
         </p>
       )}
       {!!b.summary.excluded && <p>{format.count(b.summary.excluded, MATERIALS)} excluded, and in none of these lines.</p>}
+      {!!takenOff && <p>{START_WITHOUT(takenOff)}</p>}
       <Facts
         items={Object.entries(ROLE).map(([role, label]) => {
           const f = b.files?.find((f) => f.role === role);

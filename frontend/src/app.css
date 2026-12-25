@@ -1106,3 +1106,48 @@ a.nx-over-bar:hover {
     gap: 2px;
   }
 }
+
+/* ---------- Written twice? on Data (T087): the materials of two orders side by side, and what is taken off beside them ---------- */
+.nx-couples {
+  table-layout: fixed;
+}
+.nx-couples :is(th, td)[data-kind="number"] {
+  inline-size: 78px;
+}
+.hd-panel .nx-couples :is(th, td):last-child:not([data-kind="number"], [colspan]) {
+  padding-inline: var(--hd-space-3) 0;
+}
+.nx-couples thead th {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.nx-put {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--hd-space-2);
+}
+.nx-put > :first-child {
+  flex: 1 1 92px;
+  min-inline-size: 0;
+  max-inline-size: 150px;
+}
+.nx-before {
+  margin-block-start: var(--hd-space-2);
+}
+.nx-fault {
+  color: var(--hd-danger);
+  font-size: var(--hd-fs-note);
+}
+.nx-decide {
+  flex-wrap: wrap;
+}
+.nx-looked[data-old] {
+  opacity: 0.6;
+}
+.nx-looked .nx-shares tbody > tr:not(:last-child) > :is(th, td) {
+  border-block-end: 0;
+}
+.nx-taken {
+  white-space: nowrap;
+}

@@ -8,6 +8,7 @@ import { Code, CopyText, To } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, MATERIALS, ORDERS } from "../words";
 import { ACTIONS } from "../words/actions";
+import { TAKEN } from "../words/data";
 import { COME, COPY, SOON_AS_POSSIBLE, STILL, UNASSIGNED, source, whence } from "../words/buying";
 import { OrdersThatWait, type PanelProps } from "./SupplierPanel";
 
@@ -91,6 +92,7 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
         {purchase && (
           <Part of="purchase" title={ACTIONS.purchase.label} note={`${ACTIONS.purchase.means}.`}>
             <p><b>{quantity(purchase.qty)} {m.uom}</b>, to deliver {purchase.target ? `by ${format.date(purchase.target)}` : SOON_AS_POSSIBLE}. {UNASSIGNED.means}.</p>
+            {!!purchase.off && <p>{TAKEN.off(purchase.off, m.uom)}: it counts once, and is not to be bought twice. <To href={to.twice()}>{TAKEN.open}</To></p>}
             {error && !busy ? (
               <Failed title="The material could not be read" onRetry={again}>{error.message}</Failed>
             ) : !data ? (

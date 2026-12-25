@@ -7,6 +7,7 @@ import { Code, Excluded, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { isOn } from "../switches";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
+import { TAKEN } from "../words/data";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
@@ -56,6 +57,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
           </p>
         </div>
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
+        {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={user.mayPublish} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} />
         <Materials data={data} months={months} format={format} />
@@ -228,6 +230,7 @@ function Materials({ data, months, format }: Shown) {
                 <th scope="rowgroup" colSpan={FIGURES.length}>
                   {l.code ? <To href={to.material(l, months)}>{l.code}</To> : "No code"} <span className="nx-name">{l.name}{l.uom && `, ${l.uom}`}</span>
                   {l.excluded && <small><Excluded /></small>}
+                  {l.off && <small>{l.off.map((t) => `${quantity(t.qty)} ${l.uom} taken off, written twice in ${t.with}`).join(", ")}</small>}
                   {(l.via || l.last || (l.late ?? 0) > 0) && (
                     <small>
                       {[

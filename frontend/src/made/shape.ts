@@ -3,7 +3,9 @@ import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
 import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
+import type { Data } from "../api/data";
 import type { Overview } from "../api/overview";
+import type { PairDetail, PairLook, Pairs } from "../api/pairs";
 import type { Rules } from "../api/rules";
 
 /** Each name of a type once. One that the server never says is missing there, so `tsc` finds it. */
@@ -34,8 +36,8 @@ export interface Answers {
   >;
   seen: {
     state: Every<State>;
-    /** `left_out` is in excluded.ts. */
-    why: Every<Exclude<Why, "left_out">>;
+    /** `left_out` is in excluded.ts, `written_twice` in pairs.ts. */
+    why: Every<Exclude<Why, "left_out" | "written_twice">>;
     secFrom: Every<OrderRow["secFrom"]>;
     kind: Every<Kind>;
     cause: Every<Cause>;
@@ -56,6 +58,37 @@ export interface ExcludedAnswers {
   detail: MaterialDetail;
   supplier: SupplierDetail;
   refusals: Record<"changed" | "gone" | "not_allowed" | "text" | "why", { status: number; body: { code: string; message: string; list?: ExcludedList } }>;
+}
+/** Of pairs.ts: a plan with orders that are written twice. */
+export interface PairAnswers {
+  /** Nothing is decided yet. */
+  open: EveryPage;
+  /** Before 6 KG and 5 KG of the first pair are approved. */
+  look: PairLook;
+  refusals: Record<"had" | "proof" | "not_allowed" | "changed" | "working", { status: number; body: { code: string; message: string; row?: number; pair?: PairDetail } }>;
+  /** They are approved, and two others are two real needs. The plan is not worked out again yet. */
+  due: PairPages;
+  /** It is. */
+  off: EveryPage;
+  /** New files with the same two orders. */
+  again: PairPages;
+}
+export interface PairPages {
+  data: Data;
+  pairs: Pairs;
+  /** The panel of each. */
+  pair: PairDetail[];
+}
+export interface EveryPage extends PairPages {
+  materials: Materials;
+  material: MaterialDetail[];
+  shortages: Shortages;
+  orders: Orders;
+  order: OrderDetail[];
+  overview: Overview;
+  buying: Buying;
+  supplier: Record<string, SupplierDetail>;
+  toBuy: Record<string, BuyDetail>;
 }
 /** Of materials.ts. */
 export interface MaterialAnswers {

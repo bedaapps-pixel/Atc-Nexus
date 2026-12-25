@@ -85,6 +85,8 @@ export interface ActionRow extends Named {
   passed: boolean;
   /** What is handed over to be bought. Only of a purchase. */
   request: string | null;
+  /** Of a purchase: what was taken off the need, written twice. Left out: nothing was. */
+  off?: number;
   hold: HoldReview | null;
   check: Totals | null;
 }
@@ -184,6 +186,8 @@ export interface BuyDetail {
   by: string | null;
   /** What a release of the quality hold would add, as at an order: ask first. */
   held: number;
+  /** As in the row. */
+  off?: number;
   /** An order and its part both have the quantity, so these can be more than `qty` together. */
   orders: (Waiting & { qty: number })[];
 }

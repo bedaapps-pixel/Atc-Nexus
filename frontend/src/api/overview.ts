@@ -23,6 +23,8 @@ export interface Critical {
   orders: number;
   /** The earliest Start of those. */
   first: string;
+  /** What was taken off its need, written twice. Left out: nothing was. */
+  off?: number;
 }
 export interface LateSupplier {
   /** `supplier:…`, or `po:…` and `transfer:…` where the file names none. */

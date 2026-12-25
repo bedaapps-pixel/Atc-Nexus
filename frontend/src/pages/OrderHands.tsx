@@ -181,7 +181,7 @@ interface Row {
   role?: string;
 }
 /** Beside each other: the state of page 12, the day it can start and what it waits for. Of many the first, and the others behind a press. */
-function Changes({ label, rows, self, onFollow }: { label: string; rows: Row[]; /** The order whose panel this is: no link leads to it. */ self: number; onFollow: (ref: string) => void }) {
+export function Changes({ label, rows, self, onFollow }: { label: string; rows: Row[]; /** The order whose panel this is: no link leads to it. */ self?: number; onFollow: (ref: string) => void }) {
   const seen = rows.length > 6 ? 4 : rows.length;
   const table = (some: Row[]) => (
     <table className="hd-table nx-moved">

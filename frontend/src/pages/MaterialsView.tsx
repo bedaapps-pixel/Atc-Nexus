@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { useAnswer, useList, useTable, useView } from "../hooks";
-import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, To, Top, Views, useExcel, type PageProps } from "../parts";
+import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
@@ -248,7 +248,7 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
 function columnsOf({ by, periods, rows, later, format, phone, narrow, onOpen }: Layout): Column<Row>[] {
   const month = format.monthShort;
   const short: Column<Row> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
-  const name = nameColumn<Row>(phone, (r) => (r.conditions.includes("excluded") ? <>{r.uom}, <Excluded /></> : r.first ? `${r.uom}, needed ${format.date(r.first)}` : r.uom));
+  const name = nameColumn<Row>(phone, (r) => <>{r.conditions.includes("excluded") ? <>{r.uom}, <Excluded /></> : r.first ? `${r.uom}, needed ${format.date(r.first)}` : r.uom}{!!r.off && ", "}<Taken off={r.off} /></>);
   const plain = { kind: "number", filterable: false } as const;
   const whole = by === "month";
   return [

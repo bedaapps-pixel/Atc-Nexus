@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { forget } from "../api/call";
+import { START_WITHOUT } from "../words/data";
 
 const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: {}, against: null };
 const inUse = { id: 1, state: "published", cutoff: "2026-12-08", uploadedBy: "Ann", uploadedAt: "2026-12-08T08:00:00Z", publishedBy: "Ann", publishedAt: "2026-12-08T08:05:00Z", until: null, inUse: true, problems: [], summary };
@@ -36,6 +37,16 @@ describe("T073: the day before publishing", () => {
     at({ upload: { ...waits, cutoff }, published: [] });
     open();
     expect(await days()).toBe(`${day}Day of the new files${ago}`);
+  });
+  it("says that new files count in full what was taken off in the plan in use (T086)", async () => {
+    at({ upload: waits, takenOff: 2 });
+    open();
+    expect(await screen.findByText(START_WITHOUT(2))).toBeTruthy();
+    cleanup();
+    at({ upload: waits });
+    open();
+    await days();
+    expect(screen.queryByText(/deduction/)).toBeNull();
   });
   it("shows why an earlier day is refused, and leaves the preview and the plan in use where they are", async () => {
     at({ upload: { ...waits, cutoff: "2026-12-05" } });

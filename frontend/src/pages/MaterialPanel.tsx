@@ -4,10 +4,11 @@ import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type ActionKind, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useLoad } from "../hooks";
-import { Code, CopyButton, ExcludedStory, To } from "../parts";
+import { Code, CopyButton, ExcludedStory, Taken, To } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { source } from "../words/buying";
+import { TAKEN } from "../words/data";
 import { DO, LATE, REASON, doing } from "../words/materials";
 import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
@@ -94,6 +95,7 @@ export function MaterialPanel({ n, view, revision, at, mayPublish, onStop, onClo
       <Story m={data} />
       <WhatToDo m={data} period={reach} />
       <Months m={data} as={as} period={reach} />
+      <TakenOnce m={data} months={reach} />
       <Deliveries m={data} period={reach} />
       <Needs m={data} period={reach} />
       {mayPublish && !data.excluded && <p><To href={to.exclude(data)}>{EXCLUDED.exclude}</To></p>}
@@ -387,6 +389,26 @@ function Opening({ m }: { m: MaterialDetail }) {
   );
 }
 
+/** What of its need was written twice and counts once, with both orders, the proof and who approved it (R046). */
+export function TakenOnce({ m, months }: { m: MaterialDetail; months: number }) {
+  const { format } = useHadi();
+  if (!m.twice?.length) return null;
+  const all = m.twice.reduce((sum, t) => sum + t.qty, 0);
+  return (
+    <Section title={TAKEN.off(all, m.uom)} level={3} note={TAKEN.means} end={<To href={to.twice()}>{TAKEN.open}</To>}>
+      <ul className="hd-lines nx-lines">
+        {m.twice.map((t) => (
+          <li key={`${t.order} ${t.keep}`}>
+            <span className="hd-row"><span>Off <To href={to.order(t.order, months)} or={t.order}>{t.order}</To>, still in <To href={to.order(t.keep, months)} or={t.keep}>{t.keep}</To></span><b className="hd-end">{quantity(t.qty)} {m.uom}</b></span>
+            <span>{t.proof}</span>
+            <span className="hd-note">Approved by {t.by}, {format.date(t.at)}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 function Deliveries({ m, period }: { m: MaterialDetail; period: number }) {
   const counted = m.receipts.filter((r) => r.counted);
   const rest = m.receipts.filter((r) => !r.counted);
@@ -468,7 +490,7 @@ function Needs({ m, period }: { m: MaterialDetail; period: number }) {
       ),
       width: narrow ? 115 : 139,
     },
-    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => quantity(n.qty), width: narrow ? 91 : 95 },
+    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => <span className="nx-two">{quantity(n.qty)}{!!n.off && <span className="hd-note"><Taken off={n.off} /></span>}</span>, width: narrow ? 91 : 95 },
     {
       id: "status",
       header: "State",

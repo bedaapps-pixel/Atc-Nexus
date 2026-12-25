@@ -6,7 +6,7 @@ import { isOpen, to } from "../addresses";
 import { overview, type Critical, type LateSupplier, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { useAnswer, useView } from "../hooks";
-import { To, Top, useExcel, Waits, type PageProps } from "../parts";
+import { Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS, type Tone } from "../words";
@@ -270,7 +270,7 @@ function Materials({ of, all, onAll }: { of: Overview; all: boolean; onAll: (on:
         <Ranked of={id} heads={[["Material"], ["What to do"], [small ? "Orders" : "Affected orders", "number"], ...(small ? [] : [["First affected start", "number"] as [string, "number"]])]}>
           {rows.map((m) => (
             <tr key={`${m.code}|${m.uom}`}>
-              <th scope="row"><To href={to.short(m, months)} or={m.code}>{m.code}</To><small className="nx-one" title={m.name}>{m.name}</small></th>
+              <th scope="row"><To href={to.short(m, months)} or={m.code}>{m.code}</To><small className="nx-one" title={m.name}>{m.name}</small>{!!m.off && <small><Taken off={m.off} /></small>}</th>
               <td><ToDo of={m} />{small && <small>needed {format.date(m.first)}</small>}</td>
               <td data-kind="number"><b>{format.number(m.orders)}</b></td>
               {!small && <td data-kind="number">{format.date(m.first)}</td>}

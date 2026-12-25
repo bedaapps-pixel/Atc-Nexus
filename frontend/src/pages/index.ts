@@ -13,6 +13,7 @@ const FILES = {
   "/shortages": () => import("./ShortageView"),
   "/procurement": () => import("./BuyingView"),
   "/data": () => import("./DataView"),
+  "/data/twice": () => import("./PairsView"),
   "/settings": () => import("./SettingsView"),
   "/settings/rules": () => import("./RulesView"),
 };
@@ -26,6 +27,7 @@ export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) =
 export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
 export const RulesView = lazy(() => arrived(FILES["/settings/rules"]()).then((m) => ({ default: m.RulesView })));
 export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
+export const PairsView = lazy(() => arrived(FILES["/data/twice"]()).then((m) => ({ default: m.PairsView })));
 export const SettingsView = lazy(() => arrived(FILES["/settings"]()).then((m) => ({ default: m.SettingsView })));
 
 /** Fetches the page that an address leads to, before it is drawn. */

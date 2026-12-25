@@ -28,7 +28,7 @@ export const showing = (now: number) => {
   if (now !== written) forget();
   written = now;
 };
-const ofThePlan = (url: string) => written !== null && (url.includes("revision=") || url.endsWith(".xlsx"));
+const ofThePlan = (url: string) => written !== null && (url.includes("revision=") || url.endsWith(".xlsx") || url.startsWith("/api/pairs"));
 
 const NO_ANSWER = "Nexus does not answer. Check the connection, then try again.";
 

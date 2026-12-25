@@ -1,6 +1,7 @@
 /** What Material Explorer, Material Plan, Shortage Analysis and the panel of a material ask for. Every quantity is plant-wide. */
 import type { Action as Do } from "./buying";
 import { download, get, once, query } from "./call";
+import type { TakenOff } from "./pairs";
 
 export type Condition = "short" | "risk" | "wait" | "check" | "enough" | "excluded";
 export type ActionKind = "check" | "confirm" | "advance" | "buy" | "hold";
@@ -28,6 +29,8 @@ export interface MaterialHead {
   older: number | null;
   /** The earliest Start that is affected. Null also when none is. */
   first: string | null;
+  /** What was taken off its need, written twice (R046). It is in no figure. Left out: nothing was. */
+  off?: number;
 }
 /** How the months are cut: half months are 1 to 15 and 16 to the end, weeks 1 to 7, 8 to 14, 15 to 21 and 22 to the end. */
 export type By = "month" | "half" | "week";
@@ -167,7 +170,9 @@ export interface NeedLine {
   start: string;
   sec: string;
   product: string;
+  /** Without what was taken off, `off`. */
   qty: number;
+  off?: number;
   /** None: the material has a fault, so nothing was given out. */
   fromStock: number | null;
   fromOverdue: number | null;
@@ -234,6 +239,8 @@ export interface MaterialDetail extends MaterialHead {
   fault: string;
   /** Null: it counts. */
   excluded: ExcludedBy | null;
+  /** With `off`: each deduction, in all months. */
+  twice?: TakenOff[];
   unread: number;
   control: number | null;
   received: number;

@@ -5,7 +5,7 @@ import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type Mouse
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
-import { Bar, Code, Period, Top, Views, Waits, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, Period, Taken, Top, Views, Waits, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
@@ -389,6 +389,7 @@ function MaterialHead({ id, m, rows }: { id: string; m: Affecting; rows: ActionR
   const { format } = useHadi();
   const hold = rows.find((r) => r.hold)?.hold;
   const check = rows.find((r) => r.check)?.check;
+  const off = rows.find((r) => r.off)?.off;
   return (
     <>
       <span className="nx-head-code"><button type="button" id={id} className="hd-link" data-opens={keyOf(m)}>{m.code}</button><Code>{m.code}</Code></span>
@@ -397,6 +398,7 @@ function MaterialHead({ id, m, rows }: { id: string; m: Affecting; rows: ActionR
       <span>{affects(format, m)}</span>
       {hold && <span className="hd-note">{holdSays(format, hold)}</span>}
       {check && <span className="hd-note">{verifySays(check)}</span>}
+      {!!off && <span className="hd-note"><Taken off={off} /></span>}
     </>
   );
 }
@@ -406,6 +408,7 @@ const MaterialOf = ({ r }: { r: ActionRow }) => (
   <span className="nx-two">
     <button type="button" className="hd-link nx-one" title={r.code} data-opens={keyOf(r)} data-part={r.action}>{r.code}</button>
     <span className="hd-note nx-one" title={r.name}>{r.name}</span>
+    {!!r.off && <span className="hd-note"><Taken off={r.off} /></span>}
   </span>
 );
 const SupplierOf = ({ r }: { r: ActionRow }) =>

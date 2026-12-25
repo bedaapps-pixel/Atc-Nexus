@@ -9,11 +9,12 @@ import type { Data } from "./api/data";
 import { me, signIn, signOut, type User } from "./api/session";
 import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { look } from "./look";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PlanView, RulesView, SettingsView, ShortageView } from "./pages";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, RulesView, SettingsView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
 import { search as searchFor } from "./search";
+import { TOLD } from "./words/data";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
@@ -166,10 +167,17 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   }, 60_000);
   // Whichever page found it first, the person hears that the plan is another one, unless they changed it here.
   const shown = useRef(revision);
+  // The same plan, written anew and with a new number, was worked out again: something written twice was taken off or given back (D019).
+  const worksOn = useRef({ plan: active?.id, written, due: false });
   useEffect(() => {
-    if (shown.current !== undefined && revision !== undefined && revision > shown.current) toast("Somebody changed the plan in use. You see the new one.");
+    const was = worksOn.current;
+    const same = was.plan !== undefined && was.plan === active?.id;
+    const newer = shown.current !== undefined && revision !== undefined && revision > shown.current;
+    if (newer) toast(same && written !== was.written ? TOLD.again : "Somebody changed the plan in use. You see the new one.");
+    else if (same && was.due && judging !== "due" && revision === shown.current) toast(TOLD.stayed);
     if (revision !== undefined && revision > (shown.current ?? -1)) shown.current = revision;
-  }, [revision, toast]);
+    worksOn.current = { plan: active?.id, written, due: judging === "due" };
+  }, [revision, active?.id, written, judging, toast]);
 
   // The plan keeps its number when it is judged again, such as after a change of the list of excluded materials (D018).
   // What is asked with is set before the pages ask: their effects come after this one.
@@ -183,7 +191,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   // An upload is followed from here, so that whoever went on to another page hears of its end.
   // A reading that is still on its way is let in: asking again would throw it away, and with a slow server for ever.
   const working = upload?.state === "waiting" || upload?.state === "working";
-  useWhileSeen(() => { if (!plan.busy) again(); }, working || judging === "pending" ? 1500 : upload?.state === "ready" ? 30_000 : null);
+  useWhileSeen(() => { if (!plan.busy) again(); }, working || judging === "pending" || judging === "due" ? 1500 : upload?.state === "ready" ? 30_000 : null);
   const before = useRef(upload);
   const worked = useRef(upload?.state === "ready" ? upload.id : null);
   useEffect(() => {
@@ -193,8 +201,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (upload?.state === "ready") worked.current = upload.id;
     if (!old || !user.mayPublish) return;
     if (upload && upload.id !== old.id && upload.uploadedBy !== user.fullName) toast(`${upload.uploadedBy} uploaded other files. They took the place of the ones before.`);
-    if (upload?.state === "ready" && old.state !== "ready" && !again && !pathname.startsWith("/data")) toast("The new files are worked out. See them on the page Data, then publish.");
-    if (upload?.state === "refused" && old.state !== "refused" && !pathname.startsWith("/data")) toast("The new files were not taken. The page Data says why.");
+    if (upload?.state === "ready" && old.state !== "ready" && !again && pathname !== to.data()) toast("The new files are worked out. See them on the page Data, then publish.");
+    if (upload?.state === "refused" && old.state !== "refused" && pathname !== to.data()) toast("The new files were not taken. The page Data says why.");
     if (!upload && old.state === "ready" && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
@@ -265,6 +273,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                   }
                 />
               ))}
+              {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView onStop={stop} />} />}
               {/* Not released yet: its address leads to Material Explorer. */}
               {PAGES.filter((p) => !pages.includes(p)).map((p) => <Route key={p.href} path={p.href} element={<Navigate to="/materials" replace />} />)}

@@ -73,6 +73,8 @@ export const to = {
   short: (of: Of, months?: number) => (isOn("plan") ? to.plan(of, months) : to.material(of, months)),
   shortages: (of: ShortagesAt = {}) => address("/shortages", of),
   data: () => "/data",
+  /** What may be one need, written in an order and in a reservation. */
+  twice: () => "/data/twice",
   /** The list of excluded materials, or only those of it that fit `q`. */
   settings: (q?: string) => address("/settings", { q }),
   /** The form that excludes materials, with this one ticked in it. */
@@ -81,7 +83,7 @@ export const to = {
 };
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
-const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/settings": "settings", "/settings/rules": "settings" };
+const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice" };
 /** Addresses of before. They lead to the page of today with all that was chosen in them. */
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Whether the page of an address is released. A link to one that is not is not shown. */

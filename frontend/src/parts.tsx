@@ -11,6 +11,7 @@ import type { User } from "./api/session";
 import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
 import { CONDITION, DAYS, EXCLUDED, ORDERS } from "./words";
+import { TAKEN } from "./words/data";
 
 /** What the frame gives to a page. It is opened only when there is a plan. */
 export interface PageProps {
@@ -83,6 +84,7 @@ export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Bat
       {old && ` · ${format.count(days, DAYS)} old`}
       {old && mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}
       <LeftOut plan={plan} />
+      <TakenOnce plan={plan} />
     </span>
   );
 }
@@ -97,6 +99,20 @@ function LeftOut({ plan: { excluded, judging } }: { plan: Data }) {
     </>
   );
 }
+/** On every page: how many needs were written twice and count once, with the way to them, and that the plan is worked out again after such a decision (R046). */
+function TakenOnce({ plan: { takenOff = 0, judging } }: { plan: Data }) {
+  const { format } = useHadi();
+  const many = TAKEN.many(format.number(takenOff));
+  return (
+    <>
+      {takenOff > 0 && <> · <To href={to.twice()} or={many}><span title={TAKEN.manyMeans}>{many}</span></To></>}
+      {judging === "due" && <> · <span title={TAKEN.due.means}>{TAKEN.due.says}</span></>}
+    </>
+  );
+}
+/** In a list, beside a material whose need is less than its orders ask for: something of it was written twice. */
+export const Taken = ({ off }: { off?: number }) => (off ? <span className="nx-taken" title={TAKEN.all(off)}>{TAKEN.short(off)}</span> : null);
+
 /** Beside a material wherever one stands. What would be red or amber in its row is not, since it raises no alert (app.css). `whole`: all of the panel or page is about it. */
 export const Excluded = ({ whole }: { whole?: boolean }) => <span className="nx-excluded" data-whole={whole} title={CONDITION.excluded.means}>{CONDITION.excluded.label}</span>;
 /** All there is to say of an excluded material, and the way to the list. */
@@ -291,8 +307,8 @@ export function CopyText({ text, label, done, onCopied }: { text: string; /** �
 }
 
 /** A code in a row, with what has to be known beside it also where the other columns are out of sight. */
-export const Named = ({ code, under, excluded }: { code: string; under?: string; excluded?: boolean }) =>
-  under || excluded ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{under && excluded && ", "}{excluded && <Excluded />}</small></span> : <strong>{code}</strong>;
+export const Named = ({ code, under, excluded, off }: { code: string; under?: string; excluded?: boolean; /** What was taken off its need. */ off?: number }) =>
+  under || excluded || off ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{under && excluded && ", "}{excluded && <Excluded />}{!!off && (under || excluded) && ", "}<Taken off={off} /></small></span> : <strong>{code}</strong>;
 
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>

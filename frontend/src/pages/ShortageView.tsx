@@ -141,7 +141,7 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<
     id, header, kind: "number", value, width: 75, filterable: false,
     cell: (r) => { const q = value(r); return <span data-tone={q !== null && red?.(q) ? "danger" : undefined}>{inList(q)}</span>; },
   });
-  const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <Named code={r.code} under={phone ? r.uom : undefined} />, width: phone ? 126 : 124, pinned: true, filterable: false };
+  const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <Named code={r.code} under={phone ? r.uom : undefined} off={r.off} />, width: phone ? 126 : 124, pinned: true, filterable: false };
   const name: Column<ShortageRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <Two of={r.name} under={r.uom} />, width: 130, filterable: false };
   const category: Column<ShortageRow> = {
     id: "category", header: "Category", value: (r) => r.category, width: 100, filterable: false,

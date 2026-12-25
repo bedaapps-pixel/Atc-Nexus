@@ -13,6 +13,7 @@ import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import { Stockroom } from "./stock";
+import { Twice } from "./twice";
 
 /** What a page can meet, one or several at once: `?made=slow,reads` in the browser, `pretend("slow", "reads")` in a test. */
 export const SCENES = {
@@ -30,6 +31,9 @@ export const SCENES = {
   slow: "Every answer takes two seconds",
   excluded: "Two materials are excluded, one of them in no file of this plan any more",
   another: "Somebody else excludes a material just before: 409 changed, once",
+  twice: "One small plan with orders that are written twice, and nothing decided",
+  confirm: "The same after new files: a deduction of before asks to be confirmed",
+  stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -42,6 +46,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const is = (s: Scene) => scenes.includes(s);
   const size = { only: is("one") ? "one" : is("empty") ? "none" : is("calm") ? "ready" : undefined } as const;
   const leftOut = new LeftOut(size);
+  const twice = is("twice") || is("confirm") ? new Twice({ again: is("confirm"), fails: is("stays"), reads: is("reads"), another: is("another") }) : null;
   if (is("excluded")) {
     leftOut.byAnother({ code: "ZZ-0001", uom: "PC", why: "Left over from an old job", by: "Ann Planner", at: "2026-11-03T08:00:00Z" });
     leftOut.byAnother({ code: "FB-1660", uom: "PC", why: "Bought by the workshop itself", by: "Omar Planner", at: "2026-12-21T08:00:00Z" });
@@ -86,6 +91,9 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const months = Number(ask.get("months") ?? 6);
     if (path === "/api/me") return [200, { csrf: "made", user: signedIn ? user : null }];
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", user: signedIn ? user : null }];
+    if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
+    const small = twice?.answer(path, ask, body, seen);
+    if (small) return small;
     if (path === "/api/data") return [200, data()];
     if (path === "/api/revision") return [200, { revision, today, steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
     if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
@@ -113,6 +121,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (said !== revision) return refuse("stale");
     if (seen !== undefined && Number(seen) !== written) return refuse("stale");
     if (path.endsWith(".xlsx")) return [200, body];
+    if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
     const n = Number(path.split("/").at(-1));
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
     const cut = path.startsWith("/api/materials") && !path.endsWith("/idle") ? cutOf(ask) : null;

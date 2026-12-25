@@ -22,6 +22,8 @@ const RELEASED = {
   find: true,
   /** Settings: the list of excluded materials, and how Nexus counts. */
   settings: true,
+  /** “Written twice?” on Data: a need that stands in an order and in a reservation. */
+  twice: true,
 };
 export type Switch = keyof typeof RELEASED;
 
