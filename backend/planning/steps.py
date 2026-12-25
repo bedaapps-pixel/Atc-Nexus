@@ -194,7 +194,7 @@ def answers(batch: Batch, months: int, skip: int = 0) -> dict[str, Answer]:
     orders = in_period(batch, months, skip).exclude(held=0)
     shown = {n: (start, alone) for n, start, alone in orders.values_list("n", "start", "alone")}
     out: dict[str, Answer] = {}
-    late = Receipt.objects.filter(LATE, batch=batch, excluded=False)
+    late = Receipt.shown.filter(LATE, batch=batch)
     for r in late.only("n", "supplier", "po", "ref"):
         a = out.setdefault(key := supplier_key(r), Answer(key, supplier=r.supplier))
         a.kinds.add(Kind.CONFIRM.value)

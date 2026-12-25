@@ -138,7 +138,6 @@ def test_t055_page_41_bring_forward_5_kg_to_4_december(c):
         "target": "2026-12-04",
         "daysEarlier": 2,
         "kind": "earlier",
-        "excluded": False,
         "passed": False,
         "check": None,
         "serves": [{"ref": "P/MO/00002", "sec": "TEST-01", "qty": 4, "waits": True}],

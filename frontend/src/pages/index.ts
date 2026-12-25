@@ -16,6 +16,7 @@ const FILES = {
   "/procurement/compare": () => import("./CompareView"),
   "/shortages": () => import("./ShortageView"),
   "/procurement": () => import("./BuyingView"),
+  "/procurement/reply": () => import("./ReplyView"),
   "/reports": () => import("./ReportsView"),
   "/reports/mine": () => import("./MineView"),
   "/reports/": () => import("./ReportView"),
@@ -42,6 +43,7 @@ export const MapView = lazy(() => arrived(FILES["/orders/map"]()).then((m) => ({
 export const CompareView = lazy(() => arrived(FILES["/orders/compare"]()).then((m) => ({ default: m.CompareView })));
 export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) => ({ default: m.ShortageView })));
 export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
+export const ReplyView = lazy(() => arrived(FILES["/procurement/reply"]()).then((m) => ({ default: m.ReplyView })));
 export const ReportsView = lazy(() => arrived(FILES["/reports"]()).then((m) => ({ default: m.ReportsView })));
 export const ReportView = lazy(() => arrived(FILES["/reports/"]()).then((m) => ({ default: m.ReportView })));
 export const MineView = lazy(() => arrived(FILES["/reports/mine"]()).then((m) => ({ default: m.MineView })));

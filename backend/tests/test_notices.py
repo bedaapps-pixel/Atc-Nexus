@@ -17,8 +17,9 @@ from team import bell, changed, turns
 from team.models import Notice, Task, TaskLine, Turn
 from tests.make import day, order_row, receipt_row, stock_row
 from tests.test_accounts import as_is, chief, made, refused
+from tests.test_left_out import back, exclude
 from tests.test_server import fresh, post, publish  # noqa: F401
-from tests.test_tasks import do, done, give, some_plan, someone
+from tests.test_tasks import do, done, give, sent, some_plan, someone
 
 pytestmark = pytest.mark.django_db
 BACKEND = Path(__file__).resolve().parent.parent
@@ -222,6 +223,31 @@ def test_t124_a_plan_that_says_the_same_tells_nobody_and_neither_does_the_first(
     assert Notice.objects.get().to_id == omar  # who published has such a task too, and knows
 
 
+def test_t124_r042_a_notice_counts_no_task_about_an_excluded_material():
+    s = chief()
+    publish(s, some_plan())
+    b, omar = someone("omar")
+    for title, about_ in (("One", "RM-02|KG"), ("Two", "RM-02|KG"), ("Three", None)):
+        give(s, omar, title, about=about("material", about_) if about_ else about("order", "P/MO/00002"))
+    publish(s, covered())
+    of = lambda: {k: told(b)["rows"][0]["of"][k] for k in ("tasks", "more", "things")}  # noqa: E731
+    order_ = {"kind": "order", "label": "P/MO/00002", "now": "ready"}
+    then = of()
+    assert (then["tasks"], then["more"], len(then["things"])) == (3, 0, 2) and order_ in then["things"]
+    exclude(s, ("RM-02", "KG"))
+    assert of() == {"tasks": 1, "more": 0, "things": [order_]}
+    r = post(s, "/api/tasks", **sent(omar, about=about("material", "RM-02|KG")))
+    assert r.status_code == 404 and not Task.objects.filter(title="Ask for the drawing").exists()
+    back(s, ("RM-02", "KG"))
+    assert of() == then
+    # One that the version before wrote: the first things alone, without how many tasks speak of each.
+    n = Notice.objects.get(kind="plan")
+    things = [{k: x[k] for k in ("kind", "label", "now")} for x in n.detail["things"]]
+    Notice.objects.filter(pk=n.pk).update(detail=n.detail | {"things": things, "tasks": 6, "more": 2})
+    exclude(s, ("RM-02", "KG"))
+    assert of() == {"tasks": 5, "more": 2, "things": [order_]}
+
+
 def test_t124_many_tasks_about_things_ask_no_more_than_one():
     s = chief()
     publish(s, some_plan())
@@ -339,7 +365,7 @@ def test_t124_ten_thousand_notices_do_not_slow_the_question_of_the_minute(three)
     assert "notice_unread" in str(found) and found[0]["Execution Time"] < 20, found
     with CaptureQueriesContext(connection) as listing:
         assert len(told(b)["rows"]) == bell.PAGE
-    assert len(listing) <= 8  # who asks and their rights are four of them
+    assert len(listing) <= 10  # who asks and their rights are four of them, and two are what is excluded
 
 
 def test_t124_after_90_days_a_notice_is_gone_and_nothing_else_with_it(three):

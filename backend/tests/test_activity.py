@@ -17,12 +17,13 @@ from django.utils import timezone
 from engine.pairs import Why
 from planning import jobs
 from planning.models import Batch, Event, Site, User
-from planning.web import call, note
+from planning.web import BETWEEN, call, note
 from team.acts import ACTS, KINDS, WHY
 from team.models import Fault
 from team.rights import RIGHT_WORDS, RIGHTS
 from tests.make import fixture, order_row
 from tests.test_accounts import as_is, chief, made, refused, sign_in
+from tests.test_left_out import plan_now
 from tests.test_rights import signed_in
 from tests.test_server import PASSWORD, fresh, more, person, post, publish, send, work  # noqa: F401
 
@@ -83,6 +84,15 @@ def test_t120_who_has_to_wait_is_a_line_and_a_flood_of_names_fills_nothing():
         web.not_done("an unknown name", "signed_in", "wrong")
         assert Event.objects.count() == before + n + 1
     assert told(c, who="an unknown name")[0][0] == "An unknown name"
+    both = told(c, who=BETWEEN.join(["an unknown name", "omar"]))
+    assert (
+        len(both) == len(told(c, who="an unknown name")) + len(told(c, who="omar")) and len({x[0] for x in both}) == 2
+    )
+    assert len(told(c, kind=BETWEEN.join(["sign_in", "accounts"]))) == len(told(c, kind="sign_in")) + len(
+        told(c, kind="accounts")
+    )
+    for wrong in ({"kind": BETWEEN.join(["sign_in", "none"])}, {"who": "x" * 4001}, {"q": "x" * 201}):
+        assert c.get("/api/activity", wrong).status_code == 400
 
 
 def test_t120_accounts_and_rights():
@@ -162,8 +172,8 @@ def test_t120_excluded_materials_reasons_and_files():
     codes = [{"code": "RM-01", "uom": "KG"}]
     uom = c.get("/api/materials?months=6").json()["rows"][0]["uom"]
     codes[0]["uom"] = uom
-    post(c, "/api/excluded", codes=codes, why="Bought by the workshop itself", version=0)
-    post(c, "/api/excluded", codes=codes, why="Again", version=0)
+    post(c, "/api/excluded", **plan_now(c), codes=codes, why="Bought by the workshop itself", version=0)
+    post(c, "/api/excluded", **plan_now(c), codes=codes, why="Again", version=0)
     post(c, "/api/excluded/back", codes=codes, version=1)
     post(c, "/api/excluded/back", codes=codes, version=2)
     note_ = {"orders": [{"ref": "P/MO/00002", "version": 0}], "choice": "other", "words": "The words of a person"}
@@ -175,8 +185,8 @@ def test_t120_excluded_materials_reasons_and_files():
     assert told(c, kind="materials") == [
         ("Pat", "Excluded materials", "RM-01: Bought by the workshop itself", "done"),
         ("Pat", "Excluded materials", "RM-01", "refused: somebody else was quicker"),
-        ("Pat", "Counted materials again", "RM-01", "done"),
-        ("Pat", "Counted materials again", "RM-01", "refused: not there any more"),
+        ("Pat", "Brought materials back", "RM-01", "done"),
+        ("Pat", "Brought materials back", "RM-01", "refused: not there any more"),
     ]
     assert told(c, kind="notes") == [
         ("Pat", "Wrote a reason", "P/MO/00002", "done"),
@@ -197,7 +207,7 @@ def test_t120_a_fault_in_the_middle_leaves_a_line_that_says_so(monkeypatch):
         raise RuntimeError("RM-01 and a password")
 
     monkeypatch.setattr("planning.excluded.the_list", fails)
-    r = post(c, "/api/excluded", codes=[{"code": "RM-01", "uom": "x"}], why="W", version=9)
+    r = post(c, "/api/excluded", **plan_now(c), codes=[{"code": "RM-01", "uom": "x"}], why="W", version=9)
     assert r.status_code == 500
     number = f"E-{Fault.objects.get().pk}"  # by it the line and the fault find each other
     assert told(c, kind="materials") == [("Pat", "Excluded materials", "RM-01", f"refused: Nexus failed ({number})")]
@@ -336,7 +346,7 @@ def test_t120_a_hundred_thousand_lines_answer_within_a_second():
 
 
 def test_t120_every_act_has_an_address_or_is_nexus_itself():
-    text = "".join(p.read_text(encoding="utf-8") for of in ("planning", "team", "ai") for p in (BACKEND / of).rglob("*.py")
+    text = "".join(p.read_text(encoding="utf-8") for of in ("planning", "team", "ai", "ahead") for p in (BACKEND / of).rglob("*.py")
                    if p.name != "acts.py") + (BACKEND / "nexus/urls.py").read_text()  # fmt: skip
     for act in ACTS:
         assert f'"{act}"' in text, act
@@ -347,7 +357,9 @@ def test_t120_every_act_has_an_address_or_is_nexus_itself():
 
 def test_t120_every_refusal_of_an_act_has_words_and_no_other_does():
     text = "".join(
-        p.read_text(encoding="utf-8") for of in ("planning", "team", "ai") for p in (BACKEND / of).rglob("*.py")
+        p.read_text(encoding="utf-8")
+        for of in ("planning", "team", "ai", "ahead")
+        for p in (BACKEND / of).rglob("*.py")
     )
     codes = {*re.findall(r'Stop\(\s*\d{3},\s*"(\w+)"', text), *re.findall(r'^\s+4\d\d,\n\s+"(\w+)"', text, re.M)}
     of_reading = {"text", "unknown", "question"}

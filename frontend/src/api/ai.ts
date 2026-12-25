@@ -10,14 +10,23 @@ export type Put =
   | { kind: "material" | "order" | "supplier" | "po" | "transfer" | "sec" | "person" | "report"; label: string; name?: string; uom?: string }
   | Drawn
   | Shown;
-export type FileKind = "excel" | "pdf";
+export type FileKind = "excel" | "pdf" | "powerpoint";
+const ENDS: Record<FileKind, string> = { excel: "xlsx", pdf: "pdf", powerpoint: "pptx" };
 /** What stands under the words: a file that was made, something that waits for a press, a page to open, a message to copy. */
 export type Shown =
   | { what: "paper"; paper: string; title: string; files: FileKind[]; rows: number; parts: string[] }
-  | { what: "proposal"; act: "report" | "alert" | "task" | "view"; title: string; says: { field: string; after: string }[] }
+  | { what: "proposal"; act: "report" | "alert" | "task" | "view" | "exclude" | "count_again"; title: string; says: { field: string; after: string }[] }
   /** `page`: as `KeptView.page` has it. `left`: what of the rows the page cannot filter by, in words. */
   | { what: "page"; title: string; page: string; state: KeptState; left: string[] }
-  | { what: "message"; title: string; to: string; text: string };
+  | { what: "message"; title: string; to: string; text: string }
+  | Step;
+/** The first step that Nexus chose (ahead/first.py). `open`: whose message, request or fault it is. `rescue`: the order whose rescue plan it begins; else empty. `months`: how far the page has to look to have it. */
+export interface Step {
+  what: "step";
+  title: string;
+  open: ({ kind: "supplier" | "order"; key: string } | { kind: "material"; key: string; do: "purchase" | "hold" | "verify" }) & { months: number } | null;
+  rescue: string;
+}
 /** What became of a proposal. `no`: it was laid aside. */
 export interface Did {
   at: string;
@@ -25,6 +34,8 @@ export interface Did {
   task?: number;
   regular?: number;
   view?: string;
+  /** So many entries of the list of excluded materials were added or taken away. */
+  list?: number;
 }
 export interface Drawn {
   title: string;
@@ -81,6 +92,8 @@ export type Closed = "" | "off" | "month" | "day" | "no_plan";
 export interface Opening {
   why: Closed;
   words: string;
+  /** Questions can be spoken, and answers read aloud. */
+  voice: boolean;
   /** The conversation of the last hours. */
   talk: Talked | null;
 }
@@ -100,7 +113,7 @@ export const stop = (key: string) => post<Talked>("/api/ai/stop", { key });
 export const rate = (key: string, good: boolean) => post<Talked>("/api/ai/rate", { key, good });
 /** The press under a proposal: carried out, or laid aside. A second press does nothing more. */
 export const carryOut = (key: string, symbol: string, yes: boolean) => post<Talked>("/api/ai/do", { key, symbol, yes });
-export const takePaper = (paper: string, of: FileKind) => download(`/api/ai/papers/${paper}.${of === "excel" ? "xlsx" : "pdf"}`, null, `Nexus.${of === "excel" ? "xlsx" : "pdf"}`);
+export const takePaper = (paper: string, of: FileKind) => download(`/api/ai/papers/${paper}.${ENDS[of]}`, null, `Nexus.${ENDS[of]}`);
 
 /** A report or an alert that comes by itself. */
 export interface Regular {
@@ -165,6 +178,8 @@ export interface AiSettings {
   month: { spent: number; most: number | null; near: boolean; asks: number };
   /** Questions of one person in a day; null: no limit. */
   day: number | null;
+  /** Questions can be spoken. */
+  voice: boolean;
   /** Its program runs and has a key. */
   there: boolean;
   trouble: "" | "none" | "key" | "credit";
@@ -173,4 +188,5 @@ export interface AiSettings {
 }
 export const aiSettings = () => get<AiSettings>("/api/ai/settings");
 export const setLimits = (version: number, month: number | null, day: number | null) => post<AiSettings>("/api/ai/settings", { version, month, day });
+export const setVoice = (on: boolean) => post<AiSettings>("/api/ai/voice", { on });
 export const setPerson = (id: number, on: boolean) => post<AiSettings>(`/api/ai/people/${id}`, { on });

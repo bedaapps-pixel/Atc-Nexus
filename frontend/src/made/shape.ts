@@ -9,10 +9,15 @@ import type { Faults } from "../api/faults";
 import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderMap, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Data } from "../api/data";
+import type { Likely } from "../api/likely";
+import type { Morning } from "../api/morning";
 import type { Notices } from "../api/notices";
+import type { Odd } from "../api/odd";
 import type { Overview } from "../api/overview";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
+import type { Effect, Promises, Reply } from "../api/reply";
 import type { Packed, Reports } from "../api/reports";
+import type { Rescue } from "../api/rescue";
 import type { Rules } from "../api/rules";
 import type { TaskDetail, TaskRow, Tasks } from "../api/tasks";
 
@@ -72,10 +77,8 @@ export interface ExcludedAnswers {
   find: FoundToExclude;
   look: Look;
   orders: Orders;
-  /** The panel of an order that asks for one. */
+  /** The panel of an order that asks for one: it says how many, and not which. */
   order: OrderDetail;
-  detail: MaterialDetail;
-  supplier: SupplierDetail;
   refusals: Record<"changed" | "gone" | "not_allowed" | "text" | "why", { status: number; body: { code: string; message: string; list?: ExcludedList } }>;
 }
 /** Of pairs.ts: a plan with orders that are written twice. */
@@ -157,8 +160,8 @@ export interface AiAnswers {
   opening: Opening;
   /** One in English, one in Arabic, one with a chart. */
   answers: Asked[];
-  /** With a file and a report, an alert, a task and a page, and a message, before any press; `did`: after it, of the first three. */
-  makes: Record<"report" | "alert" | "task" | "message", Asked>;
+  /** With a file and a report, an alert, a task and a page, a message, and a material to be excluded, before any press; `did`: after it, of the first three. */
+  makes: Record<"report" | "alert" | "task" | "message" | "exclude", Asked>;
   did: Record<string, Did>[];
   mine: Mine;
   waiting: Talked;
@@ -168,4 +171,15 @@ export interface AiAnswers {
   changed: Refused;
   day: Opening;
   off: Opening;
+}
+export interface AheadAnswers {
+  /** Without a plan before, and with one. */
+  morning: { first: Morning; then: Morning };
+  reply: { read: Reply; effect: Effect; kept: Reply };
+  promises: Promises;
+  /** By the name of the order. */
+  rescue: Record<string, Rescue>;
+  likely: Likely;
+  /** Before and after one of them was called right. */
+  odd: { found: Odd; right: Odd };
 }

@@ -54,6 +54,14 @@ def test_somebody_else_has_a_ring_of_their_own_also_who_only_looks(c):
     assert not Event.objects.filter(what__contains="ring").exists()  # personal: it stands in no record
 
 
+def test_a043_a_step_can_lead_to_a_page_with_several_choices_in_its_filters(c):
+    href = "/procurement?supplier=" + "%1F".join(f"supplier%3ATest+Vendor+{i}" for i in range(100))
+    assert 1000 < len(href) <= HREF_MOST
+    steps = [STEP | {"href": href}] * STEPS_MOST
+    macros = [MACRO | {"id": f"own-{i}", "steps": steps} for i in range(1, MACROS_MOST + 1)]
+    assert keep(c, macros=macros)["macros"] == macros
+
+
 def test_two_windows_change_one_ring_and_the_second_is_told(c):
     keep(c)
     keep(c, macros=[], version=1)

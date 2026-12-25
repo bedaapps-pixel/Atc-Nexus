@@ -2,9 +2,9 @@ import { Button, Failed, Field, Fold, Loading, Notice, NumberInput, Section, Sta
 import { useEffect, useId, useRef, useState } from "react";
 import { to } from "../addresses";
 import type { ApiError } from "../api/call";
-import { letGo, move, type Change, type Giver, type LetGo, type Stand, type Take } from "../api/hands";
+import { letGo, move, type Change, type Giver, type LetGo, type Move, type Stand, type Take } from "../api/hands";
 import { bring, useAnswer } from "../hooks";
-import { Excluded, OrderName, To } from "../parts";
+import { OrderName, To } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS } from "../words";
@@ -73,7 +73,7 @@ function Lets({ of, n, months, onFollow }: { of: LetGo } & Shared) {
   const seen = of.holds.length > 5 ? 3 : of.holds.length;
   const has = (h: LetGo["holds"][number]) => (
     <li key={`${h.code}|${h.uom}`} className="nx-ends">
-      <span><To href={to.material(h, months)} or={<b>{h.code}</b>}>{h.code}</To> <span className="hd-note">{h.name}{h.excluded && <>, <Excluded /></>}</span></span>
+      <span><To href={to.material(h, months)} or={<b>{h.code}</b>}>{h.code}</To> <span className="hd-note">{h.name}</span></span>
       <span className="nx-day">{quantity(h.qty)} {h.uom}</span>
     </li>
   );
@@ -159,18 +159,28 @@ function Compared({ g, take: t, n, revision, onFollow, onStop }: { g: Giver; tak
       ) : !data ? (
         <Loading rows={3} />
       ) : (
-        <div className="nx-hands" aria-busy={busy} data-old={busy || undefined}>
-          <Changes
-            label={`${quantity(data.qty)} ${data.uom} of ${data.code} from ${data.giver.ref} to ${data.receiver.ref}`}
-            rows={[{ c: data.receiver, role: HANDS.receives }, { c: data.giver, role: HANDS.gives }, ...data.others.map((c) => ({ c, role: HANDS.also }))]}
-            self={n}
-            onFollow={onFollow}
-          />
-          {!data.others.length && <p className="hd-note">{HANDS.othersNone}</p>}
-        </div>
+        <div className="nx-hands" aria-busy={busy} data-old={busy || undefined}><Outcome of={data} self={n} onFollow={onFollow} /></div>
       )}
     </div>
   );
+}
+/** What becomes of everyone whom it touches. */
+const Outcome = ({ of, self, onFollow }: { of: Move; self: number; onFollow: (ref: string) => void }) => (
+  <>
+    <Changes
+      label={`${quantity(of.qty)} ${of.uom} of ${of.code} from ${of.giver.ref} to ${of.receiver.ref}`}
+      rows={[{ c: of.receiver, role: HANDS.receives }, { c: of.giver, role: HANDS.gives }, ...of.others.map((c) => ({ c, role: HANDS.also }))]}
+      self={self}
+      onFollow={onFollow}
+    />
+    {!of.others.length && <p className="hd-note">{HANDS.othersNone}</p>}
+  </>
+);
+/** The same for a quantity that stands: a step of the rescue plan. */
+export function Both({ to: n, giver, of, qty, revision, self, onFollow, onStop }: { to: number; giver: number; of: { code: string; uom: string }; qty: number; self: number } & Pick<Shared, "revision" | "onFollow" | "onStop">) {
+  const { data, error, busy, again } = useAnswer(`${revision} ${n} ${giver} ${of.code}|${of.uom} ${qty}`, () => move(n, giver, of, String(qty), revision), onStop);
+  if (error && !busy) return <Failed title="It could not be worked out" onRetry={again}>{error.message}</Failed>;
+  return data ? <div className="nx-hands"><Outcome of={data} self={self} onFollow={onFollow} /></div> : <Loading rows={3} />;
 }
 /** Why a quantity cannot change hands, in the codes of the server. The other faults are none of the quantity. */
 const REFUSED = new Set(["quantity", "unit", "not_asked", "fault", "holds", "lacks"]);

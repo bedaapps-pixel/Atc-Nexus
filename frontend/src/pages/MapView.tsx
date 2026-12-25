@@ -11,7 +11,7 @@ import { useAnswer, useRoom, useStep, useView, Wider } from "../hooks";
 import "../map.css";
 import { drawingOf, orderId, pathOf, placed, REST, todoOf, treeOf, unknownIn, wayOf, type Branch, type Drawing, type Made, type Thing, type Who } from "../order-map";
 import { firstHeld, Shares, useOrderChoices, useOrderRow } from "../order-parts";
-import { Excluded, outside, Period, To, Top, Up, Waits, type PageProps } from "../parts";
+import { outside, Period, To, Top, Up, Waits, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, type Months } from "../range";
 import { DAYS, MATERIALS, NO_SEC } from "../words";
@@ -19,7 +19,7 @@ import { asksIn } from "../words/buying";
 import { MAP } from "../words/map";
 import { PAGE } from "../words/menu";
 import { NO_DAY, NO_START, STATE, UNCONFIRMED_SHORT, WHAT_TO_DO } from "../words/orders";
-import { Entry, Starts } from "./OrderPanel";
+import { Entry, LeftOut, Starts } from "./OrderPanel";
 
 /** One order drawn: who gives what for it, and where it is stuck (T130). */
 export function MapView({ plan, active, user, onStop }: PageProps) {
@@ -130,7 +130,7 @@ function whoSays({ is, gives }: Pick<Who, "is" | "gives">, things: number, forma
 
 function WhoFace({ w, things }: { w: Who; things: number }) {
   const { format } = useHadi();
-  const [name, says] = whoSays({ is: w.is, gives: w.judged.length ? w.judged : w.gives }, things, format);
+  const [name, says] = whoSays(w, things, format);
   return <><b title={name ?? nameOf(w)}>{name ?? nameOf(w)}</b><small>{says}</small></>;
 }
 function ThingFace({ t }: { t: Thing }) {
@@ -295,7 +295,7 @@ function Table({ d, data, months }: Shown & { d: Drawing }) {
         <tbody>
           {every.map((t) => (
             <tr key={t.id}>
-              <th scope="row"><span className="nx-two"><strong>{t.code ? <To href={to.material(t, months)} or={t.code}>{t.code}</To> : MAP.noCode}</strong><small className="hd-note">{t.name}{t.uom && `, ${t.uom}`}{t.excluded && <>, <Excluded /></>}</small></span></th>
+              <th scope="row"><span className="nx-two"><strong>{t.code ? <To href={to.material(t, months)} or={t.code}>{t.code}</To> : MAP.noCode}</strong><small className="hd-note">{t.name}{t.uom && `, ${t.uom}`}</small></span></th>
               <td data-kind="number">{quantity(t.need)}</td>
               {figures.map(([of]) => <td key={of} data-kind="number" data-tone={of === "missing" && t.holds && t.missing ? "danger" : undefined}>{quantity(t[of])}</td>)}
               <td>{whos(t).map((w) => { const [name, says] = whoSays({ is: w.is, gives: w.gives.filter((g) => t.lines.some((l) => l.row === g.row)) }, 1, format); return <span key={w.id} className="nx-under">{name ?? <To href={to.supplier(w.key, months)} or={nameOf(w)}>{nameOf(w)}</To>}{says && <small className="hd-note"><span className="hd-sr">, </span>{says}</small>}</span>; })}</td>
@@ -337,6 +337,7 @@ function Detail({ d, data, open, months, onClose, cutoff }: Shown & { d: Drawing
       </header>
       <div className="nx-map-says" tabIndex={0} role="group" aria-labelledby={id}>
         {whole && <Starts o={o} cutoff={cutoff} />}
+        {whole && o.leftOut > 0 && <LeftOut n={o.leftOut} />}
         {part && <p><Status tone={STATE[data.parts.find((p) => p.ref === part.ref)!.status].tone}>{STATE[data.parts.find((p) => p.ref === part.ref)!.status].label}</Status></p>}
         {t && <ThingFacts t={t} />}
         {todo.length > 0 ? <ol className="hd-lines nx-lines">{todo.map((x, i) => <Entry key={i} t={x} months={months} format={format} />)}</ol> : !whole && <p className="hd-note">{MAP.nothingToDo}</p>}

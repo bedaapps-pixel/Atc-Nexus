@@ -1,10 +1,12 @@
-import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
+import { Badge, Button, Facts, Failed, Loading, Notice, Section, Status, useHadi, type Format } from "hadi-ui";
+import { LifeBuoy } from "lucide-react";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderHead, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
 import { bring, useAnswer, useOpened } from "../hooks";
-import { Beside, Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
+import { SidePanel } from "../Panel";
+import { Beside, Code, OrderName, To, ago, type PageProps } from "../parts";
 import { Shares } from "../order-parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";
@@ -12,8 +14,10 @@ import { isOn } from "../switches";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { asksIn } from "../words/buying";
 import { TAKEN } from "../words/data";
+import { RESCUE } from "../words/rescue";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
+import { RescuePanel } from "./RescuePanel";
 import { stands, type Asked } from "./ReasonDialog";
 import { TasksAbout } from "./TasksAbout";
 
@@ -22,7 +26,7 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   n: number;
   /** Another number: a reason was written meanwhile, so it is read again. */
   turn: number;
-  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. */
+  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. `rescue`: its rescue plan in place of the panel. */
   part: string;
   onPart: (part: string) => void;
   /** The months of the list, which the links keep. */
@@ -46,7 +50,11 @@ export function Starts({ o, cutoff }: { o: OrderHead; cutoff: string }) {
   );
 }
 
-export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
+export function OrderPanel(p: PanelProps) {
+  return p.part === "rescue" && isOn("rescue") ? <RescuePanel n={p.n} revision={p.plan.revision} months={p.months} onBack={(to) => p.onPart(to ?? "")} onClose={p.onClose} onFollow={p.onFollow} onStop={p.onStop} /> : <Panel {...p} />;
+}
+
+function Panel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
   const body = useRef<HTMLDivElement>(null);
@@ -70,10 +78,10 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
           <Starts o={o} cutoff={active.cutoff} />
           <Beside kind="order" of={o.ref} months={months} />
         </div>
-        {o.leftOut > 0 && <LeftOut data={data} months={months} />}
+        {o.leftOut > 0 && <LeftOut n={o.leftOut} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
-        <WhatToDo data={data} months={months} format={format} />
+        <WhatToDo data={data} months={months} format={format} onRescue={() => onPart("rescue")} />
         <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
@@ -96,17 +104,8 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
   );
 }
 
-/** Those of its materials that hold nothing, since they are excluded (R042, R043). */
-function LeftOut({ data: { order: o, lines }, months }: { data: OrderDetail; months: Months }) {
-  const those = [...new Map(lines.filter((l) => l.excluded && l.code).map((l) => [`${l.code}|${l.uom}`, l])).values()];
-  return (
-    <p>
-      {EXCLUDED.materials(o.leftOut)}{those.length > 0 && ": "}
-      {those.slice(0, 5).map((l, i) => <Fragment key={`${l.code}|${l.uom}`}>{i > 0 && "; "}<To href={to.material(l, months)} or={l.code}>{l.code}</To>{!!l.missing && `, ${quantity(l.missing)} ${l.uom} missing`}</Fragment>)}
-      {those.length > 5 && ` and ${those.length - 5} more`}. {EXCLUDED.hold(o.leftOut)}
-    </p>
-  );
-}
+/** How many of its materials are excluded from Nexus: on no page is it said which (R043). */
+export const LeftOut = ({ n }: { n: number }) => <p>{EXCLUDED.materials(n)}. {EXCLUDED.notHere(n)} <To href={to.settings()}>{EXCLUDED.open}</To></p>;
 
 /** Why it did not start: what stands there, and the button for whoever may write it. */
 function Reason({ data: { order: o, note }, may, onReason }: { data: OrderDetail; may: boolean; onReason: PanelProps["onReason"] }) {
@@ -135,10 +134,10 @@ interface Shown {
   format: Format;
 }
 /** All that holds it, what holds it most first, each with whom to ask, how much and by when. */
-function WhatToDo({ data, months, format }: Shown) {
+function WhatToDo({ data, months, format, onRescue }: Shown & { onRescue: () => void }) {
   if (!data.todo.length) return null;
   return (
-    <Section title={WHAT_TO_DO} level={3}>
+    <Section title={WHAT_TO_DO} level={3} end={isOn("rescue") && <Button icon={<LifeBuoy />} onClick={onRescue}>{RESCUE.open}</Button>}>
       <ol className="hd-lines nx-lines">{data.todo.map((t, i) => <Entry key={i} t={t} months={months} format={format} />)}</ol>
     </Section>
   );
@@ -244,11 +243,10 @@ function Materials({ data, months, format }: Shown) {
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
           <thead><tr>{FIGURES.map((f) => <th key={f.head} scope="col" data-kind="number">{f.head}</th>)}</tr></thead>
           {lines.map((l, i) => (
-            <tbody key={i} data-excluded={l.excluded || undefined}>
+            <tbody key={i}>
               <tr>
                 <th scope="rowgroup" colSpan={FIGURES.length}>
                   {l.code ? <To href={to.material(l, months)}>{l.code}</To> : "No code"} <span className="nx-name">{l.name}{l.uom && `, ${l.uom}`}</span>
-                  {l.excluded && <small><Excluded /></small>}
                   {l.off && <small>{l.off.map((t) => `${quantity(t.qty)} ${l.uom} taken off, written twice in ${t.with}`).join(", ")}</small>}
                   <small>
                     {[

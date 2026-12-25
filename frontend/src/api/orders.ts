@@ -180,8 +180,6 @@ export interface OrderLine {
   status: LineStatus;
   /** What was taken off `need`, and the order that still asks for it. Left out: nothing was. */
   off?: { qty: number; with: string }[];
-  /** Its material is excluded: it stands here with its quantities and holds nothing. */
-  excluded: boolean;
   check: Check | null;
 }
 export interface Named {
@@ -222,7 +220,7 @@ export interface Give {
   qty: number | null;
   /** It comes too late for this order, or nobody knows when. */
   late: boolean;
-  /** The order waits for it as well. Not for what is excluded, nor where the files disagree: nobody is asked then. */
+  /** The order waits for it as well. Not where the files disagree: nobody is asked then. */
   waits: boolean;
 }
 /** What the drawing of an order needs beside its panel. */
@@ -276,6 +274,6 @@ export const notesThere = (e: ApiError): There[] => (e.body as { notes?: There[]
 
 export const ordersExcel = (revision: number, months: Months, view: string, rows: number[], shown: string) =>
   download("/api/orders.xlsx", { revision, ...asked(months), view, rows, shown }, "Nexus MO Readiness.xlsx");
-/** Without a group all of them. An empty one: the orders that have none. */
-export const readinessExcel = (revision: number, months: Months, group?: string) =>
-  download("/api/orders.xlsx", { revision, ...asked(months), view: "readiness", ...(group === undefined ? {} : { group }) }, "Nexus Readiness Chart.xlsx");
+/** Without groups all of them. An empty one: the orders that have none. */
+export const readinessExcel = (revision: number, months: Months, groups?: string[]) =>
+  download("/api/orders.xlsx", { revision, ...asked(months), view: "readiness", ...(groups && { group: groups.length === 1 ? groups[0] : groups }) }, "Nexus Readiness Chart.xlsx");

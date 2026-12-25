@@ -1,6 +1,6 @@
 /**
  * What a person set for themselves hangs on the account and follows them to every computer (backend/team/own.py): the
- * widths and columns of each list, the size of a table, the narrow menu, the size of the letters, and that they have seen
+ * widths and columns of each list, the size of a table, the size of the letters, and that they have seen
  * the tour. The library asks for it by name while a page is drawn (`store` of `HadiProvider`), so whatever is kept with
  * `useStored` under the provider is kept here, and nothing has to be done for it.
  */
@@ -15,6 +15,9 @@ export const NAMES = {
   tour: "tour",
   size: "size",
 };
+
+/** Kept by an earlier version and asked for by the library still: at a desk the menu is always narrow (the owner's wish), also for whoever left it wide. */
+const GONE = new Set(["menu.narrow"]);
 
 /** How large the letters are, and how much room stands around them (size.css). */
 export interface Size {
@@ -89,7 +92,7 @@ export function storeOf(first: Own, before: Own = {}, keep: (said: Own) => Promi
   /** The page goes away, so this cannot wait for its turn. */
   const leave = () => void post();
   return {
-    read: (name) => (kept.has(name) ? kept.get(name) : inBrowser(name)),
+    read: (name) => (GONE.has(name) ? undefined : kept.has(name) ? kept.get(name) : inBrowser(name)),
     write: (name, value) => {
       kept.set(name, value);
       waiting.add(name);

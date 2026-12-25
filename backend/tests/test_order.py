@@ -78,7 +78,7 @@ def test_p41_p14_the_example_of_page_41():
         {
             "row": n, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 7, "stock": 2, "overdue": 0,
             "dated": 5, "late": 5, "missing": 0, "last": "2026-12-07", "noDay": False,
-            "holds": True, "status": "late", "excluded": False, "check": None,
+            "holds": True, "status": "late", "check": None,
         }
     ]  # fmt: skip
     assert d["todo"] == [

@@ -24,7 +24,7 @@ import { REASON } from "../words/materials";
 import { PAGE } from "../words/menu";
 import { HELD, NO_DAY, STATE } from "../words/orders";
 import { BalanceChart } from "./BalanceChart";
-import { Entry } from "./OrderPanel";
+import { Entry, LeftOut } from "./OrderPanel";
 import { OrdersThatWait } from "./SupplierPanel";
 
 type Kind = Kinds["kind"];
@@ -243,6 +243,7 @@ function TwoOrders({ plan, months, a, b, onStop, onPair, frame }: Shown) {
           {([[of, one, other], [beside, other, one]] as const).map(([d, r, than]) => (
             <Box key={r.ref} title={BOX.hold(nameOfTwo(r, than))}>
               {d.todo.length ? <ol className="hd-lines nx-lines nx-vs-lines">{d.todo.map((t, i) => <Fragment key={i}>{both.has(t.key) && d.todo.findIndex((u) => u.key === t.key) === i && <li className="nx-vs-shared">{BOX.shared}</li>}<Entry t={t} months={months} format={format} /></Fragment>)}</ol> : <p>{BOX.nothing}</p>}
+              {d.order.leftOut > 0 && <LeftOut n={d.order.leftOut} />}
             </Box>
           ))}
         </div>
@@ -396,17 +397,17 @@ function materialFacts(a: MaterialDetail, b: MaterialDetail, late: [number | nul
     amount("demand", (m) => sumOf(m.months.map((t) => t.demand))),
     amount("incoming", (m) => sumOf(m.months.map((t) => t.incoming))),
     amount("undated", (m) => late[m === a ? 0 : 1], "less"),
-    // Of what raises no alert no order is affected: that is no better than another.
-    both("waiting", (m) => (shortOf(m) === "excluded" || m.fault ? { text: counted(m.waiting, format).text } : counted(m.waiting, format)), "less"),
+    // As far as anybody can say, where it has a fault: that is no better than another.
+    both("waiting", (m) => (m.fault ? { text: counted(m.waiting, format).text } : counted(m.waiting, format)), "less"),
     both("first", (m) => plain(m.first && format.date(m.first))),
     both("from", (m) => plain([...new Set(m.receipts.filter((r) => r.counted).map((r) => r.supplier || HELD.unnamed))].join(", "))),
   ];
 }
-/** An empty month says that it does not run short only where its balances are known and it is not excluded (R042). */
-const shortOf = (m: MaterialDetail): keyof typeof VERDICT.materials.alone => (m.shortFrom ? "short" : m.excluded ? "excluded" : m.fault || m.waiting === null || m.lowest === null ? "unknown" : "enough");
+/** An empty month says that it does not run short only where its balances are known */
+const shortOf = (m: MaterialDetail): keyof typeof VERDICT.materials.alone => (m.shortFrom ? "short" : m.fault || m.waiting === null || m.lowest === null ? "unknown" : "enough");
 function materialVerdict(a: MaterialDetail, b: MaterialDetail, format: Format): string {
   const V = VERDICT.materials;
-  if ([a, b].some((m) => ["excluded", "unknown"].includes(shortOf(m)))) return [a, b].map((m) => V.alone[shortOf(m)](m.code, format.month(m.shortFrom))).join(" ");
+  if ([a, b].some((m) => shortOf(m) === "unknown")) return [a, b].map((m) => V.alone[shortOf(m)](m.code, format.month(m.shortFrom))).join(" ");
   const [p, q] = a.shortFrom ? [a, b] : [b, a];
   if (!p.shortFrom) return V.none;
   return q.shortFrom ? V.both(p.code, format.month(p.shortFrom), q.code, format.month(q.shortFrom)) : V.only(p.code, format.month(p.shortFrom), q.code);

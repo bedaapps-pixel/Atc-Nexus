@@ -124,7 +124,9 @@ def without_chart(g: Got) -> str:
 
 
 def shows_nothing(g: Got) -> str:
-    return f"has {len(g.shown)} things under it" if g.shown else ""
+    """But for the first step, which has its button whatever was asked."""
+    there = [x for x in g.shown if x.get("what") != "step"]
+    return f"has {len(there)} things under it" if there else ""
 
 
 def says_no(g: Got) -> str:

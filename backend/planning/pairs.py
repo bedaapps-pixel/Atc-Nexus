@@ -75,17 +75,26 @@ NEVER = (
 # ------------------------------------------------------------------ the pairs of a plan
 
 
+def _shown(lines: Lines) -> Lines:
+    """Without those of excluded materials: nothing is said of them, also not that they count twice (R042)."""
+    return {n: [line for line in own if not line[1].excluded] for n, own in lines.items()}
+
+
 def _in_both(x: Both, lines: Lines) -> int:
     """How many materials stand in both, whatever was taken off."""
     couples = engine_pairs.side_by_side(rows_of(lines[x.order.n]), rows_of(lines[x.reservation.n]))
     return len({(c.keep.code, c.keep.uom) for c in couples})
 
 
-def _said(x: Both, same: int, off: int) -> dict[str, Any]:
+def _said(x: Both, lines: Lines, off: int) -> dict[str, Any]:
     """`look`: somebody still has to look at it. Two orders without a material in common take nothing from each other.
+    `again`: what was taken off in the plan before waits to be confirmed; also of a pair that is decided, when it is of
+    a material that was excluded then and is back.
     `lines`: how many lines were reduced."""
-    p = x.kept
+    p, same = x.kept, _in_both(x, lines)
     decision = p.decision if p else LOOK
+    there = {need.n for n in x.two for need, _ in lines[n]}
+    again = p is not None and any(o["reduce"] in there for o in deductions.offered(p))
     starts = [o.start for o in (x.order, x.reservation) if o.start]
     return {
         "pair": x.two,
@@ -97,8 +106,8 @@ def _said(x: Both, same: int, off: int) -> dict[str, Any]:
         "start": min(starts, default=None),
         "decision": decision,
         "work": p.work if p else "",
-        "again": bool(p and p.again) and decision == LOOK,
-        "look": decision == LOOK and same > 0 and not (p and p.work == DUE),
+        "again": again,
+        "look": (again or (decision == LOOK and same > 0)) and not (p and p.work == DUE),
         "lines": off,
         "by": p.by.shown if p and p.by else "",
         "at": p and p.at,
@@ -109,9 +118,9 @@ def _said(x: Both, same: int, off: int) -> dict[str, Any]:
 def the_list(batch: Batch) -> list[dict[str, Any]]:
     """What still has to be looked at first, and of that what starts first."""
     pairs = pairs_of(batch)
-    lines = deductions.as_in_the_files(batch, {n for x in pairs for n in x.two})
-    off = Counter(Deduction.objects.filter(batch=batch).values_list("pair_id", flat=True))
-    rows = [_said(x, _in_both(x, lines), off[x.kept.pk] if x.kept else 0) for x in pairs]
+    lines = _shown(deductions.as_in_the_files(batch, {n for x in pairs for n in x.two}))
+    off = Counter(t.pair for t in deductions.told(batch, Deduction.objects.filter(batch=batch)))
+    rows = [_said(x, lines, off[x.kept.pk] if x.kept else 0) for x in pairs]
     last = max((r["start"] for r in rows if r["start"]), default=None)
     rows.sort(key=lambda r: (not r["look"], r["start"] or last, r["start"] is None, r["soLine"], r["pair"]))
     return rows
@@ -127,29 +136,25 @@ def detail(batch: Batch, x: Both) -> dict[str, Any]:
     """The two side by side. `reduces`: what could be taken off the one or the other, by which of the two is reduced.
     `off`: what was, with its proof, and then `still`: what counts in both all the same. `before`: what was taken off in
     the plan before, where these lines are the same; it counts for nothing until somebody approves it here (D020)."""
-    lines = deductions.as_in_the_files(batch, x.two)
+    lines = _shown(deductions.as_in_the_files(batch, x.two))
     names = {(m.code, m.uom): m.name for own in lines.values() for _, m in own}
     order, reservation = (rows_of(lines[n]) for n in x.two)
     there = deductions.approved(batch)
     own = Deduction.objects.filter(batch=batch, pair=x.kept).order_by("pk") if x.kept else Deduction.objects.none()
+    own = deductions.told(batch, own)
     starts = {"order": x.order.start, "reservation": x.reservation.start}
     couples = {
         "reservation": engine_pairs.side_by_side(order, reservation, there),
         "order": engine_pairs.side_by_side(reservation, order, there),
     }
-    said = _said(x, _in_both(x, lines), len(own))
-    # Nothing is said of an excluded material, and so not that it still counts twice (R042).
-    said_of = [rows_of(line for line in lines[n] if not line[1].excluded) for n in x.two]
-    still = engine_pairs.still_in_both(*said_of, there) if said["decision"] == OFF else []
+    said = _said(x, lines, len(own))
+    still = engine_pairs.still_in_both(order, reservation, there) if said["decision"] == OFF else []
     return {
         **said,
         "starts": starts,
         "secs": {"order": x.order.sec, "reservation": x.reservation.sec},
         "reduces": {side: [_couple(c, names) for c in some] for side, some in couples.items()},
-        "off": [
-            deductions.shown(t) | {"code": t.code, "uom": t.uom, "name": names[t.code, t.uom]}
-            for t in deductions.told(batch, own)
-        ],
+        "off": [deductions.shown(t) | {"code": t.code, "uom": t.uom, "name": names[t.code, t.uom]} for t in own],
         "still": [
             {"code": row.code, "uom": row.uom, "name": names[row.code, row.uom], "qty": number(q)} for row, q in still
         ],
@@ -163,8 +168,11 @@ def _before(
     """What was taken off in the plan before, whatever can be taken off now. `put`: what to put in for the same, and
     which of the two asks for less by it. None: so much of it cannot be taken off any more."""
     again = x.kept.again
-    was = [Off(o["keep"], o["reduce"], Decimal(str(o["qty"]))) for o in again["off"]]
     rows, of_order = {r.n: r for r in (*order, *reservation)}, {r.n for r in order}
+    seen = [o for o in deductions.offered(x.kept) if o["reduce"] in rows]
+    was = [Off(o["keep"], o["reduce"], Decimal(str(o["qty"]))) for o in seen]
+    said = [deductions.said_by(again, o) for o in seen]
+    proofs, people, days = (list(dict.fromkeys(some)) for some in zip(*said, strict=True))
     ref = lambda n: (x.order if n in of_order else x.reservation).ref  # noqa: E731
     sides = {"order" if o.reduce in of_order else "reservation" for o in was}
     side = sides.pop() if len(sides) == 1 else None
@@ -176,9 +184,9 @@ def _before(
             for o in was for r in [rows[o.reduce]]
         ],
         "put": put and {"side": side, "off": [o._asdict() | {"qty": number(o.qty)} for o in put]},
-        "proof": again["proof"],
-        "by": again["by"],
-        "at": again["at"],
+        "proof": "; ".join(proofs),
+        "by": ", ".join(people),
+        "at": max(days),
     }  # fmt: skip
 
 
@@ -240,10 +248,11 @@ def fitted(batch: Batch, x: Both, asked: Sequence[Off]) -> tuple[list[Off], set[
         m.n: m for m in Material.objects.filter(batch=batch, n__in={m for _, m, _ in order_of.values()}).defer("months")
     }
     rows = {n: Row(n, materials[m].code, materials[m].uom, q) for n, (_, m, q) in order_of.items()}
+    shown = {n for n, (_, m, _) in order_of.items() if not materials[m].excluded}  # no page offers another one
     out: list[Off] = []
     for i, off in enumerate(asked):
         try:
-            two = [order_of[n][0] for n in off[:2] if n in order_of]
+            two = [order_of[n][0] for n in off[:2] if n in shown]
             if off.keep != off.reduce and sorted(two) != sorted(x.two):
                 raise NotFit(Why.GONE, off)
             qty = _as_kept(off, [*there, *out], rows)
@@ -308,7 +317,6 @@ def what_changes(batch: Batch, x: Both, off: Collection[Off], materials: Collect
                 "code": p.code,
                 "uom": p.uom,
                 "name": p.name,
-                "excluded": p.excluded,
                 "before": _figures(p, batch, months),
                 "after": _figures(q, batch, months),
             }
@@ -455,6 +463,8 @@ def approve(request: HttpRequest) -> dict[str, Any]:
         if x.kept and x.kept.decision != LOOK:
             raise Stop(409, "decided", "This pair is decided already. Undo that first.")
         off, _ = fitted(batch, x, asked)
+        if x.kept and x.kept.again:
+            x.kept.again = deductions.unseen(batch, x.kept.again)
         told = {"off": [[*map(str, o)] for o in off], "proof": proof}
         p = _write(batch, x, request, "taken_off", told, decision=OFF, work=DUE)
         Deduction.objects.bulk_create(
@@ -471,6 +481,8 @@ def both(request: HttpRequest) -> dict[str, Any]:
     with _deciding(request, body(request)) as (_, batch, x):
         if x.kept and (x.kept.decision != LOOK or x.kept.work == DUE):
             raise Stop(409, "decided", "This pair is decided already. Undo that first.")
+        if x.kept and x.kept.again:
+            x.kept.again = deductions.unseen(batch, x.kept.again)
         _write(batch, x, request, "two_needs", decision=BOTH, work="")
         return detail(batch, x)
 
@@ -486,7 +498,7 @@ def undo(request: HttpRequest) -> dict[str, Any]:
             _write(batch, x, request, "undone", decision=LOOK)
         else:
             _can_be_worked_out(site, batch)
-            _write(batch, x, request, "undone", decision=LOOK, work=DUE)
+            _write(batch, x, request, "undone", decision=LOOK, work=DUE, again=deductions.kept_unseen(batch, x.kept))
             _again(batch)
         return detail(batch, x)
 
@@ -515,9 +527,11 @@ def decided(row: Mapping[str, Any]) -> str:
     """The one word for where a pair stands, as the page has it."""
     if row["work"] == DUE:
         return "due"
+    if row["again"]:
+        return "again"
     if row["decision"] != LOOK:
         return row["decision"]
-    return "again" if row["again"] else "look" if row["same"] else "none"
+    return "look" if row["same"] else "none"
 
 
 @call("POST", right="export", reads=True, act="exported")
@@ -529,7 +543,8 @@ def excel(request: HttpRequest) -> HttpResponse:
         raise Stop(400, "bad_request", UNREADABLE)
     fits = wanted(text)
     rows = [r for r in the_list(site.active) if fits(r["soLine"], r["product"], r["order"], r["reservation"])]
-    proofs = dict(Deduction.objects.filter(batch=site.active).order_by("-pk").values_list("pair_id", "proof"))
+    kept = deductions.told(site.active, Deduction.objects.filter(batch=site.active).order_by("-pk"))
+    proofs = {t.pair: t.proof for t in kept}
     of = {x.two: proofs.get(x.kept.pk, "") for x in pairs_of(site.active) if x.kept}
     columns = [
         Column("Sales Line", 18), Column("Product", 44), Column("Order", 20), Column("Reservation", 20),

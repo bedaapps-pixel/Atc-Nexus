@@ -56,17 +56,22 @@ class Told(NamedTuple):
     proof: str
     by: str
     at: datetime
+    excluded: bool  # its material
 
 
 def told(batch: Batch | int, some: QuerySet[Deduction] | None = None) -> list[Told]:
-    """`some` of the deductions of the plan, or those that are in its figures."""
+    """`some` of the deductions of the plan, or those that are in its figures. None of an excluded material (R042)."""
+    return [x for x in _every(batch, some) if not x.excluded]
+
+
+def _every(batch: Batch | int, some: QuerySet[Deduction] | None = None) -> list[Told]:
     rows = list((counted(batch) if some is None else some).select_related("by"))
     if not rows:
         return []
     named = {n for x in rows for n in (x.keep_n, x.reduce_n)}
     needs = {n.n: n for n in Need.objects.filter(batch=batch, n__in=named).only("material_n", "order_n")}
     materials = Material.objects.filter(batch=batch, n__in={n.material_n for n in needs.values()})
-    materials = {m.n: m for m in materials.only("code", "uom")}
+    materials = {m.n: m for m in materials.only("code", "uom", "excluded")}
     refs = dict(Order.objects.filter(batch=batch, n__in={n.order_n for n in needs.values()}).values_list("n", "ref"))
     out = []
     for x in rows:
@@ -75,7 +80,7 @@ def told(batch: Batch | int, some: QuerySet[Deduction] | None = None) -> list[To
         out.append(
             Told(
                 x.pair_id, x.reduce_n, m.code, m.uom, x.qty, less.order_n, refs[less.order_n], keep.order_n,
-                refs[keep.order_n], x.proof, x.by.shown, x.at,
+                refs[keep.order_n], x.proof, x.by.shown, x.at, m.excluded,
             )
         )  # fmt: skip
     return out
@@ -101,9 +106,10 @@ def by_row(batch: Batch | int) -> dict[int, list[Told]]:
 
 
 def with_whom(batch: Batch) -> dict[int, list[str]]:
-    """By order, its own rows and those of its parts: the orders with which something of it is written twice."""
+    """By order, its own rows and those of its parts: the orders with which something of it is written twice. Also of an
+    excluded material, which it does not name: it can be all there is to say of the order (R043)."""
     out: dict[int, dict[str, None]] = defaultdict(dict)
-    of = told(batch)
+    of = _every(batch)
     if not of:
         return {}
     parents: dict[int, list[int]] = defaultdict(list)
@@ -123,7 +129,61 @@ def with_whom(batch: Batch) -> dict[int, list[str]]:
 def settle(batch: Batch) -> None:
     """The figures hold every change by now. The caller holds `Site` and writes the figures in the same transaction."""
     Deduction.objects.filter(batch=batch).exclude(pair__decision=OFF).delete()
-    Pair.objects.filter(batch=batch, work=DUE).update(work="", again=None)  # what was decided here takes its place
+    for pair in Pair.objects.filter(batch=batch, work=DUE):
+        pair.work = ""
+        if pair.decision == OFF:  # it takes the place of what was offered, but for what nobody saw
+            pair.again = _still_offered(pair)
+        pair.save(update_fields=["work", "again"])
+
+
+def offered(pair: Pair) -> list[dict[str, Any]]:
+    """What was taken off in the plan before and waits to be confirmed. Of a pair that is decided only what nobody saw
+    then, since its material was excluded (`unseen`)."""
+    return [o for o in (pair.again or {"off": []})["off"] if pair.decision == LOOK or o.get("unseen")]
+
+
+def _still_offered(pair: Pair) -> dict[str, Any] | None:
+    left = offered(pair)
+    return pair.again | {"off": left} if left else None
+
+
+def unseen(batch: Batch, again: dict[str, Any]) -> dict[str, Any]:
+    """What was taken off in the plan before, with a mark on what is of an excluded material by now. No page shows that
+    (R042), so whoever decides about the pair does not decide about it: it is offered again when the material is back.
+    """
+    rows = {o["reduce"] for o in again["off"]}
+    needs = dict(Need.objects.filter(batch=batch, n__in=rows).values_list("n", "material_n"))
+    hidden = set(Material.objects.filter(batch=batch, n__in=needs.values(), excluded=True).values_list("n", flat=True))
+    return again | {"off": [o | {"unseen": needs.get(o["reduce"]) in hidden} for o in again["off"]]}
+
+
+def kept_unseen(batch: Batch, pair: Pair) -> dict[str, Any] | None:
+    """The pair is undone. When something of it was never seen by whoever decided or undoes it, all of it is offered
+    again as in a new plan, with its proof. Else nothing is: they know what they undo."""
+    all_of_it = unseen(batch, as_before(pair, pair.deductions.order_by("pk").select_related("by")))
+    return all_of_it if pair.again or any(o["unseen"] for o in all_of_it["off"]) else None
+
+
+def as_before(pair: Pair, off: Iterable[Deduction]) -> dict[str, Any]:
+    """What a pair has taken off, as it is offered again; and what of the plan before nobody saw when it was decided.
+    Each with its own proof: the two may be of two people."""
+    own = [
+        {"keep": d.keep_n, "reduce": d.reduce_n, "qty": str(d.qty), **_said_by(d.proof, d.by.shown, d.at.isoformat())}
+        for d in off
+    ]
+    there = {o["reduce"] for o in own}
+    more = [_said_by(*said_by(pair.again, o)) | o for o in offered(pair) if o["reduce"] not in there]
+    return {"off": [*own, *more], **_said_by(*said_by({}, own[0]))}
+
+
+def _said_by(proof: str, by: str, at: str) -> dict[str, str]:
+    return {"proof": proof, "by": by, "at": at}
+
+
+def said_by(again: Mapping[str, Any], o: Mapping[str, Any]) -> tuple[str, str, str]:
+    """The proof of one of these, who approved it and when. What the version before wrote has one for all of them."""
+    proof, by, at = (o.get(k, again.get(k)) for k in ("proof", "by", "at"))
+    return proof, by, at
 
 
 def take_back(batch_id: int) -> list[Pair]:
@@ -137,6 +197,9 @@ def take_back(batch_id: int) -> list[Pair]:
                 pair.decision = LOOK
             else:
                 first = pair.deductions.order_by("pk").first()
+                there = set(pair.deductions.values_list("reduce_n", flat=True))
+                left = [o | {"unseen": True} for o in (pair.again or {"off": []})["off"] if o["reduce"] not in there]
+                pair.again = pair.again | {"off": left} if left else None
                 pair.decision, pair.by_id, pair.at = OFF, first and first.by_id, first and first.at
             pair.work, pair.version = FAILED, pair.version + 1
             pair.save()
@@ -179,7 +242,7 @@ def rows_of(lines: Iterable[tuple[Need, Material]]) -> list[Row]:
 
 
 def as_in_the_files(batch: Batch, orders: Collection[int]) -> dict[int, list[tuple[Need, Material]]]:
-    """By order, every line of it that asks for a material, in the order of the file."""
+    """By order, every line of it that asks for a material, in the order of the file; also of an excluded one."""
     needs = list(Need.objects.filter(batch=batch, order_n__in=orders).order_by("n"))
     materials = Material.objects.filter(batch=batch, n__in={n.material_n for n in needs}).defer("months")
     by_n = {m.n: m for m in materials}
@@ -215,15 +278,7 @@ def carry_on(before: Batch | None, after: Batch) -> None:
         rows = _same_rows(x, y, old, new)
         if rows is None:
             continue
-        again = p.again if p.decision == LOOK else None
-        if p.decision == OFF:
-            first = off[p.pk][0]
-            again = {
-                "off": [{"keep": d.keep_n, "reduce": d.reduce_n, "qty": str(d.qty)} for d in off[p.pk]],
-                "proof": first.proof,
-                "by": first.by.shown,
-                "at": first.at.isoformat(),
-            }
+        again = as_before(p, off[p.pk]) if p.decision == OFF else _still_offered(p)
         if again:
             again = again | {"off": [o | {"keep": rows[o["keep"]], "reduce": rows[o["reduce"]]} for o in again["off"]]}
         Pair.objects.create(
@@ -232,9 +287,9 @@ def carry_on(before: Batch | None, after: Batch) -> None:
             product=p.product,
             order_ref=p.order_ref,
             reservation_ref=p.reservation_ref,
-            decision=LOOK if again else BOTH,
-            by=None if again else p.by,
-            at=None if again else p.at,
+            decision=BOTH if p.decision == BOTH else LOOK,
+            by=p.by if p.decision == BOTH else None,
+            at=p.at if p.decision == BOTH else None,
             again=again,
         )
 

@@ -1,5 +1,6 @@
 from django.urls import path, re_path
 
+from ahead import likely, morning, odd, replies, rescue
 from ai import views as ai
 from planning import (
     board,
@@ -33,6 +34,8 @@ urlpatterns = [
     path("api/uploads", views.upload),
     path("api/uploads/<int:pk>/publish", views.publish),
     path("api/uploads/<int:pk>/withdraw", views.withdraw),
+    path("api/uploads/<int:pk>/odd", odd.odd),
+    path("api/uploads/<int:pk>/odd/right", odd.right),
     path("api/plans/<int:pk>/use", views.use_again),
     path("api/findings", views.findings),
     path("api/materials", views.materials),
@@ -48,6 +51,13 @@ urlpatterns = [
     path("api/orders/<int:n>/map", order.order_map),
     path("api/orders/<int:n>/let-go", hands.letting_go),
     path("api/orders/<int:n>/from/<int:giver>", hands.handing_over),
+    path("api/orders/<int:n>/rescue", rescue.rescue),
+    path("api/replies", replies.send),
+    path("api/replies/<uuid:key>", replies.one),
+    path("api/replies/<uuid:key>/effect", replies.effect),
+    path("api/replies/<uuid:key>/keep", replies.keep),
+    path("api/promises", replies.promises),
+    path("api/promises/back", replies.take_back),
     path("api/notes/reasons", notes.reasons),
     path("api/notes/messages", notes.messages),
     path("api/buying", buying.buying),
@@ -114,9 +124,14 @@ urlpatterns = [
     path("api/ai/regulars/<int:pk>", ai.change_regular),
     path("api/ai/papers/<uuid:key>.xlsx", ai.paper_excel),
     path("api/ai/papers/<uuid:key>.pdf", ai.paper_pdf),
+    path("api/ai/papers/<uuid:key>.pptx", ai.paper_powerpoint),
     path("api/ai/talks/<uuid:key>", ai.talk),
     path("api/ai/settings", ai.either),
+    path("api/ai/voice", ai.set_voice),
     path("api/ai/people/<int:pk>", ai.switch),
+    path("api/morning", morning.morning),
+    path("api/likely", likely.likely),
+    path("api/likely.xlsx", likely.likely_excel),
     path("api/health", views.health),
     re_path(r"^api/(?P<rest>.*)$", views.unknown),
     re_path(r"^.*$", views.page),

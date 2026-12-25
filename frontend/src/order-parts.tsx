@@ -24,10 +24,10 @@ export function useOrderRow(ref: string, plan: number, months: Months, onStop: (
   return { row, gone: !!ref && !row && !answer.old && !answer.busy && !answer.error, answer };
 }
 
-/** In the colours of the states of page 12 that they lead to. Missing raises no alert where the material is excluded (R042). */
+/** In the colours of the states of page 12 that they lead to. */
 const FROM = [["good", "stock"], ["unsure", "overdue"], ["ahead", "dated"], ["less", "missing"]] as const;
 /** What is needed, and where that comes from, as one bar. Where a figure is not known there is none. */
-export const Shares = ({ of }: { of: Pick<OrderLine, "need" | "stock" | "overdue" | "dated" | "missing" | "excluded"> }) =>
+export const Shares = ({ of }: { of: Pick<OrderLine, "need" | "stock" | "overdue" | "dated" | "missing"> }) =>
   !of.need || FROM.some(([, k]) => of[k] === null) ? null : (
-    <span className="nx-made-of" aria-hidden>{FROM.map(([look, k]) => of[k]! > 0 && <i key={look} data-look={look === "less" && of.excluded ? "need" : look} style={{ flexGrow: of[k]! / of.need!, flexBasis: 0 }} />)}</span>
+    <span className="nx-made-of" aria-hidden>{FROM.map(([look, k]) => of[k]! > 0 && <i key={look} data-look={look} style={{ flexGrow: of[k]! / of.need!, flexBasis: 0 }} />)}</span>
   );

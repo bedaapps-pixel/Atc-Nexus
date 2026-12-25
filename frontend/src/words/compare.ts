@@ -70,15 +70,14 @@ export const VERDICT = {
   },
   materials: {
     /** In place of the month in which it runs short. */
-    month: { enough: "No month", excluded: "No alert, excluded", unknown: "Not known" },
+    month: { enough: "No month", unknown: "Not known" },
     both: (a: string, inA: string, b: string, inB: string) => `Both run short: ${a} in ${inA}, ${b} in ${inB}.`,
     only: (name: string, month: string, other: string) => `Only ${name} runs short, in ${month}. ${other} does not in these months.`,
     none: "Neither runs short in these months.",
-    /** One of the two at a time, where one of them is excluded or not known. */
+    /** One of the two at a time, where one of them is not known. */
     alone: {
       short: (name: string, month: string) => `${name} runs short in ${month}.`,
       enough: (name: string) => `${name} does not run short in these months.`,
-      excluded: (name: string) => `${name} is excluded and raises no alert.`,
       unknown: (name: string) => `Nobody can say whether ${name} runs short.`,
     },
     orders: (n: number, said: string) => (n ? `${said} ${n === 1 ? "needs" : "need"} both.` : `No order needs both.`),
