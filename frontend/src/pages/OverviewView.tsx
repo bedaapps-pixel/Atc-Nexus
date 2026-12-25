@@ -7,7 +7,7 @@ import { overview, type Critical, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { chosen as ordersOf, groupOf, nameOf, PARTS, type Part } from "../board";
-import { useAnswer, useLoad, useView } from "../hooks";
+import { dims, useAnswer, useLoad, useView } from "../hooks";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
@@ -38,7 +38,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const all = !!view.get("all");
   const weeks = view.get("view") === "weeks";
   const answer = useAnswer(`${plan.revision} ${months} ${all}`, () => overview(plan.revision, months, all), onStop);
-  const { data, error, busy, old, again, waits } = answer;
+  const { data, error, busy, again, waits } = answer;
   // The figures come first; what the drawing is made of comes beside them.
   const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
 
@@ -72,7 +72,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     const given = board && count > 0 && { board, group, months: reach, view, pressed: behind, onStop };
     return (
       // Without an order nothing in it takes the keyboard, so the page itself does: it is longer than a phone.
-      <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={old || drawn.old || undefined}>
+      <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={dims(answer) || dims(drawn) || undefined}>
         <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
         {given && !weeks ? (
           <ByAnswer {...given}>{band}</ByAnswer>

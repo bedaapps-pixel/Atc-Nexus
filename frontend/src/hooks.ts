@@ -49,6 +49,9 @@ export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (
   return { data: key ? state.data : null, error: state.error, busy: !!key && state.of !== wanted, old: state.key !== key, again };
 }
 
+/** Whether something of another question stands in sight and is dimmed until the right one comes: neither an empty place nor the word on a failure is. */
+export const dims = ({ data, error, busy, old }: Loaded<unknown>) => data !== null && old && (busy || !error);
+
 export interface Answered<T> extends Loaded<T> {
   /** What each order waits for is not there: it is being worked out, or only a new upload helps. */
   waits: "pending" | "never" | null;

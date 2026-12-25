@@ -353,6 +353,19 @@ describe("what the page says", () => {
     await userEvent.click(screen.getByRole("button", { name: /try again/i }));
     await flow();
   });
+  it("is dimmed only while it shows another period, never while it says what could not be read", async () => {
+    const dimmed = () => document.querySelector(".nx-over")?.hasAttribute("data-old");
+    serve([], { "/api/overview/board?": null });
+    open("/overview");
+    expect(await screen.findByText("The orders could not be read")).toBeTruthy();
+    expect(dimmed()).toBe(false);
+    serve();
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+    await flow();
+    serve(["slow"]);
+    await userEvent.click(screen.getByRole("radio", { name: "3 months" }));
+    await waitFor(() => expect(dimmed()).toBe(true));
+  });
   it("a product group changes what counts orders, and no material or supplier", async () => {
     const router = open("/overview");
     await flow();

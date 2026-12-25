@@ -4,7 +4,7 @@ import { to } from "../addresses";
 import { week as readWeek, weeks as readWeeks, type Board, type Week, type Weeks } from "../api/board";
 import type { ApiError } from "../api/call";
 import { answersOf, chosen, count, lacks, lanesOf, nameOf, partOf, PARTS, setOf, type Lanes } from "../board";
-import { useLoad, useRoom, useSettled } from "../hooks";
+import { dims, useLoad, useRoom, useSettled } from "../hooks";
 import { ticksOf } from "../Plot";
 import { To } from "../parts";
 import { inList } from "../quantity";
@@ -303,7 +303,8 @@ function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, o
   const now = useMemo(() => ({ board, held, months, at }), [board, held, months, at]);
   const then = useSettled(now);
   const names = useNamed(then.board, then.held, FEW, onStop);
-  const { data, error, busy, old, again } = useLoad(ready ? `${then.board.revision} ${then.months} ${then.at}` : null, () => readWeek(then.board.revision, then.months, then.at), onStop);
+  const week = useLoad(ready ? `${then.board.revision} ${then.months} ${then.at}` : null, () => readWeek(then.board.revision, then.months, then.at), onStop);
+  const { data, error, busy, again } = week;
   const code = (m: { code: string; uom: string }, wanted = true) => (wanted ? <To href={to.short(m, months)} or={<b>{m.code}</b>}><b>{m.code}</b></To> : <b>{m.code}</b>);
   const before = !weeks[at]!.first;
   return (
@@ -312,7 +313,7 @@ function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, o
         <h2 id={id}>{nameWeek(weeks[at]!, format)}</h2>
         <span className="hd-end"><Button variant="quiet" disabled={at === 0} onClick={() => onAt(at - 1)}>{WEEKS.earlier}</Button><Button variant="quiet" disabled={at === weeks.length - 1} onClick={() => onAt(at + 1)}>{WEEKS.later}</Button></span>
       </header>
-      <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy} data-old={old || names.old || then !== now || undefined}>
+      <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy} data-old={dims(week) || dims(names) || then !== now || undefined}>
         <Block title={ONE_WEEK.held} n={held.length} under={starts.length > 0 && <Button variant="quiet" onClick={onAll}>{ONE_WEEK.see(starts.length)}</Button>} none={starts.length ? ONE_WEEK.allHave(starts.length) : ONE_WEEK.noneStart}>
           {names.error && !names.busy ? <Failed title="The orders could not be read" onRetry={names.again}>{names.error.message}</Failed> : names.data ? <ul>{names.data.map((r) => <OrderLine key={r.n} of={r} months={months} />)}</ul> : <Loading rows={3} />}
         </Block>
