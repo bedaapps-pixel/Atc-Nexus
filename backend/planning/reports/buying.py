@@ -36,7 +36,7 @@ from .frame import (
     pair_of,
 )
 
-LINES_MOST = 200  # of one material in one cell: Excel takes no more than some 30,000 letters there
+LINES_MOST = 200  # of one material in one cell: Excel takes some 30,000 letters there and drops a longer text
 
 
 def _of_delivery(name: str, none: Any = UNKNOWN) -> Any:
@@ -53,7 +53,8 @@ ACTION_TURN = list(ACTIONS.values())
 FIRST = Col("first", "Needed by", lambda x: UNKNOWN if hidden(x) else x["first"], "date", 98,
             means="The first Start that is affected")  # fmt: skip
 ORDERS = Col("orders", "Orders", lambda x: known(x["orders"]), "number", 64, means="The orders this is for")
-TARGET = Col("target", "Target day", target_of, "date", 112, 18, "The last scheduled day that is in time for that Start",
+TARGET = Col("target", "Target day", target_of, "date", 112, 18,
+             "The last scheduled day that is in time for that Start",
              under=Under("Days Earlier", lambda x: None if x["passed"] else x["daysEarlier"],
                          "From the target day to the scheduled one.", "days earlier: {}"))  # fmt: skip
 SUPPLIER = Col("supplier", "Supplier", lambda x: x["supplier"] or NO_SUPPLIER, width=136, sheet=30)
@@ -194,6 +195,11 @@ def _within(part: str, name: str) -> Any:
     return lambda x: known(x[part][name])
 
 
+def _less_than_held(x: Row) -> float | None:
+    adds, held = x["hold"]["adds"], x["hold"]["held"]
+    return adds if adds < held else None
+
+
 HOLD = Report(
     id="hold",
     of="meeting",
@@ -211,13 +217,15 @@ HOLD = Report(
         NAME,
         Col("held", "On quality hold", _within("hold", "held"), "number", 116,
             means="It is counted nowhere as supply until it is released",
-            under=Under("A Release Would Add", lambda x: x["hold"]["adds"] if x["hold"]["adds"] < x["hold"]["held"] else None,
+            under=Under("A Release Would Add", _less_than_held,
                         "Less than is on hold: there is not so much on hand.", "adds {}")),
         Col("month", "Month end", lambda x: x["hold"]["month"], "month", 100,
             means="The one that was chosen, or the one that runs lowest. Empty: none is below zero"),
-        Col("short", "Short then", _within("hold", "short"), "number", 116, means="The balance below zero at that month end"),
+        Col("short", "Short then", _within("hold", "short"), "number", 116,
+            means="The balance below zero at that month end"),
         Col("qty", "A release covers", of("qty"), "number", 124, means="The smaller of the two"),
-        Col("rest", "Stays short", _within("hold", "rest"), "number", 116, means="Short then, less what a release covers"),
+        Col("rest", "Stays short", _within("hold", "rest"), "number", 116,
+            means="Short then, less what a release covers"),
         UNIT,
         Col("first", "First start", of("first"), "date", 104, means="The first Start that is affected"),
         Col("orders", "Orders", of("orders"), "number", 84,
