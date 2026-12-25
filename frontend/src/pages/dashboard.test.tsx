@@ -350,7 +350,7 @@ describe("shown to colleagues", () => {
     expect(kept()).toHaveLength(0);
     await press("Copy it to mine");
     await press("Replace mine", await screen.findByRole("alertdialog"));
-    await waitFor(() => expect(names(kept().at(-1)!.rows)).toEqual([["o1", "o2"], ["o3", "o4"], ["o5"]]));
+    await waitFor(() => expect(names(kept().at(-1)!.rows)).toEqual([["o1", "o2"], ["o3", "o4"], ["o5"], ["o6"]]));
     expect(await screen.findByRole("button", { name: "Arrange" })).toBeTruthy();
   });
   it("says so when it is not shown any more", async () => {
