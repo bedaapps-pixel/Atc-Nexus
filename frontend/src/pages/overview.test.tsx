@@ -311,6 +311,7 @@ describe("in every state", () => {
     expect(screen.getByText("No order is open in these months")).toBeTruthy();
     expect(screen.getByText("No order lacks a material or waits for one")).toBeTruthy();
     expect(screen.getByText("No delivery is late")).toBeTruthy();
+    expect(screen.queryAllByRole("figure")).toEqual([]);
   });
   it("says that a group of the address has no order, and keeps it chosen", async () => {
     open("/overview?group=Nobody");

@@ -44,8 +44,8 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     if (error && error.code !== "stale" && !busy) return <div className="nx-scroll"><Failed title="The overview could not be read" onRetry={again}>{error.message}</Failed></div>;
     if (!data) return <div className="nx-scroll"><Loading rows={12} /></div>;
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));
-    // Beside a chart stands only what fills its height: one month has nothing to spread, and a few suppliers would leave a hole.
-    const single = data.months.orders.length === 1;
+    // Beside a chart stands only what fills its height: one month or no order has nothing to spread, and a few suppliers would leave a hole.
+    const single = data.months.orders.length === 1 || !data.orders.all;
     const few = data.suppliers.rows.length < 5 || !data.below.some(Boolean);
     return (
       <div className="nx-scroll nx-over" aria-busy={busy} data-old={old || undefined}>
