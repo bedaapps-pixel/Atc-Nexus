@@ -585,13 +585,13 @@ def test_t081_an_empty_plan_has_its_periods_and_no_row(c):
     assert Batch.objects.count() == 1
 
 
-# ------------------------------------------------------------ the way into a month (A047)
+# ------------------------------------------------------------ the way into a month (A090)
 
 
-def test_a047_what_a_chart_asks_for_on_its_way_is_what_the_panel_says_and_each_step_adds_up(c):
+def test_a090_what_a_chart_asks_for_on_its_way_is_what_the_panel_says_and_each_step_adds_up(c):
     seen = Counter()
     for seed in range(2100, 2190):
-        r = random.Random(f"A047 {seed}")
+        r = random.Random(f"A090 {seed}")
         batch = keep((_a_plan, made_up, tight)[seed % 3](r))
         first, count = r.randint(0, 9), r.choice([1, 2, 3])
         start = months_from(batch.cutoff, 12)[first]
@@ -617,7 +617,7 @@ def test_a047_what_a_chart_asks_for_on_its_way_is_what_the_panel_says_and_each_s
     assert min(seen[k] for k in ("below", "not", "late", "unknown")) >= 5, seen
 
 
-def test_a047_only_one_material_is_cut_by_day_and_only_in_the_months_of_the_plan(c):
+def test_a090_only_one_material_is_cut_by_day_and_only_in_the_months_of_the_plan(c):
     a_plan_with_everything()
     n = get(c, "materials")["rows"][0]["n"]
     ask = lambda where, **of: c.get(f"/api/{where}", of)  # noqa: E731

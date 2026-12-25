@@ -49,7 +49,7 @@ In R033 “to check” says who has to act next, inside (R020), and not what sta
 
 | No. | Rule | Example | State |
 |---|---|---|---|
-| R040 | Half months are 1 to 15 and 16 to the end; weeks 1 to 7, 8 to 14, 15 to 21, 22 to the end. The need stands on its Start, a delivery on the day it can be used. A late delivery stands in no half month or week: it is added once after the last one of the month of the files (C20, C24, p11) | Usable 51, needed 51 in December, 18 late: 0 at the end of the last week, 18 after “no date yet” | agreed, 17 December 2026 |
+| R040 | Half months are 1 to 15 and 16 to the end; weeks 1 to 7, 8 to 14, 15 to 21, 22 to the end. The need stands on its Start, a delivery on the day it can be used. A late delivery stands in no half month or week: it is added once after the last one of the month of the files (C20, C24, p11). The charts cut a month into its days in the same way, so its last day ends at the balance of the month (A090) | Usable 51, needed 51 in December, 18 late: 0 at the end of the last week, 18 after “no date yet” | agreed, 17 December 2026 |
 | R041 | A range that begins later carries in the balance before it, also below 0. Nothing is given out again (p11, p20) | December ends at −5,880.41: January begins with it | agreed, 17 December 2026 |
 | R042 | An excluded material raises no alert, holds no order and asks for no purchase. Its need, stock, deliveries, shares and balances stay (C42) | Only the excluded bolt is short: Ready Now, “1 material left out”, and nobody is asked about its late delivery | agreed, 17 December 2026 |
 | R043 | An order whose materials are all excluded is “No material lines”, with their number (p12) | 2 of 2 left out | agreed, 17 December 2026 |
