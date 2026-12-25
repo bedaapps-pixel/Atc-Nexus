@@ -49,13 +49,17 @@ WAITS = """It waits for two things, and no single answer frees it.
 - [[M2]] ([[M2.name]]): [[a14]] are missing, and nobody has ordered them.
 - [[M1]] comes from [[S1]]. The delivery of [[a6]] is [[a7]] late, and its new day is not known.
 
-**Buy [[M2]] first**, to have it by [[a9]]."""
+**First step: ask [[S1]] for a new day of [[M1]].**
+
+[[n1]]"""
 ARABIC = """الأمر [[O1]] مستني حاجتين:
 
 - [[M2]] ناقص منه [[a14]] ومحدش طلبه.
 - [[M1]] جاي من [[S1]]، وميعاده [[a6]] عدّى.
 
-**ابدأ بشراء [[M2]].**"""
+**أول خطوة: كلّم [[S1]] على ميعاد جديد لـ [[M1]].**
+
+[[n1]]"""
 MONTHS = """[[M1]] stays below zero from the first month on.
 
 [[c1]]"""
