@@ -1,4 +1,4 @@
-/** Two held against each other (T130), against the real answers of the server: nothing is said that they do not hold. */
+/** Two held against each other (T131), against the real answers of the server: nothing is said that they do not hold. */
 import { describe, expect, it } from "vitest";
 import type { OrderDetail } from "./api/orders";
 import type { SupplierDetail } from "./api/buying";

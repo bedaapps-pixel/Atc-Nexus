@@ -768,7 +768,7 @@ def test_the_answers_the_pages_are_built_on_are_those_of_the_server(c):
         cut = get(c, "materials", **asked)
         some = [x["n"] for x in cut["rows"] if x["code"] in ("RM-01", "DIFFER", "BLIND")]
         said["cut"][by] = {"list": cut, "detail": [get(c, f"materials/{n}", **asked) for n in some]}
-    # The way of a chart into a month (A090), as an address names each step.
+    # The way of a chart into a month (A142), as an address names each step.
     n = next(x["n"] for x in listed["rows"] if x["code"] == "RM-01")
     steps = [("2026-12", 4, "half"), ("2027-01", 4, "half"), ("2026-12", 2, "week"), ("2027-02", 2, "week"),
              ("2026-12", 1, "day"), ("2027-01", 1, "day"), ("2027-02", 1, "day"), ("2027-02", 1, "week")]  # fmt: skip

@@ -22,6 +22,7 @@ from engine.steps import Kind
 
 from .jobs import kept_plans, plan_changes
 from .models import Batch, Material, Order, Receipt, Wait
+from .once import once
 from .orders import rows_of
 from .periods import firsts_of, range_of
 from .periods import series as series_of
@@ -114,6 +115,7 @@ def _place(o: Any, spans: Sequence[Week], cutoff: date) -> tuple[int, int]:
 
 
 @call("GET", right="read")
+@once("plans")
 def board(request):
     """Every order of the period as a few numbers, the earliest Start first and those without one last, so that a page
     can count them by whatever is chosen on it. A plan has some ten thousand: their names are asked for apart."""
@@ -219,6 +221,7 @@ def named(request):
 
 
 @call("GET", right="read")
+@once()
 def weeks(request):
     """How many deliveries come in each week, and how many materials are below zero at its end. A delivery that is late
     has no week (R040). With `near` by day, and then also where each order of the board stands among the days."""
@@ -246,6 +249,7 @@ def _placed(batch: Batch, months: int, skip: int, days: Sequence[Week]) -> dict[
 
 
 @call("GET", right="read")
+@once()
 def week(request):
     """What is behind the figures of one week: `at`, counted from 0."""
     site, months, skip, every, month = _site_near(request)

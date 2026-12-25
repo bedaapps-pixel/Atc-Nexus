@@ -90,6 +90,7 @@ def asked(c, before):
     return {
         "api/revision": [("revision", {"team": 1})],
         "api/data": [("data", {})],
+        "api/start": [("start", {})],
         "api/findings": [("findings", {"kind": k}) for k in before["kinds"]]
         + [("findings", {"kind": k, "upload": before["upload"]}) for k in before["kinds"]],
         "api/materials": [("materials", {}), ("materials", {"by": "week", "months": 3})],
@@ -107,6 +108,7 @@ def asked(c, before):
             for a in of_order for b in of_order if a != b for code, uom in ((CODE, UNIT), ("RM-02", "KG"))
         ],
         "api/buying": [("buying", {})],
+        "api/buying/call": [("buying/call", {"key": key}) for key in before["suppliers"]],
         "api/buying/supplier": [("buying/supplier", {"key": key}) for key in before["suppliers"]],
         "api/buying/material/<int:n>": [(f"buying/material/{n}", {}) for n in materials],
         "api/overview": [("overview", {})],
@@ -279,6 +281,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     only_counts = {
         "api/revision",
         "api/data",
+        "api/start",
         "api/pairs",
         "api/reports",
         "api/notices",

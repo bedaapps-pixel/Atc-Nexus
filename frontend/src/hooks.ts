@@ -8,6 +8,18 @@ import type { KeptState } from "./api/views";
 import { tableOf } from "./kept";
 import { fitting, tidy } from "./several";
 
+/** The bar over ticked rows goes away with the button that empties it, and the focus would be nowhere: it goes to the tick of the head, and the list stays where it is. */
+export function useAfterBar(box: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const list = box.current;
+    const press = (e: MouseEvent) => {
+      const bar = (e.target as Element).closest(".hd-bulk");
+      if (bar) setTimeout(() => { if (!bar.isConnected && document.activeElement === document.body) list?.querySelector<HTMLElement>("thead .hd-box")?.focus({ preventScroll: true }); });
+    };
+    list?.addEventListener("click", press);
+    return () => list?.removeEventListener("click", press);
+  });
+}
 /** Which writing of the plan the pages show (`Data.written`). When it is another one, all that they have read is read again. */
 export const Written = createContext(0);
 /** Whether whoever is signed in may take the Excel files (R053). Without it no page has the button. */

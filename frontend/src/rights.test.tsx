@@ -19,6 +19,7 @@ const serve = (...scenes: Scene[]) => {
   const answer = pretend(...scenes);
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (refuses && String(url).endsWith(refuses)) return new Response(JSON.stringify({ code: "not_allowed", message: "Your account cannot take Excel files." }), { status: 403 });
+    if (url === "/api/start") return new Response("Not found", { status: 404 }); // each part is changed below
     const said = await answer(url, init);
     if (url === "/api/data" && older) {
       const data = (await said.json()) as Data;
@@ -77,25 +78,27 @@ describe("what a page offers", () => {
     if (at.includes("open=")) await within(await screen.findByRole("complementary")).findByRole("heading", { name: /Orders that need it/ });
     expect(screen.queryByRole(role, button)).toBeNull();
   });
-  it("only reasons offers to say why of ticked orders; whoever reads them ticks to compare two", async () => {
-    // The test has no room for rows, so all are ticked at once.
+  it.each([
+    ["reasons", /^Say why/],
+    ["export", /^Export these/],
+    ["tasks", /^One task/],
+  ] as const)("only %s opens its button over ticked orders, and everybody sees their sum", async (right, name) => {
     const tick = async () => {
-      await screen.findByText(/^\d+ orders?$/);
-      await userEvent.click(screen.getByRole("checkbox", { name: "Choose all rows" }));
+      open("/orders?view=late"); // few rows: all of them are drawn
+      // The table stands there before its rows do.
+      await waitFor(() => expect(document.querySelector("tbody .hd-box")).toBeTruthy());
+      await userEvent.click(document.querySelector("tbody .hd-box")!);
+      expect(within(screen.getByRole("region", { name: "1 chosen" })).getByText("Quantity")).toBeTruthy();
     };
-    const why = () => screen.queryByRole("button", { name: /^Say why/ });
     serve();
-    rights = ["read", "reasons"];
-    open("/orders?view=ready");
+    rights = ["read", right];
     await tick();
-    expect(why()).toBeTruthy();
+    expect(screen.getByRole("button", { name })).toBeTruthy();
     cleanup();
     forget();
-    rights = ALL.filter((r) => r !== "reasons");
-    open("/orders?view=ready");
+    rights = ALL.filter((r) => r !== right);
     await tick();
-    expect(screen.getByText("Tick two to compare them")).toBeTruthy();
-    expect(why()).toBeNull();
+    expect(screen.queryByRole("button", { name })).toBeNull();
   });
   it("only deduct decides on a pair, and the others read it", async () => {
     serve("confirm");

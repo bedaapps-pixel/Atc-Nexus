@@ -1,4 +1,4 @@
-# T130 · The map of an order, and two of a kind side by side
+# T131 · The map of an order, and two of a kind side by side
 State: built. After: T061, T063, T129. Rules: R024, R035, R040. Promises: P080, P081.
 Release: a joint one.
 
@@ -28,4 +28,4 @@ An excluded material is in neither page (R042): an order says only how many it l
 - By keyboard and by finger as by mouse; light and dark.
 
 ## Test
-See `docs/tests.md`, the line of T130.
+See `docs/tests.md`, the line of T131.

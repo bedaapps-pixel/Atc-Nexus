@@ -8,7 +8,7 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Clear, Code, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type PageProps } from "../parts";
+import { Bar, Clear, Code, Excel, led, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type ExcelProps, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { monthOf, inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
@@ -16,6 +16,9 @@ import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked, ticksIn, unticked } from "../table";
 import { useEdge } from "../edge";
+import { ofNeed, ofReceipt } from "../tells/deliveries";
+import { ofMonth, rowOf } from "../tells/figures";
+import { byRow, useTells, type Answer } from "../tells/told";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
@@ -60,6 +63,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
     const now = open ? { rows: one ? data!.months.map((_, i): [number, number] => [one.n, i]) : [], said: [one ? `${one.code}, ${one.uom}` : ""] } : (every.current?.now() ?? { rows: [], said: [] });
     excel.write(answer.old ? 0 : now.rows.length, ROWS, () => planExcel(plan.revision, months, now.rows, now.said.join(", ") || "All materials"));
   };
+  const file = isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined;
   return (
     <DataPage
       title="Material Plan"
@@ -81,14 +85,13 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
           notice={typeof wanted !== "number" && <Notice tone="neutral">{BEGINS(spanOf(wanted, format), spanOf(rangeOf(active.cutoff, months), format))}</Notice>}
         />
       }
       table={
         !open ? (
-          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
+          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} excel={file} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
         ) : (
           <div className="nx-page nx-scroll">
             {error && !busy ? (
@@ -96,7 +99,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
             ) : !data || busy ? (
               <Loading rows={8} />
             ) : (
-              <One rows={data.rows} open={open} months={months} revision={data.revision} period={period} onStop={onStop} onOpen={(r) => show(keyOf(r))} onList={() => set({ open: null })} />
+              <One rows={data.rows} open={open} months={months} revision={data.revision} period={period} excel={file} onStop={onStop} onOpen={(r) => show(keyOf(r))} onList={() => set({ open: null })} />
             )}
           </div>
         )
@@ -113,10 +116,11 @@ interface OneProps extends Pick<PageProps, "onStop"> {
   months: number;
   revision: number;
   period: ReactNode;
+  excel?: ExcelProps;
   onOpen: (r: MaterialRow) => void;
   onList: () => void;
 }
-function One({ rows, open, months, revision, period, onStop, onOpen, onList }: OneProps) {
+function One({ rows, open, months, revision, period, excel, onStop, onOpen, onList }: OneProps) {
   const { format } = useHadi();
   const at = rows.findIndex((r) => keyOf(r) === open);
   const row = rows[at];
@@ -141,6 +145,7 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
           <IconButton label="The next material" icon={<ChevronRight />} disabled={!after} onClick={() => after && onOpen(after)} />
           {row && <span className="hd-note">{format.number(at + 1)} of {format.number(rows.length)} that open orders ask for</span>}
         </span>
+        {row && excel && <Excel {...excel} />}
       </div>
       {!row ? (
         <Empty title={`${open.split("|")[0]} is not in the plan in use`} action={<Button onClick={onList}>Show the list</Button>}>{EXCLUDED.absent}</Empty>
@@ -188,12 +193,13 @@ function Material({ m, category, months, revision, onStop }: { m: MaterialDetail
 }
 
 /** A table inside the page: it fades at its edge where there is more, and on a phone each row is a card. */
-function Table<T>(props: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[] }) {
+function Table<T>({ tells, ...props }: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[]; tells: (row: T, column: string) => Answer }) {
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
+  useTells(box, byRow(props.rows, props.rowKey, tells));
   return (
     <div ref={box} className="nx-list nx-plain">
-      <SmallTable {...props} columns={props.columns.map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" />
+      <SmallTable {...props} columns={led(props.columns, undefined, props.rowKey).map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" />
     </div>
   );
 }
@@ -224,7 +230,7 @@ function Months({ m }: { m: MaterialDetail }) {
   ];
   return (
     <Section title={`Month by month, in ${m.uom}`} note={SUM}>
-      <Table label={`${m.code} month by month`} columns={columns} rows={m.months} rowKey={(t) => t.first} noun={MONTHS} />
+      <Table label={`${m.code} month by month`} columns={columns} rows={m.months} rowKey={(t) => t.first} noun={MONTHS} tells={(t, column) => ofMonth(rowOf(m), column, m.months.indexOf(t), m.months.map((x) => x.first), format)} />
       <Older m={m} />
     </Section>
   );
@@ -275,7 +281,7 @@ function Deliveries({ m, months }: { m: MaterialDetail; months: number }) {
     <Section title="Deliveries" note={DELIVERY}>
       <div className="nx-gap">
         {late && m.months.every((t) => t.dated === 0) && <Notice tone="warning">{ONLY_LATE}</Notice>}
-        {m.receipts.length ? <Table label={`Deliveries of ${m.code}`} columns={columns} rows={m.receipts} rowKey={(r) => String(r.n)} noun={DELIVERIES} /> : <p>No delivery is open.</p>}
+        {m.receipts.length ? <Table label={`Deliveries of ${m.code}`} columns={columns} rows={m.receipts} rowKey={(r) => String(r.n)} noun={DELIVERIES} tells={(r) => ofReceipt(r, format)} /> : <p>No delivery is open.</p>}
       </div>
     </Section>
   );
@@ -310,7 +316,7 @@ function Turn({ m, months }: { m: MaterialDetail; months: number }) {
   return (
     <Section title="Who gets it, in their turn" note={TURN}>
       {m.needs.length ? (
-        <Table label={`Orders that need ${m.code}`} columns={columns} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={m.needs.length > 25 ? 25 : undefined} />
+        <Table label={`Orders that need ${m.code}`} columns={columns} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} tells={(n, column) => (column.startsWith("SEC") ? { kind: "order", key: n.order } : ofNeed(n, m.code, m.uom, format))} pageSize={m.needs.length > 25 ? 25 : undefined} />
       ) : (
         <p>No order of these months asks for it.</p>
       )}
@@ -343,10 +349,11 @@ interface EveryProps extends Pick<PageProps, "onStop"> {
   text: string;
   mayPublish: boolean;
   toolbar: ReactNode;
+  excel?: ExcelProps;
   onOpen: (r: MaterialRow) => void;
   onAll: () => void;
 }
-function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
+function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, excel, onOpen, onAll }: EveryProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const { data } = answer;
@@ -387,6 +394,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onO
       {kept.notice}
       <div className="nx-tight">
         <List
+          excel={excel}
           list={list}
           answer={answer}
           failed="The materials could not be read"
@@ -397,6 +405,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onO
           rows={lines}
           rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
           leads={leads}
+          tells={(l, column) => ofMonth(l.r, column, l.i, data?.months ?? [], format)}
           noun={ROWS}
           onOpen={(l) => onOpen(l.r)}
           empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}

@@ -55,6 +55,8 @@ export function isWithin(months: Months, cutoff: string): boolean {
   const skip = from ? monthsAfter(cutoff).findIndex((m) => m.slice(0, 7) === from) : 0;
   return skip >= 0 && count >= 1 && skip + count <= REACH;
 }
+/** The months of an answer, for a link: a number of them, or a range where they begin later than the files. */
+export const spanOf = (firsts: string[], cutoff: string): Months => (firsts[0]!.slice(0, 7) > cutoff.slice(0, 7) ? rangeOf(firsts[0]!, firsts.length) : firsts.length);
 /** How many months a page that always begins with that of the files has to show to reach the end of a range. */
 export function reaching(months: Months, cutoff: string): number {
   const { from, months: count } = asked(months);

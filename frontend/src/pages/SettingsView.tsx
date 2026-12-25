@@ -80,7 +80,6 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
               plan={plan}
               active={active}
               mayPublish={user.mayPublish}
-              excel={{ onWrite: () => excel.write(rows.length, EXCLUDED_ROWS, () => excludedExcel(plan.revision, text)), busy: excel.busy }}
               fault={fault || excel.fault}
             />
             {!!data?.alike.length && (
@@ -92,6 +91,7 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
           <div className="nx-cards">
             <List
               list={table}
+              excel={{ onWrite: () => excel.write(rows.length, EXCLUDED_ROWS, () => excludedExcel(plan.revision, text)), busy: excel.busy }}
               answer={{ ...answer, data }}
               failed="The list of excluded materials could not be read"
               mayPublish={user.mayPublish}

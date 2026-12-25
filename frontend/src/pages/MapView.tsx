@@ -21,7 +21,7 @@ import { PAGE } from "../words/menu";
 import { NO_DAY, NO_START, STATE, UNCONFIRMED_SHORT, WHAT_TO_DO } from "../words/orders";
 import { Entry, LeftOut, Starts } from "./OrderPanel";
 
-/** One order drawn: who gives what for it, and where it is stuck (T130). */
+/** One order drawn: who gives what for it, and where it is stuck (T131). */
 export function MapView({ plan, active, user, onStop }: PageProps) {
   const view = useView();
   const { revision } = plan;

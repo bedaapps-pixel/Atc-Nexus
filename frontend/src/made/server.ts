@@ -9,7 +9,7 @@ import { Replies } from "./replies";
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
-import type { By } from "../api/materials";
+import { keyOf, type By } from "../api/materials";
 import type { Reason, There } from "../api/orders";
 import type { Packed } from "../api/reports";
 import type { Ring } from "../api/ring";
@@ -125,6 +125,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const oddFiles = new OddFiles();
   const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") || is("files") ? { ...mine, mine: true } : null, published: is("noplan") ? [] : [{ ...batch, summary: { ...batch.summary, materials: MATERIALS.length - excluded } }], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
+  const who = () => ({ csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null });
+
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
     work();
@@ -137,8 +139,9 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       for (const [name, value] of Object.entries(body.own as Own)) if (value === null) delete own[name]; else own[name] = value;
       return [200, { kept: Object.keys(body.own as Own).length }];
     }
-    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
-    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
+    if (path === "/api/me") return [200, who()];
+    if (path === "/api/start") return [200, { me: who(), data: signedIn ? (twice?.answer("/api/data", ask, body, seen) ?? [200, data()])[1] : null, views: signedIn ? shelf.all() : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, who()];
     if (path.startsWith("/api/ai")) {
       if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
       return is("reads") ? refuse("not_allowed") : (assistant.answer(path, body) ?? say(404, "missing", "There is no made-up answer for this."));
@@ -202,7 +205,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
     const cut = path.startsWith("/api/materials") && !path.endsWith("/idle") ? cutOf(ask) : null;
     if (cut) return path === "/api/materials" ? [200, { ...cut.list, revision }] : ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(cut.detail.find((d) => d.n === n)) as [number, unknown];
-    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(count) }];
+    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(count).filter((r) => !ask.has("key") || keyOf(r) === ask.get("key")) }];
     if (/^\/api\/materials\/\d+$/.test(path)) return ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(stock.detail(n, count)) as [number, unknown];
     if (path === "/api/shortages") return [200, { revision, months: monthsFrom(months), ...stock.shortages(count) }];
 
@@ -236,6 +239,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/morning") return [200, plant.morning(revision)];
     if (path === "/api/likely") return [200, likely(plant, revision, !is("learning"))];
     if (path === "/api/buying") return [200, plant.buying(months)];
+    if (path === "/api/buying/call") return [200, { calls: plant.buying(months).calls.filter((c) => c.key === ask.get("key")) }];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];
 

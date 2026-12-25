@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { Badge, Button, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { memo, useDeferredValue, useEffect, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { may } from "../api/session";
@@ -11,20 +11,24 @@ import { ColumnsButton, Pull, seen, type Head } from "../Columns";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
 import { SidePanel, withSteps } from "../Panel";
-import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
+import { Bar, Code, Excel, outside, Period, Taken, Top, Views, Waits, useExcel, type ExcelProps, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { useFollow } from "../steps";
+import { Ticks, useOneTask, type Sum } from "../Ticks";
 import { among, either, joined, known, partsOf } from "../several";
 import { isOn } from "../switches";
 import { useEdge } from "../edge";
 import { useFullList } from "../full";
+import { ofAction } from "../tells/buying";
+import { byRow, useTells } from "../tells/told";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { ACTIONS, FIRST } from "../words/actions";
 import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
 import { LIKELY } from "../words/likely";
+import { TICKS } from "../words/ticks";
 import { BuyPanel, RequestPanel, holdSays, requestOf, verifySays } from "./BuyPanel";
 import { LikelyView } from "./LikelyView";
 import { SupplierPanel } from "./SupplierPanel";
@@ -93,6 +97,23 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
   }, [data, text, origin, country, who, material]);
   const rows = useMemo(() => (action ? fits.filter((r) => r.action === action) : fits), [fits, action]);
   const groups = useMemo(() => (data ? groupsOf(tab.id, rows, data.calls, data.materials) : []), [data, tab, rows]);
+  // A key names a row of the file, so in another plan it is another delivery: ticks hold inside one revision only.
+  const [ticked, setTicked] = useState({ revision: plan.revision, keys: NO_TICKS });
+  const ticks = ticked.revision === plan.revision ? ticked.keys : NO_TICKS;
+  const onTick = useCallback((keys: string[], on: boolean) => setTicked((was) => {
+    const next = new Set(was.revision === plan.revision ? was.keys : NO_TICKS);
+    for (const k of keys) if (on) next.add(k); else next.delete(k);
+    return { revision: plan.revision, keys: next };
+  }), [plan.revision]);
+  /** Those the task was given for, as long as the plan is the same: what a filter hides was not in it and stays ticked. */
+  const untick = (given: ActionRow[]) => setTicked((was) => {
+    if (was.revision !== plan.revision) return was;
+    const gone = new Set(given.map((r) => r.key));
+    return { ...was, keys: new Set([...was.keys].filter((k) => !gone.has(k))) };
+  });
+  /** The ticked ones that are in sight, in the order of the list. None while other rows are read. */
+  const picked = useMemo(() => (ticks.size && !answer.old ? groups.flatMap((g) => g.rows.filter((r) => ticks.has(r.key))) : []), [groups, ticks, answer.old]);
+  const onGive = useOneTask(ACTION_ROWS);
   const count = (a?: Action) => (a ? fits.filter((r) => r.action === a) : fits).length;
 
   const press = (key: string, part?: string) => {
@@ -189,7 +210,6 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
           notice={kept.notice}
         />
@@ -197,6 +217,7 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
       table={
         <Grouped
           shows={`${tab.id} ${action} ${months}`}
+          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           list={list}
           answer={answer}
           instead={outside(months, plan, active, answer, view.set)}
@@ -205,6 +226,19 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
           groups={groups}
           open={open}
           onOpen={press}
+          ticks={phone ? null : ticks}
+          onTick={onTick}
+          chosen={phone ? 0 : picked.length}
+          onClear={() => setTicked({ revision: plan.revision, keys: NO_TICKS })}
+          bulk={
+            <Ticks
+              adds={COLUMNS.qty.label}
+              sums={sumsOf(picked)}
+              onExcel={() => excel.write(picked.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, picked.map((r) => r.key), TICKS.only(format.count(picked.length, ACTION_ROWS), "Procurement")))}
+              busy={excel.busy}
+              onTask={picked[0] && onGive && (() => onGive(picked[0]!.code, picked.map((r) => [ACTIONS[r.action].label, `${r.code} ${r.name}`, r.qty !== null && `${COLUMNS.qty.label.toLowerCase()} ${quantity(r.qty)} ${r.uom}`, r.open !== null && `open ${quantity(r.open)} ${r.uom}`, r.supplierKey && r.supplier, r.po, r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", ")), () => untick(picked)))}
+            />
+          }
           toolbar={<>{actions}<Bar clear={clear}>{filters}</Bar>{kept.button}</>}
           empty={
             data?.actions.length ? (
@@ -234,6 +268,10 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
     />
   );
 }
+
+const NO_TICKS: ReadonlySet<string> = new Set();
+/** What is to be done is counted each by itself: what is to be bought and what is late are two different quantities. */
+const sumsOf = (rows: ActionRow[]): Sum[] => FIRST.flatMap((a) => { const parts = rows.filter((r) => r.action === a); return a !== "data" && parts.length ? [{ ...ACTIONS[a], parts }] : []; });
 
 // ------------------------------------------------------------------ what can be chosen
 
@@ -287,17 +325,26 @@ interface GroupedProps {
   groups: Group[];
   open: string | null;
   onOpen: (key: string, part?: string) => void;
+  /** The keys of the ticked rows. Null: on a phone nothing is ticked. */
+  ticks: ReadonlySet<string> | null;
+  onTick: (keys: string[], on: boolean) => void;
+  /** How many are ticked and in sight, and what stands over the rows for them. */
+  chosen: number;
+  bulk: ReactNode;
+  onClear: () => void;
   toolbar: ReactNode;
+  excel?: ExcelProps;
   empty: ReactNode;
 }
 /** The table of both views. `DataTable` has no headings between its rows, so this one is drawn here, in its look and with its states. On a phone each row is a card. */
-function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, toolbar, empty }: GroupedProps) {
+function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, ticks, onTick, chosen, bulk, onClear, toolbar, excel, empty }: GroupedProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const zoom = useZoom({ name: "procurement", on: !phone });
   const box = useRef<HTMLDivElement>(null);
   const { data, error, busy, old, again, waits } = answer;
   const full = useFullList(!waits);
+  useTells(box, (key, column) => byRow(groups.flatMap((g) => g.rows), (r) => r.key, (r) => ofAction(r, column, format))(key, column));
   const tab = VIEWS.find((v) => v.id === by)!;
   const label = `Procurement: ${tab.label}`;
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
@@ -311,14 +358,14 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
     if (instead) return instead;
     if (error && !reading) return <Failed title="The actions could not be read" onRetry={again}>{error.message}</Failed>;
     if (reading && (!data || old || error)) return <Loading rows={8} label={`Loading: ${label}`} />;
-    if (!rows) return empty;
     return (
       <>
-        <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} phone={phone} />
+        {!rows ? empty : <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} ticks={ticks} onTick={onTick} phone={phone} />}
         <div className="hd-table-foot">
           <span>{tab.means}{late.length > 0 && ` ${LATE_NEEDED(ofLate(late), ofLate(late.filter((r) => r.qty)), unsure.length ? ofLate(unsure) : null)}`}</span>
           <span className="hd-end">{[by === "supplier" && groups.some((g) => g.call) && format.count(groups.filter((g) => g.call).length, SUPPLIERS), format.count(pairs, MATERIALS), format.count(rows, ACTION_ROWS)].filter(Boolean).join(", ")}</span>
-          {!phone && <ZoomControl zoom={zoom} label={label} fit={false} />}
+          {excel && <Excel {...excel} />}
+          {!phone && rows > 0 && <ZoomControl zoom={zoom} label={label} fit={false} />}
         </div>
       </>
     );
@@ -327,13 +374,22 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
     <div ref={box} className="nx-list">
       <div className="hd-table-wrap" data-fill>
         <div className="hd-toolbar nx-actions-bar">{toolbar}{full}{!phone && <div className="hd-end hd-row"><ColumnsButton state={list.state} onState={list.onState} heads={CELLS} stays={`${COLUMNS.action}, ${by === "supplier" ? COLUMNS.material : COLUMNS.supplier}`} /></div>}</div>
+        <span className="hd-sr" aria-live="polite">{chosen > 0 && TICKS.chosen(format.number(chosen))}</span>
+        {chosen > 0 && (
+          <div className="hd-bulk" role="region" aria-label={TICKS.chosen(format.number(chosen))}>
+            <strong>{TICKS.chosen(format.number(chosen))}</strong>
+            {bulk}
+            {/* The bar goes away with its button, so the focus goes back to the list. */}
+            <Button variant="quiet" onClick={() => { onClear(); box.current?.querySelector<HTMLElement>("thead .hd-box")?.focus({ preventScroll: true }); }}>{TICKS.clear}</Button>
+          </div>
+        )}
         {body()}
       </div>
     </div>
   );
 }
 
-interface TableProps extends Pick<GroupedProps, "list" | "by" | "groups" | "open" | "onOpen"> {
+interface TableProps extends Pick<GroupedProps, "list" | "by" | "groups" | "open" | "onOpen" | "ticks" | "onTick"> {
   label: string;
   box: RefObject<HTMLDivElement | null>;
   /** From `useZoom`. */
@@ -342,7 +398,7 @@ interface TableProps extends Pick<GroupedProps, "list" | "by" | "groups" | "open
   busy: boolean;
   phone: boolean;
 }
-function Table({ label, box, list, size, into, busy, by, groups, open, onOpen, phone }: TableProps) {
+function Table({ label, box, list, size, into, busy, by, groups, open, onOpen, ticks, onTick, phone }: TableProps) {
   useEdge(box);
   useSpot(box, list.spot);
   useFollow(box, open);
@@ -373,13 +429,13 @@ function Table({ label, box, list, size, into, busy, by, groups, open, onOpen, p
         <thead role="rowgroup">
           <tr role="row">
             <th scope="col" role="columnheader" data-pin>
-              <span className="nx-pair"><span>{COLUMNS.action}</span><span>{by === "supplier" ? COLUMNS.material : COLUMNS.supplier}</span></span>
+              <span className="nx-pair">{ticks && <Box label={TICKS.all} keys={() => groups.flatMap(keysOf)} on={groups.reduce((n, g) => n + onIn(g, ticks), 0)} of={groups.reduce((n, g) => n + g.rows.length, 0)} onTick={onTick} />}<span>{COLUMNS.action}</span><span>{by === "supplier" ? COLUMNS.material : COLUMNS.supplier}</span></span>
               <Pull state={state} onState={onState} head={{ ...NAME, header: by === "supplier" ? COLUMNS.material : COLUMNS.supplier, width: first }} size={size} least={240} />
             </th>
             {cells.map((c) => <th key={c.id} scope="col" role="columnheader" data-kind={c.kind} title={c.means}>{c.header}<Pull state={state} onState={onState} head={c} size={size} /></th>)}
           </tr>
         </thead>
-        {drawn.map((g) => <Rows key={g.key} group={g} cells={cells} by={by} opened={g.key === open} open={open && g.rows.some((r) => opensOf(r, by) === open) ? open : null} />)}
+        {drawn.map((g) => <Rows key={g.key} group={g} cells={cells} by={by} opened={g.key === open} open={open && g.rows.some((r) => opensOf(r, by) === open) ? open : null} ticks={ticks && (onIn(g, ticks) ? ticks : NO_TICKS)} onTick={onTick} />)}
       </table>
     </div>
   );
@@ -393,7 +449,14 @@ function head(groups: Group[]): Group[] {
 /** What the name in a row opens: the material, or in By Material the supplier. */
 const opensOf = (r: ActionRow, by: By) => (by === "supplier" ? keyOf(r) : r.supplierKey);
 
-const Rows = memo(function Rows({ group, cells, by, opened, open }: { group: Group; cells: Cell[]; by: By; /** Its own panel is open. */ opened: boolean; /** The panel of one of its rows is. */ open: string | null }) {
+const keysOf = (g: Group) => g.rows.map((r) => r.key);
+const onIn = (g: Group, ticks: ReadonlySet<string>) => (ticks.size ? g.rows.filter((r) => ticks.has(r.key)).length : 0);
+/** One tick for one row or for several: on, off, or in between, as in `DataTable`. */
+const Box = ({ label, keys, on, of, onTick }: { label: string; keys: () => string[]; on: number; of: number; onTick: GroupedProps["onTick"] }) => (
+  <input type="checkbox" className="hd-box" aria-label={label} checked={on === of} ref={(el) => { if (el) el.indeterminate = on > 0 && on < of; }} onChange={() => onTick(keys(), on < of)} />
+);
+
+const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick }: { ticks: GroupedProps["ticks"]; onTick: GroupedProps["onTick"]; group: Group; cells: Cell[]; by: By; /** Its own panel is open. */ opened: boolean; /** The panel of one of its rows is. */ open: string | null }) {
   const { format } = useHadi();
   const id = `g-${group.key || "none"}`;
   const from = cells.findIndex((c) => c.id in DAYS_OF);
@@ -404,6 +467,7 @@ const Rows = memo(function Rows({ group, cells, by, opened, open }: { group: Gro
       <tr role="row" className="nx-group" data-open={opened || undefined}>
         <td role="cell" colSpan={cells.length + 1}>
           <div className="nx-head">
+            {ticks && <Box label={TICKS.tick(headOf(group))} keys={() => keysOf(group)} on={onIn(group, ticks)} of={group.rows.length} onTick={onTick} />}
             {group.material ? <MaterialHead id={id} m={group.material} rows={group.rows} /> : <SupplierHead id={id} group={group} />}
           </div>
         </td>
@@ -411,9 +475,10 @@ const Rows = memo(function Rows({ group, cells, by, opened, open }: { group: Gro
       {group.rows.map((r) => {
         const own = by === "supplier" && (r.hold ? holdSays(format, r.hold) : r.check && verifySays(r.check));
         return (
-          <tr role="row" key={r.key} data-open={(open && opensOf(r, by) === open) || undefined}>
-            <th scope="row" role="rowheader" data-pin>
+          <tr role="row" key={r.key} data-open={(open && opensOf(r, by) === open) || undefined} data-ticked={ticks?.has(r.key) || undefined}>
+            <th scope="row" role="rowheader" data-pin data-row={r.key}>
               <span className="nx-pair">
+                {ticks && <Box label={TICKS.tick(nameOfRow(r, by, format))} keys={() => [r.key]} on={ticks.has(r.key) ? 1 : 0} of={1} onTick={onTick} />}
                 <span><Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge></span>
                 {by === "supplier" ? <MaterialOf r={r} says={span.from < 0 && own} /> : <SupplierOf r={r} />}
               </span>
@@ -437,6 +502,10 @@ const Rows = memo(function Rows({ group, cells, by, opened, open }: { group: Gro
     </tbody>
   );
 });
+/** One material can be late twice, also in one PO: the day tells them apart. */
+const nameOfRow = (r: ActionRow, by: By, format: Format) => [ACTIONS[r.action].label, r.code, by === "material" && r.supplierKey && r.supplier, r.po || r.transfer || r.uom, r.due && format.date(r.due)].filter(Boolean).join(", ");
+/** What a heading says, in words. */
+const headOf = (g: Group) => g.call ? nameOf(g.call) : (g.material && `${g.material.code}, ${g.material.uom}`) ?? (g.key === ALL_TO_BUY ? UNASSIGNED : NO_SUPPLIER).label;
 const DAYS_OF = { due: 1, usable: 1, target: 1, days: 1 };
 
 function SupplierHead({ id, group }: { id: string; group: Group }) {

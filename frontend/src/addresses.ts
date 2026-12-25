@@ -1,5 +1,6 @@
 /** The address of every page, with what can be chosen there. A link is made here, and the page reads the same names. */
 import type { Action, Origin } from "./api/buying";
+import type { ActionKind } from "./api/materials";
 import type { AboutKey, TaskView } from "./api/tasks";
 import type { Kind, State } from "./api/orders";
 import { asked, type Months } from "./range";
@@ -76,7 +77,7 @@ const address = (page: string, of: object) => {
 };
 
 export const to = {
-  overview: (of: { months?: number; group?: string } = {}) => address("/overview", of),
+  overview: (of: { months?: Months; group?: string } = {}) => address("/overview", of),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),
@@ -91,8 +92,12 @@ export const to = {
   /** What runs short in these months: the view that Material Explorer opens with. */
   runShort: (months?: Months) => address("/materials", { months }),
   /** The whole list of Material Explorer, or only what fits `q`. */
-  materials: (of: { q?: string; months?: Months } = {}) => address("/materials", { view: "all", ...of }),
-  /** What is in stock and no open order asks for, found by its code and opened. */
+  materials: (of: { q?: string; months?: Months; /** What is to be done about them. */ do?: ActionKind } = {}) => address("/materials", { view: "all", ...of }),
+  /** What has to be put right in the files, or whose totals differ. */
+  toCheck: (months?: Months) => address("/materials", { view: "check", months }),
+  /** All that is in stock and no open order asks for. */
+  unasked: () => address("/materials", { view: "idle" }),
+  /** One of these, found by its code and opened. */
   idle: (of: Of) => address("/materials", { view: "idle", q: of.code, open: `${of.code}|${of.uom}` }),
   /** What a supplier wrote back: the form for one of them, or the reply with this key. */
   reply: (of: { supplier: string } | { key: string }) => ("key" in of ? `/procurement/reply/${of.key}` : address("/procurement/reply", of)),
@@ -171,6 +176,8 @@ const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Each report has an address of its own under that of their list. */
 export const pageOf = (pathname: string) => (pathname.startsWith("/procurement/reply/") ? "/procurement/reply" : pathname.startsWith("/reports/") && pathname !== "/reports/mine" ? "/reports/" : pathname);
+/** The page that a visitor of an address sees. */
+export const pageAt = (pathname: string) => (pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname)));
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
   const what = BEHIND[pageOf(href.split("?")[0]!)];
