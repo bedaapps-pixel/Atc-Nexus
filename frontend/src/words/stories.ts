@@ -92,7 +92,7 @@ export const ORDERS_STORY = {
     none: "Nothing holds an order",
     noneText: "All of them have their material, or it arrives in time.",
     /** What a reason means for whoever plans. */
-    why: { short: "Something is neither in stock nor ordered", late: "It is ordered, but comes after the start", confirm: "It is overdue, and no new day is known", fix: "Something in the files is missing or does not agree" } as Record<Part, string>,
+    why: { short: "Something is needed that neither stock nor open deliveries cover", late: "It is ordered, but comes after the start", confirm: "It is overdue, and no new day is known", fix: "Something in the files is missing or does not agree" } as Record<Part, string>,
     label: (part: Part) => (part === "confirm" ? "No delivery date" : part === "fix" ? "Files to put right" : PART[part].label),
   },
   means: {
@@ -111,7 +111,7 @@ export const ORDERS_STORY = {
     ask: (who: string, dated: boolean, n: number) => ({ says: `Ask ${who} for ${dated ? "an earlier day" : "a new date"}`, why: `Nothing else holds ${s(n, "it", "them")}` }),
     buy: (code: string, n: number) => ({ says: `Buy ${code}`, why: `Nothing else holds ${s(n, "it", "them")}` }),
     old: (n: number) => ({ says: `Ask whether ${s(n, "it is", "they are")} still needed`, why: "The start passed more than 30 days ago" }),
-    short: { says: "See what they lack", why: "Something is neither in stock nor ordered" },
+    short: { says: "See what they lack", why: "Something is needed that neither stock nor open deliveries cover" },
     fix: (data: Said) => ({ says: "Put the files right in Odoo", why: `Among the ${data} under ${STATE.data.label}` }),
   },
   next: `And which materials are behind the shortages? ${PAGE.shortages} goes on from here.`,
