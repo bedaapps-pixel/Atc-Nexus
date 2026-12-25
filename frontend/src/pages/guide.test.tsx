@@ -10,6 +10,7 @@ import type { Batch, Data } from "../api/data";
 import type { Right, User } from "../api/session";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
+import { TICKS } from "../words/ticks";
 import { ACTIONS } from "../words/actions";
 import { ACTIVITY } from "../words/activity";
 import { COPY, UNASSIGNED, VIEWS } from "../words/buying";
@@ -159,6 +160,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     stands: Object.values(ROLE),
     press: [UPLOAD.drop, UPLOAD.publish("…")],
   },
+  { it: "a list with ticked rows", go: async () => { open("/shortages"); await waitFor(() => expect(document.querySelector("tbody .hd-box")).toBeTruthy()); await userEvent.click(document.querySelector("tbody .hd-box")!); }, press: [TICKS.excel, TICKS.task] },
   { it: "Errors", go: () => open("/settings/errors"), press: [FAULTS.look] },
   { it: "Activity", go: () => open("/settings/activity"), press: [EXPORT] },
   ...[

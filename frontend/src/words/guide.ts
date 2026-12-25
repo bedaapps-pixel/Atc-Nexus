@@ -16,6 +16,7 @@ import { HANDS } from "./hands";
 import { KEPT } from "./kept";
 import { ACCOUNT, EXPORT, PAGE, SHORT } from "./menu";
 import { NOTICES } from "./notices";
+import { TICKS } from "./ticks";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
 import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "./overview";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "./ring";
@@ -203,6 +204,7 @@ export const EVERYONE: Topic[] = [
       step`Choose the months and the filters. The file has the rows that you see on the page.`,
       step`Press ${w(EXPORT)}. The file is saved where your browser saves files.`,
       step`The other lists have ${w(EXPORT)} too, such as ${at.orders} and ${at.procurement}.`,
+      step`Only some rows? On a computer, tick them in the list and press ${w(TICKS.excel)}. Over the list stands what they add up to, each unit by itself.`,
     ],
   },
   {
@@ -259,6 +261,7 @@ export const EVERYONE: Topic[] = [
     right: "tasks",
     steps: [
       step`Open the order, the material or the supplier it is about, and press ${w(TEAM.give)}. In a line of a delivery and in an opened report it stands under ${w(TEAM.tasks)}. For anything else, press it on the page ${w(TEAM.tasks)}.`,
+      step`One task about several rows of a list? On a computer, tick them and press ${w(TICKS.task)}. Each row is written into it.`,
       step`Say in a few words what has to be done, and choose one person. A day is not needed.`,
       step`Press ${w(TEAM.giveIt)}. The person is told in Nexus, and nowhere else.`,
       step`A task changes no figure. When a new plan settles the matter, the task says so and stays open until a person completes it.`,

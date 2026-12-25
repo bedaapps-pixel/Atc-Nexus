@@ -770,10 +770,18 @@ body {
 .hd-root .nx-groups tbody tr[data-ticked] > :is(th, td) {
   background: var(--hd-brand-tint);
 }
+@media print {
+  .nx-groups .hd-box {
+    display: none;
+  }
+  .nx-pair:has(> .hd-box) {
+    grid-template-columns: calc(122px * var(--nx-wider, 1)) minmax(0, 1fr);
+  }
+}
 /* Over ticked rows (Ticks.tsx): each sum under its name, and each unit by itself. */
 .nx-sums {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto; /* where the sums and the buttons have no room on one line, each has its own */
   flex-wrap: wrap;
   gap: 2px var(--hd-space-5);
   margin: 0;
