@@ -41,3 +41,6 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A035 | A chart of the material that is pressed, as the Nexus before had it | 2026-12-25 | the joint release, `BalanceChart.tsx` |
 | A036 | More charts, where they help to decide: first page, readiness of an order, shortages by month, late deliveries | 2026-12-25 | the joint release, `OverviewView.tsx`, `OrderPanel.tsx` |
 | A037 | From the readings of A035 and A036, harmless: a long name of a supplier still wraps in the table of late deliveries; the list of a month holds the orders without a Start too, which the chart says and does not draw | 2026-12-25 | later: harmless |
+| A060 | A professional first page, worked out from what Nexus knows; both drawings in one page | 2026-12-25 | P060, T129, `OverviewView.tsx` |
+| A061 | A tab on which each user builds a page of their own by asking the assistant for charts, and arranges it | 2026-12-25 | after T129: drawn first, then the owner's yes |
+| A062 | From T129: `starts` and `below` of `/api/overview` are read by nobody since the two charts of A036 gave way to the views. They stay for the pages that are open while a release goes out | 2026-12-25 | the release after T129 |

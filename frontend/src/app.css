@@ -1040,9 +1040,6 @@ a.nx-band-n:hover strong {
 .nx-node[data-dim] {
   opacity: 0.5;
 }
-.nx-node:focus {
-  outline: none;
-}
 .nx-node-bar {
   fill: var(--part);
 }

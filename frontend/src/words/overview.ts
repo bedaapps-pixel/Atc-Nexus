@@ -43,13 +43,13 @@ export const NEEDED = (n: string, unsure: string) => `orders need ${n} of them${
 
 /** The parts an order can be in: the states of page 12, with Data Issue in two. `short`: where there is little room. */
 export const PART: Record<Part, { label: string; short: string; means: string }> = {
-  ready: { ...STATE.ready, short: STATE.ready.label },
+  ready: { ...STATE.ready, short: STATE.ready.label, means: "Stock covers what it asks for." },
   covered: { ...STATE.covered, short: "Covered" },
   late: { ...STATE.late, short: "Late" },
   confirm: { label: `${DATA_ISSUE}: no date`, short: "No date", means: `${UNCONFIRMED}. It counts on a late delivery without a new date.` },
   short: { ...STATE.short, short: "Shortage" },
   fix: { label: `${DATA_ISSUE}: files`, short: "Files", means: "Something in the files is missing or does not agree. Put it right first." },
-  none: { ...STATE.none, short: "No lines" },
+  none: { ...STATE.none, short: "No lines", means: "It waits for no material." },
 };
 
 export const FLOW = {

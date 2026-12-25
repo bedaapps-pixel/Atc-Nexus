@@ -68,7 +68,7 @@ describe("the choice", () => {
     asked.length = 0;
     open("/overview");
     await screen.findByText(/^December 2026 to May 2027/);
-    expect(asked.filter((a) => a.url.startsWith("/api/overview")).every((a) => a.url === "/api/overview?revision=7&months=6")).toBe(true);
+    expect(asked.filter((a) => a.url.startsWith("/api/overview?")).every((a) => a.url === "/api/overview?revision=7&months=6")).toBe(true);
   });
   it.each(["/overview", "/orders", "/procurement"].flatMap((page) => ["from=2026-11&months=2", "from=2027-08&months=6", "from=2027-13&months=2"].map((at) => [page, at] as const)))("%s?%s: months that the plan does not have are refused in a sentence, with the way back", async (page, at) => {
     const router = open(`${page}?${at}`);
