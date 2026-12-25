@@ -74,3 +74,7 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A073 | Size of the text and room between the rows, each person for themselves | 2026-12-25 | P072; pictures agreed by the owner on 25 December |
 | A074 | Reader of the tour and the settings: when a sign-in runs out with something unsent, and the same person changes the same list at another computer before signing in again in the first window, the older widths win | 2026-12-25 | later: harmless, P071 |
 | A075 | Reader of the text sizes: the names under the signs of the narrow menu, the action ring and the letters in the charts do not grow with the text | 2026-12-25 | later: harmless, P072 |
+| A080 | Everything clear and easy to read, in order, nothing over anything else, above all the tables and the side panels: names on two lines, days on one, the button of the ring in the bar of a phone, the end of a long list reached and still | 2026-12-25 | `clear.spec.ts`; pictures agreed by the owner on 25 December |
+| A081 | The width of a side panel, of the assistant and of a column is pulled, and Nexus remembers it | 2026-12-25 | `Panel.tsx`; pictures agreed by the owner on 25 December |
+| A082 | The columns of every table are hidden and put in one's own order, and the first one stands still: Procurement was the one that could not | 2026-12-25 | `Columns.tsx`; pictures agreed by the owner on 25 December |
+| A083 | Next and previous inside a side panel, without closing it | 2026-12-25 | `steps.ts`; pictures agreed by the owner on 25 December |

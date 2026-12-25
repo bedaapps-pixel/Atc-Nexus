@@ -19,6 +19,14 @@ What a page holds reaches from its one edge to the other, on every page: the own
 
 `e2e/fills.spec.ts` opens every page at 1440, 1920 and 2560 and fails when something ends before the far edge. A new page is added to its list.
 
+## The width of a panel, the columns, and the next row
+
+- The edge between a list and its side panel is pulled (`Panel.tsx`): by the mouse, by the arrow keys, by a finger that rests on it. Two presses bring back the usual width, 416. The panel gets no narrower than 300 and leaves the list 480; under 900 the panel stands in place of the list and has no edge. Each page keeps its own width, on the account. The assistant is pulled in the same way: 400 at first, 320 at least, and 648 stay for the menu and the page.
+- Every table hides its columns, puts them in another order and has them pulled, under “Columns”; the first column stays. Procurement draws its table itself, so it has the same from `Columns.tsx`, and a kept view of it holds the columns too. A thin line between two heads says where a column is pulled.
+- Over the title of a panel stand previous and next, and the place in the list (`steps.ts`). They follow the list as it stands there, with its order and its filters, and bring the open row into sight. The focus stays on the button; at an end that button is off. Words that are not saved are asked about first.
+- A name takes two lines before it is cut, and then the whole of it is in its title. A day never breaks. On a phone the button of the ring stands in the bar on top, so that it lies over no figure.
+- A long list draws only the rows in sight and guesses the height of the others at 34, where ours have 49 and more. Near its end nothing holds the place but the hand (`data-last`, `edge.ts`): without that it trembled there and did not come to rest.
+
 ## Material Explorer
 
 The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2”.

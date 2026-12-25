@@ -62,7 +62,7 @@ for (const menu of ["open", "closed"] as const)
     test.use({ menu, viewport: { width: 1280, height: 720 } });
     test("shows eight rows or more, and nothing moves sideways", async ({ page }) => {
       await open(page, "/orders");
-      expect(await whole(page)).toBeGreaterThanOrEqual(8); // nine until names took two lines (A055)
+      expect(await whole(page)).toBeGreaterThanOrEqual(8); // nine until names took two lines (A080)
       const seen = await heads(page);
       expect(seen).toEqual(EVERY.slice(0, seen.length));
       expect(seen).toContain("What holds it");
