@@ -28,6 +28,8 @@ const RELEASED = {
   reports: true,
   /** The team (T127): accounts, activity, errors that happened, tasks, and the guide. */
   team: true,
+  /** The action ring over every page, and its macros. */
+  ring: true,
 };
 export type Switch = keyof typeof RELEASED;
 

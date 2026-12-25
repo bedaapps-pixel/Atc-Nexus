@@ -51,9 +51,9 @@ def views_of(user: User, page: str) -> list[dict[str, Any]]:
 # ------------------------------------------------------------------ writing
 
 
-def _mine(user: User) -> None:
-    """Whoever works in two windows writes in one after the other: a name stays unique, and one view at most opens a
-    page. Held until the change is written."""
+def mine(user: User) -> None:
+    """Whoever works in two windows writes in one after the other: a name stays unique, one view at most opens a page,
+    and nothing that a person keeps is lost. Held until the change is written."""
     User.objects.select_for_update(no_key=True).get(pk=user.pk)
 
 
@@ -71,7 +71,7 @@ def _same(name: str) -> str:
 def keep(user: User, page: str, name: str, state: dict[str, Any], version: int) -> None:
     """A new view (`version` 0), or the one of this name as it is set up now. `version`: the one the page had read."""
     with transaction.atomic():
-        _mine(user)
+        mine(user)
         rows = list(KeptView.objects.filter(user=user, page=page))
         there = next((x for x in rows if _same(x.name) == _same(name)), None)
         if there is None and version:
@@ -107,7 +107,7 @@ def _one(user: User, page: str | None, pk: int, version: int) -> KeptView:
 def opens(user: User, page: str, pk: int | None, version: int) -> None:
     """The page opens with this view from now on, or with none."""
     with transaction.atomic():
-        _mine(user)
+        mine(user)
         chosen = _one(user, page, pk, version) if pk is not None else None
         for x in KeptView.objects.filter(user=user, page=page, opens=True):
             x.opens, x.version = False, x.version + 1
@@ -118,7 +118,7 @@ def opens(user: User, page: str, pk: int | None, version: int) -> None:
 
 def rename(user: User, pk: int, name: str, version: int) -> str:
     with transaction.atomic():
-        _mine(user)
+        mine(user)
         view = _one(user, None, pk, version)
         others = KeptView.objects.filter(user=user, page=view.page).exclude(pk=pk)
         if there := next((x for x in others if _same(x.name) == _same(name)), None):
@@ -131,7 +131,7 @@ def rename(user: User, pk: int, name: str, version: int) -> str:
 
 def delete(user: User, pk: int, version: int) -> str:
     with transaction.atomic():
-        _mine(user)
+        mine(user)
         view = _one(user, None, pk, version)
         view.delete()
     return view.page

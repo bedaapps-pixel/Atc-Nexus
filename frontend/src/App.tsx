@@ -22,6 +22,7 @@ import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
 import { NoPlan, type PageProps } from "./parts";
+import { NexusRing } from "./ring";
 import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
 import { isOn } from "./switches";
@@ -167,6 +168,8 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const small = useMedia("(max-width: 1023px)");
   const [password, setPassword] = useState(false);
   const [draft, setDraft] = useState<Draft>({ files: [] });
+  /** Where the button of the action ring stands in the side menu. */
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
 
   const askWho = () => void me().then((u) => (u ? onUser(u) : onOut()), () => undefined);
   const whoIsIt = (e: ApiError) => {
@@ -278,7 +281,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && bell}
       foot={
-        <Account bell={!small && bell}><Menu
+        <Account bell={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<CircleUserRound />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
@@ -303,6 +306,11 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
+        {isOn("ring") && active && (
+          <Suspense>
+            <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onTask={team ? () => void ask() : undefined} onStop={stop} />
+          </Suspense>
+        )}
         <Arrives key={pathname}>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>

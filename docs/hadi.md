@@ -69,3 +69,4 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 - For Hadi from review 1: the count on a tab has no comma of the thousands; the foot of a small table says “6 rows”; a table head takes three stops of Tab; the heading of a group of columns leaves when the table is moved; Ctrl C on a cell copies its plain value and not what it shows.
 - The table's own bar and the filters in one row: proposed to Hadi, not built here.
 - A word to the owner when the backup of the night fails: with the notices, piece 4. Until then `journalctl -u nexus-backup`.
+- The action ring (`frontend/src/ring`) is Nexus' own, agreed with Hadi on 25 December: it goes into the library only when a second application asks for it. Its list for the keyboard and the phone wears the clothes of `Menu` and is not it: `Menu` opens off its own button alone, and holds no list in a list. When the library has both, this one goes.
