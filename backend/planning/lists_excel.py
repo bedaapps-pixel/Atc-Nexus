@@ -25,6 +25,7 @@ from .excel import (
     exceptions,
     handed,
     known,
+    period_of,
     words_of,
     workbook,
 )
@@ -216,7 +217,7 @@ def _on_delivery(name: str) -> Callable[[Mapping[str, Any]], Any]:
     return lambda x: (x[name] or UNKNOWN) if x["row"] else None
 
 
-def _hidden(x: Mapping[str, Any]) -> bool:
+def hidden(x: Mapping[str, Any]) -> bool:
     """A fault of the material keeps it from being worked out. Totals to verify have no quantity at all."""
     return x["qty"] is None and x["action"] != Do.VERIFY
 
@@ -254,8 +255,8 @@ def _of_action(view: str) -> list[Cell]:
         (Column("Transfer", 16), _on_delivery("transfer")),
         (Column("Source Row", 9), lambda x: x["row"]),
         (Column("Open Quantity"), lambda x: x["open"]),
-        (Column("Action Quantity"), lambda x: UNKNOWN if _hidden(x) else x["qty"]),
-        (Column("Needed By"), lambda x: UNKNOWN if _hidden(x) else x["first"]),
+        (Column("Action Quantity"), lambda x: UNKNOWN if hidden(x) else x["qty"]),
+        (Column("Needed By"), lambda x: UNKNOWN if hidden(x) else x["first"]),
         (Column("Scheduled"), lambda x: x["due"]),
         (Column("Usable From"), lambda x: UNKNOWN if x["action"] == Do.LATE else x["usable"]),
         (Column("Target Day", 18), target_of),
@@ -379,6 +380,7 @@ def written(
     skip: int = 0,
 ) -> HttpResponse:
     view = View(firsts_of(site.active.cutoff, 1, skip)[0], months)
+    period = period_of(site.active, months, view)
     told = [*about(report, site, months, shown, len(rows), request.user, view), *notes]
     file = workbook(report, site, [column for column, _ in cells], [[of(x) for _, of in cells] for x in rows], told)
-    return handed(request, site, report, target, len(rows), shown, file)
+    return handed(request, site, report, target, len(rows), shown, file, period=period)

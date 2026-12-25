@@ -32,7 +32,10 @@ PAGES: dict[str, tuple[str, ...]] = {
     "orders": ("view", "q", "start", "held", "kind", "group", "odoo", "material", "alone", "unconfirmed", "months"),
     "shortages": ("q", "category", "group", "sec", "action", "months"),
     "procurement": ("view", "q", "action", "origin", "country", "supplier", "material", "months"),
-    **{f"report-{r.id}": ("q", "months", "by", *(f.id for f in r.filters)) for r in REPORTS},
+    **{
+        f"report-{r.id}": ("q", "months", "by", *(("end",) if r.ends else ()), *(f.id for f in r.filters))
+        for r in REPORTS
+    },
 }
 
 
