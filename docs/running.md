@@ -11,12 +11,13 @@ Every command is typed on the server, as root, in the folder Nexus stands in. `$
 | Nexus is wrong since the last version | “Going back a release” |
 | Data is lost or spoilt | “Bringing a copy back” |
 | Somebody cannot come in | “An account that cannot come in” |
+| The assistant does not answer, or needs a key | [`ai.md`](ai.md) |
 
 ## Is it well?
 
 1. Open `https://<domain>/api/health`. `"ok": true` and `"worker": "ok"` are what you want. `version` is the one that answers.
-2. `docker compose ps`: `db`, `app` and `worker` run and are healthy. For half a minute during a release there are two `app`.
-3. `docker compose logs --tail 100 app` or `worker`: what they said last.
+2. `docker compose ps`: `db`, `app` and `worker` run and are healthy. For half a minute during a release there are two `app`. The assistant stands apart: `docker compose --profile assistant ps`.
+3. `docker compose logs --tail 100 app` or `worker`: what they said last. Of the assistant: `docker compose --profile assistant logs --tail 100 assistant`.
 4. Somebody has an error number, such as E-12? A Super Admin finds it in Settings, Errors. The line there says where in the program it happened and in which version.
 
 What the messages of a release mean, and what to do when the disk is full: “Every day” in `release.md`.
@@ -45,7 +46,7 @@ gpg --batch --quiet --pinentry-mode loopback --passphrase-file /etc/nexus/backup
 
 It replaces **everything** Nexus holds. What people did since that copy is gone from Nexus: plans, reasons, tasks, accounts and passwords are those of that moment. Nexus gives no answer while it runs.
 
-1. Tell the people who are working in it.
+1. Tell the people who are working in it. The assistant stops too, and comes back by itself a minute after the end.
 2. Choose the copy: `ls -lh /var/backups/nexus`.
 3. `scripts/restore.sh "$FILE" --yes`. Without `--yes` it changes nothing and says so.
 4. It looks at the copy first, and stops when the copy is damaged. Then it makes a copy of what is there now and prints its name. **Keep that name:** with it you can take this step back in the same way.

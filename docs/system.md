@@ -97,6 +97,7 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 | Look at every page | `read` | yes | yes | yes | Every address with a figure |
 | Take part in tasks | `tasks` | yes | yes | yes | Giving, writing, one's own handing over and completing |
 | Take Excel files | `export` | yes | yes | if given | Every address that ends in `.xlsx` |
+| Ask the assistant * | `assistant` | yes | if given | if given | Every address of the assistant; its settings ask for `accounts` |
 | Write reasons and marks * | `reasons` | yes | yes | no | A reason of an order, the mark that a message was copied |
 | Upload and publish | `publish` | yes | if given | no | Sending files, dropping them, publishing |
 | Leave materials out | `leave_out` | yes | if given | no | Every change of the list |
@@ -170,6 +171,10 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D026 | A photo is cut small in the browser and kept in the database, in a table of its own | No library to open pictures on the server, one backup holds everything, and a list of people does not carry pictures | Files beside the database: a second thing to back up | Agreed, piece 4 |
 | D027 | Requirements comes 200 rows at a time, and its file is written row by row, one at a time | Measured: 518 MB held in memory, 31 MB row by row, but 233 MB of `/tmp`. As it was built: 102 MB, nothing in `/tmp` (T111) | All at once, as the other lists: it does not fit beside other people's work | Built within the limits of today: `compose.yaml` is unchanged |
 | D028 | A task keeps the name of what it is about (number, code and unit), with what the plan said then | Rows change with every plan, names stay (p23) | A tie to the row: gone after the next plan | Agreed, piece 4 |
+| D029 | The assistant is a part and a container of its own; a release neither waits for it nor fails with it | It is the only one that speaks to somebody outside and the only one with that key. What goes wrong with it is nothing against the plan | Asking the provider from the application: its key beside everybody's requests, and threads that wait for minutes | Agreed, 25 December 2026 |
+| D030 | The provider never writes a figure or a name: it gets both behind symbols, and Nexus puts them in | A figure that is wrong or made up cannot be shown, and no name of the factory leaves | Checking the figures of an answer afterwards: one that fits by chance passes | Agreed, 25 December 2026 |
+| D031 | What the assistant would change is a proposal, carried out by the press of the person from what the server kept | A misread sentence changes nothing | Letting it act by itself | Agreed, 25 December 2026 |
+| D032 | PDF files are set by `typst`, with letters that are in the repository | It joins Arabic letters by itself, needs no browser on the server, and is one package | A browser in the image: 300 MB more; a library without Arabic | Built, 25 December 2026 |
 
 ## The parts
 
@@ -187,7 +192,7 @@ flowchart LR
   planner -- "asks for a new day, buys" --> supplier([Suppliers, purchasing])
 ```
 
-**What runs.** Four containers, one of them for a moment only.
+**What runs.** Five containers, one of them for a moment only.
 
 ```mermaid
 flowchart LR
@@ -195,10 +200,13 @@ flowchart LR
   traefik --> app["app: answers, and serves the pages"]
   app -- "reads the plan in use, writes the upload" --> db[("db: PostgreSQL 16")]
   worker["worker: takes one upload at a time"] -- "files in, results out" --> db
+  assistant["assistant: answers questions, makes reports at their hour"] -- "takes a question, writes its answer" --> db
+  assistant -- "words, figures behind symbols, no names" --> provider[/"the provider of the model"/]
   prepare["prepare: brings the tables up to date, then ends"] --> db
   github[/"GitHub: branch live"/] -- "looked at every minute" --> clock["the server's clock: scripts/follow.sh"]
   clock -- "builds, starts, puts back" --> app
   clock --> worker
+  clock -- "a minute after a release" --> assistant
   clock -- "backup before, and back if it fails" --> db
   night["the server's clock: scripts/backup.sh, 01:45 every night"] -- "reads" --> db
   night -- "encrypted" --> folder[/"backups: a folder on the server"/]
@@ -324,16 +332,17 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel files
 backend/team/        rights, accounts, pictures (what is a photo), acts (what stands in the activity, and its words), activity (its lines, read), faults (the errors that happened: kept, counted, numbered) and errors (their page), tasks (given, handed over, completed), turns (who has one, since when) and says (what the plan says of what a task is about), notices (each is written here, counted and deleted), bell (their list, and what was read) and changed (which tasks speak of something that another plan says otherwise), and the tables of the team: reads `planning`, never writes there (D022)
+backend/ai/          the assistant (`ai.md`): asker (from a question to its answer), provider (the one place that speaks with it), prompt, offered and tools (what it may ask for), tables, query, changes and what_if (what is looked up), ledger and names (figures and names behind symbols), makes and reports (what it makes and proposes), papers, paper_pdf, paper_excel and looks (the files), regular (reports and alerts at an hour), money, views. It reads `planning` and `team`; neither knows it (D029)
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_board (its two views), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_pairs (one need written twice), whole (all that is said of a plan, to hold two versions against each other), test_kept (kept views), test_reports (the first three reports against their pages), test_reports_all (the frame, and Monthly shortages against the file of its page), test_report_projection, test_report_buying (Projection and the reports for purchasing against their pages), test_report_requirements (each component line once, its parts, the 200 rows at a time and the long file), test_answers (the real answers, kept for the pages), test_limits (what is refused), test_team_tables (the tables of the team, and lines that nobody changes), test_rights (every address with every kind of account), conftest (what differs in the databases of the tests), make (made-up data), test_accounts (accounts, profiles, photos, and the command at the server), test_activity (every kind of line, done and in vain), test_faults (faults of Nexus itself), test_tasks (tasks, their two clocks, and that no figure changes), test_notices (who is told what, and when it goes), test_team_answers (the real answers about the team, kept for the pages)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_board (its two views), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_pairs (one need written twice), whole (all that is said of a plan, to hold two versions against each other), test_kept (kept views), test_reports (the first three reports against their pages), test_reports_all (the frame, and Monthly shortages against the file of its page), test_report_projection, test_report_buying (Projection and the reports for purchasing against their pages), test_report_requirements (each component line once, its parts, the 200 rows at a time and the long file), test_answers (the real answers, kept for the pages), test_limits (what is refused), test_team_tables (the tables of the team, and lines that nobody changes), test_rights (every address with every kind of account), conftest (what differs in the databases of the tests), make (made-up data), test_accounts (accounts, profiles, photos, and the command at the server), test_activity (every kind of line, done and in vain), test_faults (faults of Nexus itself), test_tasks (tasks, their two clocks, and that no figure changes), test_notices (who is told what, and when it goes), test_team_answers (the real answers about the team, kept for the pages), test_ai (what leaves Nexus, what is shown, who may ask and how much), test_ai_makes (files, reports, alerts, tasks and views), test_ai_answers (the real answers of the assistant, kept for the pages)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
 frontend/e2e/        the browser test
-scripts/             release, follow, backup, restore, lock; try-release, try-gap, try-backup, try-worker, try-limits and try-back prove them
+scripts/             release, follow, assistant, backup, restore, lock; try-release, try-gap, try-backup, try-worker, try-assistant, try-limits and try-back prove them
                      together, which-checks and touches-release: how the checks run them, which ones a push needs,
                      and when try-gap
-scripts/server/      install: what is done once on the server
+scripts/server/      install: what is done once on the server; ai-key: the key of the assistant
 .github/workflows/   the checks; on the main branch they move `live` when all are green
 docs/                this
 ```
@@ -748,7 +757,7 @@ Why the ties are so:
 | One person changes a kept view in two windows | The version: the second is told, and sees the views as they are now |
 | Two people write a reason to one order (piece 2) | Each writes against the version they read; the second is shown the first one's |
 | A bad file takes the place of the plan | It never becomes `ready` |
-| Another system is slow or calls twice | Not needed: Nexus speaks to no other system |
+| Another system is slow or calls twice | Only the assistant speaks to one, from a container of its own (D029): when it is slow or away, everything else goes on. “Ask” pressed twice is one question, by the key of the press |
 | Two people hand over one task | Each names the version they read, and the task is locked before it is compared: the second is told who was quicker and shown the task as it is now. A comment moves no version, so it stops nobody (T121) |
 | A panel waits for its tasks, or fails with them | They are asked for beside it and drawn in a place of their own; when they do not come a line says so there and nowhere else (`TasksAbout.tsx`, T123). A delivery is asked about only when its “Tasks” is opened |
 | A page of tasks stands open while others work | It hears within a minute that something was written (`touched`), says so, and reads again; what is being typed stays (T122) |

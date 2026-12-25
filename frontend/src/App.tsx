@@ -1,5 +1,5 @@
-import { BookOpen, CircleUserRound, Compass, KeyRound, LogOut, ALargeSmall, Moon, Search, Sun, SunMoon } from "lucide-react";
-import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
+import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
+import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
@@ -13,6 +13,7 @@ import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Wider, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
+import { useAsk } from "./ask";
 import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
@@ -21,7 +22,7 @@ import type { TourProps } from "./Tour";
 import { NAMES, sizeOf, storeOf, USUAL, wider, type OwnStore, type Size } from "./own";
 import { Curtain, Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -31,6 +32,7 @@ import { monthsIn } from "./range";
 import { SizeDialog } from "./SizeDialog";
 import { search as searchFor } from "./search";
 import { isOn } from "./switches";
+import { AI } from "./words/ask";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE, SHORT } from "./words/menu";
@@ -49,6 +51,7 @@ function NoTour({ onMissing }: TourProps) {
 const THIS_TOUR = 1;
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
+const AskPanel = lazy(() => arrived(import("./AskPanel")).then((m) => ({ default: m.AskPanel })));
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
@@ -72,7 +75,7 @@ export function App() {
   };
   useLayoutEffect(() => { document.documentElement.dataset.text = size.text; }, [size.text]);
   return (
-    <HadiProvider fullPage locale="en-GB" density={size.room} theme={theme} look={look} link={Link} store={store}>
+    <HadiProvider fullPage locale="en-GB" density={size.room} theme={theme} look={look} link={Link} store={store} strings={{ askAbout: AI.first }}>
       <Fence>
         <ToastProvider>
           <Wider value={wider(size)}>
@@ -87,8 +90,8 @@ export function App() {
 /** What a fault of a page leaves as it was, and what it does not: files that were only chosen are in this window alone. */
 const SAFE = "The plan and every file that was sent are safe. Files that were chosen on Data and not sent yet have to be chosen once more.";
 
-/** A page that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
-class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
+/** A page, or the panel beside it, that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
+class Arrives extends Component<{ children: ReactNode; title?: string }, { fault: unknown }> {
   state: { fault: unknown } = { fault: null };
   static getDerivedStateFromError = (fault: unknown) => ({ fault });
   render() {
@@ -97,7 +100,7 @@ class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
     if (!(fault instanceof NotLoaded)) throw fault;
     return (
       <div className="nx-scroll">
-        <Failed title="This page did not open" onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. {SAFE}</Failed>
+        <Failed title={this.props.title ?? "This page did not open"} onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. {SAFE}</Failed>
       </div>
     );
   }
@@ -160,7 +163,7 @@ function Door({ theme, onTheme, own, size, onSize, onPerson }: DoorProps) {
       /></Entrance>
     );
   if (user.mustChange) return <Entrance><PasswordForm first brand={<Mark size={60} />} onDone={setUser} /></Entrance>;
-  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} own={own} size={size} onSize={onSize} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
+  return <><Curtain />{/* Whoever signs in after somebody else finds nothing of theirs, such as a conversation. */}<Frame key={user.id ?? user.fullName} user={user} theme={theme} onTheme={onTheme} own={own} size={size} onSize={onSize} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 
 interface PageEntry {
@@ -331,6 +334,20 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
     return found.map(({ href, ...hit }) => ({ ...hit, run: () => { if (href) void go(href); } }));
   };
 
+  const mayAsk = may(user, "assistant") && isOn("assistant");
+  const asking = useAsk(mayAsk, stop);
+  const { open: asks, onOpen: openAsk } = asking;
+  useEffect(() => {
+    if (!mayAsk) return;
+    const keys = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== "KeyI") return;
+      e.preventDefault();
+      openAsk(!asks);
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [mayAsk, asks, openAsk]);
+
   const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
@@ -346,8 +363,16 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && bell}
+      assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
+      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
       foot={
-        <Account bell={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}><Menu
+        <Account
+          bell={!small && <>
+            {mayAsk && <IconButton className="nx-foot-ask" label={AI.open} icon={<Sparkles />} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)} />}
+            {isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}
+            {bell}
+          </>}
+        ><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
@@ -378,7 +403,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
         {isOn("ring") && active && (
           <Suspense>
-            <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onTask={team ? () => void ask() : undefined} onStop={stop} />
+            <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onAsk={mayAsk ? asking.about : undefined} onTask={team ? () => void ask() : undefined} onStop={stop} />
           </Suspense>
         )}
         <Arrives key={pathname}>
@@ -402,11 +427,13 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
                   }
                 />
               ))}
+              {mayAsk && isOpen(to.mine()) && <Route path={to.mine()} element={<MineView onStop={stop} onAsk={() => openAsk(true)} />} />}
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
               {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}
               {may(user, "accounts") && isOpen(to.rights()) && <Route path={to.rights()} element={<RightsView user={user} onStop={stop} />} />}
+              {may(user, "accounts") && isOpen(to.assistant()) && <Route path={to.assistant()} element={<AssistantView user={user} onStop={stop} />} />}
               {isOpen(to.me()) && <Route path={to.me()} element={<MyAccount user={user} onStop={stop} onUser={onUser} onSelf={askWho} />} />}
               {may(user, "activity") && isOpen(to.activity()) && <Route path={to.activity()} element={<ActivityView user={user} onStop={stop} />} />}
               {may(user, "activity") && isOpen(to.faults()) && <Route path={to.faults()} element={<FaultsView user={user} onStop={stop} />} />}

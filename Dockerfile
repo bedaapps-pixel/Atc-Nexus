@@ -16,6 +16,7 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
  && useradd --system --no-create-home --shell /usr/sbin/nologin nexus
 COPY backend/manage.py .
+COPY backend/ai ai
 COPY backend/engine engine
 COPY backend/nexus nexus
 COPY backend/planning planning
@@ -25,5 +26,6 @@ COPY --from=pages /pages/dist site
 RUN python -m whitenoise.compress --quiet site
 USER nexus
 EXPOSE 8000
-# Threads are many because one that waits for half a request costs little. 2 x 45 is what a database of 100 connections allows.
-CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "45", "--timeout", "60", "--graceful-timeout", "55", "--access-logfile", "-", "--no-control-socket"]
+# Threads are many because one that waits for half a request costs little. A database of 100
+# connections allows 2 x 42, with the worker, the assistant and a backup beside them.
+CMD ["gunicorn", "nexus.wsgi", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "42", "--timeout", "60", "--graceful-timeout", "55", "--access-logfile", "-", "--no-control-socket"]

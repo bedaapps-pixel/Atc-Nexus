@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { cut, inside, PHONE, readable, test } from "./made";
 
-const PAGES = ["/overview", "/overview?view=weeks", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/procurement?view=material", "/reports", "/reports/requirements", "/tasks", "/data", "/settings/rules", "/settings/accounts", "/settings/rights", "/account", "/guide"];
+const PAGES = ["/overview", "/overview?view=weeks", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/procurement?view=material", "/reports", "/reports/requirements", "/tasks", "/data", "/settings/rules", "/settings/accounts", "/settings/rights", "/settings/assistant", "/account", "/guide"];
 
 test("paper is as it always was, whatever size and spacing somebody has", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("hadi.size", JSON.parse(localStorage.getItem("try") ?? "null")));
