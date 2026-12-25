@@ -24,7 +24,7 @@ for (const { name, of } of SCREENS)
     for (const colorScheme of ["light", "dark"] as const)
       test(`stands whole and can be read, ${colorScheme}`, async ({ page }) => {
         await page.emulateMedia({ colorScheme });
-        for (const at of ["/overview?made=", "/overview?months=1&group=-&all=1", "/overview?made=one", "/overview?made=empty", "/overview?made=old,reads"]) {
+        for (const at of ["/overview?made=", "/overview?months=1&group=-&all=1", "/overview?made=&from=2027-01&months=9", "/overview?made=one", "/overview?made=empty", "/overview?made=old,reads"]) {
           await page.goto(at);
           await there(page);
           await whole(page);
@@ -67,6 +67,26 @@ test("another period moves nothing away while it is on its way", async ({ page }
   await expect(cards(page)).toHaveCount(6);
   await expect(page.getByText(/^Orders: December 2026/)).toBeVisible();
   await expect(page.locator(".nx-over[aria-busy=true]")).toHaveCount(0);
+});
+
+test("a range of one's own: chosen, kept by a link and by Back", async ({ page }) => {
+  await page.goto("/overview?made=");
+  await there(page);
+  await page.getByRole("radio", { name: "Own range" }).click();
+  await page.getByRole("combobox", { name: "First month" }).selectOption({ label: "From Jan 2027" });
+  await page.getByRole("combobox", { name: "Last month" }).selectOption({ label: "To Mar 2027" });
+  await expect(page).toHaveURL(/from=2027-01&months=3/);
+  await expect(page.getByText(/^January 2027 to March 2027\. /)).toBeVisible();
+  const ready = cards(page).first();
+  const n = (await ready.locator("strong").textContent())!;
+  await ready.click();
+  await expect(page.getByRole("combobox", { name: "Period" })).toHaveValue("2027-01.3");
+  await expect(page.locator(".nx-orders tbody tr, table tbody tr").first()).toBeVisible();
+  await expect(page.getByText(new RegExp(`\\b${n} (of|orders)`)).first()).toBeVisible();
+  await page.goBack();
+  await there(page);
+  await expect(page.getByRole("combobox", { name: "Last month" })).toHaveValue(/.+/);
+  await expect(page).toHaveURL(/months=3/);
 });
 
 test("by keyboard alone: every figure is reached and named, and a bar says its share", async ({ page }) => {

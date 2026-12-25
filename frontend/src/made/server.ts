@@ -12,6 +12,7 @@ import { Hands } from "./hands";
 import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
+import { monthsAfter, rangeOf, type Months } from "../range";
 import { Stockroom } from "./stock";
 import { Twice } from "./twice";
 import { Shelf } from "./views";
@@ -90,7 +91,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const say = (status: number, code: string, message: string, more = {}): [number, unknown] => [status, { code, message, ...more }];
     /** In the words of the server. */
     const refuse = (what: keyof typeof answers.refusals): [number, unknown] => [answers.refusals[what].status, answers.refusals[what].body];
-    const months = Number(ask.get("months") ?? 6);
+    const count = Number(ask.get("months") ?? 6);
+    const months: Months = ask.has("from") ? rangeOf(ask.get("from")!, count) : count;
     if (path === "/api/me") return [200, { csrf: "made", user: signedIn ? user : null }];
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", user: signedIn ? user : null }];
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
@@ -130,10 +132,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
     const cut = path.startsWith("/api/materials") && !path.endsWith("/idle") ? cutOf(ask) : null;
     if (cut) return path === "/api/materials" ? [200, { ...cut.list, revision }] : ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(cut.detail.find((d) => d.n === n)) as [number, unknown];
-    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(months) }];
-    if (/^\/api\/materials\/\d+$/.test(path)) return ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(stock.detail(n, months)) as [number, unknown];
-    if (path === "/api/shortages") return [200, { revision, months: monthsFrom(months), ...stock.shortages(months) }];
+    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(count) }];
+    if (/^\/api\/materials\/\d+$/.test(path)) return ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(stock.detail(n, count)) as [number, unknown];
+    if (path === "/api/shortages") return [200, { revision, months: monthsFrom(months), ...stock.shortages(count) }];
 
+    const skip = ask.has("from") ? monthsAfter(CUTOFF).findIndex((m) => m.startsWith(ask.get("from")!)) : 0;
+    if (skip < 0 || skip + count > 12) return say(400, "bad_request", "This plan reaches from Dec 2026 to Nov 2027. Choose months of these.");
     if (is("pending") && Date.now() - began < 10_000) return refuse("steps_pending");
     if (is("never")) return refuse("steps_never");
     if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again.");

@@ -150,3 +150,4 @@ On 24 December 2026, 18:52 in Riyadh, the owner said to bring back both: the eig
 |---|---|---|---|---|---|
 | [T104](T104-eight-reports.md) | The eight reports of page 19 | T089, T090, T096 | own | C4, C5, C36, C43; p14, p19, p20 | planned |
 | [T105](T105-the-team.md) | The team: a plan and a drawing | T096 | none | I07; p19 (rights of a report), p21, p22 | planned |
+| [T106](T106-own-range-on-overview.md) | A range of one's own on Overview, and on the lists it opens | T056, T080, T081 | own | C20, A44; p11, p17, p20 | built |

@@ -165,7 +165,7 @@ def test_t106_a_month_that_the_plan_does_not_have_is_refused_with_a_sentence(c, 
     use([order("MO/1", day(5), 5)], [stock(0)])
     r = c.get(f"/api/{path}?{asks}")
     assert (r.status_code, r.json()["code"]) == (400, "bad_request")
-    assert r.json()["message"].startswith("A plan reaches from Dec 2026 to Nov 2027. Choose months of these")
+    assert r.json()["message"] == "This plan reaches from Dec 2026 to Nov 2027. Choose months of these."
 
 
 def test_t106_the_panels_and_the_excel_files_are_of_the_range(c):

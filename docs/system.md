@@ -72,7 +72,7 @@ On 24 December 2026, at 19:56 in Riyadh, the owner said to follow the book in ev
 | p12, A46 | A data issue stands before a shortage | So it does. The known shortage stays in sight in the panel of the order and in Procurement |
 | p17 | Overdue suppliers by number of lines; critical materials by number of orders, then by day | The same (R035, R036). How many orders an answer would free may be read in Procurement; it puts no list in order |
 | p17 | The program opens on an overview | It opens on Overview |
-| p17 | A range of one's own beside one, three and six months | One, three and six months on Overview, and up to twelve on the lists. The range of one's own comes with piece 3 (T080) |
+| p17 | A range of one's own beside one, three and six months | The same: beside them the person chooses the first and the last month, out of the twelve of the plan (T106). MO Readiness, Procurement and Material Explorer take the range from a link; Material Plan always begins with the month of the files, and says so |
 | p18 | Procurement by supplier and by material, with a filter by action | The same two views, with the five actions of p14 |
 | p17, p18 | Material Plan and Shortage Analysis are pages of their own | The same (T101, T102) |
 

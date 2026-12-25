@@ -1,7 +1,7 @@
 import { Badge, Button, Empty, Failed, Link, Loading, Segmented, Select, Tooltip, useHadi, useMedia } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { CircleCheck, CircleX, ClockAlert, FastForward, ShieldQuestionMark, ShoppingCart } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { isOpen, to } from "../addresses";
 import { overview, type Critical, type LateSupplier, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
@@ -37,7 +37,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const body = () => {
     if (waits) return <Waits of={waits} mayPublish={user.mayPublish} />;
     if (error?.code === "bad_request" && own && !busy)
-      return <div className="nx-scroll"><Empty title={OUTSIDE} action={<Button onClick={() => view.set({ from: null, months: null })}>{span(plan.defaultMonths, "")}</Button>}>{error.message}</Empty></div>;
+      return <div className="nx-scroll"><Empty title={OUTSIDE} action={<Button onClick={() => view.set({ from: null, months: null })}>{OWN.back(plan.defaultMonths)}</Button>}>{error.message}</Empty></div>;
     if (error && error.code !== "stale" && !busy) return <div className="nx-scroll"><Failed title="The overview could not be read" onRetry={again}>{error.message}</Failed></div>;
     if (!data) return <div className="nx-scroll"><Loading rows={12} /></div>;
     const [orders, materials] = [data.months.orders, data.months.materials].map((of) => [format.month(of[0]), format.month(of.at(-1))].filter((m, i, both) => both.indexOf(m) === i).join(" to "));
@@ -92,12 +92,19 @@ const lengths = ({ cutoff, months }: Overview): Record<"orders" | "materials", M
 function Own({ of, cutoff, onChange }: { of: Months; cutoff: string; onChange: (from: string, count: number) => void }) {
   const { format } = useHadi();
   const every = monthsAfter(cutoff);
-  const { from, months: count } = asked(of);
+  // What was chosen counts at once: the last month may be chosen before the page has taken the first one.
+  const [now, setNow] = useState({ of, chosen: of });
+  if (now.of !== of) setNow({ of, chosen: of });
+  const { from, months: count } = asked(now.chosen);
   // Not there: an address from before, whose month the plan does not have. Nothing is chosen then, and the page says why.
   const first = every.findIndex((m) => m.slice(0, 7) === from);
   const last = first < 0 ? -1 : first + count - 1;
   const month = (m: string) => `${format.monthShort(m)} ${m.slice(0, 4)}`;
-  const choose = (a: number, b: number) => onChange(every[a]!.slice(0, 7), Math.max(a, b) - a + 1);
+  const choose = (a: number, b: number) => {
+    const [start, months] = [every[a]!.slice(0, 7), Math.max(a, b) - a + 1];
+    setNow({ of, chosen: rangeOf(start, months) });
+    onChange(start, months);
+  };
   return (
     <span className="nx-over-own">
       <Select className="nx-pick" aria-label={OWN.first} placeholder={first < 0 ? OWN.first : undefined} value={first < 0 ? "" : String(first)} onChange={(e) => e.target.value && choose(Number(e.target.value), last < 0 ? 0 : Math.min(last, every.length - 1))} options={every.map((m, i) => ({ value: String(i), label: OWN.from(month(m)) }))} />

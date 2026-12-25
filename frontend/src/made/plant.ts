@@ -11,14 +11,17 @@ import type { Critical, LateSupplier, Overview, Readiness } from "../api/overvie
 import { quantity } from "../quantity";
 import { wordsOf } from "../search";
 import { ACTIONS } from "../words/actions";
+import { asked, monthsAfter, type Months } from "../range";
 import { HELD } from "../words/orders";
 
 export const CUTOFF = "2026-12-20"; // the day of the files
 export const TODAY = "2026-12-22";
 export const MONTHS_FROM = "2026-12-01";
 /** The first day of each month of a period. */
-export const monthsFrom = (months: number) =>
-  Array.from({ length: months }, (_, i) => new Date(Date.UTC(Number(MONTHS_FROM.slice(0, 4)), Number(MONTHS_FROM.slice(5, 7)) - 1 + i, 1)).toISOString().slice(0, 10));
+export function monthsFrom(of: Months): string[] {
+  const { from, months } = asked(of);
+  return monthsAfter(from ?? MONTHS_FROM).slice(0, months);
+}
 /** As the server writes a day into a message. */
 const said = (day: string) => `${Number(day.slice(8))} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 const by = (day: string | null) => (day ? `by ${said(day)}` : "as soon as possible");
@@ -318,14 +321,16 @@ export class Plant {
 
   // ------------------------------------------------------------------ the answers
 
-  private in(months: number): Made[] {
-    const [year, month] = MONTHS_FROM.split("-").map(Number) as [number, number];
-    const until = new Date(Date.UTC(year, month - 1 + months, 1)).toISOString().slice(0, 10);
-    return this.orders.filter((o) => !o.row.start || o.row.start < until);
+  private in(months: Months): Made[] {
+    const { from } = asked(months);
+    const until = monthsFrom(months).at(-1)!.slice(0, 7);
+    // One that begins with the month of the files has the orders from before too.
+    const since = from && from > MONTHS_FROM.slice(0, 7) ? from : "";
+    return this.orders.filter((o) => !o.row.start || (o.row.start.slice(0, 7) <= until && o.row.start.slice(0, 7) >= since));
   }
   private told = (o: Made): OrderRow => ({ ...o.row, note: this.noted(o.row.ref) });
 
-  list(months: number, revision: number, material = ""): Orders {
+  list(months: Months, revision: number, material = ""): Orders {
     const code = material.trim().toLowerCase();
     // One letter alone is looked for as a whole code.
     const fits = code.length > 1 ? wordsOf(code) : (said: string) => said.toLowerCase() === code;
@@ -438,22 +443,22 @@ export class Plant {
   }
 
   /** Whoever has to answer, and what hangs on it. */
-  private asked(key: string, months: number) {
+  private asked(key: string, months: Months) {
     const waiting = this.in(months).filter((o) => o.waits.some((w) => w.key === key));
     const free = waiting.filter((o) => o.row.alone === key);
     const first = waiting.map((o) => o.row.start).filter((s) => s !== null).sort()[0] ?? null;
     return { waiting, orders: waiting.length, throughParts: waiting.filter((o) => o.waits.filter((w) => w.key === key).every((w) => w.via !== o.row.ref)).length, ordersForLate: waiting.filter((o) => o.waits.some((w) => w.key === key && w.kind === "confirm")).length, frees: free.length, first };
   }
   /** Whom a material affects with a component of their own, each order once: one number on every page (R035). */
-  private affected(m: Material, months: number) {
+  private affected(m: Material, months: Months) {
     const own = this.in(months).filter((o) => o.row.start && o.waits.some((w) => w.via === o.row.ref && w.material === m));
     return { orders: own.length, first: own.map((o) => o.row.start!).sort()[0] ?? null };
   }
   /** What orders wait for of a delivery. A part and the order above it wait for the same quantity, which counts once. */
-  private needed(d: Brought, months: number) {
+  private needed(d: Brought, months: Months) {
     return this.in(months).flatMap((o) => o.waits.filter((w) => w.delivery === d && w.via === o.row.ref).map((w) => ({ ref: o.row.ref, qty: w.qty, start: o.row.start })));
   }
-  private kindOf(d: Brought, months: number): Delivery["kind"] {
+  private kindOf(d: Brought, months: Months): Delivery["kind"] {
     const days = this.excluded.has(d.material.code) ? 0 : lateBy(d);
     return days > 60 ? "still" : days ? "date" : this.needed(d, months).length ? "earlier" : "other";
   }
@@ -463,7 +468,7 @@ export class Plant {
   }
   private deliveriesOf = (key: string) => (this.orders.length ? DELIVERIES.filter((d) => keyOfDelivery(d) === key) : []);
 
-  buying(months: number): Buying {
+  buying(months: Months): Buying {
     const keys = this.orders.length ? [...new Set(DELIVERIES.map(keyOfDelivery))] : [];
     const calls = keys.map((key): Call => {
       const of = this.deliveriesOf(key);
@@ -491,7 +496,7 @@ export class Plant {
     return { actions, materials, counts: { ...(Object.fromEntries(each) as Record<Action, Counted>), all: count(actions) }, calls: suppliers };
   }
   /** Each action in a row of its own. Orders that wait only through a part are not counted here. */
-  private actions(calls: Call[], months: number): ActionRow[] {
+  private actions(calls: Call[], months: Months): ActionRow[] {
     const none = {
       supplier: null, supplierKey: null, country: null, origin: null, po: null, transfer: null, row: null, open: null, due: null, usable: null, target: null, daysEarlier: null, days: null,
       still: false, passed: false, request: null, hold: null, check: null,
@@ -532,12 +537,12 @@ export class Plant {
     ];
   }
   private request = (m: Material, qty: number, target: string | null) => `${m.code}  ${m.name}\nQuantity: ${quantity(qty)} ${m.uom}\nDeliver ${by(target)}`;
-  toBuy(m: Material, months: number): number {
+  toBuy(m: Material, months: Months): number {
     const each = this.in(months).flatMap((o) => o.waits.filter((w) => w.kind === "buy" && w.material === m && w.via === o.row.ref).map((w) => w.qty));
     return Math.round(each.reduce((s, q) => s + q, 0) * 100) / 100;
   }
 
-  supplier(key: string, months: number): SupplierDetail | null {
+  supplier(key: string, months: Months): SupplierDetail | null {
     const of = this.deliveriesOf(key);
     if (of.every((d) => this.kindOf(d, months) === "other")) return null;
     const order = ["still", "date", "earlier", "other"];
@@ -576,10 +581,10 @@ export class Plant {
     ].join("\n\n");
     return { message, deliveries, orders: this.waiting(key, months) };
   }
-  private waiting = (key: string, months: number): Waiting[] =>
+  private waiting = (key: string, months: Months): Waiting[] =>
     this.asked(key, months).waiting.map((o) => ({ n: o.row.n, ref: o.row.ref, start: o.row.start, through: o.waits.every((w) => w.key !== key || w.via !== o.row.ref), also: this.also(o, key) })).sort((a, b) => (a.start ?? "9999").localeCompare(b.start ?? "9999"));
 
-  bought(n: number, months: number): BuyDetail | null {
+  bought(n: number, months: Months): BuyDetail | null {
     const row = this.buying(months).actions.find((r) => r.action === "purchase" && r.n === n);
     if (!row) return null;
     const key = `buy:${row.code}|${row.uom}`;
@@ -587,7 +592,7 @@ export class Plant {
     return { request: row.request!, qty: row.qty!, by: row.target, held: MATERIALS.find((m) => m.n === n)!.held, orders };
   }
 
-  overview(months: number, revision: number, shown = 10): Overview {
+  overview(months: Months, revision: number, shown = 10): Overview {
     const wide = months === 1 ? 3 : months;
     const { actions: all, calls, counts } = this.buying(wide);
     const rows = this.in(months).map((o) => o.row);

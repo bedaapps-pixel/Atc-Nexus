@@ -259,6 +259,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | Scenario | Task | Where |
 |---|---|---|
 | C20, A26, A27, A44, I09 | T080, T081 | The ledger, the page and the file |
+| C20, A44 on Overview | T106 | `test_range.py`: every figure against the lists of the same range |
 | A47, A48, A49, I06 | T083, T084 | The judgement and the list |
 | A13, A14, C7 | T085, T086 | Pairs and deductions, `test_pairs.py` (`test_t085_…`, `test_t086_…`) |
 | I05 by product, country, supplier; A9, A40, A53, C5, C42, C46, p18, p20 | T089 | The reports, `test_reports.py`: `test_t089_i05_…`, `test_t089_a9_a40_…`, C5 and A53 `test_t089_c5_…` (each figure as its page has it, unrounded), C42 `test_t089_c42_…`, p18 `test_t089_p18_…`, p20 `test_t089_p20_…` |

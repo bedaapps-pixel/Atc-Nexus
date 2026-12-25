@@ -45,8 +45,7 @@ def view_of(asked: Mapping[str, Any], cutoff: date) -> View | None:
         raise Stop(
             400,
             "bad_request",
-            f"A plan reaches from {every[0]:%b %Y} to {every[-1]:%b %Y}. Choose months of these: “from” is written as "
-            f"{every[0]:%Y-%m}.",
+            f"This plan reaches from {every[0]:%b %Y} to {every[-1]:%b %Y}. Choose months of these.",
         )
     return None if view.by == By.MONTH and not view.skips(cutoff) else view
 

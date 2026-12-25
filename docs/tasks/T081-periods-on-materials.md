@@ -41,7 +41,7 @@ None.
 - A figure that is pressed writes `part=balance:2026-12-08`, or `balance:late`. Links to other pages, which know whole months only, ask for as many as reach the same orders.
 - The Excel file has the periods of the page, “Carried In”, and “Missing on a Day” for each. Without a choice it is the file of before, byte for byte but for its time.
 - `made/materials.ts` has real answers by week, and by half month and month from January; `cutOf` in `made/server.ts` gives them to every page test.
-- Not here: Material Plan stays by month, as page 18 has it. The range of one's own on Overview (p17) is not built.
+- Not here: Material Plan stays by month, as page 18 has it. The range of one's own on Overview (p17) came with T106.
 
 Ran, on 9,231 orders and 1,669 materials: by week over twelve months the answer takes 0.6 to 1.0 s, 1.5 to 1.9 s the first time after a start; in the browser the page is open in about 2 s, as by month; the Excel file takes about 4 s. The browser spec `periods.spec.ts` looks at 1440, 1280 and 390, light and dark, with twelve months of weeks, seven figures below zero and wide letters.
 
