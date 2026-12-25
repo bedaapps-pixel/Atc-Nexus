@@ -13,7 +13,7 @@ const sum = (of: number[]) => of.reduce((a, b) => a + b, 0);
 /** Five orders: one waits for A, one for A and B, one for A with a fault in the files, one is ready, and one asks for nothing. */
 const small: Board = {
   revision: 1, cutoff: "2026-12-20", weeks: [{ first: null, last: "2026-12-14" }, { first: "2026-12-15", last: "2026-12-21" }, { first: "2026-12-22", last: "2026-12-31" }],
-  states: ["data", "short", "late", "covered", "ready", "none"], groups: ["TX", ""], sets: [[], [0], [0, 1]], passed: 2, plans: [],
+  states: ["data", "short", "late", "covered", "ready", "none"], groups: ["TX", ""], sets: [[], [0], [0, 1]], passed: 2, plans: [], pending: false,
   answers: [{ key: "supplier:A", kinds: ["confirm"], supplier: "A", material: null }, { key: "buy:M|KG", kinds: ["buy"], supplier: "", material: { code: "M", uom: "KG", name: "Wire", here: true } }],
   orders: { n: [1, 2, 3, 4, 5], week: [0, 1, 2, 2, -1], ready: [-1, -1, -1, 0, 0], state: [0, 1, 0, 4, 5], group: [0, 0, 1, 0, 0], waits: [1, 2, 1, 0, 0], fault: [0, 0, 1, 0, 0], unconfirmed: [1, 0, 0, 0, 0] },
 };

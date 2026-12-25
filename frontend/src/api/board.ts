@@ -1,6 +1,6 @@
 /** What the two views of Overview ask for (T129): every order in a few numbers, and what each week brings. */
 import { asked, type Months } from "../range";
-import { once, query } from "./call";
+import { once, query, untilJudged } from "./call";
 import type { Kind, OrderRow, State } from "./orders";
 
 /** Who can answer. A fault in the files is no answer of anybody (R024). */
@@ -50,6 +50,8 @@ export interface Board {
   passed: number;
   /** The plans that are kept, the one in use last: Ready Now by product group. None for a range that begins later. */
   plans: { cutoff: string; ready: Record<string, number> }[];
+  /** Others of them are still judged with the list of excluded materials of now, and are not among `plans` yet. */
+  pending: boolean;
 }
 export interface Weeks {
   revision: number;
@@ -72,7 +74,7 @@ export interface OneWeek {
 
 /** The reasons in the lists are written by other people too. The rest changes with the plan alone, and then all is asked again. */
 const FRESH = 120_000;
-export const board = (revision: number, months: Months) => once<Board>(`/api/overview/board?${query({ revision, ...asked(months) })}`, revision);
+export const board = (revision: number, months: Months) => untilJudged<Board>(`/api/overview/board?${query({ revision, ...asked(months) })}`, revision, (said) => said.pending);
 export const weeks = (revision: number, months: Months) => once<Weeks>(`/api/overview/weeks?${query({ revision, ...asked(months) })}`, revision);
 export const week = (revision: number, months: Months, at: number) => once<OneWeek>(`/api/overview/week?${query({ revision, ...asked(months), at })}`, revision);
 /** Some orders by their `n`, sixty at most, as MO Readiness lists them. */

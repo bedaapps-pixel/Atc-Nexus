@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 from typing import Any
 
-from django.db.models import Count
+from django.db.models import Count, QuerySet
 
 from engine import allocate
 from engine.advice import Action, Condition
@@ -25,7 +25,7 @@ from .models import Batch, Material, Order, Receipt, Wait
 from .once import once
 from .orders import rows_of
 from .periods import firsts_of, range_of
-from .steps import LATE, in_period
+from .steps import LATE, in_period, judging
 from .store import cut, lines, number
 from .web import Stop, call, whole, with_steps
 
@@ -99,6 +99,10 @@ def board(request):
         )
         for o in found
     ]
+    # The plans of before are held against this one, so all have to be judged with the list of now, and this one first.
+    line = [] if skip else [(x, judging(x, site.exclusions)) for x in _in_line(batch)]
+    if line and line[-1][1] != "ready":
+        line = []
     names = ("n", "week", "ready", "state", "group", "waits", "fault", "unconfirmed")
     columns = {name: [row[i] for row in rows] for i, name in enumerate(names)}
     return {
@@ -112,7 +116,9 @@ def board(request):
         "orders": columns,
         # The first so many: their Start is not after the day of the files.
         "passed": sum(1 for o in found if o.start and o.start <= batch.cutoff),
-        "plans": [] if skip else _plans(batch, months),
+        "plans": _plans([x for x, state in line if state == "ready"], months),
+        # Some of them are being judged again, and stand here in a moment.
+        "pending": any(state == "pending" for _, state in line),
     }
 
 
@@ -149,18 +155,24 @@ def _waits(
     return held, faults, dates, answers
 
 
-def _plans(batch: Batch, months: int) -> list[dict[str, Any]]:
-    """Ready Now of the plans that are kept, by product group: the one in use last, and of each as many months from
-    its own day on. Back from the one in use stands the plan over which it was published, and so on: one that was
-    taken back is not among them, also after the next was published (R069)."""
+def _in_line(batch: Batch) -> QuerySet[Batch]:
+    """The plans that are kept and led to this one, the oldest first. Back from the one in use stands the plan over
+    which it was published, and so on: one that was taken back is not among them, also after the next was published
+    (R069)."""
     under = {of: d.get("before") for of, d in plan_changes().filter(what="published").values_list("target", "detail")}
     line, at = {batch.pk}, under.get(str(batch.pk))
     while at and at not in line:
         line.add(at)
         at = under.get(str(at))
-    plans = Batch.objects.filter(pk__in=line.intersection(kept_plans(batch.pk)))
+    return Batch.objects.filter(pk__in=line.intersection(kept_plans(batch.pk))).order_by("published_at", "pk")
+
+
+def _plans(plans: Sequence[Batch], months: int) -> list[dict[str, Any]]:
+    """Ready Now of the plans that are kept, by product group: the one in use last, and of each as many months from
+    its own day on (R069). They have to be judged with one list of excluded materials: an order that waits for such a
+    material alone would be ready in one plan and not in the other."""
     out = []
-    for x in plans.only("cutoff", "published_at").order_by("published_at", "pk"):
+    for x in plans:
         ready = in_period(x, months).filter(status=Status.READY).values_list("group").annotate(Count("n"))
         out.append({"cutoff": x.cutoff, "ready": dict(ready)})
     return out

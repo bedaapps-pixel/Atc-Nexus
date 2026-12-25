@@ -15,6 +15,7 @@ from django.utils import timezone
 from nexus.urls import urlpatterns
 from planning import kept, once, store
 from planning.models import Batch, KeptView, Order, Site, User
+from planning.steps import CANNOT
 from planning.web import Stop
 from tests.test_left_out import back, exclude, judge
 from tests.test_notes import ONE, copied, give
@@ -127,6 +128,14 @@ def test_d040_an_older_plan_that_is_judged_again_is_so_on_the_line_of_the_plans(
     after = said(ask(c, path))
     once.forget()
     assert after == said(ask(c, path)) != before
+    # One that cannot be judged with a new list is not written again: nobody waits for it any longer.
+    Site.objects.update(exclusions=1)
+    Batch.objects.exclude(pk=older.pk).update(judged=1)
+    Order.objects.update(left_out=0)
+    waits = said(ask(c, path))
+    Batch.objects.filter(pk=older.pk).update(judged=CANNOT)
+    never = said(ask(c, path))
+    assert [(len(x["plans"]), x["pending"]) for x in (waits, never)] == [(1, True), (1, False)]
 
 
 def test_d040_a_copied_message_is_there_for_everybody_at_once():
