@@ -147,11 +147,13 @@ test("the week that is chosen is in sight where the weeks move in their frame, a
     const [frame, mark, names] = [".nx-hz", ".nx-now", ".nx-hz-under"].map((s) => document.querySelector(s)!.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
     return mark.left >= names.right - 1 && mark.right <= frame.right + 1 && Math.abs(names.left - frame.left) <= 1;
   });
-  for (const width of [390, 1280]) {
+  for (const width of [360, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/overview?made=&view=weeks&from=2026-12&months=12&week=2027-10-01");
+    await page.goto(`/overview?made=&view=weeks&from=2026-12&months=12&week=2027-10-01${width < 900 ? "&group=Power+transformers" : ""}`);
     await there(page);
     await expect.poll(seen).toBe(true);
+    // Their words cannot be moved into sight, so they fit.
+    expect(await page.locator(".nx-hz").evaluate((frame) => [...frame.querySelectorAll(".nx-hz-side text")].filter((t) => t.getBoundingClientRect().right > frame.getBoundingClientRect().right).map((t) => t.textContent))).toEqual([]);
     await page.getByRole("slider", { name: "Week" }).focus();
     for (const key of ["Home", "End", "ArrowLeft"]) {
       await page.keyboard.press(key);
@@ -195,6 +197,8 @@ test("on paper everything stands under each other, and nothing is cut", async ({
     await page.emulateMedia({ media: "print" });
     const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".nx-over-box, .nx-over-rows")].filter((e) => e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflow !== "visible").map((e) => e.className));
     expect(cut).toEqual([]);
+    // What is no block, or hides what stands out of it, is cut off at the end of a sheet.
+    expect(await page.locator(".nx-over-main, .nx-over-below, .nx-over-box").evaluateAll((all) => all.filter((e) => getComputedStyle(e).display !== "block" || getComputedStyle(e).overflow !== "visible").length)).toBe(0);
     await page.emulateMedia({ media: "screen" });
     await page.setViewportSize({ width: 1440, height: 900 });
   }

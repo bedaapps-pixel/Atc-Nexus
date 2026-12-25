@@ -139,7 +139,7 @@ export const WEEKS = {
     due: ["Due, and able to start", "due by the end will\nstill lack material then"],
     starts: ["Orders by their Start", "each in its state"],
     deliveries: ["Deliveries", "can be used by the end"],
-    below: ["Materials below zero", "at the end of the last week\nSolid: new in that week"],
+    below: ["Materials below zero", "after the last week\nSolid: new in that week"],
   } as const,
   late: (n: string) => `${n} late, without a new day`,
   noStart: "no Start",

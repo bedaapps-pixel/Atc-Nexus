@@ -1162,6 +1162,10 @@ a.nx-band-n:hover strong {
   overflow: visible;
   pointer-events: none;
 }
+/* The whole of a name that is cut, for whoever points at it. */
+.nx-hz-side text:has(> title) {
+  pointer-events: auto;
+}
 .nx-hz-under {
   fill: var(--hd-surface);
   pointer-events: auto;
@@ -1347,10 +1351,9 @@ a.nx-band-n:hover strong {
   display: grid;
   flex: 1;
 }
-/* A few groups have thicker bars, so that they fill the box. */
 .nx-group-bars button {
   display: grid;
-  grid-template-rows: auto minmax(10px, 56px) auto;
+  grid-template-rows: auto minmax(10px, var(--nx-thick, 10px)) auto;
   align-content: center;
   gap: 8px;
   inline-size: 100%;
@@ -1489,6 +1492,12 @@ a.nx-over-bar:hover {
     grid-template-columns: 1fr 1fr;
   }
 }
+/* A few groups beside the two tables have thicker bars, so that they fill the box. */
+@media (min-width: 1501px) {
+  .nx-over-below:not([data-all]) .nx-group-bars[data-few] {
+    --nx-thick: 56px;
+  }
+}
 /* The flow needs the whole width, so what stands beside it goes under it. */
 @media (max-width: 1250px) {
   .nx-band {
@@ -1568,11 +1577,24 @@ a.nx-over-bar:hover {
     transition: none;
   }
 }
-/* On paper every list stands whole, and a drawing takes the width of the sheet. */
+/* On paper every list stands whole, and a drawing takes the width of the sheet. A box that is no block, or that hides
+   what stands out of it, loses at the end of the sheet what does not fit: so none is one. */
 @media print {
   .nx-over-main,
-  .nx-over-below {
-    grid-template-columns: minmax(0, 1fr);
+  .nx-over-below,
+  .nx-over-below[data-all] {
+    display: block;
+  }
+  .nx-over-box {
+    display: block;
+    margin-block-end: 14px;
+    overflow: visible;
+  }
+  :is(.nx-flow-room, .nx-hz, .nx-over-box > header, .nx-over-side li, .nx-group-bars button) {
+    break-inside: avoid;
+  }
+  .nx-over-box > header {
+    break-after: avoid;
   }
   .nx-over-side[data-scrolls] {
     max-block-size: none;
@@ -1591,7 +1613,10 @@ a.nx-over-bar:hover {
     inline-size: 100%;
     block-size: auto;
   }
-  /* As much smaller as the drawing it belongs to. */
+  /* The weeks are never higher than a sheet, and their names as much smaller as the drawing they belong to. */
+  .nx-hz {
+    inline-size: min(100% - 32px, 165mm / var(--nx-paper, 0.62) * var(--nx-shape));
+  }
   .nx-hz-side {
     position: absolute;
     inset: 0;

@@ -311,7 +311,7 @@ function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpe
       {!groups.length ? (
         <Empty title={GROUPS_OF.empty} />
       ) : (
-        <ul className="nx-group-bars">
+        <ul className="nx-group-bars" data-few={groups.length <= 4 || undefined}>
           {groups.map(({ name, all, parts }) => (
             <li key={name}>
               <button type="button" aria-pressed={open === (name || NONE)} disabled={!onOpen} onClick={() => onOpen?.(name || NONE)}>
