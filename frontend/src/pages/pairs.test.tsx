@@ -353,7 +353,7 @@ describe("where a need was taken off, every page says so", () => {
     const router = open("/materials?view=all");
     for (const at of ["/materials?view=all", "/plan", "/orders?view=all", "/shortages", "/overview", "/procurement?view=material"]) {
       await act(() => router.navigate(at));
-      await screen.findByText(/plan/, { selector: ".nx-plan" });
+      await screen.findByText(/^plan/, { selector: ".nx-plan *" });
       expect(document.body.textContent).not.toMatch(/taken off|written twice/i);
     }
   });

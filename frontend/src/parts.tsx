@@ -1,7 +1,7 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
@@ -84,10 +84,9 @@ export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Bat
   const days = daysBetween(active.cutoff, plan.today);
   const old = days > plan.staleAfter;
   return (
-    <span className="hd-age nx-plan" data-tone={old ? "warning" : undefined}>
-      Files of <b>{format.date(active.cutoff)}</b> · plan <b>{plan.revision}</b>
-      {old && ` · ${format.count(days, DAYS)} old`}
-      {old && mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}
+    <span className="hd-age nx-plan" data-tone={old ? "warning" : undefined} data-more={old || plan.excluded > 0 || !!plan.takenOff || plan.judging !== "ready" || undefined}>
+      <span className="nx-bit">Files of <b>{format.date(active.cutoff)}</b> ·</span> <span className="nx-bit">plan <b>{plan.revision}</b></span>
+      {old && <>{" "}<span className="nx-bit">· {format.count(days, DAYS)} old{mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}</span></>}
       <LeftOut plan={plan} />
       <TakenOnce plan={plan} />
     </span>
@@ -99,7 +98,7 @@ function LeftOut({ plan: { excluded, judging } }: { plan: Data }) {
   const { format } = useHadi();
   return (
     <>
-      {excluded > 0 && <> · <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={CONDITION.excluded.means}>{EXCLUDED.many(format.number(excluded))}</span></To></>}
+      {excluded > 0 && <>{" "}<span className="nx-bit">· <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={CONDITION.excluded.means}>{EXCLUDED.many(format.number(excluded))}</span></To></span></>}
       {(judging === "pending" || judging === "never") && <> · <span title={EXCLUDED[judging].means}>{EXCLUDED[judging].says}</span></>}
     </>
   );
@@ -110,7 +109,7 @@ function TakenOnce({ plan: { takenOff = 0, judging } }: { plan: Data }) {
   const many = TAKEN.many(format.number(takenOff));
   return (
     <>
-      {takenOff > 0 && <> · <To href={to.twice()} or={many}><span title={TAKEN.manyMeans}>{many}</span></To></>}
+      {takenOff > 0 && <>{" "}<span className="nx-bit">· <To href={to.twice()} or={many}><span title={TAKEN.manyMeans}>{many}</span></To></span></>}
       {judging === "due" && <> · <span title={TAKEN.due.means}>{TAKEN.due.says}</span></>}
     </>
   );
@@ -132,11 +131,30 @@ export function ExcludedStory({ code, of }: { code: string; /** Left out: only t
 }
 
 /** The views of a page with their numbers. `null`: not known yet. Its room is kept, so that nothing moves when it comes. */
-export const Views = ({ tabs, ref, ...rest }: { ref?: Ref<HTMLDivElement>; label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) => (
-  <div ref={ref} className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined}>
-    <Tabs {...rest} tabs={tabs.map((t) => ({ ...t, count: t.count ?? undefined }))} />
-  </div>
-);
+export function Views({ tabs, ref, ...rest }: { ref?: Ref<HTMLDivElement>; label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => box.current!);
+  // Where they have no room for all, the one that is on is moved into sight, whichever link led to it.
+  useEffect(() => {
+    const strip = box.current?.querySelector<HTMLElement>("[role=tablist]");
+    if (!strip) return;
+    const place = () => {
+      const [all, on] = [strip, strip.querySelector("[aria-selected=true]")].map((e) => e?.getBoundingClientRect());
+      if (all && on) strip.scrollLeft += Math.min(0, on.left - all.left - EDGE) + Math.max(0, on.right - all.right + EDGE);
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(strip);
+    return () => watch.disconnect();
+  }, [rest.value]);
+  return (
+    <div ref={box} className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined}>
+      <Tabs {...rest} tabs={tabs.map((t) => ({ ...t, count: t.count ?? undefined }))} />
+    </div>
+  );
+}
+/** The shade that says that there is more. */
+const EDGE = 18;
 
 /** The same where each view is a page of its own. The chosen tab is another one then, and takes the focus of the one that was pressed. */
 export function Ways({ tabs, ...rest }: { label: string; value: string; tabs: { value: string; label: string; href: string; count?: number | null }[] }) {

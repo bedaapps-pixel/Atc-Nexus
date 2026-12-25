@@ -245,13 +245,15 @@ test("a width that is pulled is written into the step a few times, and not at ev
   });
   const grip = (await page.getByRole("columnheader", { name: /^Product/ }).locator(".hd-grip").boundingBox())!;
   const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+  const began = Date.now();
   await page.mouse.move(x, y);
   await page.mouse.down();
   for (let i = 1; i <= 60; i++) await page.mouse.move(x + i, y);
   await page.mouse.up();
   const wide = () => page.evaluate(() => (history.state as { viewed?: { now?: { table: { widths: Record<string, number> } } } }).viewed?.now?.table.widths.product ?? 0);
   await expect.poll(wide).toBeGreaterThan(220);
-  expect(await page.evaluate(() => (window as unknown as { said: number }).said)).toBeLessThan(12);
+  // Two in a second, and one for each press: as many as Safari takes, however long it is pulled.
+  expect(await page.evaluate(() => (window as unknown as { said: number }).said)).toBeLessThanOrEqual((Date.now() - began) / 500 + 3);
 });
 
 test("by keyboard: a view is kept, chosen and left", async ({ page }) => {

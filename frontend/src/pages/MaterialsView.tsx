@@ -58,7 +58,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   // The one of the address stands in the list also when this plan does not have it: a filter that is on is seen.
   const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...(category ? [category] : [])])].sort(), [data, category]);
   const columns = useMemo(
-    () => columnsOf({ by: data?.by ?? "month", periods: data?.periods ?? [], rows: data?.rows ?? [], later: !!data && data.months[0] !== range.every[0], format, phone, narrow, onOpen: (r, at) => show(keyOf(r), at) }),
+    () => columnsOf({ by: data?.by ?? "month", periods: data?.periods ?? [], rows: data?.rows ?? [], since: range.every[0]!, later: !!data && data.months[0] !== range.every[0], format, phone, narrow, onOpen: (r, at) => show(keyOf(r), at) }),
     // `show` is another one each time and always does the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, range.every[0], format, phone, narrow],
@@ -217,6 +217,8 @@ interface Shown {
   rows: Row[];
 }
 interface Layout extends Pick<Shown, "by" | "periods" | "rows"> {
+  /** The first day of the plan. From it on each month is there once, so a day needs no year. */
+  since: string;
   /** It begins after the month of the files, so what was left or missing before is carried in. */
   later: boolean;
   format: Format;
@@ -235,7 +237,7 @@ const codeColumn = <T extends { code: string }>(phone: boolean, narrow: boolean,
       <CopyButton>{r.code}</CopyButton>
     </span>
   ),
-  width: narrow ? 96 : phone ? 126 : 128,
+  width: narrow ? 96 : phone ? 126 : 150,
   pinned: true,
   filterable: false,
 });
@@ -246,7 +248,7 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
   cell: (r) => (
     <span className="nx-two">
       <span className="nx-one nx-name" title={r.name}><Code>{r.name}</Code></span>
-      <span className="hd-note">{under(r)}</span>
+      <span className="hd-note nx-needs">{under(r)}</span>
     </span>
   ),
   width: 141,
@@ -254,16 +256,29 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
   filterable: false,
 });
 
+/** `more`: something stands after it. */
+const Unit = ({ of, more }: { of: string; more?: boolean }) => <span className="nx-one" title={of}>{of}{more && ","}</span>;
+
 /**
  * Page 17: two columns that stand still, what there is, and three for each month. With the menu open on a screen of 1440
- * they and three whole months are in sight, also with seven figures below zero, and 40 stay free. In the letters of the
+ * they and three whole months are in sight, also with seven figures below zero, and 18 stay free. In the letters of the
  * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */
-function columnsOf({ by, periods, rows, later, format, phone, narrow, onOpen }: Layout): Column<Row>[] {
+function columnsOf({ by, periods, rows, since, later, format, phone, narrow, onOpen }: Layout): Column<Row>[] {
   const month = format.monthShort;
   const short: Column<Row> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
-  const name = nameColumn<Row>(phone, (r) => <>{r.conditions.includes("excluded") ? <>{r.uom}, <Excluded /></> : r.first ? <>{r.uom}, needed <span className="nx-day">{format.date(r.first)}</span></> : r.uom}{!!r.off && ", "}<Taken off={r.off} /></>);
+  const name = nameColumn<Row>(phone, (r) => {
+    const left = r.conditions.includes("excluded");
+    return (
+      <>
+        <Unit of={r.uom} more={left || !!r.first || !!r.off} />
+        {(left || r.first) && " "}
+        {left ? <span><Excluded />{!!r.off && ","}</span> : r.first && <span className="nx-day" title={format.date(r.first)}>needed {r.first >= since ? format.dateShort(r.first) : format.date(r.first)}{!!r.off && ","}</span>}
+        {!!r.off && <> <Taken off={r.off} /></>}
+      </>
+    );
+  });
   const plain = { kind: "number", filterable: false } as const;
   const whole = by === "month";
   return [
@@ -357,7 +372,7 @@ function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }:
 }
 const idleColumns = (phone: boolean, narrow: boolean, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
   codeColumn(phone, narrow, onOpen),
-  { ...nameColumn<IdleMaterial>(phone, (r) => <>{r.uom}{r.excluded && <>, <Excluded /></>}</>), width: phone ? 160 : 420 },
+  { ...nameColumn<IdleMaterial>(phone, (r) => <><Unit of={r.uom} more={r.excluded} />{r.excluded && <> <Excluded /></>}</>), width: phone ? 160 : 420 },
   { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 96, filterable: false },
   { id: "held", header: "QC Hold", kind: "number", value: (r) => r.held, cell: (r) => inList(r.held), width: 96, filterable: false },
 ];
