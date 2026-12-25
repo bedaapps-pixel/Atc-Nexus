@@ -26,9 +26,9 @@ from team import tasks
 from team.rights import may
 
 from . import papers, regular
-from .ledger import SYMBOL
+from .ledger import SYMBOL, Ledger
 from .models import Ask, Regular, Talk
-from .names import ARABIC
+from .names import ARABIC, hidden
 from .papers import number
 from .query import Query, Refused, in_words, number_of, run
 from .tables import NAMELESS, TABLES
@@ -125,7 +125,7 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
 def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
     if not may(desk.user, "tasks"):
         raise Refused("This person may not take part in tasks.")
-    title, words = _title(desk, given["title"]), filled(desk, in_english(given["words"]))
+    title, words = _title(desk, given["title"]), filled(desk, in_english(given["words"])).strip()
     if given["person"] in ("me", ""):
         who = desk.user
     else:
@@ -141,7 +141,12 @@ def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
         raise Refused("“due” is a day such as 2026-12-31, or empty.") from None
     says = [("For", f"{who.shown}{' (you)' if who.pk == desk.user.pk else ''}"), ("About", label),
             ("Wanted by", papers.shown(date.fromisoformat(due), "date") if due else ""), ("Words", words)]  # fmt: skip
-    give = {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due}
+    # The materials that it names: once all of them are excluded the task is nowhere, as one about a material (R042).
+    # That one goes with its own material alone, whatever others its words name.
+    hidden(f"{title}\n{words}", desk.names, seen := Ledger())
+    codes = {x["label"] for x in seen.names.values() if x["kind"] == "material" and not x.get("part")}
+    names = [] if kind == "material" else sorted(codes)
+    give = {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due, "names": names}
     return lay(desk, "task", title, says, give)
 
 
@@ -370,7 +375,8 @@ def _task(user: User, put: Mapping[str, Any], key: uuid.UUID) -> dict[str, Any]:
     of = put["give"]
     due = date.fromisoformat(of["due"]) if of["due"] else None
     kind, about = of["about"]
-    return {"task": tasks.give(user, of["title"], of["words"], (kind, about), of["who"], due, key)}
+    return {"task": tasks.give(user, of["title"], of["words"], (kind, about), of["who"], due, key,
+                               of.get("names", ()))}  # fmt: skip
 
 
 def _report(user: User, put: Mapping[str, Any], key: uuid.UUID) -> dict[str, Any]:

@@ -187,7 +187,7 @@ function GiveSteps({ of: { order: o, steps }, onTold, onClose, onStop }: { of: R
             const said = `${i} ${r.who}`;
             const key = keys.current.get(said) ?? crypto.randomUUID();
             keys.current.set(said, key);
-            await giveTask({ title: r.title, words: "", due: "by" in r.s ? r.s.by : null }, Number(r.who), { kind: "order", key: o.ref }, key);
+            await giveTask({ title: r.title, words: "", due: "by" in r.s ? r.s.by : null }, Number(r.who), { kind: "order", key: o.ref }, key, r.s.code ? [r.s.code] : []);
             change(i, { given: true });
           }
         } finally {

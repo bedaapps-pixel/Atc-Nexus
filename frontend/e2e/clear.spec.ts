@@ -210,6 +210,17 @@ test.describe("next and previous", () => {
   });
 });
 
+for (const width of [1440, 390])
+  test(`the words of the reports are whole, ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["/reports", "/reports/requirements"]) {
+      await page.goto(path);
+      const words = page.locator(".nx-few");
+      await expect(words.first()).toBeVisible();
+      expect(await words.evaluateAll((all) => all.filter((e) => e.clientHeight < 14).map((e) => e.textContent))).toEqual([]);
+    }
+  });
+
 test("the rescue plan of an order is wider at first, and is pulled by itself", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const width = async () => (await panel(page).boundingBox())!.width;
@@ -296,7 +307,7 @@ test.describe("the columns of Procurement", () => {
       await page.setViewportSize({ width, height: 720 });
       await page.goto(at);
       await expect(page.locator(".nx-groups tbody th").first()).toBeVisible();
-      const cut = await page.locator(".nx-groups tbody th .nx-two > *, .nx-groups .nx-head .nx-whole").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
+      const cut = await page.locator(".nx-groups tbody th .nx-two > *, .nx-groups .nx-head .nx-wraps").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
       expect(cut).toEqual([]);
     });
 

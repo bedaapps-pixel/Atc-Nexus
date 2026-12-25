@@ -611,6 +611,10 @@ def test_t121_ten_thousand_tasks_and_the_lists_answer_within_a_second():
         for i in range(10_000)
     )  # fmt: skip
     Turn.objects.bulk_create(Turn(task=t, person_id=ann, given_by_id=ann, since=t.at, until=t.done_at) for t in many)
+    with connection.cursor() as c:
+        c.execute(
+            "ANALYZE team_task, team_turn"
+        )  # the server does this by itself, but not for rows of an open transaction
     for view in tasks.VIEWS:
         began = timezone.now()
         assert len(listed(a, view=view, q="task")["rows"]) == 100

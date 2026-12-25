@@ -36,7 +36,7 @@ body {
   -webkit-line-clamp: 2;
 }
 /* Whole, in as many lines as it takes: where a row is as high as what stands in it. */
-.nx-whole {
+.nx-wraps {
   min-inline-size: 0;
   overflow-wrap: anywhere;
   white-space: normal;
@@ -3580,12 +3580,12 @@ th:has(> .nx-time-axis) .hd-clip {
   background: var(--hd-text);
   opacity: 1;
 }
-.nx-few {
+.nx-so-far {
   block-size: 6px;
   border-radius: 3px;
   background: var(--hd-track);
 }
-.nx-few i {
+.nx-so-far i {
   display: block;
   block-size: 100%;
   border-radius: 3px;
