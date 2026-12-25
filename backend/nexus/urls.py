@@ -3,6 +3,7 @@ from django.urls import path, re_path
 from ahead import likely, morning, odd, replies, rescue
 from ai import views as ai
 from planning import (
+    arrivals,
     board,
     buying,
     excluded,
@@ -42,11 +43,13 @@ urlpatterns = [
     path("api/materials.xlsx", views.materials_excel),
     path("api/materials/idle", views.idle_materials),
     path("api/materials/<int:n>", views.material),
+    path("api/materials/<int:n>/near", views.material_near),
     path("api/shortages", views.shortages),
     path("api/shortages.xlsx", views.shortages_excel),
     path("api/plan.xlsx", lists_excel.plan_excel),
     path("api/orders", orders.orders),
     path("api/orders.xlsx", lists_excel.orders_excel),
+    path("api/orders/arrivals", arrivals.arrivals),
     path("api/orders/<int:n>", order.order),
     path("api/orders/<int:n>/map", order.order_map),
     path("api/orders/<int:n>/let-go", hands.letting_go),

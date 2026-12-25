@@ -1525,9 +1525,16 @@ a.nx-band-n:hover strong {
   fill: var(--hd-surface);
   pointer-events: auto;
 }
+.nx-over-box > .nx-where {
+  padding-inline: 16px;
+}
 .nx-hz.hd-scroll {
   min-block-size: 480px;
   overflow: auto;
+}
+/* A browser frames a drawing also when it is pressed with the mouse. */
+.nx-hz > svg:focus:not(:focus-visible) {
+  outline: 0; /* hadi-ok: only after a press of the mouse; the keyboard keeps its frame */
 }
 .nx-hz > svg:focus-visible {
   border-radius: 8px;
@@ -3673,7 +3680,7 @@ th:has(> .nx-time-axis) .hd-clip {
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
-.nx-plot circle {
+.nx-plot-frame circle {
   stroke: var(--hd-surface);
   stroke-width: 1.5;
 }
@@ -3751,6 +3758,120 @@ th:has(> .nx-time-axis) .hd-clip {
 }
 .nx-plot .hd-hit:is(:hover, :focus-visible) {
   fill: color-mix(in srgb, var(--hd-text) 7%, transparent);
+}
+/* What a press on a figure of the panel opens (MaterialPanel). */
+.nx-opened {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-5);
+}
+.nx-opened:empty {
+  display: none;
+}
+/* Into the time of a chart (nearer.tsx): one finger moves the page or the frame, two go into it. */
+[data-time] {
+  touch-action: pan-x pan-y;
+}
+[data-time][aria-busy] > svg {
+  opacity: 0.55;
+  transition: opacity 0.15s 0.15s;
+}
+[data-time] [data-turned] {
+  transform-origin: var(--from, 50%) 50%;
+  animation: nx-into 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-time] [data-turned="out"] {
+  animation-name: nx-out;
+}
+[data-time] [data-turned="aside"] {
+  animation-name: nx-aside;
+}
+@keyframes nx-into {
+  from {
+    opacity: 0.2;
+    transform: scaleX(0.45);
+  }
+}
+@keyframes nx-out {
+  from {
+    opacity: 0.2;
+    transform: scaleX(1.6);
+  }
+}
+@keyframes nx-aside {
+  from {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-time] > svg,
+  [data-time] [data-turned] {
+    transition: none;
+    animation: none;
+  }
+}
+.nx-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+/* Each of the two takes as much room as at its longest, so that no step moves the drawing under the pointer. */
+.nx-where ol {
+  display: flex;
+  flex: 1 1 290px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-where li + li::before {
+  content: "›";
+  padding-inline: 6px;
+  color: var(--hd-muted);
+}
+.nx-where li > button {
+  min-block-size: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-link, var(--hd-text));
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.nx-where li > button[aria-current] {
+  color: var(--hd-text);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: default;
+}
+.nx-where-ways {
+  display: flex;
+  flex: 1 1 250px;
+  align-items: center;
+}
+.nx-where-ways > b {
+  min-inline-size: 86px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.nx-where-ways > b + button {
+  margin-inline-end: auto;
+}
+@media (pointer: coarse) {
+  .nx-where li > button {
+    min-block-size: 44px;
+  }
+}
+@media print {
+  .nx-where-ways > button {
+    display: none;
+  }
 }
 /* As a table: a period and a figure stay on one line, and what has no room moves in its frame. */
 .nx-plot .hd-table :is(th, td) {

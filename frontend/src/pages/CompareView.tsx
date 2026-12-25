@@ -4,6 +4,7 @@ import { DataPage } from "hadi-ui/templates";
 import { Fragment, useId, useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { ofKey, to, type Thing as Kinds } from "../addresses";
+import type { ApiError } from "../api/call";
 import { buying, supplier, type Call, type Delivery, type SupplierDetail } from "../api/buying";
 import { keyOf, material, materialPeriods, materials, type MaterialDetail, type MaterialHead, type MaterialPeriods, type Materials } from "../api/materials";
 import { order, orders, type OrderDetail, type OrderRow } from "../api/orders";
@@ -362,7 +363,7 @@ function TwoMaterials({ plan, months, a, b, onStop, onPair, frame }: Shown) {
           {...(ready ?? READING)}
         />
         {of && beside && <>
-        <div className="nx-vs-two">{[of, beside].map((m) => <div key={keyOf(m)} className="nx-vs-chart" role="group" aria-label={m.code}><p><b>{m.code}</b> <span className="hd-muted">{m.name}</span></p><Charted m={m} months={months} /></div>)}</div>
+        <div className="nx-vs-two">{[of, beside].map((m) => <div key={keyOf(m)} className="nx-vs-chart" role="group" aria-label={m.code}><p><b>{m.code}</b> <span className="hd-muted">{m.name}</span></p><Charted m={m} months={months} revision={plan} onStop={onStop} /></div>)}</div>
         <Both title={BOX.need} none={blind ? BOX.needUnknown : BOX.needNone} count={both.length}>
           <table className="hd-table hd-table-auto">
             <thead><tr><th scope="col">{BOX.order}</th><th scope="col">{BOX.start}</th><th scope="col">{of.code}, {of.uom}</th><th scope="col">{beside.code}, {beside.uom}</th></tr></thead>
@@ -375,11 +376,11 @@ function TwoMaterials({ plan, months, a, b, onStop, onPair, frame }: Shown) {
   });
 }
 /** A press on a month opens the material there, as from its list. */
-function Charted({ m, months }: { m: MaterialDetail; months: Months }) {
+function Charted({ m, months, revision, onStop }: { m: MaterialDetail; months: Months; revision: number; onStop: (e: ApiError) => void }) {
   const go = useNavigate();
   // Without its balances there is nothing to draw.
   if (m.months.some((t) => t.closing === null)) return <div className="nx-over-box nx-vs-blank"><p>{FAULT[m.fault] ?? UNREAD}</p></div>;
-  return <BalanceChart m={m} onOpen={(period) => void go(to.material(m, months, `balance:${period}`))} />;
+  return <BalanceChart m={m} revision={revision} onStop={onStop} onOpen={(part) => void go(to.material(m, months, part))} />;
 }
 /** `late`: the whole late quantity of each, as its list has it. The months have it once, in that of the files, which can lie before these. */
 function materialFacts(a: MaterialDetail, b: MaterialDetail, late: [number | null, number | null], format: Format): Fact[] {
@@ -397,13 +398,12 @@ function materialFacts(a: MaterialDetail, b: MaterialDetail, late: [number | nul
     amount("demand", (m) => sumOf(m.months.map((t) => t.demand))),
     amount("incoming", (m) => sumOf(m.months.map((t) => t.incoming))),
     amount("undated", (m) => late[m === a ? 0 : 1], "less"),
-    // As far as anybody can say, where it has a fault: that is no better than another.
     both("waiting", (m) => (m.fault ? { text: counted(m.waiting, format).text } : counted(m.waiting, format)), "less"),
     both("first", (m) => plain(m.first && format.date(m.first))),
     both("from", (m) => plain([...new Set(m.receipts.filter((r) => r.counted).map((r) => r.supplier || HELD.unnamed))].join(", "))),
   ];
 }
-/** An empty month says that it does not run short only where its balances are known */
+/** An empty month says that it does not run short only where its balances are known. */
 const shortOf = (m: MaterialDetail): keyof typeof VERDICT.materials.alone => (m.shortFrom ? "short" : m.fault || m.waiting === null || m.lowest === null ? "unknown" : "enough");
 function materialVerdict(a: MaterialDetail, b: MaterialDetail, format: Format): string {
   const V = VERDICT.materials;

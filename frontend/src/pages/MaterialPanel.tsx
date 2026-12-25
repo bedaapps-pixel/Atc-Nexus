@@ -1,5 +1,5 @@
 import { Badge, Explained, Failed, Fold, Loading, Notice, Section, Status, Sum, useHadi, useMedia, type Column, type Format, type SumLine } from "hadi-ui";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
@@ -14,8 +14,8 @@ import { TAKEN } from "../words/data";
 import { LATE, NOTHING_OPEN, REASON, namesOf } from "../words/materials";
 import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
-import type { Months as Reach } from "../range";
-import { BalanceChart } from "./BalanceChart";
+import { monthOf, type Months as Reach } from "../range";
+import { BalanceChart, nearOf } from "./BalanceChart";
 import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 import { MissedOn, keyIn, named, type View } from "./periods";
 
@@ -24,14 +24,14 @@ export interface Pressed {
   what: "demand" | "incoming" | "balance";
   /** The first day of its period, or `late`. */
   month: string;
+  /** Pressed in the chart, in a finer cut than that of the page. */
+  by?: By;
 }
-/** From the address: “balance:2026-12-01”, “balance:late”. Anything else opens the panel at its beginning. */
+/** From the address: “balance:2026-12-01”, “balance:late”, “balance:2027-02-05:day”. Anything else opens the panel at its beginning. */
 export function partOf(text: string): Pressed | null {
-  const [, what, month] = /^(demand|incoming|balance):(\d{4}-\d\d-\d\d|late)$/.exec(text) ?? [];
-  return what && month ? { what: what as Pressed["what"], month } : null;
+  const [, what, month, by] = /^(demand|incoming|balance):(\d{4}-\d\d-\d\d|late)(?::(half|week|day))?$/.exec(text) ?? [];
+  return what && month ? { what: what as Pressed["what"], month, ...(by && { by: by as By }) } : null;
 }
-/** The month that a day is in, as the months of the server are written. */
-export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
 
 /** How the panel speaks of its periods. */
 interface Speak {
@@ -48,9 +48,8 @@ interface Speak {
   /** Whether a day counts in this one. */
   holds: (day: string, t: MonthLine) => boolean;
 }
-function speak(m: MaterialDetail, view: View, format: Format): Speak {
+function speak(m: MaterialDetail, later: boolean, format: Format): Speak {
   const by = m.by ?? "month";
-  const later = view.skip > 0;
   const first = m.months[0]!.first;
   const name = (t: MonthLine) => named(t, by, format, true);
   return {
@@ -79,13 +78,26 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
   const { count: months, reach, cut } = view;
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
   const error = busy ? null : fault;
+  // What a press opens stands above everything else: whoever pressed further down is taken to it.
+  const opened = useRef<HTMLDivElement>(null);
+  const key = at ? `${at.what} ${at.month} ${at.by}` : "";
+  const was = useRef(key);
+  useEffect(() => {
+    if (was.current === key) return;
+    was.current = key;
+    const body = opened.current?.parentElement;
+    if (body) body.scrollTop = 0;
+  }, [key]);
   if (!data || error || (busy && fault))
     return (
       <SidePanel title="Material" onClose={onClose} panelKey={String(n)}>
         {error ? <Failed title="The material could not be read" onRetry={again}>{error.message}</Failed> : <Loading rows={8} />}
       </SidePanel>
     );
-  const as = speak(data, view, format);
+  const as = speak(data, view.skip > 0, format);
+  // A part of a month, from the chart. One of a month that the period does not hold is an address of another plan.
+  const near = at?.by && at.by !== as.by ? { by: at.by, month: at.month === "late" ? view.every[0]! : monthOf(at.month) } : null;
+  const held = near && data.months.some((t) => monthOf(t.first) === near.month);
   return (
     <SidePanel
       title={data.code}
@@ -96,12 +108,12 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
         </>
       }
       onClose={onClose}
-      panelKey={`${data.code} ${at?.what} ${at?.month}`}
+      panelKey={`${data.code} ${key}`}
     >
-      {at && <Behind m={data} at={at} as={as} period={reach} />}
+      {at && <div ref={opened} className="nx-opened">{near ? held && <BehindNear m={data} at={at} by={near.by} month={near.month} since={view.every[0]!} revision={revision} period={reach} onStop={onStop} /> : <Behind m={data} at={at} as={as} period={reach} />}</div>}
       <Story m={data} />
       <Beside kind="material" of={keyOf(data)} months={reach} />
-      <BalanceChart m={data} onOpen={(period) => onPart(`balance:${period}`)} />
+      <BalanceChart m={data} revision={revision} at={at && near && held ? { day: at.month === "late" ? data.months[0]!.first : at.month, by: near.by } : null} onStop={onStop} onOpen={onPart} />
       <WhatToDo m={data} period={reach} />
       <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />
       <Months m={data} as={as} period={reach} />
@@ -110,6 +122,25 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
       <Needs m={data} period={reach} />
       {mayExclude && <p><To href={to.exclude(data)}>{EXCLUDED.exclude}</To></p>}
     </SidePanel>
+  );
+}
+
+/** The same of a period that the page does not have, from the chart: its balance, and what comes and what starts in it. `since`: the month of the files. */
+function BehindNear({ m, at, by, month, since, revision, period, onStop }: { m: MaterialDetail; at: Pressed; by: By; month: string; since: string; revision: number; period: Reach; onStop: (e: ApiError) => void }) {
+  const { format } = useHadi();
+  const { data, error, busy, again } = useLoad(`${revision} ${m.n} ${month} ${by}`, () => nearOf(m.n, revision, { first: month, months: 1, by }), onStop);
+  if (error && !busy) return <Failed title="The period could not be read" onRetry={again}>{error.message}</Failed>;
+  if (!data) return <Loading rows={3} />;
+  const later = month !== since;
+  const near: MaterialDetail = { ...m, by, months: data.months, olderDemand: later ? [] : m.olderDemand };
+  const as = speak(near, later, format);
+  const t = data.months.find((x) => keyIn(x) === at.month);
+  return (
+    <>
+      <Behind m={near} at={at} as={as} period={period} />
+      {!!t?.demand && <Behind m={near} at={{ what: "demand", month: at.month }} as={as} period={period} />}
+      {!!t?.incoming && <Behind m={near} at={{ what: "incoming", month: at.month }} as={as} period={period} />}
+    </>
   );
 }
 
@@ -130,7 +161,7 @@ function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Spe
   if (at.what === "incoming") {
     const those = m.receipts.filter((r) => r.counted && (r.overdue ? !!t.credit : r.usable !== null && as.holds(r.usable, t)));
     return (
-      <Section title={`Incoming in ${as.name(t)}, in ${u}`} level={3}>
+      <Section title={`Incoming ${as.by === "day" ? "on" : "in"} ${as.name(t)}, in ${u}`} level={3}>
         <Sum
           lines={[
             ...(t.credit ? [{ label: "Late deliveries, no confirmed date", value: quantity(t.credit) }] : []),
@@ -154,7 +185,7 @@ function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Spe
   }
   const those = m.needs.filter((n) => as.holds(n.start, t));
   return (
-    <Section title={`Demand in ${as.name(t)}, in ${u}`} level={3}>
+    <Section title={`Demand ${as.by === "day" ? "on" : "in"} ${as.name(t)}, in ${u}`} level={3}>
       {t.demand === null ? (
         <p>Not known.</p>
       ) : (

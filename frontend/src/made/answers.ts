@@ -2008,6 +2008,93 @@ export const answers = {
       "revision": 1,
     },
   ],
+  "arrivals": {
+    "revision": 1,
+    "rows": [
+      {"n": 12, "marks": [{"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 13, "marks": [{"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 14, "marks": [{"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 15, "marks": [{"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 16, "marks": [{"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 17, "marks": [{"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 18, "marks": [{"kind": "check", "code": "DIFFER", "name": "Test wire", "uom": "KG", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 19, "marks": [{"kind": "check", "code": "ABSENT", "name": "Test wire", "uom": "KG", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 20, "marks": [{"kind": "check", "code": "RM-01", "name": "Test wire", "uom": "M", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 21, "marks": [{"kind": "check", "code": "NO-QTY", "name": "Test wire", "uom": "KG", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 22, "marks": [{"kind": "check", "code": "NO-HOLD", "name": "Test wire", "uom": "KG", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 23, "marks": [{"kind": "check", "code": "TWIN", "name": "Test wire", "uom": "KG", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 24, "marks": [{"kind": "check", "code": "TWIN", "name": "Test wire", "uom": "KG", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 25, "marks": [{"kind": "check", "code": "UNRANKED", "name": "Test wire", "uom": "KG", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {
+        "n": 40,
+        "marks": [
+          {"kind": "advance", "code": "HOLD", "name": "Test wire", "uom": "KG", "qty": 4, "day": "2026-12-21", "late": true, "due": "2026-12-20", "supplier": "Norrvik Steel"},
+          {"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""},
+        ],
+      },
+      {"n": 42, "marks": [{"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {"n": 43, "marks": [{"kind": "check", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""}]},
+      {
+        "n": 6,
+        "marks": [{"kind": "confirm", "code": "OLD", "name": "Test wire", "uom": "KG", "qty": 6, "day": null, "late": false, "due": "2026-09-15", "supplier": "Hexley Gauges"}],
+      },
+      {
+        "n": 7,
+        "marks": [
+          {"kind": "advance", "code": "SOON", "name": "Test wire", "uom": "KG", "qty": 8, "day": "2026-12-10", "late": true, "due": "2026-12-09", "supplier": "Hexley Gauges"},
+          {"kind": "confirm", "code": "OVER", "name": "Test wire", "uom": "KG", "qty": 3, "day": null, "late": false, "due": "2026-11-20", "supplier": "Dune Wire Works"},
+        ],
+      },
+      {
+        "n": 26,
+        "marks": [{"kind": "confirm", "code": "STEEL", "name": "Test wire", "uom": "KG", "qty": 5, "day": null, "late": false, "due": "2026-11-10", "supplier": "Dune Wire Works"}],
+      },
+      {
+        "n": 27,
+        "marks": [{"kind": "confirm", "code": "STEEL", "name": "Test wire", "uom": "KG", "qty": 5, "day": null, "late": false, "due": "2026-11-10", "supplier": "Dune Wire Works"}],
+      },
+      {
+        "n": 28,
+        "marks": [{"kind": "confirm", "code": "STEEL", "name": "Test wire", "uom": "KG", "qty": 5, "day": null, "late": false, "due": "2026-11-10", "supplier": "Dune Wire Works"}],
+      },
+      {"n": 34, "marks": [{"kind": "confirm", "code": "NOBODY", "name": "Test wire", "uom": "KG", "qty": 4, "day": null, "late": false, "due": "2026-11-25", "supplier": ""}]},
+      {
+        "n": 37,
+        "marks": [
+          {"kind": "advance", "code": "EARLY", "name": "Test wire", "uom": "KG", "qty": 2, "day": "2026-12-06", "late": true, "due": "2026-12-05", "supplier": "Norrvik Steel"},
+          {"kind": "confirm", "code": "GONE", "name": "Test wire", "uom": "KG", "qty": 2, "day": null, "late": false, "due": "2026-09-14", "supplier": "Norrvik Steel"},
+          {"kind": "buy", "code": "BUY", "name": "Test wire", "uom": "KG", "qty": 2, "day": null, "late": false, "due": null, "supplier": ""},
+        ],
+      },
+      {
+        "n": 4,
+        "marks": [
+          {"kind": "buy", "code": "HELD", "name": "Test wire", "uom": "KG", "qty": 9, "day": null, "late": false, "due": null, "supplier": ""},
+          {"kind": "buy", "code": "BUY", "name": "Test wire", "uom": "KG", "qty": 4, "day": null, "late": false, "due": null, "supplier": ""},
+        ],
+      },
+      {"n": 35, "marks": [{"kind": "advance", "code": "NO-PO", "name": "Test wire", "uom": "KG", "qty": 4, "day": "2027-01-01", "late": true, "due": "2026-12-25", "supplier": ""}]},
+      {
+        "n": 44,
+        "marks": [{"kind": "advance", "code": "CAME", "name": "Test wire", "uom": "KG", "qty": 2, "day": "2026-12-03", "late": true, "due": "2026-12-02", "supplier": "Hexley Gauges"}],
+      },
+      {
+        "n": 29,
+        "marks": [
+          {"kind": "comes", "code": "LID", "name": "Test wire", "uom": "KG", "qty": 5, "day": "2026-12-09", "late": true, "due": "2026-12-08", "supplier": "Norrvik Steel"},
+          {"kind": "start", "code": "", "name": "", "uom": "", "qty": null, "day": null, "late": false, "due": null, "supplier": ""},
+        ],
+      },
+      {
+        "n": 9,
+        "marks": [{"kind": "comes", "code": "WAY", "name": "Test wire", "uom": "KG", "qty": 5, "day": "2026-12-11", "late": false, "due": "2026-12-10", "supplier": "Dune Wire Works"}],
+      },
+      {
+        "n": 30,
+        "marks": [{"kind": "comes", "code": "LID", "name": "Test wire", "uom": "KG", "qty": 5, "day": "2026-12-09", "late": false, "due": "2026-12-08", "supplier": "Norrvik Steel"}],
+      },
+    ],
+  },
   "map": [
     {"gives": [], "ties": []},
     {"gives": [], "ties": []},
@@ -3042,6 +3129,92 @@ export const answers = {
       "below": {
         "count": 2,
         "rows": [{"code": "BUY", "uom": "KG", "name": "Test wire", "closing": -6, "fresh": false}, {"code": "HELD", "uom": "KG", "name": "Test wire", "closing": -9, "fresh": false}],
+      },
+    },
+    {
+      "revision": 1,
+      "deliveries": {"count": 0, "rows": []},
+      "below": {
+        "count": 2,
+        "rows": [{"code": "BUY", "uom": "KG", "name": "Test wire", "closing": -6, "fresh": false}, {"code": "HELD", "uom": "KG", "name": "Test wire", "closing": -9, "fresh": false}],
+      },
+    },
+    {
+      "revision": 1,
+      "deliveries": {"count": 0, "rows": []},
+      "below": {
+        "count": 2,
+        "rows": [{"code": "BUY", "uom": "KG", "name": "Test wire", "closing": -6, "fresh": false}, {"code": "HELD", "uom": "KG", "name": "Test wire", "closing": -9, "fresh": false}],
+      },
+    },
+  ],
+  "days": {
+    "revision": 1,
+    "weeks": [
+      {"first": null, "last": "2026-12-31"},
+      {"first": "2027-01-01", "last": "2027-01-01"},
+      {"first": "2027-01-02", "last": "2027-01-02"},
+      {"first": "2027-01-03", "last": "2027-01-03"},
+      {"first": "2027-01-04", "last": "2027-01-04"},
+      {"first": "2027-01-05", "last": "2027-01-05"},
+      {"first": "2027-01-06", "last": "2027-01-06"},
+      {"first": "2027-01-07", "last": "2027-01-07"},
+      {"first": "2027-01-08", "last": "2027-01-08"},
+      {"first": "2027-01-09", "last": "2027-01-09"},
+      {"first": "2027-01-10", "last": "2027-01-10"},
+      {"first": "2027-01-11", "last": "2027-01-11"},
+      {"first": "2027-01-12", "last": "2027-01-12"},
+      {"first": "2027-01-13", "last": "2027-01-13"},
+      {"first": "2027-01-14", "last": "2027-01-14"},
+      {"first": "2027-01-15", "last": "2027-01-15"},
+      {"first": "2027-01-16", "last": "2027-01-16"},
+      {"first": "2027-01-17", "last": "2027-01-17"},
+      {"first": "2027-01-18", "last": "2027-01-18"},
+      {"first": "2027-01-19", "last": "2027-01-19"},
+      {"first": "2027-01-20", "last": "2027-01-20"},
+      {"first": "2027-01-21", "last": "2027-01-21"},
+      {"first": "2027-01-22", "last": "2027-01-22"},
+      {"first": "2027-01-23", "last": "2027-01-23"},
+      {"first": "2027-01-24", "last": "2027-01-24"},
+      {"first": "2027-01-25", "last": "2027-01-25"},
+      {"first": "2027-01-26", "last": "2027-01-26"},
+      {"first": "2027-01-27", "last": "2027-01-27"},
+      {"first": "2027-01-28", "last": "2027-01-28"},
+      {"first": "2027-01-29", "last": "2027-01-29"},
+      {"first": "2027-01-30", "last": "2027-01-30"},
+      {"first": "2027-01-31", "last": "2027-01-31"},
+    ],
+    "deliveries": [6, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "late": 7,
+    "below": [4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    "fresh": [null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "orders": {
+      "week": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1],
+      "ready": [0, 0, -1, 0, -1, 0, -1, 1, -1, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, 0, -1, -1],
+    },
+  },
+  "day": [
+    {
+      "revision": 1,
+      "deliveries": {
+        "count": 6,
+        "rows": [
+          {"n": 16, "code": "CAME", "uom": "KG", "name": "Test wire", "supplier": "Hexley Gauges", "usable": "2026-12-03", "qty": 2, "asked": true},
+          {"n": 10, "code": "EARLY", "uom": "KG", "name": "Test wire", "supplier": "Norrvik Steel", "usable": "2026-12-06", "qty": 3, "asked": true},
+          {"n": 7, "code": "LID", "uom": "KG", "name": "Test wire", "supplier": "Norrvik Steel", "usable": "2026-12-09", "qty": 5, "asked": true},
+          {"n": 4, "code": "SOON", "uom": "KG", "name": "Test wire", "supplier": "Hexley Gauges", "usable": "2026-12-10", "qty": 9, "asked": true},
+          {"n": 5, "code": "WAY", "uom": "KG", "name": "Test wire", "supplier": "Dune Wire Works", "usable": "2026-12-11", "qty": 7, "asked": true},
+          {"n": 9, "code": "HOLD", "uom": "KG", "name": "Test wire", "supplier": "Norrvik Steel", "usable": "2026-12-21", "qty": 4, "asked": true},
+        ],
+      },
+      "below": {
+        "count": 4,
+        "rows": [
+          {"code": "BUY", "uom": "KG", "name": "Test wire", "closing": -6, "fresh": false},
+          {"code": "DIFFER", "uom": "KG", "name": "Test wire", "closing": -5, "fresh": false},
+          {"code": "HELD", "uom": "KG", "name": "Test wire", "closing": -9, "fresh": false},
+          {"code": "NO-PO", "uom": "KG", "name": "Test wire", "closing": -4, "fresh": false},
+        ],
       },
     },
     {

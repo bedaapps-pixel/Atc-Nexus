@@ -29,6 +29,8 @@ const drawn = async () => {
   await userEvent.click(within(await chart()).getByRole("button", { name: "Show as a table" }));
   return within(await chart()).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent));
 };
+/** The same figures as each place of the drawing says them. */
+const said = async () => within(await chart()).getAllByRole("button", { name: /: Demand / }).map((b) => [...b.getAttribute("aria-label")!.matchAll(/ (−?[\d,.]+) KG/g)].map((of) => of[1]!));
 
 describe("the chart of a material", () => {
   it("draws demand, incoming and balance of every material as the server gave them, or nothing where one is not known", async () => {
@@ -73,10 +75,68 @@ describe("the chart of a material", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/materials"));
     expect(await screen.findByRole("heading", { name: "Balance at the end of February 2027, in KG" })).toBeTruthy();
   });
+  it("goes into a month by half month, week and day, and each step draws what the server says of it", async () => {
+    const near = materialAnswers.near;
+    const router = open("/materials?view=all&open=RM-01|KG");
+    const deeper = async () => userEvent.click(within(await chart()).getByRole("button", { name: "Into this time" }));
+    within(await chart()).getByRole("button", { name: /^Feb: / }).focus();
+    for (const [i, step] of (["2027-01.4.half", "2027-02.2.week", "2027-02.1.day"] as const).entries()) {
+      // By the key first, and the next ones by the button: it goes on into the month that was pointed at.
+      if (i) await deeper(); else await userEvent.keyboard("+");
+      const { months } = near[step];
+      await waitFor(async () => expect(await said(), step).toEqual(months.map((t) => [t.demand, t.dated, ...(months.some((x) => x.credit) ? [t.credit] : []), t.closing].map(quantity))));
+      if (!i) expect(document.activeElement!.getAttribute("aria-label")).toMatch(/^1–15 Feb: /);
+    }
+    expect((await chart()).textContent).toContain("Feb 2027 by day");
+    // A day of the chart opens the sum of that day, with what starts on it.
+    const t = near["2027-02.1.day"].months.find((x) => x.demand)!;
+    const day = Number(t.first.slice(8));
+    await userEvent.click(within(await chart()).getByRole("button", { name: new RegExp(`^${day} Feb: `) }));
+    expect(await screen.findByRole("heading", { name: `Balance at the end of ${day} Feb 2027, in KG` })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: `Demand on ${day} Feb 2027, in KG` })).toBeTruthy();
+    expect(new URLSearchParams(router.state.location.search).get("part")).toBe(`balance:${t.first}:day`);
+    // One press leads back to the whole.
+    await userEvent.click(within(await chart()).getByRole("button", { name: "All 6 months" }));
+    expect(await said()).toHaveLength(6);
+  });
+  it("opens from a link to a day at that day, and a late delivery is said there once", async () => {
+    open("/materials?view=all&open=RM-01|KG&part=balance:late:day");
+    expect(await screen.findByRole("heading", { name: "Balance with the late deliveries, in KG" })).toBeTruthy();
+    const days = await waitFor(async () => { const all = await said(); expect(all).toHaveLength(materialAnswers.near["2026-12.1.day"].months.length); return all; });
+    expect(days.filter((of) => of[2] === "40")).toHaveLength(1);
+    expect(within(await chart()).getByRole("button", { name: /^No date yet: / })).toBeTruthy();
+  });
+  it("leaves out a day of a month that the period does not hold, and asks for nothing of it", async () => {
+    const asked: string[] = [];
+    const answer = book();
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (asked.push(url), answer(url, init)));
+    open("/materials?view=all&open=RM-01|KG&part=balance:2026-11-09:day");
+    await chart();
+    expect(screen.queryByRole("heading", { name: /^Balance at/ })).toBeNull();
+    expect(screen.queryByText("The period could not be read")).toBeNull();
+    expect(asked.filter((url) => url.includes("/near"))).toEqual([]);
+  });
+  it("keeps the step before in sight where the next one cannot be read, and asks again", async () => {
+    let fails = true;
+    const answer = book();
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (fails && url.includes("/near") ? Promise.resolve(new Response("{}", { status: 500 })) : answer(url, init)));
+    open("/materials?view=all&open=RM-01|KG");
+    await userEvent.click(within(await chart()).getByRole("button", { name: "Into this time" }));
+    expect((await screen.findByText(/could not be read/)).closest("figure")).toBe(await chart());
+    expect(await said()).toHaveLength(6);
+    // The whole is there: on the way back nothing is wrong any more.
+    await userEvent.click(within(await chart()).getByRole("button", { name: "All 6 months" }));
+    expect(screen.queryByText(/could not be read/)).toBeNull();
+    await userEvent.click(within(await chart()).getByRole("button", { name: "Into this time" }));
+    await screen.findByText(/could not be read/);
+    fails = false;
+    await userEvent.click(within(await chart()).getByRole("button", { name: "Try again" }));
+    await waitFor(async () => expect((await said()).length).toBeGreaterThan(6));
+  });
   it("is red only below zero, and never of what is excluded; and says what hangs on a late delivery", () => {
     const of = materialAnswers.detail.find((d) => d.code === "RM-01")!;
     const reds = (m: MaterialDetail) => {
-      render(<HadiProvider locale="en-GB"><BalanceChart m={m} onOpen={() => undefined} /></HadiProvider>);
+      render(<HadiProvider locale="en-GB"><BalanceChart m={m} revision={1} onStop={() => undefined} onOpen={() => undefined} /></HadiProvider>);
       const [seen, said] = [document.querySelectorAll('[data-look="less"]').length, document.querySelector(".hd-note")!.textContent];
       cleanup();
       return [seen, /^Part of the balance is there only if a late delivery/.test(said)];

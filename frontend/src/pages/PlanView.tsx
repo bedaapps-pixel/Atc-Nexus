@@ -10,7 +10,7 @@ import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Clear, Code, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
-import { inAddress, monthsIn, rangeOf, reaching } from "../range";
+import { monthOf, inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
 import { finder } from "../search";
 import { isOn } from "../switches";
@@ -23,7 +23,7 @@ import { NOTHING_OPEN, REASON } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
 import { BEGINS, DELIVERY, DIFFER, DOUBT, LINES_UNREAD, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
 import { BalanceChart } from "./BalanceChart";
-import { Older, TakenOnce, monthOf, overdue } from "./MaterialPanel";
+import { Older, TakenOnce, overdue } from "./MaterialPanel";
 
 /**
  * Material Plan (p18): what the balance of a material is made of, side by side. Every figure is one that the server kept;
@@ -149,13 +149,13 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
       ) : !data || old ? (
         <Loading rows={8} />
       ) : (
-        <Material key={open} m={data} category={row.category} months={months} />
+        <Material key={open} m={data} category={row.category} months={months} revision={revision} onStop={onStop} />
       )}
     </>
   );
 }
 
-function Material({ m, category, months }: { m: MaterialDetail; category: string; months: number }) {
+function Material({ m, category, months, revision, onStop }: { m: MaterialDetail; category: string; months: number; revision: number } & Pick<PageProps, "onStop">) {
   const { format } = useHadi();
   const go = useNavigate();
   return (
@@ -179,7 +179,7 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
       {m.fault ? <Notice tone="unknown">{FAULT[m.fault]}</Notice> : m.waiting === null ? <Notice tone="unknown">{UNREAD}</Notice> : m.unread > 0 && <Notice tone="unknown">{LINES_UNREAD(m.unread)}</Notice>}
       {m.disputed && <Notice tone="unknown">{TO_DO.verify.label}. {DIFFER(`${quantity(m.received)} ${m.uom}`, `${quantity(m.control)} ${m.uom}`)}</Notice>}
       <Months m={m} />
-      <BalanceChart m={m} onOpen={(period) => void go(to.material(m, months, `balance:${period}`))} />
+      <BalanceChart m={m} revision={revision} onStop={onStop} onOpen={(part) => void go(to.material(m, months, part))} />
       <TakenOnce m={m} months={months} />
       <Deliveries m={m} months={months} />
       <Turn m={m} months={months} />

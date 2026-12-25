@@ -134,7 +134,7 @@ def _read(batch: Batch, n: int) -> Read | None:
     for parent, child in Part.objects.filter(batch=batch).order_by("n").values_list("parent_n", "child_n"):
         children[parent].append(child)
         parents[child] = parent
-    family = _below(n, children)
+    family = below(n, children)
     there = orders.in_bulk([(batch.pk, x) for x in {*family, *(parents[x] for x in family if x in parents)}])
     by_n = {o.n: o for o in there.values()}
     waits = list(Wait.objects.filter(batch=batch, order_n=n).order_by("n"))
@@ -160,7 +160,7 @@ def _read(batch: Batch, n: int) -> Read | None:
     return out
 
 
-def _below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
+def below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
     """The order and every one that makes a part for it, each once even when the ties go round."""
     out = [n]
     for member in out:
@@ -247,11 +247,12 @@ def _first_start(x: Read, o: Order) -> date:
 def _gives(x: Read) -> list[dict[str, Any]]:
     """What a delivery gives to a component of this order or of its parts: the ledger of the plan, in the order of the
     components. `late`: it comes after the start of the part or of an order above it (R022), or nobody knows when.
-    `waits`: the order waits for it as well. It does not where the files disagree: nobody is asked for an earlier
-    day then. Nothing of an excluded material, whose line is not there either (R042)."""
+    `waits`: the order waits for it as well. It does not where the files disagree: nobody is asked for
+    an earlier day then. None of an excluded material (R042)."""
     first = {o.n: _first_start(x, o) for o in x.family}
-    needs = {need.n: first[need.order_n] for need in x.needs if not x.materials[need.material_n].excluded}
-    takes = Take.objects.filter(batch=x.batch, material_n__in=set(x.materials), need_n__in=needs)
+    needs = {need.n: first[need.order_n] for need in x.needs}
+    shown = {n for n, m in x.materials.items() if not m.excluded}
+    takes = Take.objects.filter(batch=x.batch, material_n__in=shown, need_n__in=needs)
     given = sorted(takes.values_list("need_n", "receipt_n", "qty"))
     others = {receipt for _, receipt, _ in given} - x.receipts.keys()  # those it waits for are read already
     receipts = x.receipts | {r.n: r for r in Receipt.objects.filter(batch=x.batch, n__in=others)}
