@@ -32,6 +32,8 @@ export interface Odd {
   total: number;
   /** What holds the most orders first; 200 at most. */
   rows: OddRow[];
+  /** Until it is known how many orders usually leave: how many did now, and from how many plans it learned of so many. */
+  learning: { left: number; seen: number; needed: number } | null;
 }
 
 export const odd = (upload: number) => get<Odd>(`/api/uploads/${upload}/odd`);

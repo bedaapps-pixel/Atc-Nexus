@@ -40,7 +40,7 @@ These parts are in `backend/ahead`. Only the reading of a reply asks the provide
 
 - **This morning** (`morning.py`): three sentences above the first page.
 - **Rescue plan** (`rescue.py`): the steps that bring one order to its day. A material is taken only from an order that waits for something else in any case, whose state gets no worse and whose day no later.
-- **What looks odd** (`odd.py`): new files held against the plan in use before they are published. It warns and stops nobody.
+- **What looks odd** (`odd.py`): new files held against the plan in use before they are published. It warns and stops nobody. What is usual for orders that leave is known after five plans; until then it says how many left, without a judgement.
 - **Their reply** (`replies.py`, `reading.py`, `said.py`): the reply goes out with its names masked, and what comes back is held against the words again before a person keeps it. A promise stands beside its delivery, and the plan counts with the files until these say so themselves.
 - **Likely late** (`history.py`, `likely.py`): the worker reads each published plan once and keeps the days of every delivery line, since only the last ten plans are kept. A supplier's usual lateness is the middle one of the last 40 deliveries that can be dated, and needs ten. A line that left the files counts as delivered unless the files called it cancelled.
 

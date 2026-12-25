@@ -76,12 +76,25 @@ def _waiting(request: HttpRequest, pk: int, *, lock: bool = False) -> Batch:
 def _told(batch: Batch) -> dict[str, Any]:
     found = _found_in(batch)
     said = {x.key: {"by": x.by.shown, "at": x.at} for x in Right.objects.filter(batch=batch).select_related("by")}
-    return {"total": len(found), "rows": [x | {"right": said.get(x["key"])} for x in found[:SHOWN]]}
+    return {"total": len(found), "rows": [x | {"right": said.get(x["key"])} for x in found[:SHOWN]],
+            "learning": _learning(batch)}  # fmt: skip
+
+
+def _learning(batch: Batch) -> dict[str, int] | None:
+    """While nobody can say how many orders usually leave, how many did is said without a judgement."""
+    if (now := _in_use(batch)) is None or (seen := len(_left_before())) >= KNOWN:
+        return None
+    left = orders_left(now.pk, batch)
+    return {"left": left, "seen": seen, "needed": KNOWN} if left else None
+
+
+def _in_use(batch: Batch) -> Batch | None:
+    now = Site.objects.select_related("active").get(pk=1).active
+    return None if now is None or batch.cutoff < now.cutoff else now
 
 
 def _found_in(batch: Batch) -> list[dict[str, Any]]:
-    now = Site.objects.select_related("active").get(pk=1).active
-    if now is None or batch.cutoff < now.cutoff:
+    if (now := _in_use(batch)) is None:
         return []
     # What holds the most orders comes first. What is usual can be known a moment later, so it is not kept in memory.
     out = [*_found(now.pk, now.written, batch.pk, batch.written), *_left(now.pk, batch)]
@@ -256,11 +269,15 @@ def _of_days(was: date, now: date) -> str:
     return "swapped" if (was.year, was.month, was.day) == (now.year, now.day, now.month) else ""
 
 
+def _left_before() -> list[int]:
+    """How many orders left from one plan to the next, the last twenty times."""
+    past = Learned.objects.exclude(orders_left=None).order_by("-cutoff", "-at").values_list("orders_left", flat=True)
+    return [*past[:20]]
+
+
 def _left(before: int, batch: Batch) -> Iterable[dict[str, Any]]:
     """More than twice as many orders are gone as usually from one plan to the next. One is always usual."""
-    left = orders_left(before, batch)
-    past = Learned.objects.exclude(orders_left=None).order_by("-cutoff", "-at").values_list("orders_left", flat=True)
-    past = list(past[:20])
+    left, past = orders_left(before, batch), _left_before()
     if left is None or len(past) < KNOWN:
         return
     usual = max(1, int(median(past)))

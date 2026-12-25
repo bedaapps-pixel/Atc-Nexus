@@ -109,6 +109,8 @@ class Slide:
         )
 
     def words(self, name: str, at: tuple[float, float, float, float], lines: Sequence[str], anchor: str = "t") -> None:
+        if not lines:  # PowerPoint does not open a file with a box that has no line in it
+            return
         self.shapes.append(
             f'<p:sp><p:nvSpPr><p:cNvPr id="{self._id()}" name={quoteattr(name)}/><p:cNvSpPr txBox="1"/><p:nvPr/>'
             f'</p:nvSpPr><p:spPr>{_at(*at)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
