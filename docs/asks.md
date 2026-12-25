@@ -40,4 +40,4 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A034 | `hadi-measure` on the six pages, there before this change: the views of Data and of Settings move by 49px when their counts come late; “choose files” is 32px high on a phone, and the links of the Guide 17px | 2026-12-25 | later: harmless |
 | A035 | A chart of the material that is pressed, as the Nexus before had it | 2026-12-25 | the joint release, `BalanceChart.tsx` |
 | A036 | More charts, where they help to decide: first page, readiness of an order, shortages by month, late deliveries | 2026-12-25 | the joint release, `OverviewView.tsx`, `OrderPanel.tsx` |
-| A037 | From the readings of A035 and A036, harmless: a supplier's name of more than some 50 letters takes three lines at 1280; the list of a month holds the orders without a Start too, which the chart says and does not draw | 2026-12-25 | later: harmless |
+| A037 | From the readings of A035 and A036, harmless: a long name of a supplier still wraps in the table of late deliveries; the list of a month holds the orders without a Start too, which the chart says and does not draw | 2026-12-25 | later: harmless |
