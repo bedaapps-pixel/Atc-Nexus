@@ -41,7 +41,7 @@ function ofMaterial(r: MaterialRow, months: string[], format: Format): Told {
     of: r.name,
     states: [...new Map(r.conditions.map((c) => [CONDITION[c].label, CONDITION[c]])).values()],
     counts: left ? CONDITION.excluded.means : r.waiting === null ? CONDITION.check.means : r.shortFrom ? `It runs short in ${format.month(r.shortFrom)}. ${format.count(r.waiting, ORDERS)} ${r.waiting === 1 ? "is" : "are"} affected${r.first ? `, the first starts ${format.date(r.first)}` : ""}.` : r.waiting ? `Enough in all, and ${format.count(r.waiting, ORDERS)} ${r.waiting === 1 ? "waits" : "wait"} for a delivery.` : CONDITION[r.conditions[0] ?? "enough"].means,
-    months: { label: `Balance at the end of each month, ${r.uom}`, months, values: r.balances },
+    months: { label: `Balance at the end of each month, ${r.uom}`, months: months.map((m) => format.monthShort(m)), values: r.balances },
     facts: [
       { label: "Usable now", value: `${quantity(r.opening)} ${r.uom}` },
       ...(r.held ? [{ label: "On quality hold", value: `${quantity(r.held)} ${r.uom}` }] : []),

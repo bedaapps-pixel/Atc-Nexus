@@ -386,6 +386,15 @@ def buying(request):
 
 
 @call("GET", right="read")
+def one_call(request):
+    """The line of one supplier in the list of suppliers, for the card over a name. None when nothing is asked of it."""
+    batch = with_steps(request.GET.get("revision")).active
+    months, skip = range_of(request.GET, batch.cutoff)
+    key = request.GET.get("key", "")
+    return {"calls": calls(batch, {k: a for k, a in answers(batch, months, skip).items() if k == key})}
+
+
+@call("GET", right="read")
 def supplier(request):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)

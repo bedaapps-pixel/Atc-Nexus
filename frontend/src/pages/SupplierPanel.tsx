@@ -7,6 +7,9 @@ import { useAct, useAnswer, useOpened } from "../hooks";
 import { Code, CopyText, Excluded, To, ToOrder, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
+import { ofSupplier } from "../tells/buying";
+import { ofDelivery } from "../tells/deliveries";
+import { telling } from "../tells/told";
 import { DAYS, ORDERS } from "../words";
 import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS, source, whence } from "../words/buying";
@@ -33,7 +36,7 @@ export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, on
   const of = (part: keyof typeof DELIVERY) => (data?.deliveries ?? []).filter((d) => partOf(d) === part);
   return (
     <SidePanel title={call.supplier} sub={whence(call.origin, call.country)} onClose={onClose} panelKey={call.key}>
-      <p>
+      <p ref={telling(() => ofSupplier(call, format))}>
         {call.dates ? <><b>{format.count(call.dates, LATE_LINES)}</b>, the oldest {format.count(call.oldest!, DAYS)}. </> : "Nothing is late. "}
         <span title={COUNTS.wait}>{WAITS(call.orders, call.ordersForLate, format.count(call.orders, ORDERS))}{call.frees > 0 && `; ${call.frees} can start after its answer`}.</span>
       </p>
@@ -77,7 +80,7 @@ function Line({ d, months, onFollow }: { d: Delivery; months: Months; onFollow: 
   const { format } = useHadi();
   const part = partOf(d);
   return (
-    <li data-excluded={d.excluded || undefined}>
+    <li data-excluded={d.excluded || undefined} ref={telling(() => ofDelivery(d, format))}>
       <span className="hd-row">
         <b><Code>{d.po || d.transfer}</Code></b>
         <span className="hd-end"><b>{quantity(d.open)} {d.uom}</b> open</span>

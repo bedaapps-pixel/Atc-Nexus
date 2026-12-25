@@ -1,4 +1,4 @@
-import { ofWeek } from "../tells/overview";
+import { ofLane, ofWeek } from "../tells/overview";
 import { telling } from "../tells/told";
 import { addDays, Button, Failed, Loading, useHadi, useMedia, type Format } from "hadi-ui";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
@@ -179,11 +179,13 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
     e.preventDefault();
     onAt(next);
   };
-  const head = ([name, note]: readonly [string, string], n: string, y: number, whose = "") =>
+  const sums = { parts, late: come.late, dated: come.deliveries.reduce((a, b) => a + b, 0), due: due[last]!, able: able[last]! };
+  const lane = (of: keyof typeof WEEKS.lanes, n: number) => ({ ref: telling(() => ofLane(of, n, sums, format)), className: "nx-lane-of" });
+  const head = (of: keyof typeof WEEKS.lanes, count: number, y: number, whose = "", [name, note]: readonly [string, string] = WEEKS.lanes[of], n = format.number(count)) =>
     tight ? (
-      <g><text x={0} y={y - 26} className="nx-lane">{name}{whose && <tspan dx={6} className="nx-says">{whose}</tspan>}</text><text x={0} y={y - 10} className="nx-says"><tspan className="nx-n">{n}</tspan><tspan dx={6}>{note.replace(/\n(?=[A-Z])/g, ". ").replaceAll("\n", " ")}</tspan></text></g>
+      <g {...lane(of, count)}><text x={0} y={y - 26} className="nx-lane">{name}{whose && <tspan dx={6} className="nx-says">{whose}</tspan>}</text><text x={0} y={y - 10} className="nx-says"><tspan className="nx-n">{n}</tspan><tspan dx={6}>{note.replace(/\n(?=[A-Z])/g, ". ").replaceAll("\n", " ")}</tspan></text></g>
     ) : (
-      <g>
+      <g {...lane(of, count)}>
         <text x={0} y={y + 10} className="nx-lane">{name}</text>
         <text x={0} y={y + 36} className="nx-lane-n">{n}</text>
         {[...note.split("\n"), whose].filter(Boolean).map((s, i) => <text key={s} x={0} y={y + 55 + i * 15} className="nx-says">{s}</text>)}
@@ -248,14 +250,14 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
           <svg width={first} height={height} viewBox={`0 0 ${first} ${height}`}>
             <rect className="nx-hz-under" width={first - 1} height={height} />
             <text className="nx-says" x={SIDE + (tight ? 0 : 8)} y={tight ? 28 : 12}>{WEEKS.noDate}</text>
-            {head(WEEKS.lanes.due, format.number(due[last]! - able[last]!), Y1)}
+            {head("due", due[last]! - able[last]!, Y1)}
             {ticks.map((v) => <text key={v} x={first - 8} y={sum(v)} textAnchor="end" dominantBaseline="central" className="nx-says">{format.number(v)}</text>)}
-            {head(WEEKS.lanes.starts, format.number(starts.reduce((n, s) => n + s.length, 0)), Y2)}
+            {head("starts", starts.reduce((n, s) => n + s.length, 0), Y2)}
             {never.length > 0 && <><text x={pen} y={Y2 + H2 - 14} textAnchor="middle" className="nx-n">{format.number(never.length)}</text><text x={pen} y={Y2 + H2} textAnchor="middle" className="nx-says">{WEEKS.noStart}</text></>}
-            {head([WEEKS.lanes.deliveries[0], WEEKS.late(format.number(come.late))], format.number(come.deliveries.reduce((a, b) => a + b, 0) + come.late), Y3, plant)}
+            {head("deliveries", sums.dated + come.late, Y3, plant, [WEEKS.lanes.deliveries[0], WEEKS.late(format.number(come.late))])}
             {come.late > 0 && <><rect className="nx-block" data-part="late" x={pen - wide / 2} width={wide} y={Y3 + H3 - (come.late / mostCome) * H3} height={(come.late / mostCome) * H3} rx={2} /><text x={pen + wide / 2 + 5} y={Y3 + H3 - 6} className="nx-n">{format.number(come.late)}</text></>}
             <line x1={SIDE} x2={first} y1={Y3 + H3} y2={Y3 + H3} className="nx-axis" />
-            {head(WEEKS.lanes.below, format.number(come.below[last] ?? 0), Y4, plant)}
+            {head("below", come.below[last] ?? 0, Y4, plant)}
             {groups.map(({ group, lack }, r) => {
               const [y, name] = [Y5 + r * row, group || GROUP.none];
               return (

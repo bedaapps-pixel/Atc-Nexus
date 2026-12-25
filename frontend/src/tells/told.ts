@@ -39,7 +39,7 @@ export interface Told {
   lines?: Step[];
   /** The parts it is made of, each list one bar. */
   shares?: { label?: string; of: Share[] }[];
-  /** Month by month. `at`: the one that the figure is of. */
+  /** Month by month, or by half month or week: `months` are their names. `at`: the one that the figure is of. */
   months?: { label: string; months: string[]; values: (number | null)[]; at?: number };
   /** The days of an order on one line. */
   days?: { files: string; start: string; ready: string; /** None: nobody knows how late it is. */ late: number | null };
@@ -58,8 +58,8 @@ export interface Told {
 export type Answer = Told | Thing | null | undefined;
 export const isThing = (a: Told | Thing): a is Thing => "kind" in a;
 
-/** `row`: the key of the row. `column`: the head of the cell, as it is written. */
-type Tell = (row: string, column: string) => Answer;
+/** `row`: the key of the row, null for the head itself. `column`: the head of the cell, as it is written. */
+type Tell = (row: string | null, column: string) => Answer;
 const lists = new WeakMap<Element, RefObject<Tell>>();
 /** The list in `box` answers for its cells. It costs nothing until somebody rests on one. A row says its key in a hidden `data-row`. */
 export function useTells(box: RefObject<Element | null>, tell: Tell | undefined): void {
@@ -69,7 +69,7 @@ export function useTells(box: RefObject<Element | null>, tell: Tell | undefined)
   // After every draw: a list can wait for its rows, and has no box until then.
   useEffect(() => { if (box.current && has) lists.set(box.current, now); });
 }
-export function askList(cell: Element, row: string, column: string): Answer {
+export function askList(cell: Element, row: string | null, column: string): Answer {
   for (let e: Element | null = cell; e; e = e.parentElement) {
     const list = lists.get(e);
     if (list) return list.current(row, column);

@@ -16,7 +16,9 @@ import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked } from "../table";
 import { useEdge } from "../edge";
-import { ofMonth } from "../tells/figures";
+import { ofNeed, ofReceipt } from "../tells/deliveries";
+import { ofMonth, rowOf } from "../tells/figures";
+import { useTells, type Answer } from "../tells/told";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
@@ -189,12 +191,17 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
 }
 
 /** A table inside the page: it fades at its edge where there is more, and on a phone each row is a card. */
-function Table<T>(props: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[] }) {
+function Table<T>({ tells, ...props }: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[]; tells: (row: T, column: string) => Answer }) {
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
+  useTells(box, (key, column) => {
+    const row = props.rows.find((r) => props.rowKey(r) === key);
+    return row && tells(row, column);
+  });
+  const cell = (c: Column<T>, r: T) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-row={props.rowKey(r)} /></>;
   return (
     <div ref={box} className="nx-list nx-plain">
-      <DataTable {...props} columns={props.columns.map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" zoom={false} />
+      <DataTable {...props} columns={props.columns.map((c, i) => ({ ...c, ...(i === 0 && { cell: (r: T) => cell(c, r) }), pinned: i === 0, filterable: false, sortable: false }))} phone="cards" zoom={false} />
     </div>
   );
 }
@@ -225,7 +232,7 @@ function Months({ m }: { m: MaterialDetail }) {
   ];
   return (
     <Section title={`Month by month, in ${m.uom}`} note={SUM}>
-      <Table label={`${m.code} month by month`} columns={columns} rows={m.months} rowKey={(t) => t.first} noun={MONTHS} />
+      <Table label={`${m.code} month by month`} columns={columns} rows={m.months} rowKey={(t) => t.first} noun={MONTHS} tells={(t, column) => ofMonth(rowOf(m), column, m.months.indexOf(t), m.months.map((x) => x.first), format)} />
       <Older m={m} />
     </Section>
   );
@@ -276,7 +283,7 @@ function Deliveries({ m, months }: { m: MaterialDetail; months: number }) {
     <Section title="Deliveries" note={DELIVERY}>
       <div className="nx-gap">
         {late && m.months.every((t) => t.dated === 0) && <Notice tone="warning">{ONLY_LATE}</Notice>}
-        {m.receipts.length ? <Table label={`Deliveries of ${m.code}`} columns={columns} rows={m.receipts} rowKey={(r) => String(r.n)} noun={DELIVERIES} /> : <p>No delivery is open.</p>}
+        {m.receipts.length ? <Table label={`Deliveries of ${m.code}`} columns={columns} rows={m.receipts} rowKey={(r) => String(r.n)} noun={DELIVERIES} tells={(r) => ofReceipt(r, format)} /> : <p>No delivery is open.</p>}
       </div>
     </Section>
   );
@@ -311,7 +318,7 @@ function Turn({ m, months }: { m: MaterialDetail; months: number }) {
   return (
     <Section title="Who gets it, in their turn" note={TURN}>
       {m.needs.length ? (
-        <Table label={`Orders that need ${m.code}`} columns={columns} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} pageSize={m.needs.length > 25 ? 25 : undefined} />
+        <Table label={`Orders that need ${m.code}`} columns={columns} rows={m.needs} rowKey={(n) => String(n.n)} noun={ORDERS} tells={(n, column) => (column.startsWith("SEC") ? { kind: "order", key: n.order } : ofNeed(n, m.code, m.uom, format))} pageSize={m.needs.length > 25 ? 25 : undefined} />
       ) : (
         <p>No order of these months asks for it.</p>
       )}

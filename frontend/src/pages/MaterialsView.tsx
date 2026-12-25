@@ -16,10 +16,10 @@ import { shown, ticked } from "../table";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
-import { ofColumn } from "../tells/figures";
+import { headOf, ofColumn } from "../tells/figures";
 import { MaterialPanel, partOf } from "./MaterialPanel";
 import { TasksAbout } from "./TasksAbout";
-import { MissedOn, Periods, begins, keyIn, named, viewOf } from "./periods";
+import { MissedOn, Periods, begins, keyIn, viewOf } from "./periods";
 
 /** A row, with what it says only by half month or week, or from a later month on. */
 type Row = Figures & Partial<Pick<PeriodRow, "carried" | "missed">>;
@@ -172,7 +172,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               rows={rows}
               rowKey={keyOf}
               leads={to.material}
-              tells={(r, column) => ofColumn(r, column, (data?.periods ?? []).map((t) => t.first), data?.by === "month" && !later, format)}
+              tells={(r, column) => ofColumn(r, column, { periods: data?.periods ?? [], by: data?.by ?? "month", later }, format)}
               empty={
                 !text && !category && !todo ? (
                   <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
@@ -310,8 +310,7 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, onO
     ...(later ? [carriedColumn(plain)] : []),
     ...(whole ? [] : periods.map((t, i) => periodColumn(t as Span, i, { by, periods, rows, format, onOpen }))),
     ...(whole ? periods : []).flatMap(({ first: m }, i): Column<Row>[] => {
-      // The month stays one word: its head breaks before it.
-      const of = `${month(m)}\u00a0${m.slice(0, 4)}`;
+      const of = headOf({ first: m }, by, format);
       const last = i === periods.length - 1;
       return [
         {
@@ -374,8 +373,7 @@ const carriedColumn = (plain: { kind: "number"; filterable: false }): Column<Row
 function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }: Pick<Layout, "by" | "periods" | "rows" | "format" | "onOpen">): Column<Row> {
   return {
     id: `p${i}`,
-    // The month stays one word: its head breaks before it.
-    header: t.last === null ? `${NO_DATE}, ${format.monthShort(t.first)}` : `${named(t, by, format)}\u00a0${t.first.slice(0, 4)}`,
+    header: headOf(t, by, format),
     kind: "number",
     filterable: false,
     value: (r) => r.balances[i],

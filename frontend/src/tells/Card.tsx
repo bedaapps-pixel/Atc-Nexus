@@ -80,7 +80,6 @@ function Shares({ label, of }: NonNullable<Told["shares"]>[number]) {
 const [W, H, SIDE, HEAD, FOOT] = [312, 92, 16, 12, 26];
 /** The balance month by month: what is over the line of zero is there, what is under it is missing. */
 function Line({ label, months, values, at }: NonNullable<Told["months"]>) {
-  const { format } = useHadi();
   const known = values.filter((v) => v !== null);
   if (known.length < 2) return null;
   const [low, high] = [Math.min(0, ...known), Math.max(0, ...known)];
@@ -95,7 +94,7 @@ function Line({ label, months, values, at }: NonNullable<Told["months"]>) {
   return (
     <figure className="nx-tell-line">
       <figcaption>{label}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}: ${months.map((m, i) => `${format.monthShort(m)} ${quantity(values[i])}`).join(", ")}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}: ${months.map((m, i) => `${m} ${quantity(values[i])}`).join(", ")}`}>
         <defs>
           <clipPath id="nx-tell-over"><rect width={W} height={y(0)} /></clipPath>
           <clipPath id="nx-tell-under"><rect y={y(0)} width={W} height={H - y(0)} /></clipPath>
@@ -113,7 +112,7 @@ function Line({ label, months, values, at }: NonNullable<Told["months"]>) {
             <text className="nx-tell-here" x={Math.min(W - 30, Math.max(30, x(mark)))} y={y(here) - 9 < 11 || (here < 0 && y(here) - y(0) < 22) ? y(here) + 17 : y(here) - 9} textAnchor="middle">{inList(here)}</text>
           </>
         )}
-        {months.map((m, i) => (i % every === 0 || i === mark) && !(i !== mark && Math.abs(i - mark) < every) && <text key={m} x={x(i)} y={H - 2} textAnchor="middle" data-here={i === mark || undefined}>{format.monthShort(m)}</text>)}
+        {months.map((m, i) => (i % every === 0 || i === mark) && !(i !== mark && Math.abs(i - mark) < every) && <text key={m} x={x(i)} y={H - 2} textAnchor="middle" data-here={i === mark || undefined}>{m}</text>)}
       </svg>
     </figure>
   );

@@ -50,6 +50,7 @@ urlpatterns = [
     path("api/notes/messages", notes.messages),
     path("api/buying", buying.buying),
     path("api/buying.xlsx", lists_excel.buying_excel),
+    path("api/buying/call", buying.one_call),
     path("api/buying/supplier", buying.supplier),
     path("api/buying/material/<int:n>", buying.to_buy),
     path("api/overview", overview.overview),

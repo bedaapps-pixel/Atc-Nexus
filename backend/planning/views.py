@@ -508,7 +508,8 @@ def materials(request):
     return {
         "revision": site.revision,
         "months": months_from(site.active.cutoff, months),
-        "rows": store.material_rows(site.active_id, months),
+        # The card over a name asks for the row of one material, on a page that never read the whole list.
+        "rows": store.material_rows(site.active_id, months, request.GET.get("key")),
     }
 
 

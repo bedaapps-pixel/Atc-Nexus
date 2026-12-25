@@ -460,8 +460,9 @@ def _head(x: Line) -> dict[str, Any]:
     } | ({"off": number(x.off)} if x.off else {})
 
 
-def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
-    """What stands month by month is one list for each figure, in the order of the months."""
+def material_rows(batch_id: int, months: int, only: str | None = None) -> list[dict[str, Any]]:
+    """What stands month by month is one list for each figure, in the order of the months. `only`: the row of this one
+    material, `code|unit`."""
     return [
         _head(x)
         | {
@@ -477,6 +478,7 @@ def material_rows(batch_id: int, months: int) -> list[dict[str, Any]]:
             "credit": number(x.unconfirmed),
         }
         for x in lines(batch_id, months)
+        if only is None or f"{x.code}|{x.uom}" == only
     ]
 
 

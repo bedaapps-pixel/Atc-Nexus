@@ -16,6 +16,7 @@ import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, mon
 import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { shown } from "../table";
+import { ofReport, ofReportHead } from "../tells/reports";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { KEPT } from "../words/kept";
 import { FROM, REPORTS, SHARE } from "../words/reports";
@@ -227,6 +228,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={(r) => String(r.key)}
             leads={leads}
+            tells={(r, column) => ofReport(data!, r, column)}
+            means={(column) => ofReportHead(data, column)}
             noun={data?.noun}
             server={data?.long ? { total, pageSize: size } : undefined}
             expand={data?.long ? (r) => <From of={r} columns={data.columns} format={format} /> : undefined}
