@@ -15,7 +15,7 @@
   overflow: auto;
   border-block-start: 1px solid var(--hd-border);
   /* What the keys reach stands clear of the names, of the dates and of what stays at the far edge. */
-  scroll-padding: 60px calc(var(--none) + 8px) 8px calc(var(--names) + 8px);
+  scroll-padding: calc(60px * var(--nx-wider, 1)) calc(var(--none) + 8px) 8px calc(var(--names) + 8px);
 }
 .nx-dates-row {
   display: flex;
@@ -62,11 +62,11 @@
   z-index: 4;
   background: var(--hd-surface);
   color: var(--hd-muted);
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
 }
 .nx-dates-head > .nx-dates-row {
   align-items: stretch;
-  min-block-size: 54px;
+  min-block-size: calc(54px * var(--nx-wider, 1));
   border-block-end: 1px solid var(--hd-edge);
 }
 .nx-dates-head :is(.nx-dates-name, .nx-dates-side, .nx-dates-none) {
@@ -96,7 +96,7 @@
   position: sticky;
   inset-inline-start: calc(var(--names) + 8px);
   color: var(--hd-text);
-  font-size: 13px;
+  font-size: var(--hd-fs-table);
   font-weight: 600;
 }
 /* Where months stand close the year has no room: the first one and the panel say it. */
@@ -107,7 +107,7 @@
   font-size: inherit;
 }
 .nx-dates-cut {
-  inset-block: 26px 0;
+  inset-block: calc(26px * var(--nx-wider, 1)) 0;
   padding: 2px 0 0;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -152,7 +152,7 @@
 }
 .nx-dates-name small {
   color: var(--hd-muted);
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
 }
 .nx-dates :is(button, [data-stop]):focus-visible {
   outline: 2px solid var(--hd-action);
@@ -231,7 +231,7 @@
   inset-block-start: 50%;
   inset-inline-start: calc(100% + 12px);
   translate: 0 -50%;
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -247,7 +247,7 @@
   inset-inline-start: 10px;
   translate: 0 -50%;
   color: var(--hd-muted);
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
 }
 .nx-begin {
   display: inline-block;
@@ -300,7 +300,7 @@
 .nx-comes > span {
   grid-area: 1 / 1;
   color: white;
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
   font-weight: 700;
   line-height: 1;
 }
@@ -316,14 +316,14 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  block-size: 24px;
+  block-size: calc(24px * var(--nx-wider, 1));
   padding: 0 6px;
   border: 0;
   border-radius: var(--hd-radius-badge);
   background: color-mix(in srgb, var(--fill) 16%, var(--hd-surface));
   color: var(--hd-text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--hd-fs-note);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -378,7 +378,7 @@
   background: var(--square, none);
   color: var(--on, var(--hd-text));
   font: inherit;
-  font-size: 13px;
+  font-size: var(--hd-fs-table);
   text-align: end;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -431,11 +431,11 @@
 }
 /* How many are short in each period, as a small bar with its number. */
 .nx-dates-head:has(.nx-dates-short) > .nx-dates-row {
-  min-block-size: 84px;
+  min-block-size: calc(84px * var(--nx-wider, 1));
 }
 .nx-dates-short {
   position: absolute;
-  inset: 18px 0 2px;
+  inset: calc(18px * var(--nx-wider, 1)) 0 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -464,12 +464,12 @@
   display: grid;
   gap: 4px;
   inline-size: max-content;
-  max-inline-size: min(400px, calc(100vw - 16px));
+  max-inline-size: min(calc(400px * var(--nx-wider, 1)), calc(100vw - 16px));
   pointer-events: none;
 }
 .nx-tip-line {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: calc(48px * var(--nx-wider, 1)) minmax(0, 1fr) auto;
   gap: 8px;
   font-variant-numeric: tabular-nums;
 }
@@ -554,7 +554,7 @@
     padding-inline: 2px;
   }
   .nx-dates .nx-undated {
-    block-size: 20px;
+    block-size: calc(20px * var(--nx-wider, 1));
   }
 }
 @media print {
@@ -575,7 +575,13 @@
   }
 }
 @media (forced-colors: active) {
-  :is(.nx-strip, .nx-comes::before, .nx-begin, .nx-sign, .nx-undated::before, .nx-runs) {
+  .nx-strip,
+  .nx-comes::before,
+  .nx-begin,
+  .nx-sign,
+  .nx-undated::before,
+  .nx-runs,
+  .nx-square > button {
     forced-color-adjust: none;
   }
 }

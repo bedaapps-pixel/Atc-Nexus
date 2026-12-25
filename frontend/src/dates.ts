@@ -5,7 +5,6 @@ import type { By, Figures, PeriodRow, Span } from "./api/materials";
 import type { Held, OrderRow } from "./api/orders";
 import { NO_DATE_SHORT, type Level } from "./words/dates";
 
-
 /** Something on the axis. `at` and `size` are shares of its whole length, from 0 to 1. */
 export interface Cell {
   key: string;
@@ -39,8 +38,6 @@ export const shareOf = (day: string, { first, many }: Days) => daysBetween(first
 /** The days on which a cut begins (R040): half months on the 16th, weeks on the 8th, the 15th and the 22nd. */
 const BEGIN: Record<Exclude<By, "day">, number[]> = { month: [1], half: [1, 16], week: [1, 8, 15, 22] };
 export const cutsOf = (by: By, month: string): number[] => (by === "day" ? Array.from({ length: daysBetween(month, after(month)) }, (_, i) => i + 1) : BEGIN[by]);
-/** How many cuts there are at most in a month: what each needs of room is told once. */
-export const CUTS: Record<By, number> = { month: 1, half: 2, week: 4, day: 31 };
 
 export function axisOf(months: string[], by: By, format: Format): Axis {
   const days = daysOf(months);

@@ -30,7 +30,20 @@ _ID_MOST = 40  # of the name of a column
 PAGES: dict[str, tuple[str, ...]] = {
     "materials": ("view", "q", "category", "do", "by", "from", "months", "show"),
     "plan": ("q", "months"),
-    "orders": ("view", "q", "start", "held", "kind", "group", "odoo", "material", "alone", "unconfirmed", "months", "show"),
+    "orders": (
+        "view",
+        "q",
+        "start",
+        "held",
+        "kind",
+        "group",
+        "odoo",
+        "material",
+        "alone",
+        "unconfirmed",
+        "months",
+        "show",
+    ),
     "shortages": ("q", "category", "group", "sec", "action", "months"),
     "procurement": ("view", "q", "action", "origin", "country", "supplier", "material", "months"),
     **{

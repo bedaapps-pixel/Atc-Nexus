@@ -1,10 +1,10 @@
 /** Rows over dates: the names stay on the left, the dates on top, and only the rows in sight are drawn. The timeline and the map stand in it. */
 import { Empty, Failed, Loading, Segmented } from "hadi-ui";
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
+import { memo, use, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Axis, Cell } from "./dates";
 import { useFullList } from "./full";
-import { useRoom, useStep, type Answered } from "./hooks";
+import { useRoom, useStep, Wider, type Answered } from "./hooks";
 import { useTurns, Where, type Nearer } from "./nearer";
 import { Waits } from "./parts";
 import { SHAPES, SHOW_AS, type Shape } from "./words/dates";
@@ -72,7 +72,7 @@ export interface DateRowsProps<R> {
 const MORE = 6;
 const HEAD = 54;
 
-export function DateRows<R>({ label, rows, rowKey, axis, near, least, sides, heads, under, named, high, now, draw, tell, onOpen, openKey, leads, onSeen }: DateRowsProps<R>) {
+export function DateRows<R>({ label, rows, rowKey, axis, near, least: needs, sides: drawnAs, heads, under, named, high: tall, now, draw, tell, onOpen, openKey, leads, onSeen }: DateRowsProps<R>) {
   const box = useRef<HTMLDivElement>(null);
   const { w: wide, h: room } = useRoom(box, { w: 900, h: 600 });
   /** Back finds it where it was left. */
@@ -81,6 +81,11 @@ export function DateRows<R>({ label, rows, rowKey, axis, near, least, sides, hea
   const [stop, setStop] = useState(0);
   const [tip, setTip] = useState<{ row: number; mark: string; of: DOMRect } | null>(null);
   const paper = usePaper();
+  // All of it grows with the letters that a person chose, but on paper, where they are as Nexus begins.
+  const larger = use(Wider);
+  const by = paper ? 1 : larger;
+  const [least, high, headHigh] = [needs * by, Math.round(tall * by), HEAD * by];
+  const sides = { names: drawnAs.names * by, before: (drawnAs.before ?? 0) * by, after: (drawnAs.after ?? 0) * by, none: (drawnAs.none ?? 0) * by };
 
   useLayoutEffect(() => {
     if (box.current) Object.assign(box.current, { scrollTop: at.top, scrollLeft: at.left });
@@ -128,7 +133,7 @@ export function DateRows<R>({ label, rows, rowKey, axis, near, least, sides, hea
     if (!it || e.altKey || e.metaKey) return;
     const stops = (row: number) => [...(box.current?.querySelectorAll<HTMLElement>(`[data-row="${row}"] [data-stop]`) ?? [])];
     const col = stops(it.row).indexOf(e.target as HTMLElement);
-    const page = Math.max(1, Math.floor((room - HEAD) / high) - 1);
+    const page = Math.max(1, Math.floor((room - headHigh) / high) - 1);
     const far = e.ctrlKey;
     const next = {
       ArrowDown: [it.row + 1, col], ArrowUp: [it.row - 1, col], PageDown: [Math.min(rows.length - 1, it.row + page), col], PageUp: [Math.max(0, it.row - page), col],
@@ -153,11 +158,11 @@ export function DateRows<R>({ label, rows, rowKey, axis, near, least, sides, hea
   };
   useTurns(box, near, monthAt, { wheelOver: ".nx-dates-head" });
 
-  const beside = sides.names + (sides.before ?? 0) + (sides.after ?? 0) + (sides.none ?? 0);
+  const beside = sides.names + sides.before + sides.after + sides.none;
   const track = Math.max(wide - beside, least * axis.cuts.length);
   const closeBy = (cells: Cell[], needs: number) => track * Math.min(...cells.map((c) => c.size)) < needs;
-  const [close, tight] = [closeBy(axis.months, 76), closeBy(axis.cuts, 43)];
-  const size = { "--names": `${sides.names}px`, "--before": `${sides.before ?? 0}px`, "--after": `${sides.after ?? 0}px`, "--none": `${sides.none ?? 0}px`, "--least": `${least * axis.cuts.length}px`, "--high": `${high}px` } as CSSProperties;
+  const [close, tight] = [closeBy(axis.months, 76 * by), closeBy(axis.cuts, 43 * by)];
+  const size = { "--names": `${sides.names}px`, "--before": `${sides.before}px`, "--after": `${sides.after}px`, "--none": `${sides.none}px`, "--least": `${least * axis.cuts.length}px`, "--high": `${high}px` } as CSSProperties;
   const said = tip && rows[tip.row] !== undefined ? tell(rows[tip.row]!, tip.mark) : null;
   return (
     <>
@@ -189,7 +194,7 @@ export function DateRows<R>({ label, rows, rowKey, axis, near, least, sides, hea
               {now !== undefined && <i className="nx-dates-now" style={{ insetInlineStart: share(now) }} />}
             </div>
           </div>
-          {drawn.map((i) => <Row key={rowKey(rows[i]!)} r={rows[i]!} i={i} top={i * high} stop={i === held} open={rowKey(rows[i]!) === openKey} leads={leads?.(rows[i]!)} sides={sides} draw={draw as (r: unknown) => ReturnType<typeof draw>} cells={!!named} />)}
+          {drawn.map((i) => <Row key={rowKey(rows[i]!)} r={rows[i]!} i={i} top={i * high} stop={i === held} open={rowKey(rows[i]!) === openKey} leads={leads?.(rows[i]!)} before={!!sides.before} after={!!sides.after} none={!!sides.none} draw={draw as (r: unknown) => ReturnType<typeof draw>} cells={!!named} />)}
         </div>
       </div>
       {said && <Tip of={tip!.of}>{said}</Tip>}
@@ -206,20 +211,23 @@ interface RowProps {
   stop: boolean;
   open: boolean;
   leads?: string;
-  sides: Sides;
+  /** Which columns stand beside the dates. */
+  before: boolean;
+  after: boolean;
+  none: boolean;
   draw: (r: unknown) => ReturnType<DateRowsProps<unknown>["draw"]>;
   /** Each cut is a cell of its own. */
   cells: boolean;
 }
-const Row = memo(function Row({ r, i, top, stop, open, leads, sides, draw, cells }: RowProps) {
+const Row = memo(function Row({ r, i, top, stop, open, leads, before, after, none, draw, cells }: RowProps) {
   const it = draw(r);
   return (
     <div role="row" aria-rowindex={i + 2} aria-selected={open} data-row={i} data-leads={leads} className="nx-dates-row" style={{ insetBlockStart: top }}>
       <div role="rowheader" className="nx-dates-name"><button type="button" data-stop tabIndex={stop ? 0 : -1} aria-label={it.says}>{it.name}</button></div>
-      {!!sides.before && <div role="gridcell" className="nx-dates-side">{it.before}</div>}
+      {before && <div role="gridcell" className="nx-dates-side">{it.before}</div>}
       <div role={cells ? "presentation" : "gridcell"} className="nx-dates-axis">{it.dates}</div>
-      {!!sides.after && <div role="gridcell" className="nx-dates-side">{it.after}</div>}
-      {!!sides.none && <div role="gridcell" className="nx-dates-none">{it.none}</div>}
+      {after && <div role="gridcell" className="nx-dates-side">{it.after}</div>}
+      {none && <div role="gridcell" className="nx-dates-none">{it.none}</div>}
     </div>
   );
 });
