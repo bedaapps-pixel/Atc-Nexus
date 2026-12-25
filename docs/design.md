@@ -154,6 +154,29 @@ Settings stands in the menu below the pages of the day. “Written twice?” is 
 
 What it costs in presses: a kept report to Excel 2 (view, Export); leaving a material out 3 from its panel (Leave out, why, save); taking off 3 after the proof is written (pair, proof, approve).
 
+## The eight reports and the team
+
+Drawn on 24 December 2026 with the parts of the application itself, on made-up data; proposed, not yet seen by the owner.
+
+| Page | Question | Picture |
+|---|---|---|
+| Reports | Which list answers my question, and for whom is it? | `docs/shots/plan-4/01-reports.png` |
+| Reports, one opened | Is this what I want to send? | `02-report-shortages.png`, `03-report-requirements.png`, dark `15-dark-report.png`, phone `12-phone-report.png` |
+| Tasks | What waits for me, and for how long? | `04-tasks.png`, phone `13-phone-tasks.png` |
+| Tasks, one opened | Whose turn is it, and what happened? | `05-task.png`, dark `16-dark-task.png` |
+| The bell; Tasks, Notices | What concerns me since I last looked? | `06-bell.png`, `07-notices.png` |
+| A panel of an order, a material, a supplier | Does somebody have this already? | `14-order-tasks.png` |
+| Settings, Accounts | Who is in, and what may they do? | `08-accounts.png`, `09-account.png`, phone `17-phone-account.png` |
+| Settings, Who may do what | What does a role mean? | `10-rights.png` |
+| Settings, Activity | Who did that, and when? | `11-activity.png` |
+| Settings, Errors; Guide; My account | What failed? How is it done? What is known about me? | in the clickable drawing |
+
+Where they stand: the menu gets Reports and Tasks between Procurement and Data. The bell stands beside the account at the foot of the menu, since the owner wants no bar on top; on a phone it is in the small bar. Notices are a view of Tasks, because nearly all of them speak of one. Accounts, rights, activity and errors are views of Settings and are seen by a Super Admin alone. Guide and My account open from the menu of the account.
+
+What it costs in presses: a kept report to Excel 3 from the menu; a task from an open order 4 and one line of words; handing over 3; closing an account 3, with who takes the tasks.
+
+The drawing leaves out: choosing the month end in QC hold impact (R052), the photo itself, and the views Materials left out and How Nexus counts, which were drawn with piece 3.
+
 ## The words of piece 2
 
 | Word | Means |
