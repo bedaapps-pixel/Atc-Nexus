@@ -1,6 +1,7 @@
 """The assistant, with a provider that says what a test tells it to: what leaves Nexus, what is shown of what comes back,
 who may ask and how much, and who answers when the container is stopped or the plan is another one."""
 
+import io
 import json
 import uuid
 from collections.abc import Callable
@@ -9,6 +10,7 @@ from decimal import Decimal
 from itertools import pairwise
 
 import pytest
+from django.core.management import CommandError, call_command
 from django.test import Client
 from django.utils import timezone
 
@@ -410,3 +412,26 @@ def test_a_name_is_hidden_however_it_is_typed(c, here):
         f"ليه {SECRET_ORDER.lower()}، و«{SECRET_CODE}» من hidden متأخر 250؟ والـ{SECRET_CODE}ده؟", batch, ledger
     )
     assert said == "ليه O1، و«M1» من S1 متأخر 250؟ والـM1ده؟"
+
+
+@pytest.mark.parametrize("why, says", [("", ""), ("key", "does not take"), ("away", "did not answer")])
+def test_a_key_is_tried_before_it_is_kept_and_never_said_again(monkeypatch, why, says):
+    tried, said = [], io.StringIO()
+
+    class Trying:
+        def __init__(self, key, model):
+            tried.append(key)
+
+        def tried(self):
+            if why:
+                raise Away(why)
+
+    monkeypatch.setattr(provider, "Claude", Trying)
+    monkeypatch.setattr("sys.stdin", io.StringIO("sk-ant-made-up\n"))
+    if why:
+        with pytest.raises(CommandError, match=says) as e:
+            call_command("assist", "--try-key", stdout=said)
+        said.write(str(e.value))
+    else:
+        call_command("assist", "--try-key", stdout=said)
+    assert tried == ["sk-ant-made-up"] and "sk-ant" not in said.getvalue() and said.getvalue()

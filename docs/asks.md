@@ -36,3 +36,10 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A030 | A table can fill the whole screen, and go back to its size | 2026-12-25 | this change, `full.tsx` |
 | A031 | What a page holds fills its whole width, on every page, from now on; pictures shown before it goes out | 2026-12-25 | the next change |
 | A032 | From the reading of A029 and A030, harmless: a mark on a phone that a filter is on while the list fills the window; “Normal size” at the end of its line also when it takes one of its own; Tab in the order of the bar | 2026-12-25 | the next change |
+| A033 | An assistant that answers from the figures of Nexus, with a key of the owner's own; the owner sets the limit of the month and opens it for each person | 2026-12-25 | this change, `ai.md` |
+| A034 | It draws charts, makes reports, clean Excel and PDF files, at once and at an hour of every day; what changed since the last files, alerts, what if, tasks by words, views, messages to suppliers | 2026-12-25 | this change |
+| A035 | Its reports are ones to hand to the management as they are, in English; Arabic only in the answer to an Arabic question | 2026-12-25 | this change |
+| A036 | A report as one says it: its name letter for letter, its charts, its parts and how they look, changed by one more sentence | 2026-12-25 | this change |
+| A037 | The eight reports in the look of A035 | 2026-12-25 | later: a change of its own |
+| A038 | A page of one's own on the dashboard, built by words and arranged | 2026-12-25 | later: after the dashboard |
+| A039 | Seen while building A033, harmless: in Settings the views after “Errors” step aside when its number arrives | 2026-12-25 | later |

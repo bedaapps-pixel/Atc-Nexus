@@ -5,15 +5,15 @@ from __future__ import annotations
 
 import json
 import math
-import re
+import subprocess
+import sys
+import threading
 from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
-
-import typst
 
 from planning.excel import UNKNOWN
 
@@ -32,15 +32,14 @@ LETTERS_ACROSS = 104  # of a page that stands
 NAME_MOST = 34  # letters beside a bar
 # Two columns that are read as one: the second stands under the first.
 PAIRS = {"code": "name", "ref": "product"}
-_fonts: list[typst.Fonts] = []  # read once
+CELLS_MOST = 9_000  # of all the tables on paper: about 450 MB while it is set
+SECONDS_MOST = 120
+_one = threading.Lock()
 
 
 def draw(of: Content) -> bytes:
-    if not _fonts:
-        folder = str(HERE / "fonts")
-        _fonts.append(typst.Fonts(include_system_fonts=False, include_embedded_fonts=True, font_paths=[folder]))
-    has_excel = EXCEL in of.files
-    sections = [_section(x, has_excel) for x in of.sections]
+    has_excel, room = EXCEL in of.files, _room(of.sections)
+    sections = [_section(x, has_excel, rows) for x, rows in zip(of.sections, room, strict=True)]
     wide = max((x["across"] for x in sections if x["table"]), default=0) > LETTERS_ACROSS
     said = {
         "title": _words(of.title),
@@ -57,15 +56,32 @@ def draw(of: Content) -> bytes:
         | {"HEAD": looks.HEAD_TINT},
         "unsure": INKS["unsure"],
     }
-    page = {x: (HERE / x).read_bytes() for x in ("paper.typ", "mark.svg")} | {"paper.json": json.dumps(said).encode()}
-    page["main.typ"] = page.pop("paper.typ")
-    out, close = (typst.compile(page, format="pdf", font_paths=_fonts[0], sys_inputs={"close": x}) for x in "ny")
-    # Rows that stand a little closer often save a last page with hardly anything on it.
-    return close if _pages(close) < _pages(out) else out
+    return _set(json.dumps(said).encode())
 
 
-def _pages(pdf: bytes) -> int:
-    return max(map(int, re.findall(rb"/Count (\d+)", pdf)), default=0)
+def _room(sections: Sequence[Section]) -> list[int]:
+    """How many rows of each part may stand on paper. When all of them together are too many, those that ask for little
+    have it all, and the others the same share each."""
+    out, left = [x.most for x in sections], CELLS_MOST
+    wide = [max(1, min(COLUMNS_MOST, len(_places(x)))) for x in sections]
+    asked = {i: min(x.most, len(x.rows)) * wide[i] for i, x in enumerate(sections) if x.table and x.most}
+    for n, i in enumerate(sorted(asked, key=asked.__getitem__)):
+        share = left // (len(asked) - n)
+        if asked[i] > share:
+            out[i] = max(SHORT, share // wide[i])
+        left -= min(asked[i], share)
+    return out
+
+
+def _set(page: bytes) -> bytes:
+    """One at a time: each may take half of the memory that there is."""
+    with _one:
+        done = subprocess.run(  # noqa: S603  our own program, and nothing of a person in the command
+            [sys.executable, "-I", str(HERE / "typesetter.py")], input=page, capture_output=True, timeout=SECONDS_MOST
+        )
+    if done.returncode or not done.stdout.startswith(b"%PDF"):
+        raise RuntimeError("no PDF came")  # what it said may have names of the plan in it
+    return done.stdout
 
 
 def _words(said: str) -> dict[str, Any]:
@@ -90,11 +106,12 @@ def _decision(x: Decision) -> dict[str, Any]:
 # ------------------------------------------------------------------ a table
 
 
-def _section(of: Section, has_excel: bool) -> dict[str, Any]:
+def _section(of: Section, has_excel: bool, room: int) -> dict[str, Any]:
+    """`room`: how many rows may stand on paper; 0: a short list."""
     places = _places(of)
     left = len(places) - COLUMNS_MOST
     places = places[:COLUMNS_MOST]
-    groups, notes = _some(of)
+    groups, notes = _some(of, room)
     drawn = [
         {
             "head": _group(of, name, len(whole)) if of.under is not None else None,
@@ -108,7 +125,10 @@ def _section(of: Section, has_excel: bool) -> dict[str, Any]:
         notes.append(f"{left} more columns are left out")
     widths = [_width(of, at, [row[i] for g in drawn for row in g["rows"]] + ([foot[i]] if foot else []))
               for i, at in enumerate(places)]  # fmt: skip
-    where = "All of it stands in the Excel file." if has_excel else "An Excel file has all of it."
+    all_of_it = "All of it" if of.total <= len(of.rows) else f"The first {len(of.rows):,}"
+    where = f"{all_of_it} {'stand' if all_of_it[0] == 'T' else 'stands'} in the Excel file."
+    if not has_excel:
+        where = f"An Excel file has {all_of_it[0].lower()}{all_of_it[1:]}."
     note = f"Which rows: {of.shown}, {of.period}. "
     return {
         "title": _words(of.title),
@@ -144,20 +164,20 @@ def _places(of: Section) -> list[_Place]:
     return [_Place(i, pairs.get(i), unit if i in quantities else None) for i in at.values() if i not in gone]
 
 
-def _some(of: Section) -> tuple[list[tuple[Any, list[list[Any]], list[list[Any]]]], list[str]]:
+def _some(of: Section, most_rows: int) -> tuple[list[tuple[Any, list[list[Any]], list[list[Any]]]], list[str]]:
     """The rows that stand on paper, by their heading, and what is left out. A list that is cut says so."""
     groups, notes = of.groups if of.rows else [], []
     if of.under is None:
-        most = of.most or (SHORT if len(of.rows) > SHORT + WHOLE_LEAST else len(of.rows))
+        most = most_rows or (SHORT if len(of.rows) > SHORT + WHOLE_LEAST else len(of.rows))
         if len(of.rows) > most or of.total > len(of.rows):
             notes.append(f"The first {min(most, len(of.rows)):,} of {of.many(of.total)} stand here")
         return [(None, of.rows[:most], of.rows)] if groups else [], notes
-    if not of.most:
+    if not most_rows:
         few = groups if len(groups) <= SHORT_GROUPS + 2 else groups[:SHORT_GROUPS]
         each = max(SHORT_IN_GROUP, 2 * SHORT // max(1, len(few)))
         some = [(name, rows if len(rows) <= each + WHOLE_LEAST else rows[:each], rows) for name, rows in few]
     else:
-        some, room = [], of.most
+        some, room = [], most_rows
         for name, rows in groups:
             if room <= 0:
                 break

@@ -312,6 +312,15 @@ def many(omar, ann, n=10_000):
     )
 
 
+def test_what_only_a_later_version_knows_is_left_out_when_that_one_was_taken_back(three):
+    (_, ann), (b, omar), _ = three
+    for kind, detail in (("said_by_a_later_one", {}), ("rights", {"role": "viewer", "given": ["export", "later"]})):
+        Notice.objects.create(to_id=omar, kind=kind, at=timezone.now(), detail={"by": ann} | detail)
+    [row] = told(b)["rows"]
+    assert row["kind"] == "rights" and row["of"]["given"] == ["Take Excel files"]
+    assert minute(b)["unread"] == 1
+
+
 def test_t124_ten_thousand_notices_do_not_slow_the_question_of_the_minute(three):
     (a, ann), (b, omar), _ = three
     give(a, omar)

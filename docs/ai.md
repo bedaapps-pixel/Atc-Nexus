@@ -1,0 +1,84 @@
+# The assistant
+
+“Ask AI” answers questions about the plan in use, from the figures of Nexus alone, and makes charts, reports, Excel files and PDF files. The owner said yes to it on 25 December 2026. It is closed for everybody until a Super Admin opens it for a person (right `assistant`).
+
+## What it may do, and what it never does
+
+| It does at once | It lays before the person, who presses | It never does |
+|---|---|---|
+| Looks up tables of the plan, compares it with the one before, works out a “what if” in memory | Gives a task, sets a report or an alert at an hour, keeps a view | Publishes, deletes, touches an account or a right |
+| Draws charts and makes files, for whoever may take Excel files | | Writes to Odoo, or sends anything out of Nexus |
+| Writes a message for a supplier, to copy | | Works out a figure by itself |
+
+A person never gets more through it than their own rights allow, also in a report of every morning: it is asked again each time.
+
+## Figures and names
+
+- **The provider never writes a figure.** Each cell goes out as `a7=596.83` and comes back as `[[a7]]`; Nexus puts the figure in. An answer with a digit of its own is not shown: it is written again, twice at most (`ledger.py`).
+- **Totals are worked out by Nexus**, and what must not be added up is refused with the reason (`query.py`).
+- **Names stay here.** Codes, descriptions of materials, order numbers, suppliers and people go out as `M3` or `S1`, never with what they stand for. A sales line does not go out at all. What a person types is searched for the names of the plan first (`names.py`). **A name that is spelt otherwise than in the plan is not known, and goes out as it was typed.**
+- What does go out: the words of the question, quantities, days, units, states, and which rows belong together. Nothing says whose plant it is or who asks.
+
+Real data goes to the provider only after the factory has agreed to that in writing. Until then the key stays out of the server.
+
+## Where it runs
+
+A container of its own, `assistant` in `compose.yaml`, on the image of the application. It takes the questions from the database, three at a time, and makes the reports that somebody wants at an hour. The application only writes a question down and reads its answer.
+
+- **It alone has the key.** It stands in `.env`, and no other container is told it. It is in no table, log or page.
+- **Nexus is whole without it.** It stands behind a profile of compose, so no release waits for it or fails with it. `scripts/follow.sh` brings it to the version that runs, within a minute after the release (`scripts/assistant.sh`).
+- **Without a key** nobody can ask, and the pages say why. Reports and alerts at an hour go on: they need no provider and cost nothing.
+- It may use 1 GB of memory and one processor.
+
+## The key
+
+On the server, as root, in the folder Nexus stands in:
+
+```
+scripts/server/ai-key.sh             # asks for the key; what is pasted is not shown
+scripts/server/ai-key.sh --remove    # takes it away
+```
+
+The key is tried first, which costs nothing. When it is not taken, nothing is changed. The application is not started again for it. The key is never sent in a chat or a mail, and never typed after the command: there it would stay in the history of the shell.
+
+Put a limit at the provider as well, on its page “Limits”: that one holds even if Nexus counted wrong.
+
+## What it costs
+
+Counted from the prices of the provider on 25 December 2026, in `money.py`. For a million tokens:
+
+| Model | Read | Written | Kept for the next question | Read again |
+|---|---|---|---|---|
+| `claude-sonnet-5-6`, the usual one | $2 | $10 | $2.50 | $0.10 |
+| `claude-haiku-5-5` | $0.10 | $0.50 | $0.125 | $0.01 |
+
+- The limit of the month, and how many questions a person has in a day, are set in Settings, Ask AI. At the limit nobody can ask until the next month or a higher limit.
+- One question ends at $0.60 at the latest and answers with what it has.
+- About 5.5 cents for a question is an estimate: it was never asked with a real key yet.
+- Another model: `NEXUS_AI_MODEL` in `.env`, then `scripts/assistant.sh now`. One whose price is not known is refused.
+
+## How long it is kept
+
+Questions, answers and files: 30 days, then the assistant's container deletes them. Reports and alerts at an hour stay until their owner takes them away. What was spent stays, by day and person, without the words.
+
+## When it does not answer
+
+| The page says | Then |
+|---|---|
+| It is not set up yet | There is no key: “The key” above |
+| It does not answer at the moment | `docker compose --profile assistant ps` and `docker compose --profile assistant logs --tail 50 assistant`. Then `scripts/assistant.sh now` |
+| The provider does not take the key, or the balance is used up | Put it right at the provider. A new key: `scripts/server/ai-key.sh` |
+| The limit of the month is reached | Settings, Ask AI |
+
+To stop it altogether: `docker compose --profile assistant stop assistant` stops it for a minute only, as the clock starts it again. Take the key away instead, or the right from each person.
+
+## Going back to a version from before it
+
+Release 2 (`7059439`) cannot read three kinds of notice that this one writes: that a report is ready, an alert, and that the assistant was opened for somebody. Whoever has one would see no notices there. So when that version answers again, on the server:
+
+```
+docker compose exec -T db psql -U nexus -d nexus -c "delete from team_notice where kind in ('paper', 'alert') or (kind = 'rights' and detail->'given' ? 'assistant')"
+docker rm -f nexus-assistant-1
+```
+
+Nothing hangs on a notice. The second line takes away the container, which that version does not know. Conversations, reports at an hour and the right stay in the database, and are there again with the next version that has the assistant. Versions from this one on leave out what only a later one knows.

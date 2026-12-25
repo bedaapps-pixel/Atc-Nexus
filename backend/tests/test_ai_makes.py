@@ -12,7 +12,7 @@ import pytest
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from ai import papers, regular
+from ai import paper_pdf, papers, regular, reports
 from ai.asker import answer
 from ai.ledger import Ledger
 from ai.management.commands.assist import clean_up, take
@@ -671,6 +671,24 @@ def test_what_if_a_delivery_an_order_or_a_hold_is_another(two):
     does(d, "find", text="P/PCON/00001")
     told(d, {"what": "order_starts", "of": "O1", "day": "2026-12-20"})
     assert figures(d)["Start, P/PCON/00001"] == "2026-12-20"
+
+
+def test_long_lists_share_the_paper_and_say_what_is_not_there(two):
+    """What sets a page takes memory by the cell, so a report has only so many of them."""
+    part = {"about": "", "front": False, "table": True, "columns": [], "under": "", "rows": 1000, "chart": None}
+    parts = [part | {"title": x, "query": Query(table=x).kept()} for x in ("requirements", "materials", "readiness")]
+    needs, materials, orders = papers.content(desk(), reports.BRIEF | {"parts": parts}).sections
+    for of, stand, total in ((needs, 30, 30), (materials, 5000, 58_523), (orders, 5000, 5000)):
+        of.rows, of.total = of.rows[:1] * stand, total
+    of_needs, of_materials, of_orders = paper_pdf._room([needs, materials, orders])
+    assert of_needs >= 30 and 100 < of_materials < 1000 and 100 < of_orders < 1000
+
+    said = paper_pdf._section(materials, True, of_materials)
+    assert sum(len(g["rows"]) for g in said["groups"]) == of_materials
+    first = f"The first {of_materials} of 58,523 materials stand here. The first 5,000 stand in the Excel file."
+    assert first in said["note"]
+    assert "All of it stands in the Excel file." in paper_pdf._section(orders, True, of_orders)["note"]
+    assert "stand here" not in paper_pdf._section(needs, True, of_needs)["note"]
 
 
 def test_what_if_refuses_what_it_cannot_do(two):
