@@ -22,6 +22,7 @@ from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
 from team.acts import UNKNOWN
 from team.rights import rights_of
+from team.turns import glance
 
 from . import deductions, door, jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
@@ -172,7 +173,7 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
 def revision(request):
     """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
     site = Site.objects.select_related("active").get(pk=1)
-    out = {"revision": site.revision, "today": timezone.localdate()}
+    out = {"revision": site.revision, "today": timezone.localdate(), "tasks": glance(request.user)}
     if site.active is None:
         return out
     return out | {"steps": steps.standing(site.active)} | _judged(site, site.active)

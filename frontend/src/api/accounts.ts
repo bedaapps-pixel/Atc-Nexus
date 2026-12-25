@@ -55,7 +55,8 @@ export const accounts = () => get<Accounts>("/api/accounts");
 export const makeAccount = (name: string, of: AccountForm, key: string) => post<WithPassword>("/api/accounts", { name, ...of, key });
 export const changeAccount = ({ id, version }: Account, of: AccountForm) => post<{ account: Account }>(`/api/accounts/${id}`, { ...of, version });
 export const givePassword = ({ id, version }: Account, key: string) => post<WithPassword>(`/api/accounts/${id}/password`, { version, key });
-export const closeAccount = ({ id, version }: Account) => post<{ account: Account }>(`/api/accounts/${id}/close`, { version });
+/** `handTo`: who takes the open tasks, in the same step. Needed when there are any, else refused with `hand_to`. */
+export const closeAccount = ({ id, version }: Account, handTo?: number) => post<{ account: Account }>(`/api/accounts/${id}/close`, { version, handTo });
 export const openAccount = ({ id, version }: Account) => post<{ account: Account }>(`/api/accounts/${id}/open`, { version });
 /** After a refusal with `changed`: the account as it is now. */
 export const accountThere = (e: ApiError): Account | undefined => (e.body as { account?: Account }).account;

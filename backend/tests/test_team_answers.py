@@ -17,6 +17,7 @@ from django.db import connection
 
 from planning.models import SignInTry
 from team import faults
+from team.models import Task
 from tests.test_accounts import as_is, made, new, png, sign_in
 from tests.test_answers import written
 from tests.test_rights import signed_in
@@ -24,7 +25,7 @@ from tests.test_server import fresh, post, publish  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 FILE = Path(__file__).parents[2] / "frontend/src/made/team.ts"
-MOMENT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z")
+MOMENT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z")
 FIRST = datetime(2026, 12, 21, 6, tzinfo=UTC)
 HEAD = """/**
  * What the server really answers about the team. Written by backend/tests/test_team_answers.py and never by hand:
@@ -45,7 +46,7 @@ def counted_anew():
 
 
 def settled(value):
-    """The same whenever it is written: the moments keep their order, a minute apart, and the password is nobody's."""
+    """The same whenever it is written: the moments that no test has set keep their order, a minute apart, and the password is nobody's."""
     text = json.dumps(value)
     moments = {m: FIRST + timedelta(minutes=i) for i, m in enumerate(sorted({*MOMENT.findall(text)}))}
     text = MOMENT.sub(lambda m: f"{moments[m[0]]:%Y-%m-%dT%H:%M:%SZ}", text)
@@ -58,7 +59,7 @@ def said(r, status=200):
     return r.json() if status == 200 else {"status": status, "body": r.json()}
 
 
-def asked():
+def asked(clock):
     counted_anew()
     c = signed_in("ann", is_superuser=True, first_name="Ann Planner")
     out = {"start": said(c.get("/api/accounts"))}
@@ -92,12 +93,65 @@ def asked():
     out["seen"] = said(post(c, f"/api/faults/{looked}/seen", count=1))
     faults.keep("page /plan · index-4f2a.js:1:2048", "TypeError")
     out["faults"] = said(c.get("/api/faults"))
+    out["tasks"] = tasks(c, omar["id"], chief["id"], clock)
     return out
 
 
-def test_t120_the_answers_the_pages_of_the_team_are_built_on_are_those_of_the_server(settings):
+def tasks(c, omar, ann, clock):
+    """One about each kind of thing, one about nothing; handed over, written on, changed, completed; and what is
+    refused. The clock is set, so that the days are what they are."""
+
+    def give(title, who, about=None, **more):
+        about = about and dict(zip(("kind", "key"), about, strict=True))
+        press = {"words": "", "due": None, "key": new()["key"]} | more
+        return said(post(c, "/api/tasks", title=title, who=who, about=about, **press))
+
+    def do(t, what, **more):
+        return said(post(c, f"/api/tasks/{t['id']}/{what}", version=t["version"], **more))
+
+    clock.set(10)
+    order = give("Why does it wait?", omar, ("order", "P/MO/00002"), words="Ask the supplier.", due="2026-12-24")
+    clock.set(11)
+    order = do(order, "change", title="Why does it still wait?", words="Ask the supplier once more.", due="2026-12-28")
+    clock.set(13)
+    order = do(order, "hand", who=ann)
+    clock.set(14)
+    order = do(order, "say", words="They send it on Sunday.", key=new()["key"])
+    clock.set(15)
+    give("Count it in the store", omar, ("material", "RM-01|KG"))
+    clock.set(16)
+    give("Ask for a day", ann, ("supplier", "supplier:Test Vendor"))
+    give("Has it left?", ann, ("delivery", "TEST/IN/01|RM-01|KG"), due="2026-12-18")
+    give("Read it with the store", ann, ("report", "readiness"))
+    plain = give("Order new labels", ann)
+    clock.set(19)
+    plain = do(plain, "done")
+    clock.set(21)
+    # As for an order that is not in the plan of today.
+    Task.objects.filter(pk=order["id"]).update(about="P/MO/00001")
+    gone = said(c.get(f"/api/tasks/{order['id']}"))
+    Task.objects.filter(pk=order["id"]).update(about="P/MO/00002")
+    old = order | {"version": 1}
+    return {
+        "mine": said(c.get("/api/tasks", {"view": "mine"})),
+        "team": said(c.get("/api/tasks", {"view": "team"})),
+        "done": said(c.get("/api/tasks", {"view": "done"})),
+        "about": said(c.get("/api/tasks/about", {"kind": "order", "key": "P/MO/00002"})),
+        "one": [said(c.get(f"/api/tasks/{pk}")) for pk in Task.objects.order_by("pk").values_list("pk", flat=True)],
+        "gone": gone,
+        "completed": plain,
+        "refusals": {
+            "changed": said(post(c, f"/api/tasks/{old['id']}/hand", version=1, who=omar), 409),
+            "done": said(post(c, f"/api/tasks/{plain['id']}/done", version=plain["version"]), 409),
+            "same_person": said(post(c, f"/api/tasks/{order['id']}/hand", version=order["version"], who=ann), 409),
+            "handTo": said(post(c, f"/api/accounts/{omar}/close", version=1), 409),
+        },
+    }
+
+
+def test_t120_the_answers_the_pages_of_the_team_are_built_on_are_those_of_the_server(settings, clock):
     settings.VERSION = "3f9c2a1"
-    now = f"{HEAD}{written(settled(asked()))} satisfies TeamAnswers;\n"
+    now = f"{HEAD}{written(settled(asked(clock)))} satisfies TeamAnswers;\n"
     if os.environ.get("WRITE_ANSWERS"):
         FILE.write_text(now, encoding="utf-8")
     kept = FILE.read_text(encoding="utf-8") if FILE.exists() else ""

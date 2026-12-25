@@ -19,8 +19,12 @@ from planning.web import counted_as, not_done, note
 from team.accounts import ROLES, profile_of, sign_out_everywhere, touched
 from team.acts import AT_THE_SERVER
 from team.rights import may, one_super_admin_stays, role
+from team.turns import held_by
 
 LAST = "This is the last Super Admin who can sign in, so nothing was changed. Give another account the right first."
+OPEN_TASKS = (
+    "{name} has open tasks: {n}, so nothing was changed. Close it on the page Accounts: it asks who takes them."
+)
 
 
 class Command(BaseCommand):
@@ -49,8 +53,8 @@ class Command(BaseCommand):
         """What is refused in here stands in the activity too, after all of it is undone."""
         try:
             yield
-        except CommandError:
-            not_done(AT_THE_SERVER, what, "last", user.shown, ref=user.pk or "")
+        except CommandError as e:
+            not_done(AT_THE_SERVER, what, "last" if str(e) == LAST else "hand_to", user.shown, ref=user.pk or "")
             raise
 
     def handle(
@@ -71,6 +75,9 @@ class Command(BaseCommand):
             if not user:
                 raise CommandError(f"There is no account {name}.")
             with self.may_not("account_closed", user), one_super_admin_stays(CommandError(LAST)):
+                user = User.objects.select_for_update(no_key=True).get(pk=user.pk)
+                if n := len(held_by(user)):  # who hands them over signs it, and nobody is signed in here (R056)
+                    raise CommandError(OPEN_TASKS.format(name=name, n=n))
                 user.is_active = False
                 user.save(update_fields=["is_active"])
                 sign_out_everywhere(user)

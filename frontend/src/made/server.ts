@@ -52,7 +52,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const is = (s: Scene) => scenes.includes(s);
   const size = { only: is("one") ? "one" : is("empty") ? "none" : is("calm") ? "ready" : undefined } as const;
   const leftOut = new LeftOut(size);
-  const team = new Team({ none: is("calm"), another: is("another") });
+  const team = new Team({ none: is("calm"), another: is("another"), me: is("reads") ? 3 : 1, all: !is("reads") });
   const twice = is("twice") || is("confirm") ? new Twice({ again: is("confirm"), fails: is("stays"), reads: is("reads"), another: is("another") }) : null;
   if (is("excluded")) {
     leftOut.byAnother({ code: "ZZ-0001", uom: "PC", why: "Left over from an old job", by: "Ann Planner", at: "2026-11-03T08:00:00Z" });
@@ -77,7 +77,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     judgedWith = leftOut.list().version;
     written++;
   };
-  const user = { id: is("reads") ? 2 : 1, fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
+  const user = { id: is("reads") ? 3 : 1, fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
   const rights: Right[] = is("reads") ? ["read", "tasks", ...(is("nofiles") ? [] : ["export" as const])] : ["read", "tasks", "export", "reasons", "publish", "leave_out", "deduct", "tasks_all", "restore", "accounts", "activity"];
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
@@ -106,15 +106,15 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
-    if (/^\/api\/(accounts|activity|faults|people|me\/)/.test(path)) {
+    if (/^\/api\/(accounts|activity|faults|people|tasks|me\/)/.test(path)) {
       if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again. If it happens again, tell a Super Admin this number: E-3.");
-      const all = path === "/api/people" || path.startsWith("/api/me/") || (path === "/api/faults" && "page" in body);
+      const all = path === "/api/people" || path.startsWith("/api/tasks") || path.startsWith("/api/me/") || (path === "/api/faults" && "page" in body);
       return is("reads") && !all ? refuse("not_allowed") : (team.answer(path, ask, body) ?? say(404, "missing", "There is no made-up answer for this."));
     }
     const small = twice?.answer(path, ask, body, seen);
     if (small) return small;
     if (path === "/api/data") return [200, data()];
-    if (path === "/api/revision") return [200, { revision, today, steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
+    if (path === "/api/revision") return [200, { revision, today, tasks: team.glance(), steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
     if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
     if (path === "/api/findings") return [200, { total: 0, rows: [] }];
 

@@ -19,6 +19,7 @@ KINDS = {
     "materials": "Excluded materials",
     "twice": "Written twice",
     "notes": "Reasons and messages",
+    "tasks": "Tasks",
     "files": "Excel files",
     "refused": "Not allowed",
 }
@@ -57,6 +58,10 @@ ACTS = {
     "taken_back": Act("twice", "Took a deduction back"),
     "wrote_reason": Act("notes", "Wrote a reason"),
     "copied_message": Act("notes", "Copied a message"),
+    "task_given": Act("tasks", "Gave a task"),
+    "task_handed": Act("tasks", "Handed over a task"),
+    "task_changed": Act("tasks", "Changed a task"),
+    "task_done": Act("tasks", "Completed a task"),
     "exported": Act("files", "Took an Excel file"),
     "asked": Act("refused", "Asked for what their account may not do"),
 }
@@ -82,6 +87,8 @@ WHY = {
     "choice": "the reason", "orders": "the list", "proof": "without proof", "bad_request": "not readable",
     "method": "not readable", "off": "nothing to take off", "never": "the plan cannot be worked out again",
     "quantity": "the quantity", "same_row": "the same line twice", "material": "not the same material",
+    "same_person": "the person who has it already", "who": "nobody who can sign in", "done": "completed already",
+    "title": "no title", "due": "no day", "hand_to": "open tasks that nobody takes",
     "twice": "the same lines twice", "chain": "reduced already", "kept": "more than there is",
 }  # fmt: skip
 

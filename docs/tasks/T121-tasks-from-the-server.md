@@ -40,5 +40,27 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+`backend/team/tasks.py` (the addresses), `turns.py` (turns, days, handing over), `says.py` (what the plan says of a thing); step `team/0003`: two columns and two indexes, only added. For the pages: `api/tasks.ts`, the real answers in `made/team.ts`, and a made-up team that remembers what is done to it (`made/room.ts`).
+
+| Address | Sends | Answers |
+|---|---|---|
+| `GET /api/tasks` | `view` (`mine`, `team`, `done`), `q`, `who` (a number), `before` | `view`, `total`, `counts` of the three views, `rows` (100), `next`: sent back as `before`, or null |
+| `GET /api/tasks/about` | `kind`, `key` | `rows`, those that are open about it, and `done`, how many are completed |
+| `GET /api/tasks/{id}` | | the task |
+| `POST /api/tasks` | `title` (200 letters), `words` (4,000), `about` (`kind`, `key`, or null), `who`, `due` (or null), `key` | the task |
+| `…/say` | `words`, `key` | the task |
+| `…/hand`, `…/done`, `…/change` | `version`, and `who`; nothing; `title`, `words`, `due` | the task |
+
+A row: `id`, `title`, `about` (`kind`, `key`, `label`), `person`, `pending` and `days` (the two clocks), `due`, `late`, `at`, `by`, `touched`, `done` (`at`, `by`), `version`, `mayDo`. The task has also `words`, `turns`, `history`, `then` and `now` (`revision`, `cutoff`, `there`, `label`, `facts`). Refusals: 409 `changed` and `done` with `task` as it is now, `same_person`, `who` (nobody who can sign in); 403 `not_allowed`; 404 `gone`.
+
+- **The keys of the things:** an order by its `ref`, a material `code|unit`, a supplier by the `key` of Procurement, a delivery `transfer|code|unit`, a report by its `id`. What the plan in use does not have gets no task; one that is there stays when the thing goes, with `now.there` false.
+- **Chosen:** a comment moves no version, so it never stops a handing over; whoever looks for news goes by `touched`. Everybody may write, on a completed task too. A day “wanted by” that has passed is taken.
+- **What stood there before** a change stays in the history, the words too. The activity has the title and the two persons, never the words of a comment.
+- `/api/revision` has `tasks`: `mine`, the open ones of whoever asks, and `touched`, when anything about any task was last written.
+- **Closing an account** needs `handTo` when there are open tasks (R056). `manage.py account --close` refuses then and names the page, since no person signs there.
+- 200 tasks and comments of one person in an hour at most.
+- An order or a supplier while its steps are worked out: `there`, with `facts` null.
+
+Run: `test_tasks.py` (60), `test_team_answers.py`, `test_rights.py`, `room.test.ts` (4).
 
 ## Review

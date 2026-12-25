@@ -48,7 +48,8 @@ Position, department, e-mail and photo are only proposed in p21. They are in the
 | `POST /api/accounts` | `name`, `fullName`, `role`, `given`, `position`, `department`, `email`, `key` | `account`, `password` |
 | `POST /api/accounts/{id}` | `version`, `role`, `given`, `fullName`, `position`, `department`, `email`: all of them, also what stays | `account` |
 | `…/password` | `version`, `key` | `account`, `password` |
-| `…/close`, `…/open` | `version` | `account` |
+| `…/close` | `version`, and `handTo` (T121): who takes the open tasks, needed when there are any, else 409 `hand_to` | `account` |
+| `…/open` | `version` | `account` |
 | `GET`, `POST /api/me/profile` | `version`, `fullName`, `position`, `department`, `email` | the profile |
 | `POST /api/me/photo` | the picture itself; nothing takes it away | `photo` |
 | `GET /api/people` | | `people`: `id`, `fullName`, `position`, `photo` |
@@ -62,7 +63,7 @@ An account: `id`, `name`, `fullName`, `role`, `given`, `position`, `department`,
 - **Oneself:** a Super Admin cannot give themselves a temporary password (that would go round the present one). They can close or lower themselves while there is another one.
 - **The activity** is written from here on also for what is refused, with the code of the refusal: whatever address names an `act`, and every other one when the right is missing. Role and rights before and after; of an e-mail address only that it changed.
 - `manage.py account` writes its lines as “at the server”, ends the sessions, and lets the version grow.
-- Until T121 closing hands nothing over: `openTasks` counts already.
+- Closing hands the open tasks over in the same step since T121.
 
 Run: `test_accounts.py` (61), `test_rights.py`, `test_limits.py`.
 

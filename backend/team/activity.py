@@ -84,6 +84,8 @@ def about_of(e: Event) -> str:
             return ", ".join([e.target, ROLE_WORDS[ROLES.index(d["role"])], *(RIGHT_WORDS[r] for r in d["given"])])
         case "rights_changed" if not refused:
             return f"{e.target}: {_rights(d)}"
+        case "task_given" | "task_handed" if not refused:
+            return f"{e.target}: to {d['after']}"
         case "account_changed" | "profile_changed" if not refused:
             return f"{e.target}: {_account(d)}"
     return ", ".join(x for x in said if x)

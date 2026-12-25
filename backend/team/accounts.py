@@ -34,6 +34,7 @@ from .acts import NEXUS
 from .models import Grant, Photo, Profile, Turn
 from .pictures import PHOTO_MOST, SIDE, NoPicture, picture
 from .rights import GIVEN, RIGHT_WORDS, RIGHTS, one_super_admin_stays, rights_of, role
+from .turns import hand_over, held_by, receiver
 
 ROLES = ("super_admin", "engineer", "viewer")  # as the columns of `RIGHTS`
 ROLE_WORDS = ("Super Admin", "Engineer", "Viewer")
@@ -367,11 +368,20 @@ def new_password(by: User, pk: int, version: int, key: uuid.UUID) -> str:
     return password
 
 
-def close(by: User, pk: int, version: int) -> None:
+def close(by: User, pk: int, version: int, to: int | None) -> None:
+    """`to`: who takes their open tasks, in the same step (R056). Who has none needs nobody."""
     with changing(by):
         user, profile = _read(pk, version)
         if not user.is_active:
             raise _with_account(Stop(409, "closed", "This account is closed already."), pk)
+        tasks = held_by(user)
+        if tasks and (to is None or to == pk):
+            words = f"{user.shown} has open tasks: {len(tasks)}. Choose who takes them, then close the account."
+            raise _with_account(Stop(409, "hand_to", words), pk)
+        if tasks:
+            person = receiver(to)
+            for task in tasks:
+                hand_over(task, person, by)
         user.is_active = False
         user.save(update_fields=["is_active"])
         sign_out_everywhere(user)
@@ -446,7 +456,11 @@ def give_password(request: HttpRequest, pk: int) -> dict[str, Any]:
 @call("POST", right="accounts", act="account_closed")
 def shut(request: HttpRequest, pk: int) -> dict[str, Any]:
     _about(request, pk)
-    close(request.user, pk, version_of(body(request)))
+    data = body(request)
+    to = data.get("handTo")
+    if to is not None:
+        to = whole(to if type(to) is int else None, "handTo", 1, 2**31 - 1)
+    close(request.user, pk, version_of(data), to)
     return {"account": _one(pk)}
 
 
