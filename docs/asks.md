@@ -34,3 +34,5 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A028 | The sign-in holds under many tries, and nobody can keep the owner out by them; released by itself, before the rest | 2026-12-25 | L012 |
 | A029 | The edge of a table does not shrink and grow while it is moved sideways; every table gone through | 2026-12-25 | this change, `edge.ts` |
 | A030 | A table can fill the whole screen, and go back to its size | 2026-12-25 | this change, `full.tsx` |
+| A031 | What a page holds fills its whole width, on every page, from now on; pictures shown before it goes out | 2026-12-25 | the next change |
+| A032 | From the reading of A029 and A030, harmless: a mark on a phone that a filter is on while the list fills the window; no fade over an empty list; “Normal size” at the end of its line also when it takes one of its own; Tab in the order of the bar | 2026-12-25 | the next change |
