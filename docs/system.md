@@ -60,7 +60,7 @@ In R033 “to check” says who has to act next, inside (R020), and not what sta
 | R048 | A report has no figure of its own: each is read where its page reads it (C5) | To buy 46 PC on Buying and in the report | agreed, 17 December 2026 |
 | R049 | The fixed rules can be read and not changed (p21, p22) | The 25th comes from the calculation | agreed, 17 December 2026 |
 
-Piece 3 begins with three of the eight reports of page 19. On 24 December 2026, 18:52 in Riyadh, the owner took back that it ends there: the others come after piece 3 (T104). Until then what they hold stands on the pages Material Explorer, Material Plan, Shortage Analysis, MO Readiness and Procurement, with their Excel files. A further report is one entry in `REPORTS` of `backend/planning/reports.py`, with figures that a page already has (R048).
+Piece 3 begins with three of the eight reports of page 19. On 24 December 2026, 18:52 in Riyadh, the owner took back that it ends there: the others come after piece 3 (T104). Until then what they hold stands on the pages Material Explorer, Material Plan, Shortage Analysis, MO Readiness and Procurement, with their Excel files. Since T110 the reports are a folder, `backend/planning/reports/`: `frame.py` holds what each has to say of itself, a file for each report holds its declaration, and a further one is one more entry in `REPORTS` of `__init__.py`, with figures that a page already has (R048). QC hold impact and Verify supply are ready-made views of Procurement meeting: they have columns of their own and are not counted among the eight (p19).
 
 ### The rules of the eight reports and the team
 
@@ -230,9 +230,11 @@ flowchart TB
   web --> kept["kept: the kept views of a person, page by page"]
   kept -- "which reports there are" --> reports
   kept --> db
-  web --> reports["reports: the reports, each one entry; no figure of their own"]
+  web --> reports["reports/: the reports, a file for each; no figure of their own"]
   reports -- "the orders" --> orders
   reports -- "the actions" --> buying
+  reports -- "the materials and their months" --> store
+  reports -- "the file of Shortage Analysis" --> excel
   reports -- "the file" --> lists
   web --> hands["hands: if material changed hands: reads what is touched, writes nothing"]
   hands --> calc
@@ -299,7 +301,7 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel files
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_pairs (one need written twice), whole (all that is said of a plan, to hold two versions against each other), test_kept (kept views), test_reports (the reports against their pages), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_pairs (one need written twice), whole (all that is said of a plan, to hold two versions against each other), test_kept (kept views), test_reports (the first three reports against their pages), test_reports_all (the frame, and Monthly shortages against the file of its page), test_report_projection, test_report_buying (Projection and the reports for purchasing against their pages), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in

@@ -3747,7 +3747,7 @@ export const answers = {
       "grouped": true,
       "columns": [
         {"id": "code", "head": "Material", "kind": "text", "width": 124, "means": "", "hidden": false},
-        {"id": "name", "head": "Description", "kind": "text", "width": 128, "means": "", "hidden": false},
+        {"id": "name", "head": "Description", "kind": "text", "width": 122, "means": "", "hidden": false},
         {"id": "action", "head": "Action", "kind": "text", "width": 112, "means": "", "hidden": false},
         {"id": "supplier", "head": "Supplier", "kind": "text", "width": 126, "means": "", "hidden": false},
         {"id": "origin", "head": "Local or import", "kind": "text", "width": 76, "means": "", "hidden": false},
@@ -3759,7 +3759,7 @@ export const answers = {
         {"id": "qty", "head": "Action quantity", "kind": "number", "width": 84, "means": "The part that the action is about", "hidden": false},
         {"id": "uom", "head": "Unit", "kind": "text", "width": 72, "means": "", "hidden": false},
         {"id": "first", "head": "Needed by", "kind": "date", "width": 94, "means": "The first Start that is affected", "hidden": false},
-        {"id": "due", "head": "Scheduled", "kind": "date", "width": 94, "means": "", "hidden": false, "under": {"says": "days late: {}", "means": "On the day of the files."}},
+        {"id": "due", "head": "Scheduled", "kind": "date", "width": 100, "means": "", "hidden": false, "under": {"says": "days late: {}", "means": "On the day of the files."}},
         {"id": "usable", "head": "Usable from", "kind": "date", "width": 94, "means": "The day the goods can be used", "hidden": false},
         {
           "id": "target",
@@ -4105,12 +4105,12 @@ export const answers = {
         {"id": "transfer", "head": "Transfer", "kind": "text", "width": 110, "means": "", "hidden": false},
         {"id": "row", "head": "Row", "kind": "number", "width": 64, "means": "Its row in the file of the transfers", "hidden": true},
         {"id": "code", "head": "Material", "kind": "text", "width": 124, "means": "", "hidden": false},
-        {"id": "name", "head": "Description", "kind": "text", "width": 124, "means": "", "hidden": false},
+        {"id": "name", "head": "Description", "kind": "text", "width": 118, "means": "", "hidden": false},
         {"id": "open", "head": "Open", "kind": "number", "width": 76, "means": "The whole line of the delivery that has not arrived", "hidden": false},
         {"id": "qty", "head": "To bring forward", "kind": "number", "width": 90, "means": "The part of it that comes after the Start of its order", "hidden": false},
         {"id": "uom", "head": "Unit", "kind": "text", "width": 72, "means": "", "hidden": false},
         {"id": "first", "head": "Needed by", "kind": "date", "width": 94, "means": "The first Start that is affected", "hidden": false},
-        {"id": "due", "head": "Scheduled", "kind": "date", "width": 94, "means": "", "hidden": false},
+        {"id": "due", "head": "Scheduled", "kind": "date", "width": 100, "means": "", "hidden": false},
         {"id": "usable", "head": "Usable from", "kind": "date", "width": 94, "means": "The day the goods can be used", "hidden": false},
         {
           "id": "target",

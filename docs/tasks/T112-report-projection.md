@@ -29,5 +29,15 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+`backend/planning/reports/projection.py`, from the lines of Material Explorer (`Source.lines`): nothing is added up there but by the engine. It opens under no heading, a material's months under each other.
+
+Chosen:
+- “Demand from before” is a part of “Demand”, as in Material Explorer, so Closing = Opening + both kinds of incoming − Demand.
+- “From stock” is what the orders of the month have from the stock. “Gap of the month” is what those orders alone miss at its end. Both come from the engine.
+- In months that begin later the first opening holds what is late, with the balance before it, and “Incoming, late” is 0 in each of them: it was added once, in the month of the files.
+- Hidden until chosen: On quality hold, Category, The month ends (below zero, or only not so if a late delivery still comes), Exceptions. One month, or only those that end below zero, can be filtered.
+- A row opens its material in Material Explorer.
+
+Run: `backend/tests/test_report_projection.py`: every figure against Material Explorer on made-up plans for 1, 3, 6 and 12 months and for later ones, and once at the size of the plant; the examples of p15, p16 and p41. At that size the answer for twelve months is about 6 MB before it is packed and comes in under a second. Not run: desktop Excel.
 
 ## Review

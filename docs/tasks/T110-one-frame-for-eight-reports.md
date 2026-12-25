@@ -35,5 +35,22 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+The folder `backend/planning/reports/`: `frame.py` (what a report says of itself, and `Source`, the answers of the pages for one plan and period), a file for each report, `__init__.py` (`REPORTS`, the three calls). The page is `ReportsView.tsx` of T090, with seven reports as tabs until T114.
+
+Chosen, and where it differs from “How” and “Calls”:
+- “To buy”, “Late from suppliers” and “Readiness of orders” are now called Purchase review, Overdue incoming and MO readiness. Their ids stay `buy`, `late`, `readiness`, so every kept view of before still opens. Rows, figures and files are the same as before the move, but for the name: answers and files of both versions were held against each other on 40 made-up plans, for 3, 6 and 12 months. Every column of a unit is 8 wider on the page.
+- The page gets all rows and columns of a report and filters, sorts and groups them itself, as T089 and every list do; the file gets the keys of the rows and the ids of the columns as they stand there. So the calls have no `filter`, `group`, `order` or `q`. A report has several filters, as in T089, and not one.
+- The rows of Monthly shortages are the materials that need something, as Shortage Analysis shows them (T102). From a later first month on it is the file of Material Explorer for that range, since Shortage Analysis has no later one. `excel.material_sheet` gives all of them, so there is one calculation. Its months stand side by side, so it is the one report that moves sideways at 1440.
+- A period can begin later on every report (T080): `from=2027-02&months=3`, in the address, in a kept view and in the file. Months that the plan does not have are said as on Procurement.
+- New in the declaration, for what followed: `of` (a ready-made view of another report), `ends` (it looks at a month end), `grouped` (whether it opens under headings), `later` (its notes when the months begin later), `by_month` (columns that follow the months), and the kind `month`.
+- The line of who took a file also holds the period now, for every list. Long words in a cell stand in three lines at most; the title and the file have all of them.
+
+**The place of T111.** Requirements comes after `READINESS` in `REPORTS`, as the docstring there says; `TO_COME` in `test_reports_all.py` names it and has to be emptied. What the frame does not have yet, because only that report needs it:
+- `report()` sends every row. Requirements needs a page of 200, with search, filter and order on the server.
+- `listed()` counts with `len(rows(source))`. Requirements needs a count that builds no rows.
+- `excel()` writes `Data` and `Report Notes` in memory. Requirements needs a third sheet, `Sources`, and writing row by row.
+A field in `Report` for each of the three leaves the other reports as they are.
+
+Run: `backend/tests/test_reports_all.py`: Monthly shortages cell by cell against the file of its page on made-up plans, with materials left out, needs taken off and later months, and once at the size of the plant; `test_reports.py` unchanged but for one name. `frontend/src/pages/reports.test.tsx`, `frontend/e2e/reports.spec.ts` and `letters.spec.ts` with every report. On made-up files of the plant's size, twelve months, by a browser on this machine: a report is drawn within 2.5 seconds, its file is there within 2, the list with its counts takes up to 3. Not run: desktop Excel.
 
 ## Review
