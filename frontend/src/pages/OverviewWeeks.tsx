@@ -134,7 +134,9 @@ function roomFor(places: number[], from: number): ReadonlySet<number> {
 /** The drawing is as high as the one of the other view, so that nothing under it moves when it comes. */
 const LEAST = 600;
 /** No week is narrower, however many there are: then they move in their own frame. A month by day stands whole on a computer. */
-const [NARROW, NARROW_DAY] = [22, 18];
+const [NARROW, NARROW_DAY] = [22, 14];
+/** Where the number of each day has room; else every other one stands there. */
+const NUMBER = 18;
 
 interface HorizonProps {
   board: Board;
@@ -217,7 +219,7 @@ function Horizon({ board, lanes, come, at, onAt, plant, days, words, near, busy,
     if (days) return [{ day, i, name: String(Number(day.slice(8))), line: /-(08|15|22)$/.test(day) }];
     return i === 0 || day.slice(0, 7) !== weeks[i - 1]!.first?.slice(0, 7) ? [{ day, i, name: format.monthShort(day), line: true }] : [];
   });
-  const fits = days ? new Set(months.map(({ i }) => x(i))) : roomFor(months.map(({ i }) => x(i)), weeks[0]!.first ? 0 : x(0) + OLDER);
+  const fits = days ? new Set(months.filter(({ i }) => step >= NUMBER || i % 2 === 0).map(({ i }) => x(i))) : roomFor(months.map(({ i }) => x(i)), weeks[0]!.first ? 0 : x(0) + OLDER);
   const pen = SIDE + PEN / 2 - 6;
   const parts = useMemo(() => starts.map((rows) => PARTS.map((part) => ({ part, n: count(rows, (i) => partOf(board, i) === part) }))), [board, starts]);
   const says = (i: number) => `${nameWeek(weeks[i]!, format)}. ${WEEKS.says(format.count(starts[i]!.length, ORDERS), format.number(due[i]), format.number(able[i]))}. ${WEEKS.also(format.number(come.deliveries[i]), come.below[i] == null ? "—" : format.number(come.below[i]))}`;
