@@ -9,9 +9,10 @@ const about = (page: Page) => page.locator(".nx-ring-about");
 const says = (page: Page) => page.locator(".nx-ring-says");
 const labels = (page: Page) => ring(page).getByRole("menuitem").evaluateAll((all) => all.map((e) => e.lastElementChild!.textContent));
 const middle = async (of: Locator) => {
-  await of.waitFor();
-  const b = (await of.boundingBox())!;
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  let b: Awaited<ReturnType<Locator["boundingBox"]>> = null;
+  // The page under the ring may be drawn once more meanwhile, and the ring with it.
+  await expect.poll(async () => (b = await of.boundingBox())).not.toBeNull();
+  return { x: b!.x + b!.width / 2, y: b!.y + b!.height / 2 };
 };
 /** The first row of a list, in a cell that is no link. */
 const row = (page: Page, nth = 0) => page.locator(".nx-list tbody tr[data-row], .nx-list tbody tr.nx-group ~ tr").nth(nth);
@@ -263,6 +264,7 @@ test.describe("at a desk", () => {
     await expect(page.getByRole("region", { name: "Macro Supplier round" })).toContainText(/1 of \d/);
     await expect(page).toHaveURL(/supplier=supplier/);
     await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.locator(".nx-paper")).not.toHaveAttribute("data-says", /Purchase required/); // the page is there, not its address alone
 
     await open();
     await pressPiece(page, /^Macros/);

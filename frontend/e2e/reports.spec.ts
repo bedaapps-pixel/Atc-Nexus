@@ -34,6 +34,7 @@ for (const { name, of } of [...SCREENS, { name: "1920", of: { viewport: { width:
     test.describe(`${name}, ${colorScheme}`, () => {
       test.use({ ...of, colorScheme });
       test("every report is whole and can be read, in our letters and in wider ones", async ({ page }) => {
+        test.slow(); // ten pages in one
         for (const [id, title] of REPORTS) {
           await page.goto(`/reports/${id}`);
           await drawn(page, title);
