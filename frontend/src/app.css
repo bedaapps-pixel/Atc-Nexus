@@ -940,7 +940,7 @@ a.nx-band-n:hover strong {
 /* A view and what stands beside it. */
 .nx-over-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 396px;
+  grid-template-columns: minmax(0, 1fr) calc(396px * var(--nx-wider, 1));
   gap: 14px;
 }
 /* A long list moves in its own frame, as high as the drawing beside it. */
@@ -1451,7 +1451,7 @@ a.nx-over-bar:hover {
 }
 @media (max-width: 1500px) {
   .nx-over-main {
-    grid-template-columns: minmax(0, 1fr) 350px;
+    grid-template-columns: minmax(0, 1fr) calc(350px * var(--nx-wider, 1));
   }
   .nx-band {
     grid-template-columns: max-content minmax(0, 1fr);

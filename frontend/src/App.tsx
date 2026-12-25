@@ -58,7 +58,7 @@ export function App() {
     if (!user) return was && { ...was, out: true };
     const theirs = was?.of === user.id ? was : null;
     if (theirs && !theirs.out) return theirs;
-    if (!user.own) return null;
+    if (!user.own) return theirs && { ...theirs, out: false }; // the version before answers, while a release goes out
     // Whoever was signed out and comes back finds what was on its way then.
     const store = storeOf(user.own, theirs?.store.unsent());
     return { of: user.id, store, size: sizeOf(store.read(NAMES.size)) };

@@ -91,6 +91,15 @@ describe("the tour", () => {
     expect(router.state.location.pathname + router.state.location.search).toBe("/orders?view=all");
   });
 
+  it("ends with the Back of the browser also at its first step, when it opened no page yet", async () => {
+    const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: ["/orders", "/overview"] });
+    render(<RouterProvider router={router} />);
+    await card(SAYS.day.title);
+    void router.navigate(-1);
+    await gone();
+    expect(router.state.location.pathname).toBe("/orders");
+  });
+
   it("keeps the focus and the keys at every step, also after going back to the first", async () => {
     open("/overview");
     await card(SAYS.day.title);

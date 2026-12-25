@@ -1,8 +1,21 @@
 /*
  * The letters as each person has them (own.ts). As Nexus begins, 13 in a table: nothing stands here for that, but that
  * more room does not change the letters too, as it does in the library. The width of a column grows with them (`wider`).
- * On paper the letters are always the same.
+ * Paper is always as Nexus begins, letters and room.
  */
+@media print {
+  .hd-root[data-density="comfortable"] {
+    --hd-control: 32px;
+    --hd-row: 34px;
+    --hd-cell-y: 5px;
+    --hd-fs-note: 12px;
+    --hd-fs-table: 13px;
+    --hd-fs-body: 14px;
+    --hd-fs-heading: 16px;
+    --hd-fs-title: 20px;
+    --hd-fs-figure: 24px;
+  }
+}
 @media screen {
   .hd-root[data-density="comfortable"] {
     --hd-fs-table: 13px;

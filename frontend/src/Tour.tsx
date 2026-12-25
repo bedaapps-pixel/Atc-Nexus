@@ -67,6 +67,7 @@ export function Tour({ user, small, onDone }: TourProps) {
   const go = useNavigate();
   const here = useLocation();
   const how = useNavigationType();
+  const [begin] = useState(here.key);
   /** It asked for another page than the one it was opened on, and that page came. */
   const left = useRef(false);
   const away = useRef(false);
@@ -99,7 +100,7 @@ export function Tour({ user, small, onDone }: TourProps) {
   const { at } = stop;
   const moved = useEffectEvent(() => {
     if (how !== "POP") away.current = left.current;
-    else if (away.current) onDone();
+    else if (away.current || here.key !== begin) onDone();
   });
   useEffect(() => moved(), [here.key]);
   const open = useEffectEvent((page: string) => {

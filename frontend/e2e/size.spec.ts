@@ -4,6 +4,25 @@ import { cut, inside, PHONE, readable, test } from "./made";
 
 const PAGES = ["/overview", "/overview?view=weeks", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/procurement?view=material", "/reports", "/reports/requirements", "/tasks", "/data", "/settings/rules", "/settings/accounts", "/settings/rights", "/account", "/guide"];
 
+test("paper is as it always was, whatever size and spacing somebody has", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("hadi.size", JSON.parse(localStorage.getItem("try") ?? "null")));
+  const sheet = async (size: object) => {
+    await page.goto("/orders");
+    await page.evaluate((s) => localStorage.setItem("try", JSON.stringify(JSON.stringify(s))), size);
+    await page.reload();
+    await expect(page.locator("tbody tr").nth(5)).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    const made = await page.locator(".hd-root").first().evaluate((e) => [...getComputedStyle(e)].filter((n) => /^--(hd-(fs|row|cell|control)|nx-wider)/.test(n)).map((n) => `${n}: ${getComputedStyle(e).getPropertyValue(n)}`));
+    const row = await page.locator("tbody tr").nth(5).evaluate((r) => [r.clientHeight, getComputedStyle(r.querySelector("td")!).fontSize]);
+    await page.emulateMedia({ media: "screen" });
+    return { made, row };
+  };
+  const first = await sheet({ text: "normal", room: "compact" });
+  expect(first.made.length).toBeGreaterThan(5);
+  expect(await sheet({ text: "normal", room: "comfortable" })).toEqual(first);
+  expect(await sheet({ text: "larger", room: "comfortable" })).toEqual(first);
+});
+
 for (const [name, of] of [["1440", { viewport: { width: 1440, height: 900 } }], ["390", PHONE]] as const)
   test.describe(name, () => {
     test.use(of);

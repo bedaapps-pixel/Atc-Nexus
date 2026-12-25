@@ -18,7 +18,7 @@ export function useWider<T>(columns: Column<T>[]): Column<T>[] {
   return useMemo(() => (by === 1 || columns.length === 1 ? columns : columns.map((c) => (c.width ? { ...c, width: Math.ceil(c.width * by) } : c))), [columns, by]);
 }
 /** A width that somebody pulled is kept for the letters of the beginning, so that it is right in any size and in a view of somebody else's. */
-export const larger = (state: TableState, by: number): TableState => (by === 1 ? state : { ...state, widths: Object.fromEntries(Object.entries(state.widths).map(([id, w]) => [id, w * by])) });
+export const larger = (state: TableState, by: number): TableState => (by === 1 ? state : { ...state, widths: Object.fromEntries(Object.entries(state.widths).map(([id, w]) => [id, by > 1 ? Math.round(w * by) : w * by])) });
 
 export interface Loaded<T> {
   data: T | null;
