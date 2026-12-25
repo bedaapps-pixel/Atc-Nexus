@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from ai import money
 from ai.models import Setting
+from ai.unnamed import Unnamed
 from ai.views import CLOSED, why_closed
 from engine.hands import Change, Promised, come_on
 from engine.model import Status
@@ -119,13 +120,13 @@ def _there(key: uuid.UUID, *, lock: bool = False) -> Reply:
 
 def _told(r: Reply) -> dict[str, Any]:
     """`found`: each with its place among all that was read. A line of a material that is excluded by now is left out
-    (R042), and the others keep their place."""
+    (R042), and the others keep their place. The words do not name it either."""
     _stands([r])
     out = left_out.now()
     found = [x | {"n": n} for n, x in enumerate(r.found) if not out.delivers(x["code"], x["uom"])]
     return {
         "key": r.key, "supplier": r.supplier, "by": r.user.shown, "at": r.at, "source": r.source, "leftOut": r.left_out,
-        "older": r.older, "pieces": r.pieces, "state": r.state, "why": r.why, "found": found,
+        "older": r.older, "pieces": Unnamed().of(r.pieces), "state": r.state, "why": r.why, "found": found,
         "kept": {"by": r.kept_by.shown, "at": r.kept_at} if r.kept_at else None,
     }  # fmt: skip
 
@@ -268,10 +269,10 @@ def keep(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
 @call("GET", right="read")
 def promises(request: HttpRequest) -> dict[str, Any]:
     """What a supplier promised for what is still open, and their last replies for whoever may read them."""
-    key, batch = request.GET.get("supplier", ""), active().active
+    key, batch, unnamed = request.GET.get("supplier", ""), active().active, Unnamed()
     last = Reply.objects.filter(supplier=key).select_related("user", "kept_by").defer("pieces", "found").order_by("-pk")
     return {
-        "promises": [_promise(x) for x in standing(batch, key)],
+        "promises": [_promise(x, unnamed) for x in standing(batch, key)],
         "replies": [
             {"key": r.key, "by": r.user.shown, "at": r.at, "state": r.state, "kept": bool(r.kept_at)}
             for r in (_stands(last[:SHOWN_REPLIES]) if may(request.user, "assistant") else ())
@@ -279,10 +280,10 @@ def promises(request: HttpRequest) -> dict[str, Any]:
     }
 
 
-def _promise(x: Standing) -> dict[str, Any]:
+def _promise(x: Standing, unnamed: Unnamed) -> dict[str, Any]:
     p = x.promise
     return {
-        "id": p.pk, "delivery": p.delivery, "uom": p.uom, "qty": number(x.qty), "day": p.day, "words": p.words,
+        "id": p.pk, "delivery": p.delivery, "uom": p.uom, "qty": number(x.qty), "day": p.day, "words": unnamed.of(p.words),
         "by": p.by.shown, "at": p.at, "passed": p.day < timezone.localdate(), "again": x.again,
     }  # fmt: skip
 

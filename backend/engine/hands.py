@@ -4,9 +4,8 @@
 other when one gives a quantity to the other. `take_off`: the same look at a deduction before it is approved (R046).
 `gather`: all that others could hand to one order without losing by it (the owner, 25 December 2026). `come_on`: who
 could start when if a supplier kept what they promise. `without`: at materials before they are excluded (R042). All work
-on copies of the materials they touch: the plan stays
-as it is, and nobody else is told. What an order may take, its state and its step come from `allocate`, `readiness` and
-`steps`.
+on copies of the materials they touch: the plan stays as it is, and nobody else is told. What an order may take, its
+state and its step come from `allocate`, `readiness` and `steps`.
 """
 
 from __future__ import annotations

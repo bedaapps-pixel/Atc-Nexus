@@ -25,6 +25,7 @@ from ai.offered import TOOLS, carried_out
 from ai.query import ROWS_MOST, Query, Refused, run
 from ai.tables import TABLES, Field, Table
 from ai.tools import PERIODS_MOST, Desk
+from ai.unnamed import Unnamed
 from planning.excel import UNKNOWN
 from planning.models import Event, Excluded, KeptView, Material, Order, Site, User
 from team import notices
@@ -816,6 +817,24 @@ def test_what_a_person_named_after_an_excluded_material_does_not_name_it(c, two,
     assert papers.file_name(paper).startswith("an excluded material every morning")
     of = zipfile.ZipFile(io.BytesIO(bytes(paper.excel)))
     assert not [n for n in of.namelist() if b"RM-02" in of.read(n)]
+
+
+def test_a_task_that_names_only_what_is_excluded_goes_with_it(c, two):
+    """Also one about an order. One that names another material as well stays."""
+    task = {"words": "", "person": "me", "about": "O1", "due": ""}
+    for title in ("Buy [[M1]] for [[O1]]", "Buy [[M1]] and [[M2]]"):
+        presses(c, asks(c, "RM-02 for P/MO/00002 and RM-01", calls("propose_task", **task | {"title": title}),
+                        says("[[p1]]")))  # fmt: skip
+    assert [t.then["names"] for t in Task.objects.order_by("pk")] == [["RM-02"], ["RM-01", "RM-02"]]
+    exclude(c, ("RM-02", "KG"))
+    assert [x["id"] for x in c.get("/api/tasks").json()["rows"]] == [Task.objects.latest("pk").pk]
+
+
+def test_the_button_of_an_old_first_step_leads_to_no_excluded_material(c, two):
+    exclude(c, ("RM-02", "KG"))
+    step = {"what": "step", "title": "Buy RM-02", "rescue": "", "open": {"kind": "material", "key": "RM-02|KG"}}
+    assert Unnamed().of(step) == step | {"title": "Buy an excluded material", "open": None}
+    assert Unnamed().of(step | {"open": {"kind": "material", "key": "RM-01|KG"}})["open"]["key"] == "RM-01|KG"
 
 
 def test_a_change_meanwhile_is_told_and_nothing_is_excluded(c, two):

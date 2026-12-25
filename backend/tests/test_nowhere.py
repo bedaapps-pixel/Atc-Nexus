@@ -13,7 +13,7 @@ from ahead.models import Line, Promise, Reply
 from ai.models import Ask, Regular, Talk
 from ai.query import Query
 from nexus.urls import urlpatterns
-from planning.models import Material, Site, User
+from planning.models import Material, Receipt, Site, User
 from planning.reports import REPORTS
 from planning.views import page
 from team.models import Task, TaskLine
@@ -115,7 +115,9 @@ def asked(c, before):
         "api/reports": [("reports", {"months": 6})],
         "api/reports/<str:name>": [(f"reports/{r.id}", report(r)) for r in REPORTS],
         "api/tasks": [("tasks", {"view": view}) for view in ("mine", "team", "done")],
-        "api/tasks/about": [("tasks/about", {"kind": "material", "key": f"{CODE}|{UNIT}"})],
+        "api/tasks/about": [
+            ("tasks/about", {"kind": k, "key": x}) for k, x in (("material", f"{CODE}|{UNIT}"), ("order", "P/MO/00001"))
+        ],
         "api/tasks/<int:pk>": [(f"tasks/{pk}", {}) for pk in before["tasks"]],
         "api/notices": [("notices", {})],
         "api/ai": [("ai", {})],
@@ -158,7 +160,7 @@ def written_before(user):
         "either": [], "doubt": "",
     } | more  # fmt: skip
     reply = Reply.objects.create(
-        key=uuid.uuid4(), user=user, state=Reply.State.DONE, pieces=["All of it comes on 28 December."],
+        key=uuid.uuid4(), user=user, state=Reply.State.DONE, pieces=[f"All of {CODE} comes on 28 December."],
         found=[line(CODE, UNIT, name=NAME), line("RM-02", "KG", po="", delivery="|RM-02|KG")],
         supplier="supplier:Test Vendor",
     )  # fmt: skip
@@ -166,6 +168,12 @@ def written_before(user):
         set=reply.key, po="PO-QUIRK", code=CODE, uom=UNIT, name=NAME, qty=6, open=6, day=date(2026, 12, 28),
         words=f"{NAME} comes on 28 December.", by=user,
         supplier="supplier:Quirk Supplies",
+    )  # fmt: skip
+    # Of the late delivery of another material, in words that name both.
+    late = {"supplier": "supplier:Test Vendor", "po": Receipt.objects.get(ref="IN/3").po, "ref": "IN/3"}
+    Promise.objects.create(
+        set=reply.key, code="RM-02", uom="KG", qty=2, open=2, day=date(2026, 12, 28),
+        words=f"RM-02 comes with {CODE}.", by=user, **late,
     )  # fmt: skip
     day = date(2026, 11, 20)
     Line.objects.create(ref="IN/0", supplier="Quirk Supplies", code=CODE, uom=UNIT, first_seen=day, last_seen=day,
@@ -235,6 +243,12 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         r = post(other, "/api/tasks", **task)
         assert r.status_code == 200, r.json()
         given[kind] = r.json()["id"]
+    # A step of the rescue plan of an order is a task about the order, and it is for a material.
+    task = {"title": f"Buy 5 {UNIT} of {CODE}, here by 1 Dec", "words": "", "who": me, "due": None, "names": [CODE]}
+    task |= {"about": {"kind": "order", "key": "P/MO/00001"}, "key": "00000000-0000-4000-8000-000000000009"}
+    r = post(other, "/api/tasks", **task)
+    assert r.status_code == 200 and "names" not in r.json()["then"], r.json()
+    given["step"] = r.json()["id"]
     talk = said_before(User.objects.get(pk=me))
     reply = written_before(User.objects.get(pk=me))
     send(c, files(hold=[stock_row("RM-01", 1)], stock=in_stock(30)))  # ten times as much: that looks odd
@@ -285,18 +299,22 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     assert SIGN in str(get(c, "excluded")).lower() and SIGN in str(get(c, "activity")).lower()
     # An old window cannot change a task that is not there, nor read its notice: both come back as they were.
     kept = [*Task.objects.order_by("pk").values()], TaskLine.objects.count()
-    for kind in ("material", "delivery"):
+    for kind in ("material", "delivery", "step"):
         for what, more in (("say", {"words": "x", "key": str(uuid.uuid4())}), ("done", {"version": 1})):
             assert post(c, f"/api/tasks/{given[kind]}/{what}", **more).status_code == 404
+    assert post(other, "/api/tasks", **task | {"key": str(uuid.uuid4())}).status_code == 404
+    assert post(other, "/api/tasks", **task | {"names": "QUIRK-77"}).status_code == 400
     assert ([*Task.objects.order_by("pk").values()], TaskLine.objects.count()) == kept
+    words = [x["words"] for x in get(c, "promises", supplier="supplier:Test Vendor")["promises"]]
+    assert words == ["RM-02 comes with an excluded material."]
     assert post(c, "/api/notices/read", until=2**62).json()["unread"] == 0
 
     back(c, (CODE, UNIT), (IDLE, UNIT))
     before["upload"] = work().pk
     again = everything(c, before)
     assert {route for route, said in again.items() if SIGN not in said} == silent
-    assert len(get(c, "tasks")["rows"]) == 3
-    assert get(c, "notices")["unread"] == 2
+    assert len(get(c, "tasks")["rows"]) == 4
+    assert get(c, "notices")["unread"] == 3
 
 
 def test_r042_a_delivery_in_a_unit_that_nobody_asks_for_goes_with_its_code(c):

@@ -57,13 +57,15 @@ def _codes() -> QuerySet[Excluded]:
 
 def tasks() -> QuerySet[Task]:
     """Asked by the database inside the question of a page, so it is no question of its own. The name of a material is
-    `code|unit`, and that of a delivery has its transfer before it (`says.py`)."""
+    `code|unit`, and that of a delivery has its transfer before it (`says.py`). One that Nexus wrote about an order says
+    which materials it is for (`then.names`): it goes when all of them are excluded."""
     part = lambda which: Func(F("about"), Value(which), function="substring", output_field=TextField())  # noqa: E731
     keys = Excluded.objects.values(key=Concat("code", Value("|"), "uom", output_field=TextField()))
     named = Task.objects.annotate(material=part(r"[^|]*\|[^|]*$"), code=part(r"([^|]*)\|[^|]*$"))
     return named.filter(
         Q(about_kind=About.MATERIAL, about__in=keys)
         | Q(Q(material__in=keys) | Q(code__in=_codes().values("code")), about_kind=About.DELIVERY)
+        | Q(then__names__contained_by=code_list())
     )
 
 
