@@ -1,17 +1,17 @@
 /** The dashboard a person makes (T132): what stands on it, who else sees it, and the figures of its cards. */
-import type { Card, Kind, Row, Slicer } from "../dashboard";
+import type { Card, Kind, Slicer, Stands } from "../dashboard";
 import { asked, type Months } from "../range";
 import type { Drawn } from "./ai";
 import { get, query, read, send, type ApiError } from "./call";
 
 /** What the server holds. The whole of it is sent with the version it was read in. */
-export interface Kept {
-  rows: Row[];
-  slicers: Slicer[];
+export interface Kept extends Stands {
   /** 0: nothing was kept yet. */
   version: number;
 }
 export interface Mine extends Kept {
+  /** What stood there before each of the last answers of Ask AI that changed it, the newest last. */
+  past: Stands[];
   /** Who else sees it, by number. */
   shownTo: number[];
   /** Whoever shows me theirs. */
@@ -54,7 +54,8 @@ export interface Listed {
 }
 /** What stands in one card. `notBy`: the slicers that are on and do not touch it. */
 export type Shown = { notBy?: Slicer[]; table?: string; noun?: [string, string] } & (
-  | { refused: string }
+  /** `again`: the same can be asked again in a moment. */
+  | { refused: string; again?: true }
   | { empty: true }
   | { figure: Figure }
   /**

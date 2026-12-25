@@ -19,6 +19,8 @@ export interface FromPage {
   show: (what: { talk: string } | { answer: string }) => void;
   /** It answers. What it changes on a page is read when it is done. */
   busy: boolean;
+  /** Changes when an answer comes to a conversation that is not open any more. */
+  ended: number;
   /** Changes with every answer, so a list of conversations knows that it is old. */
   turn: string;
   onStop: (e: ApiError) => void;
@@ -61,6 +63,8 @@ export interface Asking {
   gone: (key: string) => void;
   /** Changes with every answer. */
   turn: string;
+  /** So many answers came to conversations that were not open any more. */
+  ended: number;
   sending: Sending | null;
   busy: boolean;
   /** Answers with more in them. It hangs on the account (own.ts). */
@@ -136,10 +140,23 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   };
   useWhileSeen(look, may && answering ? EVERY : null);
 
+  /** Conversations that the person turned away from while they were answered: what the answer changes, such as My dashboard, is read again when it is there. */
+  const [left, setLeft] = useState<string[]>([]);
+  const [ended, setEnded] = useState(0);
+  const leaves = (key: string) => setLeft((all) => [...all.filter((x) => x !== key), key]);
+  const asking = useRef(false);
+  useWhileSeen(() => {
+    if (asking.current) return;
+    asking.current = true;
+    const over = (key: string) => { setLeft((all) => all.filter((x) => x !== key)); setEnded((n) => n + 1); };
+    void Promise.all(left.map((key) => read(key).then((now) => { if (!isOpen(now.asks.at(-1))) over(key); }, (e: unknown) => { if (stopped(e).code === "gone") over(key); }))).finally(() => { asking.current = false; });
+  }, may && left.length ? EVERY : null);
+
   /** The questions of this window that nobody has turned away from since. */
   const mine = useRef(new Set<string>());
   const turns = () => {
     view.current += 1;
+    if (talk && answering) leaves(talk.key);
     mine.current.clear();
     setSending(null);
     setShared(null);
@@ -151,7 +168,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     mine.current.add(one.key);
     setSending({ ...one, fault: "" });
     ask(one.key, one.question, one.place, detailed, of).then(
-      (now) => { if (at === view.current) { setTalk(now); setSending(null); } },
+      (now) => { if (at === view.current) { setTalk(now); setSending(null); } else leaves(now.key); },
       (e: unknown) => {
         const said = stopped(e);
         if (at !== view.current) return;
@@ -163,10 +180,10 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   };
   const send = (question: string, place: Place | null) => carry({ key: crypto.randomUUID(), question, place, fault: "" }, talk?.key);
   const show = (what: { talk: string } | { answer: string }) => {
-    const at = turns();
     const key = "talk" in what ? what.talk : what.answer;
     setOpen(true);
-    if (talk?.key === key) return;
+    if (talk?.key === key) return; // it stands there already, perhaps with a question on its way
+    const at = turns();
     setTalk(null);
     setComing(true);
     const shows = <T,>(coming: Promise<T>, then: (now: T) => void) =>
@@ -195,7 +212,8 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     show,
     named: (key, title) => setTalk((before) => (before?.key === key ? { ...before, title } : before)),
     gone: (key) => { if (talk?.key === key) { turns(); setTalk(null); } },
-    turn: `${talk?.key} ${talk?.asks.length} ${last?.state}`,
+    turn: `${talk?.key} ${talk?.asks.length} ${last?.state} ${ended}`,
+    ended,
     sending,
     busy: answering || (!!sending && !sending.fault),
     detailed: detailed === true,

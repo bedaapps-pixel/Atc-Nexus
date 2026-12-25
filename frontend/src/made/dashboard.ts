@@ -3,7 +3,7 @@
  * plant's other pages have: a card counts what they list, and a slicer leaves the same rows out.
  */
 import type { Cell, Head, Kept, Mine, Shown, Theirs } from "../api/dashboard";
-import { add, ROWS_MOST, SLICERS, type Card, type Slicer } from "../dashboard";
+import { add, ROWS_MOST, SLICERS, type Card, type Slicer, type Stands } from "../dashboard";
 import { asked as saidIn, rangeOf, type Months } from "../range";
 import { GROUP } from "../words";
 import { HELD, STATE } from "../words/orders";
@@ -57,6 +57,7 @@ const BRIEF = 4;
 
 export class Boards {
   private kept: Kept = { rows: [], slicers: [], version: 0 };
+  private past: Stands[] = [];
   private shownTo: number[] = [];
   /** Whoever shows theirs. */
   private readonly others: Theirs[] = [
@@ -90,15 +91,16 @@ export class Boards {
       return this.held(body, () => { this.shownTo = (body.who as number[]).toSorted((a, b) => a - b); this.kept = { ...this.kept, version: this.kept.version + 1 }; });
     }
     if (path === "/api/dashboard" && Array.isArray(body.rows) && body.rows.length > ROWS_MOST) return [400, { code: "too_many", message: `A dashboard holds 24 cards in ${ROWS_MOST} rows at most. Take one off first.` }];
-    if (path === "/api/dashboard") return "version" in body ? this.held(body, () => { this.kept = { rows: body.rows as Kept["rows"], slicers: body.slicers as Slicer[], version: this.kept.version + 1 }; }) : [200, this.mine()];
+    if (path === "/api/dashboard") return "version" in body ? this.held(body, () => { this.kept = { rows: body.rows as Kept["rows"], slicers: body.slicers as Slicer[], version: this.kept.version + 1 }; this.past = []; }) : [200, this.mine()];
     const there = !this.alone && this.others.find((x) => path === `/api/dashboard/${x.by.id}`);
     return there ? [200, there] : [404, { code: "gone", message: "This dashboard is not shown to you, or not any more." }];
   }
   /** Ask AI put a card there. */
   asked() {
+    this.past = [...this.past, { rows: this.kept.rows, slicers: this.kept.slicers }];
     this.kept = { ...this.kept, version: this.kept.version + 1, rows: add(this.kept.rows, { id: crypto.randomUUID().slice(0, 8), of: "late", kind: "lying", title: "" }) };
   }
-  private mine = (): Mine => ({ ...this.kept, shownTo: this.shownTo, others: this.alone ? [] : this.others.map((x) => x.by) });
+  private mine = (): Mine => ({ ...this.kept, past: this.past, shownTo: this.shownTo, others: this.alone ? [] : this.others.map((x) => x.by) });
   private held({ version }: Record<string, unknown>, change: () => void): Said {
     if (version !== this.kept.version) return [409, { code: "changed", message: "Your dashboard was changed in another window, so nothing was saved. You see it as it is now.", dashboard: this.mine() }];
     change();

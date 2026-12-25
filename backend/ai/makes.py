@@ -375,6 +375,7 @@ def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
     """Once: a second press finds what became of the first, also under another answer that lays the same before them
     again."""
     with transaction.atomic():
+        kept.mine(user)  # before the conversation, as everybody takes them
         ask, put = held(ask, symbol, "proposal", "This proposal is not there any more.")
         if symbol in ask.did:
             return

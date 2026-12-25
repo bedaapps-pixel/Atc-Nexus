@@ -165,6 +165,9 @@ class Dashboard(OfPerson):
     slicers = models.JSONField(default=list)
     version = models.PositiveIntegerField(default=1)
     at = models.DateTimeField(default=timezone.now)
+    # What stood there before each of the last changes of Ask AI, the newest last, so that Undo has it whenever its
+    # person comes to the page. Empty again as soon as they change something there.
+    past = models.JSONField(default=list)
 
 
 class DashboardShown(models.Model):

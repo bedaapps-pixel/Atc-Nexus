@@ -80,7 +80,7 @@ export function DashboardCard({ of, piece, plan, known, old, unread, doing, arra
   return (
     <section className="nx-over-box nx-card" data-card={of.id} data-kind={kind} data-part={part} data-fresh={fresh || undefined} data-pulled={pulled || undefined} data-line={line} data-old={old || undefined} tabIndex={-1} aria-label={title} aria-busy={old}>
       <header onPointerDown={arrange && !small ? onGrab : undefined}>
-        {arrange && !small && <GripVertical className="nx-grip" aria-hidden />}
+        {arrange && !small && <GripVertical className="nx-card-grip" aria-hidden />}
         <div>
           <h2 title={title}>{figure && part && <i aria-hidden />}<span dir="auto">{title}</span></h2>
           {about && !figure && <span className="hd-note" title={about}>{about}</span>}

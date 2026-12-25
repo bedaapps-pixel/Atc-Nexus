@@ -6,7 +6,7 @@
 import type { DashboardAnswers } from "./shape";
 
 export const dashboardAnswers = {
-  "empty": {"rows": [], "slicers": [], "version": 0, "shownTo": [], "others": []},
+  "empty": {"rows": [], "slicers": [], "version": 0, "past": [], "shownTo": [], "others": []},
   "mine": {
     "rows": [
       {"high": 136, "cards": [{"id": "a", "of": "ready", "kind": "figure", "span": 6, "title": ""}, {"id": "b", "of": "ready", "kind": "figure", "span": 6, "title": ""}]},
@@ -31,6 +31,7 @@ export const dashboardAnswers = {
     ],
     "slicers": ["supplier", "month"],
     "version": 2,
+    "past": [],
     "shownTo": [2],
     "others": [{"id": 2, "fullName": "Pat"}],
   },
@@ -69,6 +70,7 @@ export const dashboardAnswers = {
         ],
         "slicers": ["supplier", "month"],
         "version": 2,
+        "past": [],
         "shownTo": [2],
         "others": [{"id": 2, "fullName": "Pat"}],
       },

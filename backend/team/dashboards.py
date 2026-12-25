@@ -5,7 +5,8 @@ What is kept says what a card asks, never what the answer was: the figures are w
 plan in use then and with the rights of whoever looks. So showing a dashboard shows nobody more than they may see.
 
 The page sends the whole dashboard with the version it had read. Ask AI changes one thing at a time (`add`,
-`take_off`, `change`, `move`, `slicer`), and Undo of both is the page sending what stood before.
+`take_off`, `change`, `move`, `slicer`), and Undo of both is the page sending what stood before: of its own changes it
+knows that, and before those of Ask AI it is kept here (`past`).
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from django.utils import timezone
 
 from planning.kept import mine
 from planning.models import User
-from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, whole
+from planning.web import UNREADABLE, Stop, body, call, not_too_often, note, one_address, readable, whole
 
 from . import notices
 from .accounts import version_of
@@ -36,6 +37,7 @@ LOW, HIGH = 120, 760  # of a row, in the page's own measure
 TITLE_MOST = 90  # letters
 OF_MOST = 40  # letters of the name of a ready card
 SHOWN_MOST = 200  # people
+PAST_MOST = 5  # changes of Ask AI that can be taken back
 
 # How a card is drawn, and how high its row begins.
 KINDS = {"figure": 136, "bars": 300, "stacked": 320, "line": 280, "area": 300, "lying": 320, "ring": 300, "table": 320,
@@ -98,7 +100,8 @@ def own(user: User) -> dict[str, Any]:
     to = DashboardShown.objects.filter(dashboard=user.pk, to__is_active=True)
     shows = User.objects.filter(is_active=True, pk__in=DashboardShown.objects.filter(to=user).values("dashboard"))
     others = [{"id": u.pk, "fullName": u.shown} for u in shows]
-    return _without_excluded(of(user)) | {
+    past = _past(user)
+    return _without_excluded(of(user) | {"past": [{k: x[k] for k in ("rows", "slicers")} for x in past]}) | {
         "shownTo": sorted(to.values_list("to", flat=True)),
         "others": sorted(others, key=lambda x: (x["fullName"].casefold(), x["id"])),
     }
@@ -182,8 +185,8 @@ def _same(user: User, version: int) -> dict[str, Any]:
     return now
 
 
-def _write(user: User, rows: list[Row], slicers: list[str], version: int) -> None:
-    said = {"rows": rows, "slicers": slicers, "version": version + 1, "at": timezone.now()}
+def _write(user: User, rows: list[Row], slicers: list[str], version: int, **more: Any) -> None:
+    said = {"rows": rows, "slicers": slicers, "version": version + 1, "at": timezone.now()} | more
     Dashboard.objects.update_or_create(user=user, defaults=said)
 
 
@@ -193,7 +196,12 @@ def keep(user: User, rows: Any, slicers: Any, version: int) -> None:
     with transaction.atomic():
         mine(user)
         now = _same(user, version)
-        _write(user, _as_kept(rows, now["rows"]), slicers, version)
+        before = [r for x in _past(user) for r in x["rows"]]
+        _write(user, _as_kept(rows, [*before, *now["rows"]]), slicers, version, past=[])
+
+
+def _past(user: User) -> list[dict[str, Any]]:
+    return Dashboard.objects.filter(user=user).values_list("past", flat=True).first() or []
 
 
 def show_to(user: User, who: set[int], version: int) -> None:
@@ -229,16 +237,20 @@ def show_to(user: User, who: set[int], version: int) -> None:
 
 
 @contextmanager
-def _changing(user: User) -> Iterator[dict[str, Any]]:
-    """The dashboard as it is now, to be changed in place and written at the end."""
+def _changing(user: User, step: str) -> Iterator[dict[str, Any]]:
+    """The dashboard as it is now, to be changed in place and written at the end. `step`: changes with the same one are
+    taken back together; without one each by itself."""
     with transaction.atomic():
         mine(user)
         now = of(user)
-        before = deepcopy(now["rows"])
+        before = deepcopy({"rows": now["rows"], "slicers": now["slicers"]})
         yield now
         rows = [r for r in now["rows"] if r["cards"]]
-        _held(rows, now["slicers"], before)
-        _write(user, rows, now["slicers"], now["version"])
+        _held(rows, now["slicers"], before["rows"])
+        past = _past(user)
+        if {"rows": rows, "slicers": now["slicers"]} != before and not (step and past and past[-1]["step"] == step):
+            past = [*past, before | {"step": step}][-PAST_MOST:]
+        _write(user, rows, now["slicers"], now["version"], past=past)
 
 
 def _where(rows: list[Row], pk: str) -> tuple[Row, int]:
@@ -261,11 +273,11 @@ def _shared(row: Row) -> None:
         left -= card["span"]
 
 
-def add(user: User, asked: Any, kind: str, title: str) -> str:
+def add(user: User, asked: Any, kind: str, title: str, step: str = "") -> str:
     """A new card: beside others of its height where there is room, and under all of them otherwise. The name of the
     card comes back."""
     pk = uuid.uuid4().hex[:12]
-    with _changing(user) as now:
+    with _changing(user, step) as now:
         card = {"id": pk, "of": asked, "kind": kind, "title": title, "span": WIDE}
         low = kind == "figure"
         room = BESIDE_MOST if low else 2
@@ -286,24 +298,24 @@ def add(user: User, asked: Any, kind: str, title: str) -> str:
     return pk
 
 
-def take_off(user: User, pk: str) -> None:
-    with _changing(user) as now:
+def take_off(user: User, pk: str, step: str = "") -> None:
+    with _changing(user, step) as now:
         row, i = _where(now["rows"], pk)
         del row["cards"][i]
         if row["cards"]:
             _shared(row)
 
 
-def change(user: User, pk: str, said: Mapping[str, Any]) -> None:
+def change(user: User, pk: str, said: Mapping[str, Any], step: str = "") -> None:
     """Another way to draw it, other words over it, or another question: its place stays."""
-    with _changing(user) as now:
+    with _changing(user, step) as now:
         row, i = _where(now["rows"], pk)
         row["cards"][i] |= {k: v for k, v in said.items() if k in ("of", "kind", "title")}
 
 
-def move(user: User, pk: str, top: bool) -> None:
+def move(user: User, pk: str, top: bool, step: str = "") -> None:
     """In a row of its own, over all others or under them."""
-    with _changing(user) as now:
+    with _changing(user, step) as now:
         row, i = _where(now["rows"], pk)
         card = row["cards"].pop(i) | {"span": WIDE}
         if row["cards"]:
@@ -311,9 +323,14 @@ def move(user: User, pk: str, top: bool) -> None:
         now["rows"].insert(0 if top else len(now["rows"]), {"high": row["high"], "cards": [card]})
 
 
-def slicer(user: User, name: str, on: bool) -> None:
-    with _changing(user) as now:
+def slicer(user: User, name: str, on: bool, step: str = "") -> None:
+    with _changing(user, step) as now:
         now["slicers"] = [x for x in now["slicers"] if x != name] + ([name] if on else [])
+
+
+def seen_by(user: User) -> int:
+    """So many others look at it."""
+    return DashboardShown.objects.filter(dashboard=user.pk, to__is_active=True).count()
 
 
 # ------------------------------------------------------------------ the addresses
@@ -335,6 +352,7 @@ def _keep(request: HttpRequest) -> dict[str, Any]:
 def show(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     version, who = version_of(data), data.get("who")
+    not_too_often(request.user.username, "dashboard_shown")
     if not isinstance(who, list) or len(who) > SHOWN_MOST or not all(type(x) is int for x in who):
         raise Stop(400, "bad_request", UNREADABLE)
     show_to(request.user, {whole(x, "who", 1, 2**31 - 1) for x in who}, version)

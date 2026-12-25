@@ -208,8 +208,9 @@ def _test(table: Table, name: str, op: str, values: Sequence[str]) -> Callable[[
         raise Refused(f"“{name}” is no text: “contains” cannot be asked of it.")
     wanted = [_value(f, v) for v in values]
     if op in ("is", "is_not"):
+        there = frozenset(wanted)
         # What nobody knows is neither the same nor another one.
-        return lambda x: _there(v := f.of(x)) and ((v in wanted) == (op == "is"))
+        return lambda x: _there(v := f.of(x)) and ((v in there) == (op == "is"))
     if len(wanted) != 1:
         raise Refused(f"“{op}” compares with one value.")
     edge, before = wanted[0], op in ("below", "at_most")

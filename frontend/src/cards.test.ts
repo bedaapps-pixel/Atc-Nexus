@@ -18,7 +18,7 @@ interface Cases {
 }
 const plant = new Plant();
 const known = (picked: Known["picked"] = {}): Known => ({
-  months: 6, materials: 6, cutoff: CUTOFF, picked, format: createFormat("en-GB", "latn"), overview: plant.overview(6, 1), board: { data: boardOf(plant, 6, 0, 1) }, weeks: { data: weeksIn(new Stockroom(plant), 6, 0, 1) },
+  months: 6, materials: 6, cutoff: CUTOFF, picked, format: createFormat("en-GB", "latn"), overview: plant.overview(6, 1), board: { data: boardOf(plant, 6, 0, 1) }, weeks: { data: weeksIn(new Stockroom(plant), 6, 0, 1) }, again: () => undefined,
 });
 const NAMES = ["ready", "short", "late_lines", "starts", "late", "groups", "waits", "buy", "flow", "answers", "todo", "below", "critical", "unheard_of"];
 const piece = (of: string, k = known(), from: Look = dashboardAnswers.look) => pieceOf({ of, title: "" }, from.cards[NAMES.indexOf(of)], k);
@@ -43,6 +43,18 @@ describe("what the server said becomes a card", () => {
     const none = { orders: [] } as Shown;
     expect(pieceOf({ of: "flow", title: "" }, none, known())).toMatchObject({ empty: true });
     expect(pieceOf({ of: "answers", title: "" }, none, known())).toMatchObject({ empty: true });
+  });
+  it("the critical materials lead to the months they were counted in", () => {
+    const all = (materials: Known["materials"]) => piece("critical", { ...known(), materials }).all!.href;
+    expect(all(12)).toBe("/shortages?months=12");
+    // Shortage Analysis begins with the month of the files, so it shows as many as reach the end of the range.
+    expect(all("2027-02.2")).toBe("/shortages?months=4");
+  });
+  it("what is only refused for the moment can be asked again", () => {
+    const again = () => undefined;
+    const now = pieceOf({ of: "waits", title: "" }, { refused: "Wait a moment.", again: true }, { ...known(), again });
+    expect(now).toMatchObject({ failed: { words: "Wait a moment.", again } });
+    expect(pieceOf({ of: "waits", title: "" }, { refused: "Too much." }, known())).toMatchObject({ refused: "Too much." });
   });
   it("a slicer that knows nothing of it is named, and nothing left is said", () => {
     expect(piece("late", known(), dashboardAnswers.sliced).notBy).toEqual(["month"]);

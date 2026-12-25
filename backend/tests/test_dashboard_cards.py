@@ -5,6 +5,7 @@ import random
 from collections import Counter
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -239,6 +240,18 @@ def test_a_month_without_anything_stands_there_as_none(c):
     assert chart["series"][0]["values"] == [2, 1, 1, 0]
 
 
+def test_a_month_that_the_card_did_not_ask_for_is_not_said_to_be_empty(c):
+    """There are orders in December, January and February."""
+    plan_of_four()
+    months = lambda *where: one(c, by_month(Query("readiness", where, by=("month",), measures=COUNTED)), "bars",  # noqa: E731
+                                months=6)["chart"]["labels"]  # fmt: skip
+    assert len(months()) == 6
+    assert [x[:7] for x in months(("month", "at_least", ("2027-01",)))] == ["2027-01", "2027-02"]
+    assert [x[:7] for x in months(("start", "at_least", ("2027-01-01",)))] == ["2027-01", "2027-02"]
+    assert [x[:7] for x in months(("month", "is", ("2026-12", "2027-02")))] == ["2026-12", "2027-02"]
+    assert [x[:7] for x in months(("month", "is_not", ("2027-01",)))] == ["2026-12", "2027-02"]
+
+
 def test_the_months_of_the_page_stand_in_place_of_those_of_the_card(c):
     plan_of_four()
     card = own(Query("readiness", show=("ref",), sort="ref", down=False, months=1))
@@ -394,7 +407,26 @@ def test_a_long_report_is_read_row_by_row_and_by_one_person_at_a_time(c, monkeyp
 
     monkeypatch.setattr(cards, "one_at_a_time", busy)
     lines, ready = look(c, (LINES, "bars"), ("ready", "figure"))["cards"]
-    assert lines["refused"].startswith("Another large list") and "figure" in ready
+    assert lines["refused"].startswith("Another large list") and lines["again"] and "figure" in ready
+    # It is read after the others, so that it keeps other people from theirs as short as can be.
+    asked_, card_ = [], cards.Look.card
+    monkeypatch.setattr(cards.Look, "card", lambda self, of_, kind: asked_.append(kind) or card_(self, of_, kind))
+    look(c, (LINES, "bars"), ("ready", "figure"))
+    assert asked_ == ["figure", "bars"]
+
+
+def test_one_person_has_one_look_at_a_time(c, monkeypatch):
+    plan_of_four()
+    monkeypatch.setattr(cards, "WAITS_MOST", 0.2)
+    before = connection.copy()
+    try:
+        with before.cursor() as sql:
+            sql.execute("select pg_advisory_lock(%s, %s)", [cards.LOOKING, get_user_model().objects.get().pk])
+            assert look(c, ("ready", "figure"), status=429)["code"] == "wait"
+            sql.execute("select pg_advisory_unlock_all()")
+        assert "figure" in one(c, "ready", "figure")
+    finally:
+        before.close()
 
 
 # ------------------------------------------------------------------ what a chart may be drawn as

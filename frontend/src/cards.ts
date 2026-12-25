@@ -16,7 +16,7 @@ import { isWords } from "./ai";
 import { labelsOf, seriesOf } from "./drawn";
 import type { Drawn as Series } from "./Plot";
 import { quantity } from "./quantity";
-import type { Months } from "./range";
+import { reaching, type Months } from "./range";
 import { GROUP, MATERIALS, NONE, ORDERS } from "./words";
 import { LATE_LINES, NO_SUPPLIER, UNASSIGNED } from "./words/buying";
 import { CARD, NO_START, READY, TODO_SHORT } from "./words/dashboard";
@@ -68,6 +68,8 @@ export interface Known {
   overview: Overview;
   board: Source<Board>;
   weeks: Source<Weeks>;
+  /** Asks for the figures once more. */
+  again: () => void;
 }
 
 /** All series of a label in one figure. Null: none of them is known. */
@@ -144,7 +146,7 @@ export function pieceOf(card: Pick<Card, "of" | "title">, shown: Shown | undefin
   const ready = typeof card.of === "string" ? READY[card.of] : undefined;
   const base = { title: card.title || (ready?.title ?? ""), about: ready?.about ?? "", part: ready?.part, notBy: (shown && "notBy" in shown && shown.notBy) || [] };
   if (!shown) return base;
-  if ("refused" in shown) return { ...base, refused: shown.refused };
+  if ("refused" in shown) return { ...base, ...(shown.again ? { failed: { words: shown.refused, again: k.again } } : { refused: shown.refused }) };
   const drawn = typeof card.of === "string" ? DRAWN[card.of] : undefined;
   if (drawn) return { ...base, ...drawn(k, "orders" in shown ? shown.orders : null) };
   const noun = "noun" in shown && shown.noun ? shown.noun : (["", ""] as [string, string]);
@@ -226,12 +228,12 @@ const DRAWN: Record<string, (k: Known, orders: number[] | null) => Partial<Piece
     const drawn = counted(actions.map((a) => TODO_SHORT[a]), actions.map((a) => pairs[a]), "need", MATERIALS.other, actions.map((a) => (pairs[a] ? at(a) : null)));
     return { ...drawn, chart: drawn.chart && { ...drawn.chart, series: drawn.chart.series.map((s) => ({ ...s, looks: actions.map((a) => looks[a]) })) }, all: { href: at(), says: OF_MATERIALS } };
   },
-  critical: ({ overview: { critical }, materials }) => {
+  critical: ({ overview: { critical }, materials, cutoff }) => {
     // Another view of this page may have asked for all of them.
     const ten = critical.rows.slice(0, CRITICAL_MOST);
     return {
-      ...counted(ten.map((m) => m.code), ten.map((m) => m.orders), "less", ORDERS.other, ten.map((m) => to.short(m, typeof materials === "number" ? materials : undefined))),
-      all: { href: to.shortages(), says: OF_MATERIALS },
+      ...counted(ten.map((m) => m.code), ten.map((m) => m.orders), "less", ORDERS.other, ten.map((m) => to.short(m, reaching(materials, cutoff)))),
+      all: { href: to.shortages({ months: reaching(materials, cutoff) }), says: OF_MATERIALS },
     };
   },
   below: (k) =>

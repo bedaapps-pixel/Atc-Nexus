@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
 
@@ -132,17 +132,21 @@ def _asked(ask: Ask, provider: Provider) -> dict[str, Any]:
     messages = [*(talk.said if same else []), {"role": "user", "content": _question(ask, desk, first=not same)}]
     # What was said is thrown away with a question that failed: the next one goes on from the last answer.
     said = _said(ask, provider, desk, messages)
-    Talk.objects.filter(pk=talk.pk).update(
-        said=messages, ledger=ledger.kept() | {MADE_FOR: made_for}, revision=site.revision
-    )
     reply = taken_apart(said)
     named = told_whole(desk, ledger.places(f"{reply.title}\n{reply.words}"))
+    with transaction.atomic():
+        there = Talk.objects.select_for_update().filter(pk=talk.pk)
+        there.only("pk").get()
+        if not Ask.objects.filter(pk=ask.pk, state=Ask.State.WORKING).exists():
+            raise Stopped  # nothing of it is shown, so the conversation does not speak of it either
+        there.update(said=messages, ledger=ledger.kept() | {MADE_FOR: made_for}, revision=site.revision)
+        asks_next = talks.answered(desk, talk.pk, reply, named)
     return {
         "text": reply.words,
         "places": {symbol: named[symbol] for symbol in ledger.places(reply.words)},
         "about": [_about(ledger, x) for x in ledger.used(reply.words)],
         "plan": {"revision": site.revision, "cutoff": site.active.cutoff.isoformat()},
-        "next": talks.answered(desk, talk.pk, reply, named),
+        "next": asks_next,
     }
 
 

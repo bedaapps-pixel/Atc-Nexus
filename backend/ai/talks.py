@@ -11,15 +11,16 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.http import HttpRequest
 from django.utils import timezone
 
 from planning import kept
 from planning.models import User
-from planning.web import UNREADABLE, Stop, body, call, note, readable
+from planning.web import UNREADABLE, Stop, body, call, not_too_often, note, readable
 from team import notices
 from team.accounts import photos
+from team.models import Notice
 from team.notices import short
 from team.rights import who_may
 from team.tasks import person_of
@@ -131,19 +132,30 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     # Pinned ones first, so that none of them falls behind the end of the list.
     rows = mine.annotate(open=Exists(open_)).order_by("pinned_at", "-last_at", "-pk")
     by = [f"ask__talk__user__{x}" for x in ("username", "first_name", "last_name")]
-    shares = (
-        Share.objects.filter(to=user).select_related("ask__talk__user").only("at", "ask__key", "ask__question", *by)
-    )
+    shares = _to(user).only("at", "ask__key", "ask__question", *by, *(["ask__answer", "ask__place"] if of else []))
     if of:
         shares = shares.filter(ask__talk__about__contains=[{"kind": kind, "id": of}])
     for word in find.split():
-        shares = shares.filter(Q(ask__talk__title__icontains=word) | Q(ask__question__icontains=word))
-    talks = [*rows.defer("said", "ledger", "words")[:LISTED_MOST]]
-    unnamed = Unnamed() if talks else None  # most panels ask for the chats of a thing that has none
-    return {
-        "talks": [_row(x, unnamed) for x in talks],
-        "shared": [_shared(x) for x in shares.order_by("-pk")[:LISTED_MOST]],
-    }
+        shares = shares.filter(ask__question__icontains=word)
+    talks, others = [*rows.defer("said", "ledger", "words")[:LISTED_MOST]], [*shares.order_by("-pk")[:LISTED_MOST]]
+    unnamed = Unnamed() if talks or others else None  # most panels ask for the chats of a thing that has none
+    if of:
+        others = [x for x in others if _speaks_of(x.ask, {"kind": kind, "id": of})]
+    # A code that they see no more finds nothing either.
+    seen = [(x, unnamed.of(x.ask.question)) for x in others]
+    seen = [(x, said) for x, said in seen if all(w.casefold() in said.casefold() for w in find.split())]
+    return {"talks": [_row(x, unnamed) for x in talks], "shared": [_shared(x, said) for x, said in seen]}
+
+
+def _to(user: User) -> QuerySet[Share]:
+    """What colleagues show to this person. That of an account that is closed is shown no more, as their dashboard."""
+    return Share.objects.filter(to=user, ask__talk__user__is_active=True).select_related("ask__talk__user")
+
+
+def _speaks_of(ask: Ask, thing: dict[str, str]) -> bool:
+    """The shared answer itself: what else its conversation speaks of is nothing for whoever got this one alone."""
+    here = {k: ask.place.get(k) for k in ("kind", "id")}
+    return here == thing or any(_thing(x) == thing for x in ((ask.answer or {}).get("places") or {}).values())
 
 
 def _row(x: Talk, unnamed: Unnamed) -> dict[str, Any]:
@@ -156,9 +168,9 @@ def title_of(x: Talk, unnamed: Unnamed) -> str:
     return unnamed.of(x.title) if x.title_by == Talk.TitleBy.ANSWER else x.title
 
 
-def _shared(x: Share) -> dict[str, Any]:
+def _shared(x: Share, question: str) -> dict[str, Any]:
     """What the conversation went on to say is not theirs, so only the question names it."""
-    return {"key": x.ask.key, "title": short(x.ask.question, TITLE_MOST), "by": x.ask.talk.user.shown, "at": x.at}
+    return {"key": x.ask.key, "title": short(question, TITLE_MOST), "by": x.ask.talk.user.shown, "at": x.at}
 
 
 @call("POST", right="assistant")
@@ -175,6 +187,7 @@ def change(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
         if of is None:
             raise Stop(404, "gone", GONE)
         if data.get("remove") is True:
+            _untell(Ask.objects.filter(talk=of).only("key"))
             of.delete()
         elif isinstance(pinned := data.get("pinned"), bool):
             now = timezone.now()
@@ -234,31 +247,44 @@ def share(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
             raise Stop(409, "not_open", "The assistant is not open for one of them any more. Look again.")
         had = {*Share.objects.filter(ask=ask).values_list("to_id", flat=True)}
         Share.objects.filter(ask=ask).exclude(to__in=to).delete()
+        _untell([ask], but=to)
         now, new = timezone.now(), [may_get[pk] for pk in sorted({*to} - had)]
-        Share.objects.bulk_create(Share(ask=ask, to=u, at=now) for u in new)
-        title = short(ask.question, TITLE_MOST)
-        notices.tell(new, user, notices.SHARED, now, title=title, ask=str(ask.key))
         if new:
-            note(user.username, "answer_shared", title, to=[u.shown for u in new])
+            not_too_often(user.username, "answer_shared")
+        Share.objects.bulk_create(Share(ask=ask, to=u, at=now) for u in new)
+        notices.tell(new, user, notices.SHARED, now, title=short(ask.question, TITLE_MOST), ask=str(ask.key))
+        if new:  # who saw it stays for good, and what was asked goes with the chat: so it does not stand here
+            note(user.username, "answer_shared", to=[u.shown for u in new])
     return {}
+
+
+def _untell(asks: Iterable[Ask], but: Iterable[int] = ()) -> None:
+    """The words of a question stand in the notices of whoever was shown its answer, and go with it."""
+    keys = [str(x.key) for x in asks]
+    Notice.objects.filter(kind=notices.SHARED, detail__ask__in=keys).exclude(to__in=[*but]).delete()
 
 
 @call("GET", right="assistant")
 def shared(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     """One answer that somebody showed to this person."""
-    there = Share.objects.filter(ask__key=key, to=request.user).select_related("ask__talk__user").first()
+    there = _to(request.user).filter(ask__key=key).first()
     if there is None or not there.ask.answer:
         raise Stop(404, "gone", "This answer is not shared with you any more.")
-    x = there.ask
+    x, unnamed = there.ask, Unnamed()  # whoever reads it did not type the question
     return {"by": x.talk.user.shown, "ask": {
-        "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": "",
-        "answer": for_others(x.answer, Unnamed(but=x.question)), "why": "", "good": None, "did": {},
+        "key": x.key, "question": unnamed.of(x.question), "at": x.at, "state": x.state, "doing": "",
+        "answer": for_others(x.answer, unnamed), "why": "", "good": None, "did": {},
     }}  # fmt: skip
 
 
 def clean_up() -> None:
-    """The words go after 30 days. A pinned conversation stays whole; once it is let go it has 30 days from then."""
+    """A conversation goes as a whole, 30 days after it was last used. A pinned one stays; once it is let go it has 30
+    days from then."""
     before = timezone.now() - KEPT_FOR
-    stays = Q(talk__pinned_at__isnull=False) | Q(talk__let_go_at__gte=before)
-    Ask.objects.filter(at__lt=before).exclude(stays).delete()
-    Talk.objects.filter(at__lt=before, asks=None).delete()
+    old = Talk.objects.filter(last_at__lt=before, pinned_at=None).exclude(let_go_at__gte=before)
+    for pk in [*old.values_list("pk", flat=True)]:
+        with transaction.atomic():
+            # Looked at again: a question may have come into it since.
+            if of := old.select_for_update().only("pk").filter(pk=pk).first():
+                _untell(Ask.objects.filter(talk=of).only("key"))
+                of.delete()

@@ -2,13 +2,9 @@
 import { useRef, useState } from "react";
 import { ApiError } from "./api/call";
 import { boardThere, keep, mine as readMine, show, type Mine } from "./api/dashboard";
-import type { Row, Slicer } from "./dashboard";
+import type { Stands } from "./dashboard";
 import { MINE } from "./words/dashboard";
 
-interface Stands {
-  rows: Row[];
-  slicers: Slicer[];
-}
 interface State {
   of: Stands;
   past: Stands[];
@@ -20,10 +16,12 @@ interface State {
 }
 /** So many steps can be taken back. */
 const BACK = 30;
-const same = (a: Stands, b: Stands) => a === b || JSON.stringify([a.rows, a.slicers]) === JSON.stringify([b.rows, b.slicers]);
+/** The database gives the keys of a card in an order of its own. */
+const inOrder = (_: string, x: unknown) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).toSorted(([a], [b]) => (a < b ? -1 : 1))) : x);
+const same = (a: Stands, b: Stands) => a === b || JSON.stringify([a.rows, a.slicers], inOrder) === JSON.stringify([b.rows, b.slicers], inOrder);
 const of = ({ rows, slicers }: Stands): Stands => ({ rows, slicers });
-/** What another window or Ask AI made of it stands there now, and what stood here before is one step back. */
-const taken = (n: State, mine: Mine, read = n.read): State => ({ read, mine, of: of(mine), past: n.mine && !same(mine, n.of) ? [...n.past, n.of].slice(-BACK) : n.past });
+/** What another window or Ask AI made of it stands there now, and what stood here before is one step back. Where nothing stood here yet, the server knows what Ask AI changed since the person was here. */
+const taken = (n: State, mine: Mine, read = n.read): State => ({ read, mine, of: of(mine), past: !n.mine ? mine.past : same(mine, n.of) ? n.past : [...n.past, n.of].slice(-BACK) });
 
 /** What a view that was left is still sending: whoever reads the dashboard next waits for it, or it would come back as it was before. */
 let sending: Promise<unknown> = Promise.resolve();
@@ -117,7 +115,8 @@ export function useKeeping(read: Mine | null, onStop: (e: ApiError) => void) {
         it.version = kept.version;
         setNow((n) => ({ ...n, mine: kept }));
       } catch (e) {
-        overtaken(e);
+        // What waits behind it was made from what stood here before: it would write over the other window.
+        if (overtaken(e)) it.next = null;
         throw e;
       } finally {
         it.busy = false;

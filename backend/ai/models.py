@@ -10,6 +10,7 @@ import uuid
 from datetime import timedelta
 
 from django.db import models
+from django.db.models.functions import Now
 from django.utils import timezone
 
 from team.models import account
@@ -62,14 +63,17 @@ class Talk(models.Model):
     key = models.UUIDField(unique=True, default=uuid.uuid4)
     user = account()
     at = models.DateTimeField(default=timezone.now)
-    last_at = models.DateTimeField(default=timezone.now)  # of its last question
-    title = models.CharField(max_length=120, blank=True, default="")
-    title_by = models.CharField(max_length=8, choices=TitleBy, default=TitleBy.QUESTION)
-    says = models.CharField(max_length=200, blank=True, default="")  # the first line of its last answer
+    # Each new column has its value in the database too: the version before writes conversations without them.
+    last_at = models.DateTimeField(default=timezone.now, db_default=Now())  # of its last question
+    title = models.CharField(max_length=120, blank=True, default="", db_default="")
+    title_by = models.CharField(max_length=8, choices=TitleBy, default=TitleBy.QUESTION, db_default=TitleBy.QUESTION)
+    says = models.CharField(max_length=200, blank=True, default="", db_default="")  # the first line of its last answer
     pinned_at = models.DateTimeField(null=True)
     let_go_at = models.DateTimeField(null=True)  # no longer pinned: the 30 days begin here
-    about = models.JSONField(default=list)  # the orders, materials and suppliers it speaks of, as the pages name them
-    words = models.TextField(blank=True, default="")  # what it is found by: its questions, and the names in its answers
+    # The orders, materials and suppliers it speaks of, as the pages name them.
+    about = models.JSONField(default=list, db_default=models.Value([], models.JSONField()))
+    # What it is found by: its questions, and the names in its answers.
+    words = models.TextField(blank=True, default="", db_default="")
     revision = models.PositiveIntegerField(default=0)  # of the plan that `said` and `ledger` speak of
     said = models.JSONField(default=list)  # what went to the provider and came back, as it was: with symbols, no names
     ledger = models.JSONField(default=dict)  # which figure and which name each symbol stands for (`ledger.py`)
@@ -92,7 +96,9 @@ class Ask(models.Model):
     key = models.UUIDField(unique=True)  # of the press that sent it: two of them are one question
     question = models.TextField()
     place = models.JSONField(default=dict)  # the page it was asked on, and the thing that was open there
-    detailed = models.BooleanField(default=False)  # as the person chose: it can change between two questions
+    detailed = models.BooleanField(
+        default=False, db_default=False
+    )  # as the person chose: it can change between two questions
     at = models.DateTimeField(default=timezone.now)
     state = models.CharField(max_length=7, choices=State, default=State.WAITING)
     began_at = models.DateTimeField(null=True)
@@ -113,9 +119,10 @@ class Ask(models.Model):
 
 
 class Share(models.Model):
-    """An answer that somebody showed to a colleague. It goes with the answer."""
+    """An answer that somebody showed to a colleague. It goes with the answer. The database does not hold it to
+    that: the version before knows nothing of these, and has to be able to delete a question."""
 
-    ask = models.ForeignKey(Ask, on_delete=models.CASCADE, related_name="shares")
+    ask = models.ForeignKey(Ask, on_delete=models.CASCADE, related_name="shares", db_constraint=False)
     to = account()
     at = models.DateTimeField(default=timezone.now)
 

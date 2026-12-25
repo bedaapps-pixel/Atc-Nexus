@@ -449,6 +449,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
           },
           show: asking.show,
           busy: asking.busy,
+          ended: asking.ended,
           turn: asking.turn,
           onStop: stop,
         } : null}>

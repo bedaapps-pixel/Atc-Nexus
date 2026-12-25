@@ -10,6 +10,8 @@ export type Slicer = (typeof SLICERS)[number];
 /** `of`: the name of a ready card, or what somebody asked for in words of their own. */
 export interface Card { id: string; of: string | object; kind: Kind; title: string; span: number }
 export interface Row { high: number; cards: Card[] }
+/** What stands on it. */
+export interface Stands { rows: Row[]; slicers: Slicer[] }
 
 export const WIDE = 12;
 export const NARROWEST = 2;

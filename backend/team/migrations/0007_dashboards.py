@@ -32,6 +32,7 @@ class Migration(migrations.Migration):
                 ("slicers", models.JSONField(default=list)),
                 ("version", models.PositiveIntegerField(default=1)),
                 ("at", models.DateTimeField(default=django.utils.timezone.now)),
+                ("past", models.JSONField(default=list)),
             ],
             options={
                 "abstract": False,

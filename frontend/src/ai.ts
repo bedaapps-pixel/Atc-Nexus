@@ -126,6 +126,7 @@ export function partsOf({ text, places }: Pick<Answered, "text" | "places">, for
     else if (step) { ends(); out.step = { head: step[1]!, words: put(step[2]!).replace(/^\p{Ll}/u, (x) => x.toUpperCase()) }; } // it stands as a line of its own
     else if (line.startsWith("|")) { if (words) ends(); table.push(line); }
     else if (head) { ends(); words = { head: thin(line).slice(0, -1), lines: [] }; }
+    else if (!line && table.length) ends(); // another one can follow
     else if (line || words) {
       if (table.length) ends();
       (words ??= { head: "", lines: [] }).lines.push(raw);

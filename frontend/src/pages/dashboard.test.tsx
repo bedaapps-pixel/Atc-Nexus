@@ -107,6 +107,40 @@ describe("what stands on it", () => {
     expect((await card("Ready Now")).textContent).toContain("not in this version of Nexus");
     expect(await card("Orders by product group")).toBeTruthy();
   });
+  it("what is refused for the moment is asked again, by its button or with the next change", async () => {
+    let no = true;
+    refuse = (url, body) => {
+      if (!no || !url.startsWith("/api/dashboard/look")) return null;
+      const { cards } = body as { cards: Card[] };
+      return new Response(JSON.stringify({ choices: { supplier: [], group: [], state: [], month: [] }, cards: cards.map((c) => (c.of === "ready" ? { refused: "Wait a moment.", again: true } : { orders: null })) }));
+    };
+    await open();
+    const ready = await card("Ready Now");
+    expect(ready.textContent).toContain("Wait a moment.");
+    no = false;
+    await press("Try again", ready);
+    await waitFor(() => expect(ready.textContent).not.toContain("Wait a moment."));
+    expect(looks().at(-1)!.cards.map((c) => c.of)).toEqual(["ready"]);
+  });
+  it("waits for what was asked before without a word", async () => {
+    let times = 0;
+    refuse = (url) => (url.startsWith("/api/dashboard/look") && times++ === 0 ? new Response(JSON.stringify({ code: "wait", message: "Still at it." }), { status: 429, headers: { "Content-Type": "application/json" } }) : null);
+    await open();
+    const ready = await card("Ready Now");
+    await waitFor(() => expect(within(ready).getByRole("link")).toBeTruthy(), { timeout: 4000 });
+    expect(times).toBeGreaterThan(1);
+  });
+  it("what Ask AI puts there is seen also when another chat was opened meanwhile", async () => {
+    await open();
+    await card("Ready Now");
+    await press("Ask AI for one");
+    const side = within(await screen.findByRole("complementary", { name: "Ask AI" }));
+    await userEvent.type(side.getByRole("textbox"), "Put late delivery lines by supplier on my dashboard{Enter}");
+    await side.findByRole("button", { name: "Stop" });
+    await userEvent.click(side.getByRole("button", { name: "New chat" }));
+    expect(screen.getAllByRole("region", { name: "Late delivery lines by supplier" })).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByRole("region", { name: "Late delivery lines by supplier" })).toHaveLength(2), { timeout: 9000 });
+  }, 15000);
 });
 
 describe("the slicers", () => {

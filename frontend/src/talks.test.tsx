@@ -74,6 +74,10 @@ describe("an answer in its parts", () => {
     expect(pieces[0]).toMatchObject({ cells: [[{ text: "Order" }, { text: "Late" }], [{ figure: false }, { text: "12 days", figure: true }]] });
     expect(pieces[1]).toEqual({ head: "", words: "After it." });
   });
+  it("keeps two tables apart that only an empty line parts", () => {
+    const text = "Two things.\n\n| A | B |\n|---|---|\n| x | y |\n\n| C | D |\n|---|---|\n| z | w |";
+    expect(partsOf({ text, places: {} }, format).pieces.map((x) => "cells" in x && x.cells.map((row) => row.map((c) => c.text)))).toEqual([[["A", "B"], ["x", "y"]], [["C", "D"], ["z", "w"]]]);
+  });
   it("leaves an answer of one line, and one that keeps no order, as they were written", () => {
     expect(parts("Three.")).toEqual({ says: "Three.", figures: [], pieces: [], step: null });
     expect(parts("Here they are:\n- One\n- Two")).toMatchObject({ says: "Here they are:", pieces: [{ head: "", words: "- One\n- Two" }] });

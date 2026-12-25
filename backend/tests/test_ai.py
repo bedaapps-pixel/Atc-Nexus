@@ -407,7 +407,7 @@ def test_what_a_stopped_container_left_is_closed_and_old_words_go(c, here):
     assert (Ask.objects.get().state, Ask.objects.get().why) == ("failed", "away")
     old = timezone.now() - KEPT_FOR - timedelta(days=1)
     Ask.objects.update(at=old)
-    Talk.objects.update(at=old)
+    Talk.objects.update(at=old, last_at=old)
     clean_up()
     assert not Ask.objects.exists() and not Talk.objects.exists() and Spent.objects.get().asks == 1
 

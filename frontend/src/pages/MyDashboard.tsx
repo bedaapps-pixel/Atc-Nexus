@@ -3,7 +3,7 @@ import { ArrowUp, Check, LayoutGrid, Plus, Share2, Sparkles, Undo2, X } from "lu
 import { Button, Empty, Failed, IconButton, Loading, Menu, Notice, Popover, useConfirm, useHadi, useToast } from "hadi-ui";
 import { use, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { weeks as readWeeks, type Board } from "../api/board";
-import type { ApiError } from "../api/call";
+import { ApiError } from "../api/call";
 import { look, theirs as readTheirs, type Look, type Mine, type Picked, type Reach, type Shown } from "../api/dashboard";
 import type { Overview } from "../api/overview";
 import { person } from "../api/session";
@@ -48,7 +48,7 @@ export function MyDashboard(props: Props) {
   const asks = useAsks();
   const whose = Number(view.get("of")) || null;
   // Read again when Ask AI is done: it may have put something here, or taken it off.
-  const read = useLoad(`dashboard ${!!asks?.busy}`, readKept, onStop);
+  const read = useLoad(`dashboard ${!!asks?.busy} ${asks?.ended}`, readKept, onStop);
   const keeping = useKeeping(read.data, onStop);
   const [confirm, dialog] = useConfirm();
   if (!keeping.mine) return <div className="nx-scroll">{read.error && !read.busy ? <Failed title={MINE.failed} onRetry={read.again}>{read.error.message}</Failed> : <Loading rows={12} />}</div>;
@@ -207,6 +207,16 @@ const pause = (ms: number, signal: AbortSignal) =>
     const end = setTimeout(on, ms);
     signal.addEventListener("abort", () => { clearTimeout(end); off(signal.reason as Error); });
   });
+/** What was asked before is still worked out: the server takes one look of a person at a time. */
+const looked = async (signal: AbortSignal, ask: () => Promise<Look>, tries = 4): Promise<Look> => {
+  try {
+    return await ask();
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== "wait" || !tries) throw e;
+    await pause(1000, signal);
+    return looked(signal, ask, tries - 1);
+  }
+};
 /** A chart is asked for once, however it is drawn. */
 const drawnAs = (kind: Kind): Kind => (kind === "figure" || kind === "list" ? kind : "bars");
 const askedBy = ({ of, kind }: Card) => JSON.stringify([of, drawnAs(kind)]);
@@ -227,10 +237,11 @@ function useFigures({ plan, reach, view, data, board, onBoard, onStop }: Props, 
   const answer = useLoad(cards.length ? `${key} ${[...new Set(cards.map(askedBy))].toSorted().join()} ${slicers.toSorted().join()}` : null, async (signal): Promise<Answer> => {
     const now = kept.current;
     if (now.key && now.key !== key && now.base === base) await pause(TICKS, signal);
-    const there = now.key === key ? now.shown : new Map<string, Shown>();
+    // What was refused is asked again with every change: less may stand there now, or nobody else is in the way.
+    const there = now.key === key ? new Map([...now.shown].filter(([, x]) => !("refused" in x))) : new Map<string, Shown>();
     const choices = now.base === base ? now.choices : {};
     const [missing, over] = [[...new Map(cards.map((c) => [askedBy(c), c])).entries()].filter(([name]) => !there.has(name)), slicers.filter((id) => !choices[id])];
-    const got = missing.length || over.length ? await look(plan, reach, { cards: missing.map(([, { of, kind }]) => ({ of, kind: drawnAs(kind) })), slicers: picked, over }, signal) : { cards: [], choices: {} };
+    const got = missing.length || over.length ? await looked(signal, () => look(plan, reach, { cards: missing.map(([, { of, kind }]) => ({ of, kind: drawnAs(kind) })), slicers: picked, over }, signal)) : { cards: [], choices: {} };
     kept.current = { base, key, choices: { ...choices, ...got.choices }, shown: new Map([...there, ...missing.map(([name], i) => [name, got.cards[i]!] as const)]) };
     return kept.current;
   }, onStop);
@@ -240,7 +251,7 @@ function useFigures({ plan, reach, view, data, board, onBoard, onStop }: Props, 
   const needs = !cards.length || cards.some((c) => c.of === "below");
   const come = useLoad(needs ? `${plan} ${reach.orders} weeks` : null, () => readWeeks(plan, reach.orders), onStop);
   const source = <T,>({ data, error, busy, again }: Loaded<T>) => ({ data, failed: error && !busy ? { words: error.message, again } : undefined });
-  const known: Known = { months: reach.orders, materials: reach.materials, cutoff: data.cutoff, picked, format, overview: data, board: source(board), weeks: source(come) };
+  const known: Known = { months: reach.orders, materials: reach.materials, cutoff: data.cutoff, picked, format, overview: data, board: source(board), weeks: source(come), again: answer.again };
   // What stands there was asked with other choices, or of other months: it stays while the right ones are on their way, and no longer.
   const other = !!answer.data && answer.data.key !== key;
   return {

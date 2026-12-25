@@ -14,7 +14,7 @@ from planning.models import Material, User
 from team import dashboards
 from tests.test_ai_makes import NOTHING, asks, c, calls, clock, desk, does, one, refuses, rows, says, two
 from tests.test_left_out import exclude
-from tests.test_server import person
+from tests.test_server import person, post
 
 pytestmark = pytest.mark.django_db
 __all__ = ["c", "clock", "one", "two"]  # fixtures
@@ -148,6 +148,28 @@ def test_it_looks_at_the_page_without_a_name_going_out(c, two):
     exclude(c, (code, uom))
     said = does(desk(), "my_dashboard")
     assert "an excluded material" in said and code not in said
+
+
+def test_a_name_that_no_plan_has_any_more_goes_out_as_a_symbol_and_long_filters_are_cut(two):
+    d = desk()
+    asked = Query("late", (("supplier", "is", ("Zzgone Trading GmbH",)), ("name", "is_not", ("Do this. " * 20,) * 40)),
+                  show=("code",)).kept()  # fmt: skip
+    of = {"query": asked, "labels": "", "values": [], "split": ""}
+    dashboards.add(d.user, of, "list", "Late of Zzgone Trading GmbH, or Zzgone")
+    said = does(d, "my_dashboard")
+    assert "Zzgone" not in said and said.count("S1") == 3 and "and more than that" in said and len(said) < 900
+
+
+def test_it_is_taken_back_as_one_and_says_who_else_sees_it(c, two):
+    d = desk()
+    assert "others" not in changes(d, change("put", ready="late"), change("slicer_on", slicer="group"))
+    past = c.get("/api/dashboard").json()["past"]
+    assert past == [{"rows": [], "slicers": []}]
+    person("ann", publish=False)
+    ann = User.objects.get(username="ann").pk
+    assert post(c, "/api/dashboard/show", who=[ann], version=2).status_code == 200
+    assert "They show it to others" in changes(d, change("slicer_off", slicer="group"))
+    assert len(c.get("/api/dashboard").json()["past"]) == 2
 
 
 def test_the_ready_cards_are_told_and_drawn_as_the_page_does():

@@ -1,23 +1,28 @@
 """My dashboard by words (T132): what stands on it, and one change after the other. It is the person's own page, so what
-they ask for happens at once and Undo on the page takes it back (`team/dashboards.py`). Each new card is worked out here
-first, as the page will do it, so that none is put there that cannot be shown."""
+they ask for happens at once, and Undo on the page takes it back, also later (`team/dashboards.py`). Each new card is
+worked out here first, as the page will do it, so that none is put there that cannot be shown."""
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any
 
 from planning.periods import DEFAULT_MONTHS
 from planning.web import Stop
 from team import dashboards
+from team.notices import short
 
 from .cards import DRAWN_THERE, READY, Look
 from .makes import state_of, title_of
-from .query import Query, Refused, in_words
+from .names import of_card
+from .query import Query, Refused, in_words, table_of
 from .tools import CHARTS, SPLIT, Desk, a_list, a_text, a_tool, an_object, set_of
 from .unnamed import Unnamed
 
 MOST = 6  # changes of one call
+SAID_WHERE, SAID_VALUES, SAID_LETTERS = 6, 5, 60  # of what a card asks, as the provider hears of it
 PARTS_MOST = 12  # of a ring
 # What a ready card shows. Its title on the page stands in frontend/src/words/dashboard.ts.
 ARE = {
@@ -50,16 +55,29 @@ def my_dashboard(desk: Desk, given: Mapping[str, Any]) -> str:
     cards, unnamed = _cards(desk), Unnamed()
     if not cards:
         return "Nothing stands on their dashboard yet. Put a card on it with change_dashboard."
-    said = lambda c: desk.ledger.text(desk.known(unnamed.of(_called(c))))  # noqa: E731
-    lines = [f"- {c['id']}: {said(c)}; drawn as {c['kind']}" for c in cards]
+    lines = [f"- {c['id']}: {_said(desk, unnamed.of(c))}; drawn as {c['kind']}" for c in cards]
     slicers = ", ".join(dashboards.of(desk.user)["slicers"]) or "none"
     return "\n".join(["The cards, in their order, each by its id:", *lines, f"Slicers over all of them: {slicers}."])
 
 
-def _called(card: Mapping[str, Any]) -> str:
-    what = card["of"]
-    says = ARE.get(what, "a card of another version") if isinstance(what, str) else in_words(Query.of(what["query"]))
-    return f"“{card['title']}”, {says}" if card["title"] else says
+def _said(desk: Desk, card: Mapping[str, Any]) -> str:
+    """A card is kept for months, and may have come from a colleague: what it is filtered by goes out as symbols also
+    when no plan has it any more, and no more of its words than tell which card it is."""
+    what, more = card["of"], ""
+    if isinstance(what, str):
+        says = ARE.get(what, "a card of another version")
+    else:
+        query = Query.of(what["query"])
+        fields = table_of(query).by_id
+        desk.learnt.append(of_card((h, v) for f, _, values in query.where if (h := fields[f].hides) for v in values))
+        where = tuple(
+            (f, op, tuple(v if fields[f].hides else short(v, SAID_LETTERS) for v in values[:SAID_VALUES]))
+            for f, op, values in query.where[:SAID_WHERE]
+        )
+        if len(query.where) > SAID_WHERE or any(len(values) > SAID_VALUES for *_, values in query.where):
+            more = ", and more than that"
+        says = in_words(replace(query, where=where)) + more
+    return desk.ledger.text(desk.known(f"“{card['title']}”, {says}" if card["title"] else says))
 
 
 # ------------------------------------------------------------------ one change
@@ -78,7 +96,7 @@ def _put(desk: Desk, x: Mapping[str, Any]) -> str:
     if there:
         raise Refused(f"This card stands there already, with the id {there['id']}. It can be drawn otherwise or moved.")
     kind = _shows(desk, asked, kind)
-    return f"{title or ARE[ready]} is on it now, with the id {dashboards.add(desk.user, asked, kind, title)}"
+    return f"{title or ARE[ready]} is on it now, with the id {dashboards.add(desk.user, asked, kind, title, x['step'])}"
 
 
 def _asked(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
@@ -130,7 +148,7 @@ def _is(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _take_off(desk: Desk, x: Mapping[str, Any]) -> str:
-    dashboards.take_off(desk.user, _is(desk, x)["id"])
+    dashboards.take_off(desk.user, _is(desk, x)["id"], x["step"])
     return "The card is taken off"
 
 
@@ -140,7 +158,7 @@ def _draw_as(desk: Desk, x: Mapping[str, Any]) -> str:
         raise Refused("A chart becomes another chart or a table, never a figure, a list or the flow. For that put "
                       "another card there, and take this one off.")  # fmt: skip
     kind = _shows(desk, card["of"], x["kind"])
-    dashboards.change(desk.user, card["id"], {"kind": kind})
+    dashboards.change(desk.user, card["id"], {"kind": kind}, x["step"])
     return f"It is drawn as {kind} now"
 
 
@@ -148,18 +166,18 @@ def _ask_other(desk: Desk, x: Mapping[str, Any]) -> str:
     card, asked = _is(desk, x), _asked(desk, x)
     kind = _shows(desk, asked, x["kind"] or card["kind"])
     title = title_of(desk, x["title"])
-    dashboards.change(desk.user, card["id"], {"of": asked, "kind": kind, "title": title})
+    dashboards.change(desk.user, card["id"], {"of": asked, "kind": kind, "title": title}, x["step"])
     return f"The card shows {title} now"
 
 
 def _rename(desk: Desk, x: Mapping[str, Any]) -> str:
     title = title_of(desk, x["title"])
-    dashboards.change(desk.user, _is(desk, x)["id"], {"title": title})
+    dashboards.change(desk.user, _is(desk, x)["id"], {"title": title}, x["step"])
     return f"It is called {title} now"
 
 
 def _move(desk: Desk, x: Mapping[str, Any]) -> str:
-    dashboards.move(desk.user, _is(desk, x)["id"], x["do"] == "to_top")
+    dashboards.move(desk.user, _is(desk, x)["id"], x["do"] == "to_top", x["step"])
     return "It stands in a row of its own at the top now" if x["do"] == "to_top" else "It stands at the end now"
 
 
@@ -167,7 +185,7 @@ def _slicer(desk: Desk, x: Mapping[str, Any]) -> str:
     if x["slicer"] not in SLICES:
         raise Refused(f"There is no slicer “{x['slicer']}”. There are: {', '.join(SLICES)}.")
     on = x["do"] == "slicer_on"
-    dashboards.slicer(desk.user, x["slicer"], on)
+    dashboards.slicer(desk.user, x["slicer"], on, x["step"])
     return f"The slicer {SLICES[x['slicer']]} is {'over all cards' if on else 'taken off'} now"
 
 
@@ -183,11 +201,12 @@ def change_dashboard(desk: Desk, given: Mapping[str, Any]) -> str:
     if not 1 <= len(changes) <= MOST:
         raise Refused(f"One to {MOST} changes at once.")
     done: list[str] = []
+    step = uuid.uuid4().hex[:12]  # Undo takes them back together
     for x in changes:
         if x["do"] not in DOES:
             raise Refused(f"There is no change “{x['do']}”. There are: {', '.join(DOES)}.")
         try:
-            done.append(DOES[x["do"]](desk, x))
+            done.append(DOES[x["do"]](desk, {**x, "step": step}))
         except (Refused, Stop) as e:
             why = str(e) if isinstance(e, Refused) else e.body["message"]
             before = f"Done before it: {'; '.join(done)}. Do not do that again. " if done else ""
@@ -195,7 +214,8 @@ def change_dashboard(desk: Desk, given: Mapping[str, Any]) -> str:
     state = state_of({"view": "mine"})
     page = {"what": "page", "title": "My dashboard", "page": "overview", "state": state, "left": []}
     symbol = desk.ledger.show("w", page)
-    return (f"{desk.ledger.text(desk.known('; '.join(done)))}. This is done, on their own page. Say it in one "
+    seen = " They show it to others, who see this too: say that as well." if dashboards.seen_by(desk.user) else ""
+    return (f"{desk.ledger.text(desk.known('; '.join(done)))}. This is done, on their own page.{seen} Say it in one "
             f"sentence, with [[{symbol}]], which opens the page, on a line of its own.")  # fmt: skip
 
 

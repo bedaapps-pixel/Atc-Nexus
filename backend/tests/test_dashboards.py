@@ -1,5 +1,6 @@
 """The dashboard a person makes (T132): what the server keeps of it, who else sees it, and what it refuses."""
 
+import json
 from threading import Barrier, Thread
 
 import pytest
@@ -9,6 +10,7 @@ from django.utils import timezone
 
 from ai import unnamed
 from ai.query import Query
+from planning import web
 from planning.models import Event
 from planning.web import Stop
 from team import dashboards
@@ -57,8 +59,9 @@ def user(name="planner"):
 
 
 def test_a_dashboard_comes_back_as_it_was_kept_and_is_ones_own(c):
-    assert read(c) == {"rows": [], "slicers": [], "version": 0, "shownTo": [], "others": []}
-    assert keep(c) == read(c) == {"rows": ROWS, "slicers": ["supplier"], "version": 1, "shownTo": [], "others": []}
+    assert read(c) == {"rows": [], "slicers": [], "version": 0, "past": [], "shownTo": [], "others": []}
+    kept = {"rows": ROWS, "slicers": ["supplier"], "version": 1, "past": [], "shownTo": [], "others": []}
+    assert keep(c) == read(c) == kept
     reader = person("reader", publish=False)
     assert read(reader)["version"] == 0
     keep(reader, rows=[row(card())])
@@ -302,6 +305,52 @@ def test_a_slicer_comes_and_goes(c):
         assert dashboards.of(me)["slicers"] == left
     with pytest.raises(Stop):
         dashboards.slicer(me, "colour", True)
+
+
+def test_what_ask_ai_changed_can_be_taken_back_whenever_its_person_comes_to_the_page(c):
+    me = user()
+    keep(c)
+    dashboards.take_off(me, "c", "one")
+    dashboards.slicer(me, "group", True, "one")  # the same answer: taken back together
+    dashboards.change(me, "a", {"title": "Mine"}, "two")
+    dashboards.slicer(me, "supplier", True, "three")
+    dashboards.slicer(me, "supplier", True, "four")  # it stood there: nothing to take back
+    before = {"rows": ROWS, "slicers": ["supplier"]}
+    past = read(c)["past"]
+    assert past[0] == before and len(past) == 3 and past[1] == {"rows": ROWS[:1], "slicers": ["supplier", "group"]}
+    now = read(c)
+    back = keep(c, rows=past[0]["rows"], slicers=past[0]["slicers"], version=now["version"])
+    assert (back["rows"], back["past"]) == (ROWS, [])  # from here on the page knows what stood before
+    for i in range(8):
+        dashboards.change(me, "a", {"title": f"No {i}"}, f"s{i}")
+    assert len(read(c)["past"]) == dashboards.PAST_MOST
+
+
+def test_a_card_that_is_taken_back_keeps_what_it_asks_of_an_excluded_material(c, monkeypatch):
+    asked = {"query": Query("readiness", show=("ref",), where=(("product", "contains", ("RM-01",)),)).kept(),
+             "labels": "", "values": [], "split": ""}  # fmt: skip
+    keep(c, rows=[row(card("x", of=asked, kind="list")), *ROWS])
+    dashboards.take_off(user(), "x", "one")
+    left = lambda said: unnamed_rows(said, "RM-01")  # noqa: E731
+    monkeypatch.setattr(dashboards, "_names_left", lambda: left)
+    past = read(c)["past"][0]
+    assert "RM-01" not in str(past) and unnamed.SAID in str(past)
+    keep(c, rows=past["rows"], slicers=past["slicers"], version=2)
+    assert dashboards.of(user())["rows"][0]["cards"][0]["of"] == asked
+
+
+def unnamed_rows(said, code):
+    return json.loads(json.dumps(said).replace(code, unnamed.SAID))
+
+
+def test_showing_it_on_and_off_does_not_fill_the_activity(c, monkeypatch):
+    person("ann", publish=False)
+    ann = user("ann")
+    keep(c)
+    monkeypatch.setattr(web, "DONE_MOST", 2)
+    show(c, ann.pk)
+    show(c, version=2)
+    assert show(c, ann.pk, version=3, status=429)["code"] == "too_many" and read(c)["shownTo"] == []
 
 
 def test_a_save_reads_the_excluded_materials_once_for_all_its_cards(c, monkeypatch):

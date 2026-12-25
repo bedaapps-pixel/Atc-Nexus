@@ -43,6 +43,7 @@ TOO_LARGE = "This is larger than Nexus takes: five files of 32 MB at most."
 TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again."
 JUDGED_SINCE = "The plan was judged again since this page was read. Look at it as it is now."
 OTHER_PLAN = "The plan in use changed after this page was opened, so nothing was done. Look at the new one first."
+DONE_MOST = 200  # times in an hour that one person does what is written down each time (`not_too_often`)
 REFUSED_MOST = 60  # lines in an hour about what one person was refused in one act: nobody can fill the activity
 OPEN = "open"  # in place of a right: whoever asks, also without a sign-in
 WRITTEN = "Nexus-Written"  # the header with which a page says which writing of the plan it shows (`Batch.written`)
@@ -287,6 +288,13 @@ def line(
 
 def note(who: str, what: str, target: str = "", **more: Any) -> None:
     line(who, what, target, **more).save(force_insert=True)
+
+
+def not_too_often(who: str, what: str) -> None:
+    """What somebody does stands in the activity for good: a stolen session cannot fill it."""
+    since = timezone.now() - timedelta(hours=1)
+    if Event.objects.filter(at__gt=since, who=who, what=what).count() >= DONE_MOST:
+        raise Stop(429, "too_many", f"{DONE_MOST} times in an hour are the most. Try again later.")
 
 
 def speaks_of(request: HttpRequest, target: str = "", *, ref: Any = "", what: str = "") -> None:

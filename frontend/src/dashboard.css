@@ -409,7 +409,7 @@
   cursor: grab;
   touch-action: none;
 }
-.nx-grip {
+.nx-card-grip {
   flex: none;
   inline-size: 18px;
   margin-inline: -6px -4px;

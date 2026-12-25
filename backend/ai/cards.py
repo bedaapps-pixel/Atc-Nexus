@@ -13,13 +13,16 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from functools import cached_property
+from time import monotonic, sleep
 from typing import Any
 
+from django.db import connection
 from django.http import HttpRequest
 
 from planning.board import plans_ready
 from planning.excel import UNKNOWN
 from planning.lists_excel import NO_GROUP, STATE
+from planning.models import User
 from planning.periods import DEFAULT_MONTHS, firsts_of, range_of
 from planning.reports import one_at_a_time
 from planning.reports.frame import Source
@@ -44,7 +47,7 @@ from .query import (
     table_of,
     test_of,
 )
-from .tables import NAMELESS, Row, Table
+from .tables import NAMELESS, TABLES, Row, Table
 from .tools import Desk, drawn
 
 WHERE_MOST, COLUMNS_MOST, SAID_MOST = 12, 16, 200
@@ -54,8 +57,10 @@ BRIEF = 4  # rows of a list that is only pictured
 # What one look may cost, in looks at one column of one row: a full dashboard of ready cards over a plan of ten thousand
 # orders takes a tenth of it. Whoever writes a description that asks for more, or shows it to others, is told so.
 WORK_MOST = 12_000_000
-READ, SENT = 12, 6  # what a row of a long report costs to read, and a value to send
+READ, SENT = 12, 24  # what a row of a long report costs to read, and a value to send
 LONG_MOST = 20_000  # rows of a long report that one card may put together
+LOOKING = 113  # the lock of the database for the look of one person
+WAITS_MOST, EVERY = 3.0, 0.1  # seconds for the look before it, and between two tries
 _ASKED = {"query", "labels", "values", "split"}
 
 
@@ -183,6 +188,10 @@ def _only(table: Table, picked: Mapping[str, Sequence[str]]) -> tuple[Test | Non
 # ------------------------------------------------------------------ one card
 
 
+class NotNow(Refused):
+    """The same can be asked again in a moment."""
+
+
 class Look:
     """One look at a dashboard: the rows of a table are worked out once for all its cards. `brief`: of a list only what
     a small picture of it shows. `materials`: so many months the rows count that are no orders; as on the first page
@@ -279,7 +288,7 @@ class Look:
         try:
             one_at_a_time()
         except Stop as e:
-            raise Refused(e.body["message"]) from None
+            raise NotNow(e.body["message"]) from None
 
     def card(self, asked: Any, kind: str) -> dict[str, Any]:
         """What stands in it; or in plain words why nothing does. One card that cannot be worked out leaves the others
@@ -306,7 +315,8 @@ class Look:
                 return said | self._figure(found, given["values"], every, asked == "ready")
             return said | {"chart": self._chart(found, given, kind)}
         except (Refused, KeyError, TypeError, ValueError) as e:
-            return {"refused": str(e) if isinstance(e, Refused) else "Nexus cannot read what this card asks."}
+            why = str(e) if isinstance(e, Refused) else "Nexus cannot read what this card asks."
+            return {"refused": why} | ({"again": True} if isinstance(e, NotNow) else {})
 
     @cached_property
     def orders(self) -> list[int] | None:
@@ -356,7 +366,7 @@ class Look:
         chart = drawn(found, {**given, "kind": kind, "title": ""}, LABELS_MOST)
         hows = {c.id: c.how for c in found.columns if c.id in given["values"]}
         cut = found.total > len(found.rows)
-        out = chart if cut else self._every_month(chart, [*hows.values()], found.query.months)
+        out = chart if cut else self._every_month(chart, [*hows.values()], found)
         if cut:
             out["cut"] = 0 if given["split"] else found.total
         elif {*hows.values()} <= {"count", "sum"} and "without" not in chart:
@@ -366,16 +376,25 @@ class Look:
                 out["whole"] = True
         return out
 
-    def _every_month(self, chart: dict[str, Any], hows: Sequence[str], months: int) -> dict[str, Any]:
+    def _every_month(self, chart: dict[str, Any], hows: Sequence[str], found: Found) -> dict[str, Any]:
         """A month in which nothing is stands there as 0, where things are counted or added up: a gap in time would
-        read as if the next month followed."""
+        read as if the next month followed. `where`: a card that asks for some days or months alone says nothing of the
+        others, so there only what lies between is filled; where single ones were named, or left out, nothing is."""
         if chart["labelKind"] != "month" or not {*hows} <= {"count", "different", "sum"}:
+            return chart
+        some = {
+            op for f, op, _ in found.query.where if op != "known" and found.table.by_id[f].kind in ("date", "month")
+        }
+        if some & {"is", "is_not", "not_known"}:
             return chart
         there = {x: i for i, x in enumerate(chart["labels"])}
         if len(there) != len(chart["labels"]):  # one stands twice
             return chart
         cutoff = self.desk.site.active.cutoff
-        every = [m.isoformat() for m in firsts_of(cutoff, *range_of(_period(months, self.start), cutoff))]
+        every = [m.isoformat() for m in firsts_of(cutoff, *range_of(_period(found.query.months, self.start), cutoff))]
+        if some:
+            at = [i for i, m in enumerate(every) if m in there]
+            every = every[at[0] : at[-1] + 1] if at else []
         words = [x for x in there if x not in every]
         before = [x for x in words if str(x).startswith("Before")]
         labels = [*before, *every, *(x for x in words if x not in before)]
@@ -422,10 +441,35 @@ def look(request: HttpRequest) -> dict[str, Any]:
     materials, _ = range_of(_period(data.get("materials", months), start), site.active.cutoff)
     desk = Desk(request.user, site, Ledger())
     this = Look(desk, months, start, {k: v for k, v in picked.items() if v}, brief, materials)
+    _one_after_the_other(request.user)
+    # The long reports last: whoever reads one keeps everybody else from theirs until this answer is done.
+    said = {
+        i: this.card(cards[i]["of"], cards[i]["kind"]) for i in sorted(range(len(cards)), key=lambda i: _long(cards[i]))
+    }
     return {
-        "cards": [this.card(x["of"], x["kind"]) for x in cards],
+        "cards": [said[i] for i in range(len(cards))],
         "choices": {name: this.choices(name) for name in over},
     }
+
+
+def _long(card: Mapping[str, Any]) -> bool:
+    query = card["of"].get("query") if isinstance(card["of"], dict) else None
+    table = TABLES.get(query.get("table")) if isinstance(query, dict) and isinstance(query.get("table"), str) else None
+    return bool(table and table.many)
+
+
+def _one_after_the_other(user: User) -> None:
+    """One look of a person at a time, for each takes a processor for a moment. One that the page has given up goes on
+    here, so the next one waits for it, and not for long."""
+    until = monotonic() + WAITS_MOST
+    with connection.cursor() as c:
+        while True:
+            c.execute("select pg_try_advisory_xact_lock(%s, %s)", [LOOKING, user.pk])
+            if c.fetchone()[0]:
+                return
+            if monotonic() > until:
+                raise Stop(429, "wait", "Nexus is still working out what you asked before. Try again in a moment.")
+            sleep(EVERY)
 
 
 def _period(months: Any, start: str) -> dict[str, Any]:

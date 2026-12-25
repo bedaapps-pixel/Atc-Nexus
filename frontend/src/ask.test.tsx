@@ -184,6 +184,21 @@ describe("the panel", () => {
     expect((await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 })).length).toBeGreaterThan(0);
     expect(posted("/api/ai/stop")).toEqual([]);
   });
+  it("a chat that is open already stays as it is when it is pressed in the list", async () => {
+    serve();
+    open("/overview");
+    await userEvent.click(await screen.findByRole("button", { name: AI.open }));
+    await say("What?");
+    const side = within(await panel());
+    await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
+    // The next question is on its way for good.
+    const answers = fetch;
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => (url === "/api/ai/ask" ? new Promise(() => undefined) : answers(url, init))));
+    await say("And then?");
+    await userEvent.click(side.getByRole("button", { name: TALKS.open }));
+    await userEvent.click(await side.findByRole("button", { name: /^What\?/ }));
+    expect(await side.findByText("And then?")).toBeTruthy();
+  }, 15000);
   it("says why there is no answer, and asks the same again", async () => {
     serve("ai_fails");
     open("/overview");
