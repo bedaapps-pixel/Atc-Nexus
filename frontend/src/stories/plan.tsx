@@ -48,7 +48,7 @@ export const ofPlan = story<Materials>({
       },
       means: {
         title: !known.length ? means.unknown : falls < 0 ? (hangs < 0 ? means.lasts(until) : means.hangs) : means.falls(format.month(firsts[falls])),
-        text: !known.length ? means.unknownText : falls < 0 ? (hangs < 0 ? means.lastsText : means.hangsText(format.month(firsts[hangs]))) : means.fallsText(qtyOf(one.balances.at(-1) ?? null), until),
+        text: !known.length ? means.unknownText : falls < 0 ? (hangs < 0 ? means.lastsText : means.hangsText(format.month(firsts[hangs]))) : `${means.fallsText(qtyOf(one.balances.at(-1) ?? null), until)}${known.some((k) => k.hangs && k.b >= 0) ? ` ${means.orange}` : ""}`,
         drawn: known.length > 0 && <Columns columns={known.map(({ b, m, hangs }) => ({ id: m, label: format.monthShort(m), n: b, figure: inList(b), part: b < 0 ? "short" : hangs ? "late" : "ready" }))} />,
       },
       decide: decided(SAYS.next, [

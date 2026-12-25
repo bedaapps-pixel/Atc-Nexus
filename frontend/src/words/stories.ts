@@ -212,6 +212,7 @@ export const PLAN_STORY = {
   means: {
     falls: (month: Said) => `It falls below zero in ${month}`,
     fallsText: (last: Said, month: Said) => `Each bar is what is left at the end of a month. At the end of ${month} it is ${last}.`,
+    orange: "Where it is orange, part of it is a delivery whose day has passed.",
     lasts: (month: Said) => `It lasts through the end of ${month}`,
     lastsText: "Each bar is what is left at the end of a month. None falls below zero.",
     hangs: "It lasts only if the late delivery still comes",
