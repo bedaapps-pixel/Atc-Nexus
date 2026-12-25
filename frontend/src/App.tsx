@@ -18,7 +18,7 @@ import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
 import { Curtain, Mark, Opens } from "./Mark";
-import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -33,7 +33,7 @@ import { ACCOUNT, PAGE } from "./words/menu";
 import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
-const AskPanel = lazy(() => import("./AskPanel").then((m) => ({ default: m.AskPanel })));
+const AskPanel = lazy(() => arrived(import("./AskPanel")).then((m) => ({ default: m.AskPanel })));
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
@@ -51,8 +51,8 @@ export function App() {
 /** What a fault of a page leaves as it was, and what it does not: files that were only chosen are in this window alone. */
 const SAFE = "The plan and every file that was sent are safe. Files that were chosen on Data and not sent yet have to be chosen once more.";
 
-/** A page that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
-class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
+/** A page, or the panel beside it, that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
+class Arrives extends Component<{ children: ReactNode; title?: string }, { fault: unknown }> {
   state: { fault: unknown } = { fault: null };
   static getDerivedStateFromError = (fault: unknown) => ({ fault });
   render() {
@@ -61,7 +61,7 @@ class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
     if (!(fault instanceof NotLoaded)) throw fault;
     return (
       <div className="nx-scroll">
-        <Failed title="This page did not open" onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. {SAFE}</Failed>
+        <Failed title={this.props.title ?? "This page did not open"} onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. {SAFE}</Failed>
       </div>
     );
   }
@@ -112,7 +112,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
       />
     );
   if (user.mustChange) return <PasswordForm first brand={<Mark size={64} />} onDone={setUser} />;
-  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
+  return <><Curtain />{/* Whoever signs in after somebody else finds nothing of theirs, such as a conversation. */}<Frame key={user.id ?? user.fullName} user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 
 interface PageEntry {
@@ -295,7 +295,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && bell}
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
-      panel={asks && <Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense>}
+      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
       foot={
         <Account bell={!small && bell} ask={!small && mayAsk && <IconButton label={AI.open} icon={<Sparkles />} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)} />}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<CircleUserRound />} />}

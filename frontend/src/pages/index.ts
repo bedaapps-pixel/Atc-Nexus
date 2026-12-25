@@ -28,7 +28,7 @@ const FILES = {
   "/settings/errors": () => import("./FaultsView"),
   "/guide": () => import("./GuideView"),
 };
-const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
+export const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
 
 export const OverviewView = lazy(() => arrived(FILES["/overview"]()).then((m) => ({ default: m.OverviewView })));
 export const MaterialsView = lazy(() => arrived(FILES["/materials"]()).then((m) => ({ default: m.MaterialsView })));

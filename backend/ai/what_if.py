@@ -9,14 +9,13 @@ from __future__ import annotations
 import threading
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Any
 
 from engine.allocate import plan
 from engine.model import SEVERITY, ZERO, Inputs, OrderResult, Plan, Receipt, Status
-from engine.rules import READY_STATUS
+from engine.rules import KNOWN_ROUTE, READY_STATUS, VENDORS
 from planning import jobs
 from planning.lists_excel import STATE
 from planning.models import Batch, Order
@@ -118,20 +117,13 @@ def _change(inputs: Inputs, batch: Batch, kind: str, label: str, of: str, day: A
     uom = units.pop()
     pattern = next((r for r in inputs.receipts if r.code == label), None)
     row = max((r.row for r in inputs.receipts), default=1) + 1
-    if pattern:
-        new = replace(pattern, row=row, ref=f"New {row}", po="", supplier="", scheduled=day, qty=quantity,
-                      uom=uom, status=READY_STATUS, usable=None, overdue=False, counted=False, why_not="",
-                      left=ZERO)  # fmt: skip
-    else:
-        base = next((r for r in inputs.receipts), None)
-        if base is None:
-            raise Refused("The files hold no delivery at all, so a new one cannot be made after their pattern.")
-        name = next((s.name for s in stock), "")
-        category = next((c.category for o in inputs.orders for c in o.components if c.code == label), base.category)
-        new = Receipt(row=row, ref=f"New {row}", source=base.source, destination=base.destination, po="",
-                      scheduled=day, status=READY_STATUS, supplier="", country="", category=category, code=label,
-                      name=name, qty=quantity, uom=uom)  # fmt: skip
-    inputs.receipts.append(new)
+    # What it is called stands as the files have it, and where it comes from as the plan counts a delivery (p8): one
+    # that is there already may come from elsewhere, and is not counted for that.
+    of = pattern or next(c for o in inputs.orders for c in o.components if c.code == label)
+    inputs.receipts.append(Receipt(
+        row=row, ref=f"New {row}", source=VENDORS, destination=KNOWN_ROUTE, po="", scheduled=day, status=READY_STATUS,
+        supplier="", country="", category=of.category, code=label, name=of.name, qty=quantity, uom=uom,
+    ))  # fmt: skip
     for s in stock:  # the two files would say different totals, and nothing would be said of the material (C43)
         if s.incoming is not None and s.uom in ("", uom):
             s.incoming += quantity

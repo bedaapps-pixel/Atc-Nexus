@@ -17,6 +17,7 @@ from .models import Setting, Spent
 MILLION = Decimal(1_000_000)
 WARN_AT = Decimal("0.8")  # of the limit of the month
 ONE_MOST = Decimal("0.60")  # dollars for one question: then it answers with what it has
+ONE_END = Decimal("1.00")  # and here it ends without an answer, when the provider goes on all the same
 
 
 class Price(NamedTuple):

@@ -223,7 +223,7 @@ def _inside(to: Worksheet, r: int, of: Content, sheets: Sequence[Worksheet], loo
         r += 1
         link = look(**UNDER, bold=True, font_color=BRAND, **_side(x.title))
         _across(to, r, 1, 4, "", link)
-        to.write_url(r, 1, f"internal:'{sheet.get_name()}'!A1", link, x.title[:80])
+        to.write_url(r, 1, f"internal:{_named(sheet)}!A1", link, x.title[:80])
         said = x.about or x.shown
         _across(to, r, 5, 10, said, look(**UNDER, font_color=MUTED, text_wrap=True, **_side(said)))
         _across(to, r, 11, WIDE, x.many(len(x.rows)), look(**UNDER, align="right"))
@@ -392,7 +392,7 @@ def _chart(book: xlsxwriter.Workbook, of: Section, sheet: Worksheet, hidden: _Hi
     chart = book.add_chart(_TYPES.get(kind) or {"type": "bar" if lying else "column"} | (
         {"subtype": "stacked"} if stacked else {}))  # fmt: skip
     where, label, places, first, last = _cells(of, sheet, hidden, labels, values)
-    if where != f"'{sheet.get_name()}'":
+    if where != _named(sheet):
         chart.show_hidden_data()
         chart.show_blanks_as("gap")
     several = asked.get("looks")
@@ -416,6 +416,11 @@ def _chart(book: xlsxwriter.Workbook, of: Section, sheet: Worksheet, hidden: _Hi
     return chart
 
 
+def _named(sheet: Worksheet) -> str:
+    """As a formula names it: “Supplier's parts” is a good name for a sheet."""
+    return "'{}'".format(sheet.get_name().replace("'", "''"))
+
+
 def _cells(
     of: Section, sheet: Worksheet, hidden: _Hidden, labels: Sequence[str], values: Sequence[Sequence[Any]]
 ) -> tuple[str, int, list[int], int, int]:
@@ -425,9 +430,9 @@ def _cells(
     if asked["by"] in at and all(x in at for x in ids) and not any(v is None for some in values for v in some):
         there = [plain(row[at[asked["by"]]]) for row in of.rows]
         if there == asked["labels"]:
-            return (f"'{sheet.get_name()}'", at[asked["by"]], [at[x] for x in ids], HEAD + 1, HEAD + len(labels))
+            return (_named(sheet), at[asked["by"]], [at[x] for x in ids], HEAD + 1, HEAD + len(labels))
     behind, base = hidden.put(labels, values)
-    return f"'{behind.get_name()}'", base, [base + 1 + i for i in range(len(values))], 1, len(labels)
+    return _named(behind), base, [base + 1 + i for i in range(len(values))], 1, len(labels)
 
 
 def _marks(kind: str, colour: str, several: Sequence[str] | None, many: int, series: int) -> dict[str, Any]:

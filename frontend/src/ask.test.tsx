@@ -57,6 +57,7 @@ describe("an answer", () => {
   });
   it.each<[Put, string]>([
     [{ kind: "number", value: -0.004, unit: "KG", of: "" }, "> −0.01 KG"],
+    [{ kind: "number", value: 1200, unit: "KG", of: "", without: 3 }, "1,200 KG (without 3 rows that are not known)"],
     [{ kind: "number", value: 12.5, unit: "%", of: "" }, "12.5%"],
     [{ kind: "month", value: "2027-01-01", unit: "", of: "" }, "January 2027"],
     [{ kind: "date", value: null, unit: "", of: "" }, AI.notKnown],
@@ -105,6 +106,18 @@ describe("the panel", () => {
     await userEvent.click(await within(await panel()).findByRole("button", { name: "Stop" }));
     await waitFor(() => expect(posted("/api/ai/stop")).toHaveLength(1));
     expect(await within(await panel()).findByRole("button", { name: "Send" })).toBeTruthy();
+  });
+  it("a new conversation stops what is still being answered", async () => {
+    serve();
+    open("/overview");
+    await userEvent.click(await screen.findByRole("button", { name: AI.open }));
+    await say("What?");
+    const side = within(await panel());
+    await side.findByRole("button", { name: "Stop" });
+    await userEvent.click(side.getByRole("button", { name: /new/i }));
+    await waitFor(() => expect(posted("/api/ai/stop")).toHaveLength(1));
+    expect(side.queryByText("What?")).toBeNull();
+    expect(await side.findByRole("button", { name: "Send" })).toBeTruthy();
   });
   it("says why there is no answer, and asks the same again", async () => {
     serve("ai_fails");

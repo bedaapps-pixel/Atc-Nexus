@@ -16,10 +16,13 @@ A person never gets more through it than their own rights allow, also in a repor
 
 - **The provider never writes a figure.** Each cell goes out as `a7=596.83` and comes back as `[[a7]]`; Nexus puts the figure in. An answer with a digit of its own is not shown: it is written again, twice at most (`ledger.py`).
 - **Totals are worked out by Nexus**, and what must not be added up is refused with the reason (`query.py`).
-- **Names stay here.** Codes, descriptions of materials, order numbers, suppliers and people go out as `M3` or `S1`, never with what they stand for. A sales line does not go out at all. What a person types is searched for the names of the plan first (`names.py`). **A name that is spelt otherwise than in the plan is not known, and goes out as it was typed.** A column, or a word of the panel of an order, that nobody has looked at yet is left out (`OPEN` in `tables.py`, `_OPEN` in `tools.py`): whoever adds one decides there whether it names somebody.
-- What does go out: the words of the question, quantities, days, units, states, and which rows belong together. Nothing says whose plant it is or who asks.
+- **Names stay here.** Material codes, order numbers, suppliers, purchase orders, transfers, SEC items and people go out as `M3` or `S1`, never with what they stand for. A sales line does not go out at all. What a person types is searched for the names of this plan, of the one before and of the accounts, whatever stands around them (`names.py`); a supplier or a person also by the first word or a part of the name.
+- **What names a thing without naming a company goes out as it is**: the description of a material, its category, the product and group of an order, the country of a delivery. Without them nothing could be searched for or explained. A code or a name inside such words is hidden. The factory has to know this when it agrees (below).
+- **What is typed and not known goes out as it was typed**: a name that is spelt otherwise than in the plan, a code of four digits or fewer (it reads like a quantity), a person without an account. An answer holds no link and no address, so nothing leads out of Nexus.
+- A column, or a word of the panel of an order, that nobody has looked at yet is left out (`OPEN` in `tables.py`, `_OPEN` in `tools.py`): whoever adds one decides there whether it names somebody.
+- What goes out besides: the words of the question, quantities, days, units, states, and which rows belong together. Nothing says whose plant it is or who asks.
 
-Real data goes to the provider only after the factory has agreed to that in writing. Until then the key stays out of the server.
+Real data goes to the provider only after the factory has agreed to that in writing, to the descriptions above as well. Until then the key stays out of the server.
 
 ## Where it runs
 
@@ -53,7 +56,8 @@ Counted from the prices of the provider on 25 December 2026, in `money.py`. For 
 | `claude-haiku-5-5` | $0.10 | $0.50 | $0.125 | $0.01 |
 
 - The limit of the month, and how many questions a person has in a day, are set in Settings, Ask AI. At the limit nobody can ask until the next month or a higher limit.
-- One question ends at $0.60 at the latest and answers with what it has.
+- At $0.60 a question is told to answer with what it has, and at $1.00 it ends without an answer.
+- A person can have 100 files made within a day; reports at an hour do not end at that.
 - About 5.5 cents for a question is an estimate: it was never asked with a real key yet.
 - Another model: `NEXUS_AI_MODEL` in `.env`, then `scripts/assistant.sh now`. One whose price is not known is refused.
 

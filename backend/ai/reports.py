@@ -21,7 +21,7 @@ from . import papers, regular
 from .ledger import SYMBOL, bare_symbol
 from .makes import DAYS, NO_FILES, filled, lay, when_in_words
 from .models import Paper, Regular
-from .names import ARABIC
+from .names import ARABIC, in_words
 from .query import Query, Refused
 from .tables import TABLES
 from .tools import CHARTS, Desk, a_list, a_text, a_tool, an_object, chart_of, in_english, set_of
@@ -114,7 +114,21 @@ def recipe_of(desk: Desk, given: Mapping[str, Any]) -> dict[str, Any]:
         "decide": set_of(desk, given["decide"]).kept() if given["decide"] else None,
         "parts": [_part(desk, x) for x in parts],
     }
-    return out
+    return _with_names(desk, out)
+
+
+def _with_names(desk: Desk, recipe: Mapping[str, Any]) -> dict[str, Any]:
+    """The names in its words are kept beside them. A later plan may not have them any more, and they would go out."""
+    words = [*_named_by_person(recipe), *(recipe[k] for k in ("headline", "below", "words"))]
+    asked = [x["query"] for x in (*recipe["figures"], *recipe["parts"])] + [recipe["decide"] or {}]
+    words += [v for q in asked for _, _, values in q.get("where", ()) for v in values]
+    return {**recipe, "names": in_words(words, desk.names)}
+
+
+def _named_by_person(recipe: Mapping[str, Any]) -> list[str]:
+    names = [recipe["title"], *(x["label"] for x in recipe["figures"])]
+    names += [y for x in recipe["parts"] for y in (x["title"], x["about"], *(h for _, h in x["columns"]))]
+    return [x for x in names if x]
 
 
 def _figure(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
@@ -175,14 +189,17 @@ def _there(desk: Desk) -> dict[str, tuple[str, Mapping[str, Any]]]:
     for x in Paper.objects.filter(user=desk.user).order_by("-pk").only("title", "recipe", "at")[:MADE_SHOWN]:
         out.setdefault(x.title, (f"made on {timezone.localtime(x.at):%Y-%m-%d}", x.recipe))
     out.setdefault(BRIEF["title"], ("Nexus' own: the plan as a whole, for management", BRIEF))
-    return out
+    for _, recipe in out.values():
+        desk.learns(recipe.get("names", ()))
+    return {title: (what, papers.of_now(recipe, desk.batch.cutoff)) for title, (what, recipe) in out.items()}
 
 
 def _named(desk: Desk, symbol: str) -> Mapping[str, Any]:
     symbol = bare_symbol(symbol)
     if (made := desk.ledger.shown.get(symbol)) and made.get("what") == "paper":
         if there := Paper.objects.filter(user=desk.user, key=made["paper"]).only("recipe").first():
-            return there.recipe
+            desk.learns(there.recipe.get("names", ()))
+            return papers.of_now(there.recipe, desk.batch.cutoff)
     elif (name := desk.ledger.names.get(symbol)) and name["kind"] == "report":
         there = _there(desk)
         if name["label"] in there:
@@ -211,9 +228,7 @@ def _told(desk: Desk, recipe: Mapping[str, Any]) -> str:
         return sets[key]
 
     # What the person once named stays theirs, also in a conversation in which they did not type it.
-    names = [recipe["title"], *(x["label"] for x in recipe["figures"])]
-    names += [y for x in recipe["parts"] for y in (x["title"], x["about"], *(h for _, h in x["columns"]))]
-    desk.ledger.typed += [y for x in names if x and (y := desk.known(x)) not in desk.ledger.typed]
+    desk.ledger.typed += [y for x in _named_by_person(recipe) if (y := desk.known(x)) not in desk.ledger.typed]
     said = {k: recipe[k] for k in ("dated", "files", "paper")}
     said |= {k: desk.known(recipe[k]) for k in ("title", "headline", "below", "words")}
     said["figures"] = [
@@ -275,6 +290,8 @@ def make_again(desk: Desk, given: Mapping[str, Any]) -> str:
 
 
 def _made(desk: Desk, recipe: Mapping[str, Any]) -> str:
+    if papers.many_today(desk.user):
+        raise Refused(papers.MANY)
     paper = papers.make(desk.site, desk.user, recipe, desk)
     symbol = desk.ledger.show("f", {
         "what": "paper", "paper": str(paper.key), "title": recipe["title"], "files": recipe["files"],
@@ -289,7 +306,7 @@ def propose_report(desk: Desk, given: Mapping[str, Any]) -> str:
         raise Refused(NO_FILES)
     recipe = {**_named(desk, given["report"])}
     if name := _name(desk, given["keep_as"], "The name"):
-        recipe["title"] = name
+        recipe = _with_names(desk, recipe | {"title": name})
     asked = given["when"] == "only_when_asked"
     days = given["days"] if given["when"] == "on_days" else []
     if given["when"] == "on_days" and not days:

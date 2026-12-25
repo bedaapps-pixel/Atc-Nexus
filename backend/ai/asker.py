@@ -3,6 +3,8 @@ is shown only when every figure and every name in it is one that Nexus gave (`le
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from collections.abc import Mapping
 from decimal import Decimal
@@ -21,7 +23,6 @@ from team.rights import may
 from . import money
 from .ledger import Ledger
 from .models import Ask, Setting, Talk
-from .names import hidden
 from .offered import TOOLS, carried_out, doing
 from .prompt import SYSTEM
 from .provider import Away, Provider
@@ -33,7 +34,10 @@ log = logging.getLogger("nexus.ai")
 
 STEPS_MOST = 10  # times the provider is asked for one answer
 WRITTEN_AGAIN = 2  # times it may write an answer again that could not be shown
+LAST_SAID = 2  # times it is told so; the second time nothing is looked up any more
 TALK_MOST = 150_000  # letters of what was said before: then a conversation begins anew by itself
+
+MADE_FOR = "made for"  # in what is kept of a conversation: the instructions, the tools and the model it was begun with
 
 LAST = "This was the last thing you could look up. Answer now with what you have, and say what is missing."
 AGAIN = "Nexus could not show this answer. {} Write the whole answer again, with the symbols, and nothing about this."
@@ -66,6 +70,8 @@ def answer(ask: Ask, provider: Provider) -> None:
     except Exception as e:
         log.error("a question could not be answered: %s", type(e).__name__)  # its words can hold the question
         faults.caught(e, "assistant")
+        # What was said before can be the very thing that the provider does not take: the next question begins anew.
+        Talk.objects.filter(pk=ask.talk_id).update(said=[], ledger={}, revision=0)
         _close(ask, Ask.State.FAILED, why="fault")
     else:
         Setting.objects.filter(pk=1).exclude(trouble="").update(trouble="")
@@ -85,14 +91,22 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
         raise Ended("no_plan")
     if standing(site.active) != "ready":
         raise Ended("plan")
-    # The figures of another plan are no figures of this one, so nothing of before is carried on.
-    same = talk.revision == site.revision and sum(len(str(m)) for m in talk.said) < TALK_MOST
+    # The figures of another plan are no figures of this one, so nothing of before is carried on. Nor is what was said
+    # under other instructions, as after a release: the provider refuses it.
+    made_for = _made_for(provider.model)
+    same = (
+        talk.revision == site.revision
+        and talk.ledger.get(MADE_FOR) == made_for
+        and sum(len(str(m)) for m in talk.said) < TALK_MOST
+    )
     ledger = Ledger(talk.ledger if same else None)
     desk = Desk(user, site, ledger)
     messages = [*(talk.said if same else []), {"role": "user", "content": _question(ask, desk, first=not same)}]
     # What was said is thrown away with a question that failed: the next one goes on from the last answer.
     said = _said(ask, provider, desk, messages)
-    Talk.objects.filter(pk=talk.pk).update(said=messages, ledger=ledger.kept(), revision=site.revision)
+    Talk.objects.filter(pk=talk.pk).update(
+        said=messages, ledger=ledger.kept() | {MADE_FOR: made_for}, revision=site.revision
+    )
     about = [_about(ledger, x) for x in ledger.used(said)]
     return (
         said,
@@ -102,9 +116,13 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
     )
 
 
+def _made_for(model: str) -> str:
+    return hashlib.sha256(json.dumps([model, SYSTEM, TOOLS], sort_keys=True).encode()).hexdigest()[:16]
+
+
 def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any]]) -> str:
     """`messages` only ever grows: the provider refuses a conversation whose past was changed."""
-    again, spent, broken = 0, Decimal(0), False
+    again, spent, broken, told_last = 0, Decimal(0), False, 0
     for step in range(1, STEPS_MOST + 1):
         _still_open(ask, desk)
         if not connection.in_atomic_block:
@@ -121,8 +139,13 @@ def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any
             raise Ended("declined" if reply.stop == "refusal" else "long" if reply.stop == "max_tokens" else "fault")
         messages.append({"role": "assistant", "content": reply.content})
         if reply.stop == "tool_use":
-            last = step >= STEPS_MOST - 1 - WRITTEN_AGAIN or spent >= money.ONE_MOST
-            messages.append({"role": "user", "content": _looked_up(ask, desk, reply.calls, last)})
+            last = bool(told_last) or step >= STEPS_MOST - 1 - WRITTEN_AGAIN or spent >= money.ONE_MOST
+            if told_last >= LAST_SAID or spent >= money.ONE_END:
+                raise Ended("steps")
+            told_last += last
+            messages.append(
+                {"role": "user", "content": _looked_up(ask, desk, reply.calls, last, open_=told_last < LAST_SAID)}
+            )
             continue
         wrong = desk.ledger.faults(reply.text) if reply.text else [EMPTY]
         if not wrong:
@@ -148,11 +171,11 @@ def _still_open(ask: Ask, desk: Desk) -> None:
         raise Ended("plan")
 
 
-def _looked_up(ask: Ask, desk: Desk, calls: list[dict[str, Any]], last: bool) -> list[dict[str, Any]]:
+def _looked_up(ask: Ask, desk: Desk, calls: list[dict[str, Any]], last: bool, *, open_: bool) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for call in calls:
         Ask.objects.filter(pk=ask.pk).update(doing=doing(call["name"], call["input"]))
-        said, refused = carried_out(desk, call["name"], call["input"])
+        said, refused = carried_out(desk, call["name"], call["input"]) if open_ else (LAST, True)
         out.append({"type": "tool_result", "tool_use_id": call["id"], "content": said, "is_error": refused})
     return [*out, {"type": "text", "text": LAST}] if last else out
 
@@ -166,12 +189,13 @@ PAGES = {"overview": "Overview", "orders": "MO Readiness", "materials": "Materia
 
 def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
     batch: Batch = desk.batch
-    around = [f"Today is {desk.today:%A} {desk.today}. The files are of {batch.cutoff}."] if first else []
+    # A conversation can go on after midnight. What was said before is never changed, so the day is said each time.
+    around = [f"Today is {desk.today:%A} {desk.today}.", *([f"The files are of {batch.cutoff}."] if first else [])]
     if page := PAGES.get(ask.place.get("page", "")):
         around.append(f"The person is on the page {page}.")
     if thing := _thing(desk, ask.place):
         around.append(f"{thing} is open there: “this” means it.")
-    said = hidden(ask.question, batch, desk.ledger)
+    said = desk.known(ask.question)
     desk.ledger.typed.append(said)
     return f"{' '.join(around)}\n\n{said}".strip()
 

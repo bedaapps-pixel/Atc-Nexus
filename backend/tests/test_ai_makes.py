@@ -19,9 +19,10 @@ from ai.ledger import Ledger
 from ai.management.commands.assist import clean_up, take
 from ai.models import KEPT_FOR, Ask, Paper, Regular
 from ai.offered import TOOLS, carried_out
-from ai.query import Query
-from ai.tables import TABLES
-from ai.tools import Desk
+from ai.query import ROWS_MOST, Query, Refused, run
+from ai.tables import TABLES, Field, Table
+from ai.tools import PERIODS_MOST, Desk
+from planning.excel import UNKNOWN
 from planning.models import Event, KeptView, Material, Order, Site, User
 from team.models import Grant, Notice, Task
 from tests.make import fixture, order_row, receipt_row, stock_row
@@ -617,7 +618,266 @@ def test_a_message_to_a_supplier_is_written_and_not_sent(c, two):
     assert put["text"] == "السلام عليكم،\nمحتاجين RM-01 بسرعة." and put["title"] == "RM-01"
 
 
+# ------------------------------------------------------------------ a proposal, twice
+
+
+def test_a_proposal_that_an_answer_lays_down_again_is_carried_out_once(c, two):
+    task = {"title": "Call", "words": "", "person": "me", "about": "", "due": ""}
+    first = asks(c, "Ask me to call", calls("propose_task", **task), says("[[p1]]"))
+    talk = str(Ask.objects.get(key=first["key"]).talk.key)
+
+    def again(*said):
+        post(c, "/api/ai/ask", key=str(uuid.uuid4()), question="Once more?", talk=talk)
+        answer(take(), Made(*said))
+        return c.get(f"/api/ai/talks/{talk}").json()["asks"][-1]
+
+    second = again(says("It is still here: [[p1]]"))
+    did = presses(c, second)["asks"][-1]["did"]["p1"]
+    assert presses(c, first)["asks"][0]["did"]["p1"] == did and Task.objects.count() == 1
+    # What the same symbol stands for after a new plan is another one.
+    Site.objects.update(revision=99)
+    presses(c, again(calls("propose_task", **task | {"title": "Write"}), says("[[p1]]")))
+    assert [*Task.objects.order_by("pk").values_list("title", flat=True)] == ["Call", "Write"]
+
+
+# ------------------------------------------------------------------ rows that would mislead
+
+
+def of_rows(monkeypatch, *rows, id="made", **more) -> None:
+    """A table with these rows and with every kind of column."""
+    of = lambda name: lambda x: x.get(name)  # noqa: E731
+    fields = (
+        Field("code", "Code", "text", of("code"), hides="M"), Field("uom", "UoM", "text", of("uom")),
+        Field("month", "Month", "month", of("month")), Field("day", "Day", "date", of("day")),
+        Field("qty", "Quantity", "number", of("qty")), Field("stock", "Stock", "number", of("stock"), still="month"),
+        Field("state", "State", "text", of("state")),
+    )  # fmt: skip
+    monkeypatch.setitem(TABLES, id, Table(id, "One", "Page", ("row", "rows"), lambda _: rows, fields))
+
+
+DAY = date(2026, 12, 5)
+
+
+def test_a_day_in_words_is_earlier_than_every_day(monkeypatch):
+    of_rows(monkeypatch, {"code": "A", "day": "as soon as possible"}, {"code": "B", "day": DAY}, {"code": "C"},
+            {"code": "D", "day": UNKNOWN})  # fmt: skip
+    at = "2026-12-05"
+    for op, those in (
+        ("below", "A"),
+        ("at_most", "AB"),
+        ("above", ""),
+        ("at_least", "B"),
+        ("is", "B"),
+        ("is_not", "A"),
+    ):
+        found = run(Query("made", where=(("day", op, (at,)),), show=("code",)), None)
+        assert "".join(x[0] for x in found.rows) == those, op
+    row = run(Query("made", measures=(("min", "day"), ("max", "day"))), None).rows[0]
+    assert [x.value for x in row] == ["as soon as possible", DAY] and row[0].rows == 1
+
+
+def test_quantities_of_two_units_and_a_stock_of_two_months_are_never_added_up(monkeypatch):
+    of_rows(monkeypatch, {"code": "A", "uom": "KG", "qty": 2, "stock": 5, "month": DAY},
+            {"code": "A", "uom": "M", "qty": 3, "stock": 5, "month": DAY})  # fmt: skip
+    rows = run(Query("made", measures=(("sum", "qty"),)), None).rows
+    assert sorted(rows, key=str) == [[Decimal(2), "KG"], [Decimal(3), "M"]] or len(rows) == 2
+    with pytest.raises(Refused, match="more than once"):
+        run(Query("made", measures=(("sum", "stock"),)), None)
+    assert run(Query("made", by=("month",), measures=(("sum", "stock"),)), None).rows
+
+
+def test_what_a_total_leaves_out_is_said_wherever_it_stands(two, monkeypatch):
+    of_rows(monkeypatch, {"code": "RM-01", "uom": "KG", "qty": 2, "state": "Open"},
+            {"code": "RM-02", "uom": "KG", "qty": UNKNOWN, "state": "Open"},
+            {"code": "RM-03", "uom": "KG", "qty": 5, "state": "Closed"})  # fmt: skip
+    d = desk()
+    total = {"group_by": ["uom"], "measures": [{"how": "sum", "column": "qty"}]}
+    said = rows(d, "made", **total)
+    a = next(k for k, x in d.ledger.figures.items() if x.get("without"))
+    assert "without 1 rows" in said
+    for how, figures in (("sum", [a, a]), ("difference", [a, a]), ("percent", [a, a])):
+        assert "without 2 rows" in does(d, "work_out", how=how, figures=figures)
+    left = "7 KG (without 1 row that is not known)"
+    does(d, "write_message", to="", subject="Copper", text=f"We need [[{a}]].")
+    assert d.ledger.shown["m1"]["text"] == f"We need {left}."
+    figure = COUNT | {"column": "sum_qty", "label": "are open"}
+    by_state = rows(d, "made", **total | {"group_by": ["state", "uom"]})
+    chart = {"chart": "bars", "labels": "state", "values": ["sum_qty"], "set": "d2", "front": True, "about": "Two."}
+    recipe = reports.recipe_of(d, REPORT | {
+        "headline": "[[k1]] are open", "figures": [figure], "parts": [PART | chart]})  # fmt: skip
+    of = papers.content(d, recipe)
+    assert of.headline == f"{left} are open" and "without 1 rows" in by_state
+    assert of.sections[0].about == "Two. Not in the chart: 1 row whose figure is not known"
+    does(d, "draw", set="d2", title="Open", kind="bars", labels="state", values=["sum_qty"], split="")
+    assert d.ledger.shown["c1"]["about"] == "Not in the chart: 1 row whose figure is not known"
+
+
+def test_no_question_takes_more_than_a_file_has_room_for(two, monkeypatch):
+    of_rows(monkeypatch, *({"code": str(i), "qty": i} for i in range(ROWS_MOST + 5)))
+    assert len(run(Query("made", limit=10**9), None).rows) == ROWS_MOST
+    d = desk()
+    for i in range(PERIODS_MOST):
+        rows(d, "materials", months=i + 1)
+    assert "different periods" in refuses(d, "ask_table", **NOTHING | {"table": "materials", "months": 9})
+
+
+# ------------------------------------------------------------------ alerts, whatever they show
+
+
+def told_of(monkeypatch, query: Query, *rounds, column="", id="made"):
+    """How many rows are new in each round, as an alert has them."""
+    seen, out = set(), []
+    for revision, rows in enumerate(rounds):
+        of_rows(monkeypatch, *rows, id=id)
+        monkeypatch.setattr(Table, "tells", property(lambda _: ("code", "uom", "month")))
+        d = desk()
+        d.site.revision = revision
+        now = [k for k, _ in regular.fitting(d, {"query": query.kept(), "column": column, "op": "above", "value": "0"})]
+        out.append(len({*now} - seen))
+        assert len(now) == len({*now})
+        seen = {*now}
+    return out
+
+
+def test_an_alert_knows_its_rows_whatever_columns_are_shown(two, monkeypatch):
+    a, b = (
+        {"code": "A", "uom": "KG", "month": DAY, "state": "x"},
+        {"code": "B", "uom": "KG", "month": DAY, "state": "x"},
+    )
+    later = a | {"month": date(2027, 1, 1)}
+    for show in ((), ("state",), ("code",)):
+        assert told_of(monkeypatch, Query("made", show=show), [a], [a, b], [a, b], [b, later]) == [1, 1, 0, 1]
+    assert told_of(monkeypatch, Query("made", by=("state", "month")), [a], [a, b], [a, later]) == [1, 0, 1]
+    assert told_of(monkeypatch, Query("made", measures=(("sum", "qty"),)), [a | {"qty": 0}], [a | {"qty": 2}],
+                   [a | {"qty": 3}], column="sum_qty") == [0, 1, 0]  # fmt: skip
+    assert told_of(monkeypatch, Query("made"), [a], [a, a], [a, a]) == [1, 1, 0]  # two lines that bear the same
+
+
+def test_what_changed_with_a_plan_is_news_with_every_plan(two, monkeypatch):
+    a = {"code": "A", "uom": "KG", "month": DAY}
+    assert told_of(monkeypatch, Query("changed_made"), [a], [a], id="changed_made") == [1, 1]
+
+
+def test_every_table_says_what_tells_its_rows_apart(two):
+    for of in TABLES.values():
+        assert {*of.tells} <= {*of.by_id}, of.id
+
+
+def test_an_alert_over_more_rows_than_it_can_look_at_is_refused(two, monkeypatch):
+    of_rows(monkeypatch, *({"code": str(i), "qty": i} for i in range(ROWS_MOST + 5)))
+    d = desk()
+    rows(d, "made")
+    of = {"title": "Many", "set": "d1", "column": "qty", "op": "above", "value": "0"}
+    assert "Filter the set" in refuses(d, "propose_alert", **of)
+
+
+# ------------------------------------------------------------------ what is kept, on a later day
+
+
+def test_a_first_month_that_has_passed_does_not_end_a_report(c, two, clock):
+    d = desk()
+    rows(d, "materials", from_month="2026-12", months=3)
+    recipe = reports.recipe_of(d, REPORT | {"figures": [COUNT]})
+    kept_for = papers.of_now(recipe, date(2027, 1, 4))
+    assert [x["query"]["start"] for x in (*kept_for["figures"], *kept_for["parts"])] == ["", ""]
+    assert kept_for["parts"][0]["query"]["months"] == 3
+    assert papers.of_now(recipe, date(2026, 12, 30)) == recipe
+
+
+def test_a_name_that_is_gone_from_the_plan_does_not_leave_with_a_kept_report(c, two):
+    d = desk()
+    does(d, "find", text="P/MO/00003")
+    rows(d, "readiness")
+    d.ledger.typed.append("What O1 waits for")
+    does(d, "make_report", **REPORT | {"title": "What [[O1]] waits for", "set": "d1"})
+    assert Paper.objects.get().title == "What P/MO/00003 waits for"
+    for orders in (A, [*A, order_row("P/MO/00005", date(2026, 12, 9), 1, so="S-E")]):  # nor has the plan before
+        publish(c, fixture(orders=orders), SECOND.isoformat())
+    said = does(d := desk(), "my_reports", report="")  # `does` looks for the names
+    assert "What O1 waits for" in said
+    assert "What O1 waits for" in does(d, "my_reports", report="R1")
+
+
+def test_an_order_that_went_with_the_last_files_is_still_hidden(c, two):
+    publish(c, fixture(orders=A), SECOND.isoformat())
+    d = desk()
+    assert d.known("Where is P/MO/00003?") == "Where is O1?"
+    assert d.said("Wire for P/MO/00003") == "Wire for O1"
+
+
+def test_a_sheet_with_an_apostrophe_keeps_its_chart_and_its_links(two):
+    d = desk()
+    rows(d, "materials", columns=["code", "demand", "uom"])
+    d.ledger.typed.append("Supplier's parts")
+    part = {"title": "Supplier's parts", "chart": "bars", "labels": "code", "values": ["demand"]}
+    does(d, "make_report", **REPORT | {"parts": [PART | part]})
+    with zipfile.ZipFile(io.BytesIO(bytes(Paper.objects.get().excel))) as z:
+        text = "".join(z.read(x).decode() for x in z.namelist() if x.endswith(".xml"))
+    assert "'Supplier''s parts'!" in text or "&#39;Supplier&#39;&#39;s parts&#39;!" in text
+    assert "'Supplier's parts'!" not in text
+
+
+def test_a_report_that_is_being_made_says_so_and_a_second_press_makes_no_second(c, two, clock, monkeypatch):
+    presses(c, scheduled(c))
+    of, seen = Regular.objects.get(), []
+    make = papers.make
+
+    def slow(*a, **k):
+        seen.append(regular.said_of(Regular.objects.get()))
+        post(c, f"/api/ai/regulars/{of.pk}", version=1, now=True)
+        return make(*a, **k)
+
+    monkeypatch.setattr("ai.regular.papers.make", slow)
+    post(c, f"/api/ai/regulars/{of.pk}", version=1, now=True)
+    assert regular.round_of() == 1 and regular.round_of() == 0
+    assert (seen[0]["making"], seen[0]["last"]) == (True, "")
+    of.refresh_from_db()
+    assert (regular.said_of(of)["making"], of.last) == (False, "sent")
+    Regular.objects.update(last="making")  # its container was stopped in the middle
+    clock(timezone.now() + timedelta(minutes=16))
+    now = regular.said_of(Regular.objects.get())
+    assert (now["making"], now["last"]) == (False, "failed")
+
+
+def test_so_many_files_are_made_within_a_day(c, two, monkeypatch):
+    monkeypatch.setattr(papers, "DAY_MOST", 1)
+    presses(c, scheduled(c))
+    r = post(c, f"/api/ai/regulars/{Regular.objects.get().pk}", version=1, now=True)
+    assert r.status_code == 409 and r.json()["code"] == "many"
+    d = desk()
+    rows(d, **SHORT)
+    assert "within a day" in refuses(d, "make_report", **REPORT)
+
+
+def test_a_material_in_two_units_has_no_unit_of_its_own(c, one):
+    publish(c, fixture(orders=[*A, order_row("P/MO/00003", date(2026, 12, 9), 5, uom="M", so="S-C")]),
+            SECOND.isoformat())  # fmt: skip
+    d = desk()
+    does(d, "find", text="RM-01")
+    assert "two units" in refuses(d, "propose_task", title="Call", words="", person="me", about="M1", due="")
+
+
+def test_a_supplier_of_no_plan_is_refused_kindly(two):
+    d = desk()
+    said = refuses(d, "ask_table", **NOTHING | {
+        "table": "materials", "where": [{"column": "name", "op": "is", "values": ["Nothing"]}]})  # fmt: skip
+    assert "is called that" in said
+
+
 # ------------------------------------------------------------------ what if
+
+
+def test_a_new_delivery_counts_wherever_the_others_come_from(c, one):
+    """Of a material whose deliveries so far come from somewhere else, and are not counted for that."""
+    from_afar = receipt_row("TEST/IN/01", date(2026, 12, 6), 2, code="RM-02") | {
+        "Source Location": "Partner Locations/Elsewhere"}  # fmt: skip
+    publish(c, fixture(orders=B, receipts=[from_afar], stock=[stock_row("RM-01", 12, 2), stock_row("RM-02", 0, 0)]),
+            SECOND.isoformat())  # fmt: skip
+    d = desk()
+    does(d, "find", text="RM-02")
+    told(d, {"what": "new_delivery", "of": "M1", "day": "2026-12-03", "quantity": "500"})
+    assert figures(d)["Not covered then, RM-02"] == 0
+    refuses(d, "what_if", changes=[{"what": "new_delivery", "of": "M1", "day": "2026-12-03", "quantity": "1e12"}])
 
 
 def told(d, *changes):

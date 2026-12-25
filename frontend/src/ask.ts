@@ -104,7 +104,12 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
       if (of) send(of.question, place);
     },
     stop: () => { if (last && answering) stop(last.key).then(setTalk, stopped); },
-    begin: () => { setTalk(null); setSending(null); },
+    // What is still being answered would hold the next question back, with no button left to stop it.
+    begin: () => {
+      if (last && answering) stop(last.key).catch(stopped);
+      setTalk(null);
+      setSending(null);
+    },
     rate: (key, good) => void rate(key, good).then(isNow, stopped),
     press: (key, symbol, yes) => carryOut(key, symbol, yes).then(isNow, (e: unknown) => { throw stopped(e); }),
   };
