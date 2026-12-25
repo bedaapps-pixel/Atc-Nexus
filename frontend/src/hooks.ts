@@ -550,7 +550,7 @@ export function useStep<T>(name: string, begin: () => T): [T, (next: T) => void]
   if (now.name !== name) setNow({ name, value: begin() });
   // An opened panel is a new step on the same page: what stands there is of that step too.
   const { value } = now;
-  useEffect(() => write(left, key, { ...left.get(key), [name]: value }), [key, name, value]);
+  useEffect(() => write(left, key, Object.assign(left.get(key) ?? {}, { [name]: value })), [key, name, value]);
   return [value, (next) => setNow({ name, value: next })];
 }
 /** What was opened in a panel, by its name there: Back finds it open. */

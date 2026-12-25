@@ -121,7 +121,7 @@ test("the button goes into the months in sight, not into the first of all", asyn
     return all.findIndex((e) => e.getBoundingClientRect().right > from + 2);
   });
   expect(month).toBeGreaterThan(1);
-  await page.getByRole("button", { name: /closer|zoom in/i }).first().click();
+  await page.getByRole("button", { name: /^Into this time/ }).first().click();
   await expect(page).toHaveURL(/near=/);
   const [year, first] = /near=(\d+)-(\d+)/.exec(page.url())!.slice(1).map(Number);
   expect(year! * 12 + first!, "later than December 2026, with which it begins").toBeGreaterThan(2026 * 12 + 12);
