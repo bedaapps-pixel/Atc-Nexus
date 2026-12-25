@@ -21,12 +21,16 @@ export const OUTSIDE = { says: "The plan does not have all of these months", bac
 /** Into the time of a chart and out again (nearer.tsx). */
 export const NEAR = {
   label: "Time in sight",
-  whole: (months: number, first: string) => (months === 1 ? first : `All ${months} months`),
+  /** The steps, each with all its periods. */
+  steps: { month: "Months", half: "Half months", week: "Weeks", day: "Days" } satisfies Record<By, string>,
+  whole: (months: number) => (months === 1 ? "Whole month" : `All ${months} months`),
   by: (one: string) => `by ${one}`,
   in: "Closer: into this time",
   out: "Back out",
   before: "The time before",
   after: "The time after",
-  wheel: "Scroll over a month to go into it.",
-  fingers: "Spread two fingers on a month to go into it.",
+  wheel: "Scroll over the chart to go into that time.",
+  wheelOut: "Scroll back to come out.",
+  fingers: "Spread two fingers on the chart to go into that time.",
+  fingersOut: "Bring two fingers together to come out.",
 };

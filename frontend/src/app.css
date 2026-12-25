@@ -1582,9 +1582,6 @@ a.nx-over-bar:hover {
   .nx-node {
     transition: none;
   }
-  svg[data-turned] {
-    animation: none;
-  }
 }
 /* On paper every list stands whole, and a drawing takes the width of the sheet. A box that is no block, or that hides
    what stands out of it, loses at the end of the sheet what does not fit: so none is one. */
@@ -2726,7 +2723,7 @@ a.nx-over-bar:hover {
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
-.nx-plot circle {
+.nx-plot-frame circle {
   stroke: var(--hd-surface);
   stroke-width: 1.5;
 }
@@ -2813,14 +2810,14 @@ a.nx-over-bar:hover {
   opacity: 0.55;
   transition: opacity 0.15s 0.15s;
 }
-svg[data-turned] {
+[data-time] > svg[data-turned] {
   transform-origin: var(--from, 50%) 50%;
   animation: nx-into 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-svg[data-turned="out"] {
+[data-time] > svg[data-turned="out"] {
   animation-name: nx-out;
 }
-svg[data-turned="aside"] {
+[data-time] > svg[data-turned="aside"] {
   animation-name: nx-aside;
 }
 @keyframes nx-into {
@@ -2840,15 +2837,23 @@ svg[data-turned="aside"] {
     opacity: 0.2;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  [data-time] > svg,
+  [data-time] > svg[data-turned] {
+    transition: none;
+    animation: none;
+  }
+}
 .nx-where {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
 }
+/* Each of the two takes as much room as at its longest, so that no step moves the drawing under the pointer. */
 .nx-where ol {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 290px;
   flex-wrap: wrap;
   align-items: center;
   margin: 0;
@@ -2880,7 +2885,17 @@ svg[data-turned="aside"] {
 }
 .nx-where-ways {
   display: flex;
-  margin-inline-start: auto;
+  flex: 1 1 250px;
+  align-items: center;
+}
+.nx-where-ways > b {
+  min-inline-size: 86px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.nx-where-ways > b + button {
+  margin-inline-end: auto;
 }
 @media (pointer: coarse) {
   .nx-where li > button {
@@ -2888,7 +2903,7 @@ svg[data-turned="aside"] {
   }
 }
 @media print {
-  .nx-where-ways {
+  .nx-where-ways > button {
     display: none;
   }
 }

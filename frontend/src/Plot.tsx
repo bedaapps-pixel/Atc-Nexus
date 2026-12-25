@@ -45,13 +45,15 @@ interface Props {
 }
 export interface Time {
   near: Nearer;
-  /** The first day of the month that a label is in. */
-  monthOf: (at: number) => string;
+  /** The first day of a label. */
+  dayOf: (at: number) => string;
   /** Another one for each step that is drawn: the figures of a step come after the press. */
   drawn: string;
   busy: boolean;
-  /** The month that the button goes into, when none was pointed at. */
-  month: string;
+  /** The day that the button goes to, when none in sight was pointed at. */
+  at: string;
+  /** The day that the drawing begins at. */
+  start?: string;
 }
 /** As wide as a finger, however many there are: then they move in their own frame. */
 const FINGER = 44;
@@ -128,13 +130,16 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
   // Into the month under the pointer, and it stays there: `from` is its place, for the movement.
   const [from, setFrom] = useState(0.5);
   const byKey = useRef(false);
-  const pointed = useRef("");
+  const pointed = useRef(time?.start ?? "");
+  const month = (day: string) => `${day.slice(0, 7)}-01`;
+  /** The label that holds the day pointed at, in this cut; −1: the day is not in sight. */
+  const held = () => labels.findLastIndex((_, i) => !!time && month(time.dayOf(i)) === month(pointed.current) && time.dayOf(i) <= pointed.current);
   const monthAt = (x: number | null) => {
     const left = svg.current?.getBoundingClientRect().left ?? 0;
     const i = x === null ? Math.min(at ?? stop, labels.length - 1) : Math.floor((x - left) / step);
     if (!time || i < 0 || i >= labels.length) return undefined;
     setFrom((i + 0.5) / labels.length);
-    return (pointed.current = time.monthOf(i));
+    return month((pointed.current = time.dayOf(i)));
   };
   useTurns(frame, time?.near, monthAt, { busy: time?.busy, again: table });
   const drawn = time?.drawn;
@@ -145,7 +150,7 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
     setStop(0);
   }
   const settle = useEffectEvent(() => {
-    const i = Math.max(0, labels.findIndex((_, k) => time?.monthOf(k) === pointed.current));
+    const i = Math.max(0, held());
     if (frame.current) frame.current.scrollLeft = Math.max(0, i * step - frame.current.clientWidth / 3);
     // What the keyboard stood on is gone with the step before.
     if (byKey.current) svg.current?.querySelectorAll<SVGRectElement>(".hd-hit")[i]?.focus();
@@ -176,7 +181,7 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
         <strong id={id}>{title}</strong>
         <Button variant="quiet" onClick={() => { setTable(!table); setSeen(0); }}>{table ? t.showChart : t.showTable}</Button>
       </figcaption>
-      {time && <Where near={time.near} month={() => pointed.current || time.month} />}
+      {time && <Where near={time.near} month={() => month(held() < 0 ? time.at : pointed.current)} />}
       {table ? (
         <div className="hd-scroll" tabIndex={0} role="region" aria-label={title}>
           <table className="hd-table hd-table-auto">

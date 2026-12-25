@@ -60,9 +60,9 @@ const [REST, PAUSE] = [320, 260];
  * Listens on the drawing. A page that is being scrolled is never caught: the wheel is heard only after the pointer was
  * moved over the drawing since the page last moved, and where there is no further step the page goes on.
  * `monthAt`: the month under a place of the window; null asks for the one that the keyboard stands on.
- * `again`: changes when the element of `box` is another one.
+ * `again`: changes when the element of `box` is another one. `wheelOver`: a part of it, where the rest is a list that the plain wheel moves.
  */
-export function useTurns(box: RefObject<Element | null>, near: Nearer | undefined, monthAt: (x: number | null) => string | undefined, { busy = false, again }: { busy?: boolean; again?: unknown } = {}) {
+export function useTurns(box: RefObject<Element | null>, near: Nearer | undefined, monthAt: (x: number | null) => string | undefined, { busy = false, again, wheelOver }: { busy?: boolean; again?: unknown; wheelOver?: string } = {}) {
   const step = useEffectEvent((way: "in" | "out", x: number | null) => {
     if (!near || busy) return;
     if (way === "out") near.out();
@@ -89,6 +89,7 @@ export function useTurns(box: RefObject<Element | null>, near: Nearer | undefine
     };
     const wheel = (e: Event) => {
       const w = e as WheelEvent;
+      if (wheelOver && !w.ctrlKey && !(w.target as Element).closest(wheelOver)) return;
       if (w.shiftKey || Math.abs(w.deltaX) > Math.abs(w.deltaY) || !w.deltaY || !w.cancelable) return;
       if (!moved && !w.ctrlKey) return;
       const [way, now] = [w.deltaY < 0 ? "in" : "out", performance.now()] as const;
@@ -132,40 +133,41 @@ export function useTurns(box: RefObject<Element | null>, near: Nearer | undefine
     at.addEventListener("keydown", key, hear);
     addEventListener("scroll", (e) => { if (e.target !== at && !at.contains(e.target as Node)) moved = false; }, { ...hear, capture: true });
     return () => off.abort();
-  }, [box, listens, again]);
+  }, [box, listens, again, wheelOver]);
 }
 
-/** “Jan–Apr”, “Feb 2027”. */
+/** “Jan–Apr”, “Feb 2027”, “Dec 2026–May 2027”. */
 export function spanOf(s: Sight, format: Format): string {
   const every = monthsOf(s);
   const [first, last] = [every[0]!, every.at(-1)!];
-  return first === last ? `${format.monthShort(first)} ${first.slice(0, 4)}` : `${format.monthShort(first)}–${format.monthShort(last)}`;
+  const [one, other] = [first, last].map((m) => `${format.monthShort(m)} ${m.slice(0, 4)}`);
+  return first === last ? one! : first.slice(0, 4) === last.slice(0, 4) ? `${format.monthShort(first)}–${other}` : `${one}–${other}`;
 }
-/** “Jan–Apr by half month”, “Feb 2027 by day”. */
+/** “Jan–Apr 2027 by half month”, “Feb 2027 by day”. */
 export const saysOf = (s: Sight, format: Format) => `${spanOf(s, format)} ${NEAR.by(BY[s.by].one)}`;
 /** Where one stands, each step before it one press away, and the way in and out for whoever has no wheel. `month`: the one that the button goes into. */
 export function Where({ near, month }: { near: Nearer; month: () => string }) {
   const { format } = useHadi();
   const { whole, now, path } = near;
   const [before, after] = [beside(whole, now, -1), beside(whole, now, 1)];
-  const said = path.map((s, i) => (i ? saysOf(s, format) : NEAR.whole(s.months, format.month(s.first))));
   const inside = path.length > 1;
   return (
     <div className="nx-where" role="group" aria-label={NEAR.label}>
       <ol>
         {path.map((s, i) => (
           <li key={i ? s.by : "whole"}>
-            <button type="button" aria-current={i === path.length - 1 ? "true" : undefined} onClick={() => i < path.length - 1 && near.out(s)}>{said[i]}</button>
+            <button type="button" aria-current={i === path.length - 1 ? "true" : undefined} onClick={() => i < path.length - 1 && near.out(s)}>{i ? NEAR.steps[s.by] : NEAR.whole(s.months)}</button>
           </li>
         ))}
       </ol>
       <span className="nx-where-ways">
-        {inside && <IconButton label={NEAR.before} icon={<ChevronLeft />} disabled={!before} onClick={() => near.aside(-1)} />}
-        {inside && <IconButton label={NEAR.after} icon={<ChevronRight />} disabled={!after} onClick={() => near.aside(1)} />}
+        <IconButton label={NEAR.before} icon={<ChevronLeft />} disabled={!before} onClick={() => near.aside(-1)} />
+        <b>{spanOf(now, format)}</b>
+        <IconButton label={NEAR.after} icon={<ChevronRight />} disabled={!after} onClick={() => near.aside(1)} />
         <IconButton label={NEAR.out} icon={<ZoomOut />} disabled={!inside} onClick={() => near.out()} />
         <IconButton label={NEAR.in} icon={<ZoomIn />} disabled={!near.deeper} onClick={() => near.into(month())} />
       </span>
-      <span className="hd-sr" aria-live="polite">{inside && said.at(-1)}</span>
+      <span className="hd-sr" aria-live="polite">{inside && saysOf(now, format)}</span>
     </div>
   );
 }
