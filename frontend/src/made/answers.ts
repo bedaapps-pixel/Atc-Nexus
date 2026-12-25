@@ -2818,7 +2818,7 @@ export const answers = {
       "noun": {"one": "order", "other": "orders"},
       "opens": "order",
       "columns": [
-        {"id": "sec", "head": "SEC item", "kind": "text", "width": 104, "means": "", "hidden": false},
+        {"id": "sec", "head": "SEC item", "kind": "text", "width": 90, "means": "", "hidden": false},
         {"id": "ref", "head": "Order", "kind": "text", "width": 124, "means": "", "hidden": false},
         {"id": "state", "head": "State", "kind": "text", "width": 144, "means": "", "hidden": false, "under": {"says": "{}", "means": "Why nothing has to be there for the order."}},
         {"id": "product", "head": "Product", "kind": "text", "width": 180, "means": "", "hidden": false},
