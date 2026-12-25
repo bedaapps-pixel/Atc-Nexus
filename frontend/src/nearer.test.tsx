@@ -126,8 +126,8 @@ describe("without a wheel", () => {
     const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
     const able = (name: string) => !(screen.getByRole("button", { name }) as HTMLButtonElement).disabled;
     expect(["The time before", "The time after", "Back out"].map(able)).toEqual([false, false, false]);
-    for (let i = 0; i < 3; i++) press("Closer: into this time");
-    expect(able("Closer: into this time")).toBe(false);
+    for (let i = 0; i < 3; i++) press("Into this time");
+    expect(able("Into this time")).toBe(false);
     const where = screen.getByRole("group", { name: "Time in sight" });
     expect([...where.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["All 6 months", "Half months", "Weeks", "Days"]);
     expect(where.querySelector("[aria-live]")!.textContent).toBe("Feb 2027 by day");

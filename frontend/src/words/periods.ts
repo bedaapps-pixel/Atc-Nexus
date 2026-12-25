@@ -25,7 +25,7 @@ export const NEAR = {
   steps: { month: "Months", half: "Half months", week: "Weeks", day: "Days" } satisfies Record<By, string>,
   whole: (months: number) => (months === 1 ? "Whole month" : `All ${months} months`),
   by: (one: string) => `by ${one}`,
-  in: "Closer: into this time",
+  in: "Into this time",
   out: "Back out",
   before: "The time before",
   after: "The time after",
