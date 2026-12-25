@@ -92,7 +92,7 @@ def test_t043_every_change_asks_for_the_form_token():
         if url.startswith("/api/") and (r := post(c, url)).status_code != 405:
             refused(r, "form", 403)
             asked += 1
-    assert asked == 23
+    assert asked == 27
 
 
 # ------------------------------------------------------------ nothing stays

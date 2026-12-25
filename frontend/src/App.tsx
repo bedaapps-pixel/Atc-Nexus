@@ -1,4 +1,4 @@
-import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, KeyRound, LayoutDashboard, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
+import { Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
@@ -7,9 +7,12 @@ import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
 import { me, signIn, signOut, type User } from "./api/session";
+import { forgetViews } from "./api/views";
 import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
+import { PAGES as KEPT } from "./kept";
+import { OpensWith } from "./KeptViews";
 import { look } from "./look";
-import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, RulesView, SettingsView, ShortageView } from "./pages";
+import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, RulesView, SettingsView, ShortageView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { NoPlan, type PageProps } from "./parts";
@@ -32,6 +35,9 @@ export function App() {
   );
 }
 
+/** What a fault of a page leaves as it was, and what it does not: files that were only chosen are in this window alone. */
+const SAFE = "The plan and every file that was sent are safe. Files that were chosen on Data and not sent yet have to be chosen once more.";
+
 /** A page that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
 class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
   state: { fault: unknown } = { fault: null };
@@ -42,7 +48,7 @@ class Arrives extends Component<{ children: ReactNode }, { fault: unknown }> {
     if (!(fault instanceof NotLoaded)) throw fault;
     return (
       <div className="nx-scroll">
-        <Failed title="This page did not open" onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. Your plan and your files are safe.</Failed>
+        <Failed title="This page did not open" onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. {SAFE}</Failed>
       </div>
     );
   }
@@ -56,7 +62,7 @@ class Fence extends Component<{ children: ReactNode }, { broken: boolean }> {
     if (!this.state.broken) return this.props.children;
     return (
       <StopPage kind="failed" actions={<Button variant="main" onClick={() => location.assign("/")}>Open Nexus again</Button>}>
-        Your plan and your files are safe.
+        {SAFE}
       </StopPage>
     );
   }
@@ -112,9 +118,13 @@ const PAGES: PageEntry[] = [
   { href: "/orders", label: "MO Readiness", icon: <ClipboardList />, view: { Page: OrdersView, may: "Nexus works out what each order waits for from four files of Odoo.", reads: "What each order waits for shows here when a plan is published." } },
   { href: "/shortages", label: "Shortage Analysis", icon: <PackageX />, view: { Page: ShortageView, may: "Nexus works out how much is missing of each material from four files of Odoo.", reads: "How much is missing of each material shows here when a plan is published." } },
   { href: "/procurement", label: "Procurement", icon: <Truck />, view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
+  { href: "/reports", label: "Reports", icon: <FileChartColumn />, view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
   { href: "/data", label: "Data", icon: <Database /> },
   { href: "/settings", label: "Settings", icon: <Settings />, view: { Page: SettingsView, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
+
+/** With the view that the person chose for it. The other pages have none, and Reports looks for that of each report itself. */
+const opens = (page: string, drawn: ReactNode) => (page in KEPT ? <OpensWith page={page}>{drawn}</OpensWith> : drawn);
 
 interface FrameProps {
   user: User;
@@ -128,7 +138,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
-  useEffect(() => forgetPlaces, []);
+  useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
   useBack();
   const toast = useToast();
   const [searching, setSearching] = useState(false);
@@ -266,7 +276,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                     !view ? (
                       <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
                     ) : active ? (
-                      <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />
+                      opens(href.slice(1), <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)
                     ) : (
                       <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />
                     )

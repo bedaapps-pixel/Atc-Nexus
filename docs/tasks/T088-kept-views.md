@@ -32,5 +32,15 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+On 25 December 2026: `planning/kept.py`; `KeptViews.tsx`, `kept.ts`, `words/kept.ts`. No table changed: `KeptView` is there since T082.
+- The button “Views” stands on Material Explorer, Material Plan, MO Readiness, Shortage Analysis, Procurement and each report. The button of the table itself, which kept views in one browser, is hidden on these pages. Procurement has no table that can be set up, so its views hold its filters and months only.
+- What a browser had kept is taken over the first time that somebody signed in opens the page there, and then taken out of the browser. On a computer that several people use, it goes to the first of them.
+- A view is checked by the page when it is read. A column that is gone is left out and the page says which; a category or supplier that the plan does not have stays as a filter in sight, with no rows.
+- The view that opens the page is used only when the address holds no choice: never over a link with choices, nor over the page that Back returns to.
+- A name has 60 letters at most and is there once for a person and a page, whatever its capitals and spaces; 30 views on a page; what a view may hold is a list of names for each page, and the server refuses the rest.
+- That a name is there once, and that one view at most opens the page, is held by a lock on the person's row while it is written, not by the database.
+- Everybody who can sign in may keep views. Nothing of it stands in `Event`: it is nobody else's.
+
+Run: `test_kept.py`, `kept.test.tsx` (34), `e2e/reports.spec.ts`. “Another computer” is a second session in the test.
 
 ## Review

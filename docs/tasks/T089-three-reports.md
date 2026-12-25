@@ -35,5 +35,15 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+On 25 December 2026: `planning/reports.py`. The file is written by the functions of T058 (`lists_excel.py`), three of which got public names.
+- A report is one entry in `REPORTS`: its columns, filters, groups and where its rows come from. The rows are the orders of MO Readiness and the actions of Procurement, as those pages read them. `GET /api/reports` lists what there is, and the page, its menu and the kept views follow from it.
+- Other than in the paper, `GET` takes only the plan and the months, and answers all rows. Filters and groups work in the page, as in every other list; the file is written from the rows, columns and order that the page sends, and the server puts its own figures in them.
+- The quantities of To buy and of Late are those of the whole plant. The notes of the file always say so, the page when a product group or SEC item is chosen.
+- What nobody knows is said as such on the page and in the file, and is never 0.
+- How many excluded materials there are stands in the line of the plan, as on every page, and in Report Notes.
+
+Run: `test_reports.py`: every figure against the answer of its page, on 80 made-up plans and on the sample of the plant's size (9,231 orders), there also the five seconds. Measured in a running Nexus with that sample, twelve months: To buy, 1,059 rows, 0.4 s and its file 0.5 s; Late, 387 rows, 0.4 and 0.9 s; Readiness, 9,231 rows, 0.8 and 1.4 s.
+
+Found on the way: the notes of the Excel files named Verify Supply before Data Issue, the pages the other way round. Now as on the pages.
 
 ## Review

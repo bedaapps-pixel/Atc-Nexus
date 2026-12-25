@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { OF_MATERIAL } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { useAnswer, useList, useView } from "../hooks";
+import { useKept } from "../KeptViews";
 import { Bar, Day, Do, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { wordsOf } from "../search";
@@ -109,6 +110,15 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const ask = (of: OrderRow[], done: () => void = () => undefined) => setAsking({ orders: of.map((r) => ({ ref: r.ref, note: r.note })), done });
   const columns = columnsOf({ format, cutoff, phone, onAsk: user.mayPublish ? (r) => ask([r]) : undefined });
 
+  /** What is chosen and not in this plan. With a component that nobody asks for no order is left to look in. */
+  const absent = !known ? [] : material && !all.length ? [`the component ${material}`] : [
+    held && !all.some(heldBy(held, kind)) && nameOf(all, held, kind),
+    group && group !== NONE && !all.some((r) => r.group === group) && `the product group “${group}”`,
+    odoo && !all.some((r) => r.state === odoo) && `the state “${odoo}” in Odoo`,
+  ];
+  // On a phone the list has one column, and what a view says of the others stays as it is.
+  const kept = useKept({ page: "orders", view, table: list, columns: phone ? null : columns, absent, onStop });
+
   const sets = (name: string) => (e: { target: { value: string } }) => view.set({ [name]: e.target.value });
   const more = (
     <>
@@ -184,6 +194,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                   tabs={VIEWS.map((v) => ({ value: v.id, label: v.label, count: known ? found.filter((r) => v.id === "all" || r.status === v.id).length : null }))}
                 />
                 {small && waits}
+                {phone && kept.button}
               </>
             }
             filters={filters}
@@ -193,6 +204,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             mayPublish={user.mayPublish}
             excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             fault={excel.fault || (asks.error && !asks.busy && !answer.error ? `The components were not searched. ${asks.error.message}` : "")}
+            notice={kept.notice}
           />
         }
         table={
@@ -206,7 +218,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             label={`MO Readiness: ${tab.label}`}
             // One column has no order to choose and nothing to hide.
             plain={phone}
-            toolbar={phone ? undefined : <Bar>{filters}</Bar>}
+            toolbar={phone ? undefined : <><Bar>{filters}</Bar>{kept.button}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => r.ref}

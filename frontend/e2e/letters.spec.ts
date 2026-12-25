@@ -35,7 +35,7 @@ test.describe("under a thumb", () => {
   test.use(PHONE);
   // A head has a button of its own there, which takes room from its words.
   test("every list has its heads and its figures whole", async ({ page }) => {
-    for (const at of ["/overview", "/plan", "/orders?view=all", "/shortages", "/procurement", "/procurement?view=material", "/materials?view=all", "/data"]) {
+    for (const at of ["/overview", "/plan", "/orders?view=all", "/shortages", "/procurement", "/procurement?view=material", "/materials?view=all", "/reports?report=late", "/data"]) {
       await page.goto(at);
       await expect(page.locator("tbody tr, .nx-list li").first()).toBeAttached({ timeout: 20_000 });
       expect({ at, cut: await page.evaluate(over, "main") }).toEqual({ at, cut: [] });

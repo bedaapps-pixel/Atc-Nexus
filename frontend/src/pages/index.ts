@@ -12,6 +12,7 @@ const FILES = {
   "/orders": () => import("./OrdersView"),
   "/shortages": () => import("./ShortageView"),
   "/procurement": () => import("./BuyingView"),
+  "/reports": () => import("./ReportsView"),
   "/data": () => import("./DataView"),
   "/data/twice": () => import("./PairsView"),
   "/settings": () => import("./SettingsView"),
@@ -25,6 +26,7 @@ export const PlanView = lazy(() => arrived(FILES["/plan"]()).then((m) => ({ defa
 export const OrdersView = lazy(() => arrived(FILES["/orders"]()).then((m) => ({ default: m.OrdersView })));
 export const ShortageView = lazy(() => arrived(FILES["/shortages"]()).then((m) => ({ default: m.ShortageView })));
 export const BuyingView = lazy(() => arrived(FILES["/procurement"]()).then((m) => ({ default: m.BuyingView })));
+export const ReportsView = lazy(() => arrived(FILES["/reports"]()).then((m) => ({ default: m.ReportsView })));
 export const RulesView = lazy(() => arrived(FILES["/settings/rules"]()).then((m) => ({ default: m.RulesView })));
 export const DataView = lazy(() => arrived(FILES["/data"]()).then((m) => ({ default: m.DataView })));
 export const PairsView = lazy(() => arrived(FILES["/data/twice"]()).then((m) => ({ default: m.PairsView })));

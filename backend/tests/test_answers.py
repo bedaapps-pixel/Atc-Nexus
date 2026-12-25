@@ -20,6 +20,7 @@ from engine.steps import Kind
 from planning.models import Batch, Site
 from planning.notes import CHOICES
 from planning.order import MISSING, NEXT
+from planning.reports import REPORTS
 from tests.make import day, fixture, order_row, receipt_row, stock_row
 from tests.test_orders import publish_before
 from tests.test_server import fresh, person, post  # noqa: F401
@@ -186,6 +187,8 @@ def asked(monkeypatch):
         },
         "overview": get(f"/api/overview?{plan}"),
         "rules": get("/api/rules"),
+        "reports": get(f"/api/reports?{plan}"),
+        "report": {r.id: get(f"/api/reports/{r.id}?{plan}") for r in REPORTS},
         "reasons": reasons,
         "copied": copied,
     }

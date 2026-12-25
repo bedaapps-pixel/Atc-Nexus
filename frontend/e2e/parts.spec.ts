@@ -35,14 +35,14 @@ for (const { name, of } of SCREENS) {
     test.use(of);
 
     test("nothing new is seen while it is off", async ({ page, off }) => {
-      for (const at of ["/", "/materials", "/data", "/overview", "/today", "/plan", "/orders?view=all", "/shortages", "/procurement", "/buying"]) {
+      for (const at of ["/", "/materials", "/data", "/overview", "/today", "/plan", "/orders?view=all", "/shortages", "/procurement", "/buying", "/reports"]) {
         await page.goto(off + at);
         await expect(page.getByRole(at === "/data" ? "main" : "table").first()).toBeVisible();
         await expect(page).toHaveURL(at === "/data" ? /\/data$/ : /\/materials$/);
         if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
         await expect(page.getByRole("navigation").getByRole("link").first()).toBeVisible();
         expect(await page.getByRole("navigation").getByRole("link").allInnerTexts()).toEqual(["Material Explorer", "Data"]);
-        expect(await page.locator("a[href^='/overview'], a[href^='/plan'], a[href^='/orders'], a[href^='/shortages'], a[href^='/procurement']").count()).toBe(0);
+        expect(await page.locator("a[href^='/overview'], a[href^='/plan'], a[href^='/orders'], a[href^='/shortages'], a[href^='/procurement'], a[href^='/reports']").count()).toBe(0);
       }
     });
 
@@ -54,7 +54,7 @@ for (const { name, of } of SCREENS) {
         await readable(page);
         await inside(page);
         if (name === "390") expect(await small(page)).toEqual([]);
-        for (const at of ["/orders?view=all&open=P/MO/26013", "/procurement", "/overview", "/plan", "/shortages", "/orders?made=never"]) {
+        for (const at of ["/orders?view=all&open=P/MO/26013", "/procurement", "/overview", "/plan", "/shortages", "/reports", "/orders?made=never"]) {
           await page.emulateMedia({ colorScheme: theme });
           await page.goto(at);
           await expect(page.locator(".nx-list tbody tr, .hd-panel h2, .nx-scroll h3, .nx-scroll [role=status]").first()).toBeAttached();
@@ -64,7 +64,7 @@ for (const { name, of } of SCREENS) {
       });
 
     test("every page names its plan in one line, whole and beside its views", async ({ page }) => {
-      const pages = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data", "/settings"];
+      const pages = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/reports", "/data", "/settings"];
       for (const made of ["", "old"])
         for (const at of pages) {
           await page.goto(`${at}${made && `?made=${made}`}`);
@@ -84,7 +84,7 @@ for (const { name, of } of SCREENS) {
       if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
       const links = page.getByRole("navigation").getByRole("link");
       await expect(links.first()).toBeVisible();
-      expect(await links.allInnerTexts()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Data", "Settings"]);
+      expect(await links.allInnerTexts()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Data", "Settings"]);
       expect(await links.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
     });
 
@@ -219,6 +219,7 @@ test.describe("without a connection", () => {
     await page.goto("/materials");
     await page.getByRole("navigation").getByRole("link", { name: "MO Readiness" }).click();
     await expect(page.getByText("This page did not open")).toBeVisible();
+    await expect(page.getByText(/The plan and every file that was sent are safe\. Files that were chosen on Data and not sent yet/)).toBeVisible();
     await page.getByRole("navigation").getByRole("link", { name: "Data" }).click();
     await expect(page).toHaveURL(/\/data$/);
     await expect(page.getByText("This page did not open")).toHaveCount(0);

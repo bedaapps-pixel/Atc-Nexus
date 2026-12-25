@@ -1,6 +1,21 @@
 from django.urls import path, re_path
 
-from planning import buying, excluded, finder, hands, lists_excel, notes, order, orders, overview, pairs, rules, views
+from planning import (
+    buying,
+    excluded,
+    finder,
+    hands,
+    kept,
+    lists_excel,
+    notes,
+    order,
+    orders,
+    overview,
+    pairs,
+    reports,
+    rules,
+    views,
+)
 
 urlpatterns = [
     path("api/me", views.me),
@@ -47,6 +62,12 @@ urlpatterns = [
     path("api/pairs/both", pairs.both),
     path("api/pairs/undo", pairs.undo),
     path("api/rules", rules.fixed),
+    path("api/reports", reports.listed),
+    path("api/reports/<str:name>.xlsx", reports.excel),
+    path("api/reports/<str:name>", reports.report),
+    path("api/views", kept.either),
+    path("api/views/open", kept.open_with),
+    path("api/views/delete", kept.remove),
     path("api/health", views.health),
     re_path(r"^api/(?P<rest>.*)$", views.unknown),
     re_path(r"^.*$", views.page),

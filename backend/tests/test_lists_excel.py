@@ -13,6 +13,7 @@ import openpyxl
 import pytest
 
 from planning import lists_excel
+from planning.excel import EXCEPTIONS
 from planning.models import Event, Receipt
 from planning.notes import CHOICES
 from tests.make import CUTOFF, day, fixture, line, order, receipt, ref, stock, stock_row
@@ -324,6 +325,13 @@ def test_p14_the_material_plan_says_beside_every_month_what_is_not_certain(c):
     assert said == {"DIFFER": "Verify Supply", "AGREE": None, "UNREAD": "Data Issue"}
     assert {k for k, x in listed.items() if any(a["kind"] == "check" for a in x["actions"])} == {"DIFFER", "UNREAD"}
     assert {"Verify Supply", "Data Issue"} <= set(f.notes)
+
+
+def test_what_is_not_certain_stands_in_the_order_of_the_pages():
+    """Data Issue first, as `FIRST` in words/actions.ts has it."""
+    pages = (WORDS / "actions.ts").read_text("utf-8")
+    first = re.findall(r'"(\w+)"', re.search(r"FIRST[^=]*= \[(.*?)\]", pages, re.DOTALL)[1])
+    assert [x for x in first if x in EXCEPTIONS] == list(EXCEPTIONS) == ["data", "verify"]
 
 
 # ------------------------------------------------------------ the scenarios of the book on these files
