@@ -1,6 +1,6 @@
 /** What stands in the ring of an order, a material, a supplier and a page. The places never change: what cannot be pressed says why. */
 import type { Format } from "hadi-ui";
-import { CalendarClock, ChartColumn, ClipboardCheck, ClipboardList, ClipboardPen, Copy, FileDown, Gauge, History, LayoutGrid, Mail, Maximize2, Minimize2, Moon, PackageX, PanelRightOpen, Phone, Plus, Presentation, Search, Settings2, ShoppingCart, Sun, Sunrise, Truck, UserRoundPlus, Workflow } from "lucide-react";
+import { CalendarClock, ChartColumn, ClipboardCheck, ClipboardList, ClipboardPen, Copy, FileDown, Gauge, History, LayoutGrid, Mail, Maximize2, Minimize2, Moon, PackageX, PanelRightOpen, Phone, Plus, Presentation, Search, Settings2, ShoppingCart, Sparkles, Sun, Sunrise, Truck, UserRoundPlus, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 import { ofKey, to, type Thing } from "../addresses";
 import type { Buying } from "../api/buying";
@@ -10,7 +10,7 @@ import { MOST, type Macro, type Ring } from "../api/ring";
 import type { Months } from "../range";
 import { FULL, ORDERS } from "../words";
 import { STATE, TODO } from "../words/orders";
-import { GENERAL, MACROS, MATERIAL, OFF, ORDER, RING, SUPPLIER, TASK, WHOLE } from "../words/ring";
+import { ASK, GENERAL, MACROS, MATERIAL, OFF, ORDER, RING, SUPPLIER, TASK, WHOLE } from "../words/ring";
 import type { RingAbout, RingItem } from "./ActionRing";
 import { RingIcon } from "./RingIcon";
 import { nameOf } from "./things";
@@ -27,7 +27,8 @@ export interface Facts {
 export interface Doing {
   go: (href: string) => void;
   copy: (text: string) => void;
-  /** Left out: the account may not. */
+  /** Left out, as the two after it: the account may not. */
+  ask?: (of: Thing) => void;
   task?: (of: Thing) => void;
   say?: (of: OrderRow) => void;
 }
@@ -40,6 +41,9 @@ interface Around extends Doing {
   page: RingItem[];
 }
 
+/** The first of every ring. */
+const asks = (says: string, ask: (() => void) | undefined): RingItem => ({ id: "ai", label: ASK.label, says: ASK.says(says), icon: <Sparkles />, off: ask ? undefined : OFF.ask, run: ask });
+const asksOf = (of: Thing, { ask }: Doing) => asks(nameOf(of), ask && (() => ask(of)));
 const task = (of: Thing, { task: give }: Doing): RingItem => ({ id: "task", ...TASK, says: TASK.says(nameOf(of)), icon: <UserRoundPlus />, off: give ? undefined : OFF.tasks, run: () => give?.(of) });
 const copies = (of: Thing, { label, says }: { label: string; says: (name: string) => string }, { copy }: Doing): RingItem => ({ id: "copy", label, says: says(nameOf(of)), icon: <Copy />, run: () => copy(nameOf(of)) });
 const whole = (items: RingItem[]): RingItem => ({ id: "page", ...WHOLE, icon: <LayoutGrid />, items });
@@ -58,6 +62,7 @@ function ofOrder(of: Thing, around: Around): [RingAbout, RingItem[]] {
     ? { id: "ask", label: ORDER.buy.label, says: ORDER.buy.says(answer.material), icon: <ShoppingCart />, run: () => go(to.procurement({ view: "material", months, open: keyOf({ code: answer.material, uom: answer.uom }) })) }
     : { id: "ask", label: answer ? TODO[answer.kind].label : ORDER.ask.label, says: ORDER.ask.says(answer?.supplier ?? ""), icon: <Mail />, off: answer ? undefined : none || ORDER.ask.free, run: () => answer && go(to.supplier(answer.key, months)) };
   return [{ kind: RING.kind.order, name: of.key, state: order && STATE[order.status].label }, [
+    asksOf(of, around),
     { id: "open", ...ORDER.open, icon: <PanelRightOpen />, run: () => go(to.order(of.key, months)) },
     { id: "why", label: ORDER.why.label, says: ORDER.why.says(material?.code ?? ""), icon: <PackageX />, off: material ? undefined : none || ORDER.why.free, run: () => material && go(to.short(material, months)) },
     ask,
@@ -74,6 +79,7 @@ function ofMaterial(of: Thing, around: Around): [RingAbout, RingItem[]] {
   const mine = facts.buying?.materials.find((m) => m.code === material.code && m.uom === material.uom);
   const unused = of.idle ? MATERIAL.idle : undefined;
   return [{ kind: RING.kind.material, name: material.code, state: mine?.orders ? MATERIAL.waits(format.count(mine.orders, ORDERS), mine.orders === 1) : undefined }, [
+    asksOf(of, around),
     { id: "open", ...MATERIAL.open, icon: <PanelRightOpen />, run: () => go(of.idle ? to.idle(material) : to.material(material, months)) },
     { id: "why", ...MATERIAL.why, icon: <ChartColumn />, off: unused, run: () => go(to.short(material, months)) },
     { id: "ask", label: MATERIAL.ask.label, says: MATERIAL.ask.says, icon: <ShoppingCart />, off: unused ?? (facts.waits || (mine || !facts.buying ? undefined : MATERIAL.ask.free)), run: () => go(to.procurement({ view: "material", months, open: of.key })) },
@@ -89,6 +95,7 @@ function ofSupplier(of: Thing, around: Around): [RingAbout, RingItem[]] {
   const name = nameOf(of);
   const call = facts.buying?.calls.find((c) => c.key === of.key);
   return [{ kind: RING.kind.supplier, name, state: call?.dates ? SUPPLIER.late(format.number(call.dates)) : undefined }, [
+    asksOf(of, around),
     { id: "open", ...SUPPLIER.open, icon: <Mail />, run: () => go(to.supplier(of.key, months)) },
     { id: "why", label: SUPPLIER.why.label, says: SUPPLIER.why.says(name), icon: <CalendarClock />, off: facts.waits || (call?.dates || !facts.buying ? undefined : SUPPLIER.why.free), run: () => go(to.procurement({ months, supplier: of.key, action: "late" })) },
     { id: "ask", label: SUPPLIER.lines.label, says: SUPPLIER.lines.says(name), icon: <Truck />, run: () => go(to.procurement({ months, supplier: of.key })) },
@@ -122,6 +129,10 @@ export interface AroundPage {
   mayExport: boolean;
   onExcel?: () => void;
   onSearch: () => void;
+  /** What is open on the page. Empty: nothing is. */
+  stands: string;
+  /** Left out: the account may not. */
+  onAsk?: () => void;
   last: { name: string; href: string } | null;
   /** What was kept. Null: it could not be read. */
   ring: Ring | null;
@@ -138,7 +149,7 @@ const READY: Record<"morning" | "meeting", Macro> = {
   meeting: { id: "meeting", label: MACROS.meeting.label, steps: [to.overview(), to.orders({ view: "short" }), to.shortages()].map((href, i) => ({ label: MACROS.meeting.steps[i]!, href })) },
 };
 /** The seven places of a ring that nobody has touched. */
-export const START = ["morning", "go", "show", "excel", "search", "last", "late"];
+export const START = ["ai", "morning", "go", "show", "excel", "search", "last"];
 /** What a place says that Nexus does not know (any more), such as a macro that was deleted: the first of those that stand nowhere. */
 export function placed(places: string[], known: (id: string) => boolean): string[] {
   const all = places.length ? places : START;
@@ -157,6 +168,7 @@ export function catalogue(a: AroundPage): Record<string, RingItem> {
     { id: "full", label: FULL.label(!!full?.on), says: FULL.says(!!full?.on), icon: full?.on ? <Minimize2 /> : <Maximize2 />, off: full ? undefined : OFF.list, run: full?.turn },
   ];
   const all: RingItem[] = [
+    asks(a.stands || ASK.page, a.onAsk),
     macro(READY.morning, <Sunrise />),
     { id: "go", label: GENERAL.go.label, says: GENERAL.go.says, icon: <LayoutGrid />, items: a.pages.map(({ href, label, icon }) => ({ id: href, label, icon, says: href === a.here ? GENERAL.go.here : GENERAL.go.opens(label), run: () => go(href) })) },
     { id: "show", ...GENERAL.show, icon: <Settings2 />, items: show },

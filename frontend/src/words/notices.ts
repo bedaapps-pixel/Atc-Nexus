@@ -3,6 +3,7 @@ import type { Format } from "hadi-ui";
 import { to } from "../addresses";
 import type { Changed, Notice } from "../api/notices";
 import { conditionSaid } from "../words";
+import { FILE } from "./ai";
 import { STATE } from "./orders";
 
 export const NOTICES = {
@@ -36,6 +37,12 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   if (n.kind === "said") return { title: `${by} wrote on ${quoted(n.task)}`, body: n.of.words, href };
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
   if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
+  if (n.kind === "paper") return { title: `“${n.of.title}” is ready`, body: `${n.of.files.map((f) => FILE[f]).join(" and ")}, from the files of ${format.date(n.of.cutoff)}.`, href: to.mine() };
+  if (n.kind === "alert") {
+    const rest = n.of.new - n.of.names.length;
+    const named = [...n.of.names, ...(rest > 0 && n.of.names.length ? [`${format.number(rest)} more`] : [])].join(", ");
+    return { title: `${n.of.title}: ${format.number(n.of.new)} new`, body: `${named ? `${named}. ` : ""}${format.number(n.of.all)} in all, from the files of ${format.date(n.of.cutoff)}.`, href: to.table(n.of.table) };
+  }
   const { did, cutoff, tasks, things, more } = n.of;
   const named = [...things.map(nowSays), ...(more ? [`${format.number(more)} more`] : [])].join("; ");
   return {

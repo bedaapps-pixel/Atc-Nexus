@@ -1,0 +1,177 @@
+"""What the server really answers about the assistant, kept beside the pages as the other answers are (test_answers.py).
+The words of the provider are made up; every figure, name and link in them is put there by Nexus. Whoever changes one
+writes the file again:
+
+    WRITE_ANSWERS=1 python -m pytest tests/test_ai_answers.py
+"""
+
+import json
+import os
+import re
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from django.utils import timezone
+
+from ai.asker import answer
+from ai.management.commands.assist import take
+from ai.models import Ask, Setting, Spent
+from ai.provider import Away
+from planning.models import User
+from team.models import Grant
+from tests.make import CUTOFF, line, order, receipt, stock
+from tests.test_ai import NOTHING, Made, ask, calls, is_there, says
+from tests.test_ai_makes import COUNT, KEEP, PART, REPORT
+from tests.test_answers import written
+from tests.test_buying import use
+from tests.test_rights import signed_in
+from tests.test_server import fresh, post  # noqa: F401
+from tests.test_steps import by
+from tests.test_team_answers import counted_anew, said, settled
+
+pytestmark = pytest.mark.django_db
+FILE = Path(__file__).parents[2] / "frontend/src/made/ai.ts"
+HEAD = """/**
+ * What the server really answers about the assistant. Written by backend/tests/test_ai_answers.py and never by hand:
+ *
+ *   cd backend && WRITE_ANSWERS=1 python -m pytest tests/test_ai_answers.py
+ */
+import type { AiAnswers } from "./shape";
+
+export const aiAnswers = """
+KEY = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+ORDER, STEEL, BOARD = "P/MO/26013", "Norrvik Steel", "PB-0030"
+# What the provider writes, with the symbols that the tools gave it (`Made.sent` shows them).
+WAITS = """It waits for two things, and no single answer frees it.
+
+- [[M2]] ([[M2.name]]): [[a14]] are missing, and nobody has ordered them.
+- [[M1]] comes from [[S1]]. The delivery of [[a6]] is [[a7]] late, and its new day is not known.
+
+**Buy [[M2]] first**, to have it by [[a9]]."""
+ARABIC = """الأمر [[O1]] مستني حاجتين:
+
+- [[M2]] ناقص منه [[a14]] ومحدش طلبه.
+- [[M1]] جاي من [[S1]]، وميعاده [[a6]] عدّى.
+
+**ابدأ بشراء [[M2]].**"""
+MONTHS = """[[M1]] stays below zero from the first month on.
+
+[[c1]]"""
+
+
+SENT = """Both files are ready, with [[a1]] materials in them.
+
+[[f1]]
+
+And it can come every morning:
+
+[[p1]]"""
+ALERT = """Nexus can look at every new plan:
+
+[[p1]]"""
+CALL = """[[S1]] is late with [[M1]], so a call comes first.
+
+[[p1]]
+
+[[w1]]"""
+LEAVE = """Nothing changes before you press. These orders stand otherwise without [[M1]]:
+
+[[p1]]"""
+LETTER = """Dear [[S1]],
+
+[[a4]] of [[M1]] were expected on [[a6]] and have not arrived. Please confirm the new delivery date.
+
+Thank you."""
+
+
+def made(c):
+    """Files, and what it lays before the person: with nothing done yet, and after the press."""
+    short = calls("ask_table", **NOTHING | {"table": "materials", "columns": ["code", "name", "state", "shortage"]})
+    rows = calls("ask_table", **NOTHING | {"table": "materials", "columns": ["code", "name", "state", "orders"]})
+    part = PART | {"title": "What is missing", "front": True, "chart": "bars", "labels": "code", "values": ["orders"]}
+    of = REPORT | {"title": "Missing materials", "files": ["excel", "pdf"], "figures": [COUNT], "parts": [part],
+                   "headline": "[[k1]] materials are asked for"}  # fmt: skip
+    report = ask(c, "Send me an Excel and a PDF of what is missing, and every day at seven", Made(
+        rows, calls("make_report", **of), calls("propose_report", **KEEP), says(SENT)))  # fmt: skip
+    alert = ask(c, "Tell me when something new runs short", Made(
+        short, calls("propose_alert", title="Something new runs short", set="d1", column="shortage", op="above", value="0"),
+        says(ALERT)))  # fmt: skip
+    where = [{"column": "state", "op": "is", "values": ["Uncovered Shortage"]}]
+    look = [calls("find", text=ORDER), calls("look_at", symbol="O1")]
+    task = ask(c, f"Give me a task to call about {ORDER}, and open what nothing covers", Made(
+        *look, calls("ask_table", **NOTHING | {"table": "readiness", "where": where}),
+        calls("propose_task", title="Call [[S1]]", words="Ask for the new day.", person="me", about="O1", due=""),
+        calls("open_page", set="d1", title="Orders that nothing covers", save=False), says(CALL)))  # fmt: skip
+    letter = ask(c, f"Write to {STEEL} in English", Made(
+        *look, calls("write_message", to="S1", subject="Late delivery of [[M1]]", text=LETTER),
+        says("Here it is, to be copied.\n\n[[m1]]")))  # fmt: skip
+    out = {"makes": {k: x["asks"][-1] for k, x in (("report", report), ("alert", alert), ("task", task))}}
+    out["makes"]["message"] = letter["asks"][-1]
+    out["makes"]["exclude"] = ask(c, f"Exclude {BOARD}, the workshop buys it itself", Made(
+        calls("propose_exclude", materials=["M1"], why="The workshop buys it itself"), says(LEAVE)))["asks"][-1]  # fmt: skip
+    for x in (report, alert, task):
+        r = post(c, "/api/ai/do", key=x["asks"][-1]["key"], symbol="p1", yes=x is not task)
+        assert r.status_code == 200, r.json()
+    out["did"] = [said(c.get(f"/api/ai/talks/{x['key']}"))["asks"][-1]["did"] for x in (report, alert, task)]
+    out["mine"] = said(c.get("/api/ai/mine"))
+    for x in out["mine"]["regulars"]:  # a day that stands still here, and goes by for whoever runs this test
+        x |= {"next": x["next"] and "2026-12-02T04:00:00Z", "making": False}
+    return out
+
+
+def asked(monkeypatch):
+    counted_anew()
+    monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: CUTOFF)
+    c = signed_in("ann", is_superuser=True, first_name="Ann Planner")
+    for name, full, role in (("omar", "Omar Planner", {"engineer": True}), ("rana", "Rana Reader", {})):
+        User.objects.create_user(name, first_name=full, **role)
+    Grant.objects.create(user=User.objects.get(username="omar"), right="assistant")
+    use(
+        [
+            order(ORDER, CUTOFF + timedelta(days=9), line(600, BOARD), line(2, "BL-0010", uom="PC")),
+            order("P/MO/26016", CUTOFF + timedelta(days=50), line(80, BOARD)),
+        ],
+        [stock(5, 0, 0, BOARD), stock(0, 0, 2, "BL-0010", "PC")],
+        [by(receipt(2, CUTOFF - timedelta(days=20), "BL-0010", "PC"), STEEL)],
+    )
+    is_there()
+    out = {"opening": said(c.get("/api/ai"))}
+    look = [calls("find", text=ORDER), calls("look_at", symbol="O1")]
+    months = NOTHING | {"table": "projection", "columns": ["month", "closing"],
+                        "where": [{"column": "code", "op": "is", "values": ["M1"]}]}  # fmt: skip
+    draw = {"set": "d1", "title": "Balance at the end of each month", "kind": "bars", "labels": "month"}
+    out["answers"] = [
+        ask(c, f"Why does {ORDER} wait?", Made(*look, says(WAITS)))["asks"][0],
+        ask(c, f"ليه الأمر {ORDER} واقف؟", Made(*look, says(ARABIC)))["asks"][0],
+        ask(
+            c,
+            f"How does {BOARD} look over the next months?",
+            Made(calls("ask_table", **months), calls("draw", **draw, values=["closing"]), says(MONTHS)),
+        )["asks"][0],
+    ]
+    out |= made(c)
+    out["waiting"] = ask(c, "What needs me today?")
+    waits = Ask.objects.get(state="waiting")
+    answer(take(), Made(Away("away")))
+    out["failed"] = said(c.get(f"/api/ai/talks/{waits.talk.key}"))
+    out["settings"] = said(c.get("/api/ai/settings"))
+    out["changed"] = said(post(c, "/api/ai/settings", version=9, month=80, day=20), 409)
+    Spent.objects.update(asks=20)
+    out["day"] = said(c.get("/api/ai"))
+    Setting.objects.update(seen_at=timezone.now() - timedelta(hours=1))
+    out["off"] = said(c.get("/api/ai"))
+    return out
+
+
+def test_the_answers_the_panel_is_built_on_are_those_of_the_server(monkeypatch):
+    out = asked(monkeypatch)
+    for x in (*out["answers"], *out["makes"].values()):
+        assert x["state"] == "done", x
+    text = json.dumps(settled(out))
+    keys = {k: f"00000000-0000-4000-8000-{i:012d}" for i, k in enumerate(dict.fromkeys(KEY.findall(text)))}
+    now = f"{HEAD}{written(json.loads(KEY.sub(lambda m: keys[m[0]], text)))} satisfies AiAnswers;\n"
+    if os.environ.get("WRITE_ANSWERS"):
+        FILE.write_text(now, encoding="utf-8")
+    assert FILE.read_text(encoding="utf-8") == now, "Write the answers again: WRITE_ANSWERS=1"

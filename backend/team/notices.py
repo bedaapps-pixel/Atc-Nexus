@@ -30,6 +30,11 @@ SAID = "said"  # to whoever has it and whoever gave it: `words`
 DONE = "done"  # the same
 RIGHTS = "rights"  # to whose they are: `role`, `given`
 PLAN = "plan"  # `did`, `cutoff`, `things`: all that changed for this person, each with how many tasks speak of it
+# From Nexus itself, to whoever asked for it (ai/regular.py).
+PAPER = "paper"  # a report that was asked for is there: `title`, `paper`, `files`, `rows`, `cutoff`
+ALERT = "alert"  # what somebody waits to hear of: `title`, `new`, `all`, `names`, `table`, `cutoff`
+# After a version is taken back there may be some that only the later one knew: they are not counted and not shown.
+KINDS = (GIVEN, HANDED, TAKEN, SAID, DONE, RIGHTS, PLAN, PAPER, ALERT)
 
 
 def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
@@ -38,6 +43,11 @@ def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | Non
     Notice.objects.bulk_create(
         Notice(to_id=pk, kind=kind, task=task, at=at, detail={"by": by.pk} | detail) for pk in sorted(those)
     )
+
+
+def from_nexus(to: User, kind: str, at: datetime, /, **detail: Any) -> None:
+    """Nobody did it: the person asked for it before."""
+    Notice.objects.create(to=to, kind=kind, at=at, detail={"by": to.pk} | detail)
 
 
 def day(of: date | None) -> str | None:
@@ -57,7 +67,7 @@ def unread(user: User) -> dict[str, int | None]:
 
 def theirs(user: User) -> QuerySet[Notice]:
     """Those of a person, without the ones about a task that speaks of an excluded material."""
-    return left_out.shown(Notice.objects.filter(to=user))
+    return left_out.shown(Notice.objects.filter(to=user, kind__in=KINDS))
 
 
 def clean_up() -> None:

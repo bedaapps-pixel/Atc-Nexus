@@ -175,10 +175,10 @@ def _name(data: Mapping[str, Any]) -> str:
     return name
 
 
-def key_of(data: Mapping[str, Any]) -> uuid.UUID:
+def key_of(data: Mapping[str, Any], name: str = "key") -> uuid.UUID:
     """The press: a button that is pressed twice sends one key."""
     try:
-        return uuid.UUID(data["key"])
+        return uuid.UUID(data[name])
     except (KeyError, ValueError, TypeError, AttributeError):
         raise Stop(400, "bad_request", UNREADABLE) from None
 
@@ -316,6 +316,12 @@ def _differs(user: User, profile: Profile, said: Mapping[str, str]) -> dict[str,
     return other | ({"email": True} if profile.email != said["email"] else {})
 
 
+def rights_changed(by: User, user: User, before: dict[str, Any], after: dict[str, Any]) -> None:
+    """Written in the activity, and told to whom it is about."""
+    note(by.username, "rights_changed", user.shown, ref=user.pk, name=user.username, before=before, after=after)
+    notices.tell([user], by, notices.RIGHTS, timezone.now(), **after)
+
+
 def change(by: User, pk: int, version: int, of: int, given: list[str], said: dict[str, str]) -> None:
     with changing(by):
         user, profile = _read(pk, version)
@@ -334,8 +340,7 @@ def change(by: User, pk: int, version: int, of: int, given: list[str], said: dic
             note(by.username, "account_changed", user.shown, ref=pk, name=user.username, **other)
         if (was_role, counted) != (of, given):
             before, after = {"role": ROLES[was_role], "given": counted}, {"role": ROLES[of], "given": given}
-            note(by.username, "rights_changed", user.shown, ref=pk, name=user.username, before=before, after=after)
-            notices.tell([user], by, notices.RIGHTS, timezone.now(), **after)
+            rights_changed(by, user, before, after)
 
 
 def new_password(by: User, pk: int, version: int, key: uuid.UUID) -> str:
