@@ -5,7 +5,8 @@ import type { ApiError } from "../api/call";
 import { monthsIn } from "../range";
 import { NO_DATE } from "../words/periods";
 import { HEAD, PERIOD, SAID, from, type Meant } from "../words/tells";
-import { named, nameOf } from "../ring/things";
+import { OVER as RING_OVER, TYPES } from "../ring/opening";
+import { named, namedIn, nameOf } from "../ring/things";
 import { Card } from "./Card";
 import { ThingCard } from "./things";
 import { askList, askMarked, isThing, type Told } from "./told";
@@ -14,8 +15,8 @@ import "./tells.css";
 /** A hand that rests so long wants to know. Where a card was open a moment ago the next one comes sooner; a head is passed more often than asked. */
 const [REST, NEXT, LEAVE, MOVED] = [420, 130, 180, 5];
 /** What has a card or a hint of its own, and what stands over the page: there it stays closed. */
-const OWN = "[data-state]:not(tr, table, [role=tab]), .nx-plot-frame, .hd-grip, [role=separator], input, select, textarea, [data-tells-off]";
-const OVER = "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], .nx-ring-over, .nx-tour";
+const OWN = `[data-state]:not(tr, table, [role=tab]), .nx-plot-frame, .hd-grip, [role=separator], ${TYPES}`;
+const OVER = `${RING_OVER}, [role=listbox], .nx-tour`;
 /** What a press does something with. */
 const PRESSED = "a, button, input, label, summary, [role=button], [role=tab], [role=slider], [data-opens]";
 const GAP = 8;
@@ -45,14 +46,7 @@ const said = (words: string): Told | null => {
 /** What stands beside a name and is about it: its description, its quantities, its days. */
 const ABOUT = ".nx-one, .nx-name, .nx-code, .nx-day, .nx-head, .nx-todo, .nx-few, .nx-says, .nx-over-who, .nx-over-day, td[data-kind=number], td[data-kind=date]";
 /** The first name in the row around it. */
-function thingBy(el: Element, row: Element, pathname: string): Thing | null {
-  if (!el.closest(ABOUT)) return null;
-  for (const inside of row.querySelectorAll("a[href^='/'], [data-opens], [data-leads]")) {
-    const thing = named(inside, pathname);
-    if (thing) return thing;
-  }
-  return null;
-}
+const thingBy = (el: Element, row: Element, pathname: string) => (el.closest(ABOUT) ? namedIn(row, pathname) : null);
 /** A link says the name of what it opens; an order can go by its SEC item. “Open the message” is a button and not a name. */
 const names = (e: Element, row: Element, thing: Thing) => textOf(e).includes(nameOf(thing)) || (thing.kind === "order" && !/ [a-z]/.test(textOf(e)) && textOf(row).includes(nameOf(thing)));
 
@@ -148,6 +142,7 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
   // Another page or another choice in it: what the card spoke of is gone.
   const on = last?.here === here ? last : null;
   const card = useRef<HTMLDivElement>(null);
+  // The period of the page, so that a name says what the row under it says.
   const reach = monthsIn((name) => new URLSearchParams(search).get(name) ?? "", months);
 
   const find = useEffectEvent((el: Element | null) => (document.querySelector(OVER) ? null : subjectOf(el, pathname)));
@@ -163,26 +158,30 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
     let shut: ReturnType<typeof setTimeout> | undefined;
     let last = { x: 0, y: 0 };
     let was = 0;
+    const still = () => { clearTimeout(rest); clearTimeout(shut); };
+    /** What lies there is looked up when the hand rests, and not at every step on the way. */
     const later = (el: Element | null) => {
-      clearTimeout(rest);
-      const found = find(el);
-      if (!found) return leave();
       const soon = open() || Date.now() - was < 300;
-      rest = setTimeout(() => { clearTimeout(shut); show(found); }, soon ? NEXT : el?.closest("thead") ? REST * 1.6 : REST);
+      leave();
+      rest = setTimeout(() => {
+        const found = find(el);
+        if (!found) return;
+        clearTimeout(shut);
+        show(found);
+      }, soon ? NEXT : el?.closest("thead") ? REST * 1.6 : REST);
     };
     const leave = () => {
-      clearTimeout(rest);
-      clearTimeout(shut);
+      still();
       if (open()) shut = setTimeout(() => { was = Date.now(); show(null); }, LEAVE);
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || e.buttons) return;
-      if (inCard(e.target)) { clearTimeout(rest); clearTimeout(shut); return; }
+      if (inCard(e.target)) return still();
       if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < MOVED) return;
       last = { x: e.clientX, y: e.clientY };
       later(e.target instanceof Element ? e.target : null);
     };
-    const close = () => { clearTimeout(rest); clearTimeout(shut); show(null); };
+    const close = () => { still(); show(null); };
     /** The touch that shuts the card does nothing else: what lies there was covered, or not meant. */
     let shuts = false;
     const down = (e: PointerEvent) => {
@@ -211,38 +210,27 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
         return close();
       }
       const at = document.activeElement;
-      if (!["?", "؟"].includes(e.key) || e.ctrlKey || e.altKey || e.metaKey || at?.matches("input, select, textarea, [contenteditable]")) return;
+      if (!["?", "؟"].includes(e.key) || e.ctrlKey || e.altKey || e.metaKey || at?.matches(TYPES)) return;
       const found = find(at);
       if (!found) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       show(found, true);
     };
-    const how = { capture: true };
-    const out = () => leave();
+    const gone = new AbortController();
+    const { signal } = gone;
+    const how = { capture: true, signal };
     addEventListener("pointermove", move, how);
     addEventListener("pointerdown", down, how);
     addEventListener("click", through, how);
-    addEventListener("click", tap);
-    addEventListener("focusin", along);
+    addEventListener("click", tap, { signal });
+    addEventListener("focusin", along, { signal });
     addEventListener("keydown", key, how);
     // Also where the wheel moves nothing, as in a chart that it opens further: what lies under the card is another thing then.
     addEventListener("scroll", close, how);
     addEventListener("wheel", close, { ...how, passive: true });
-    document.documentElement.addEventListener("pointerleave", out);
-    return () => {
-      clearTimeout(rest);
-      clearTimeout(shut);
-      removeEventListener("pointermove", move, how);
-      removeEventListener("pointerdown", down, how);
-      removeEventListener("click", through, how);
-      removeEventListener("click", tap);
-      removeEventListener("focusin", along);
-      removeEventListener("keydown", key, how);
-      removeEventListener("scroll", close, how);
-      removeEventListener("wheel", close, how);
-      document.documentElement.removeEventListener("pointerleave", out);
-    };
+    document.documentElement.addEventListener("pointerleave", leave, { signal });
+    return () => { still(); gone.abort(); };
   }, []);
 
   // Under the row or over it, and never on it: what is read stays in sight.
@@ -284,7 +272,7 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
 
   return (
     <div className="nx-tell" ref={card} role={on?.keys ? "status" : "tooltip"} hidden={!on}>
-      {on && (isThing(on.what) ? <ThingCard key={on.what.key} thing={on.what} revision={revision} months={typeof reach === "number" ? reach : months} cutoff={cutoff} onStop={onStop} /> : <Card told={on.what} />)}
+      {on && (isThing(on.what) ? <ThingCard key={on.what.key} thing={on.what} revision={revision} months={reach} cutoff={cutoff} onStop={onStop} /> : <Card told={on.what} />)}
     </div>
   );
 }

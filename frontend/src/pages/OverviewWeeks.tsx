@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, 
 import { to } from "../addresses";
 import { week as readWeek, weeks as readWeeks, type Board, type Week, type Weeks } from "../api/board";
 import type { ApiError } from "../api/call";
-import { answersOf, chosen, count, lacks, lanesOf, nameOf, partOf, PARTS, setOf, type Lanes } from "../board";
+import { answersOf, chosen, count, lacks, lanesOf, nameOf, partOf, partsOf, PARTS, setOf, thingOf, type Lanes } from "../board";
 import { dims, useLoad, useRoom, useSettled } from "../hooks";
 import { ticksOf } from "../Plot";
 import { To } from "../parts";
@@ -170,7 +170,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   const months = weeks.flatMap((w, i) => (w.first && (i === 0 || w.first.slice(0, 7) !== weeks[i - 1]!.first?.slice(0, 7)) ? [{ day: w.first, i }] : []));
   const fits = roomFor(months.map(({ i }) => x(i)), weeks[0]!.first ? 0 : x(0) + OLDER);
   const pen = SIDE + PEN / 2 - 6;
-  const parts = useMemo(() => starts.map((rows) => PARTS.map((part) => ({ part, n: count(rows, (i) => partOf(board, i) === part) }))), [board, starts]);
+  const parts = useMemo(() => starts.map((rows) => partsOf(board, rows)), [board, starts]);
   const says = (i: number) => `${nameWeek(weeks[i]!, format)}. ${WEEKS.says(format.count(starts[i]!.length, ORDERS), format.number(due[i]), format.number(able[i]))}. ${WEEKS.also(format.number(come.deliveries[i]), come.below[i] == null ? "—" : format.number(come.below[i]))}`;
 
   const key = (e: KeyboardEvent) => {
@@ -181,8 +181,9 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   };
   const sums = { parts, late: come.late, dated: come.deliveries.reduce((a, b) => a + b, 0), due: due[last]!, able: able[last]! };
   const lane = (of: keyof typeof WEEKS.lanes, n: number) => ({ ref: telling(() => ofLane(of, n, sums, format)), className: "nx-lane-of" });
-  const head = (of: keyof typeof WEEKS.lanes, count: number, y: number, whose = "", [name, note]: readonly [string, string] = WEEKS.lanes[of], n = format.number(count)) =>
-    tight ? (
+  const head = (of: keyof typeof WEEKS.lanes, count: number, y: number, whose = "", note: string = WEEKS.lanes[of][1]) => {
+    const [name, n] = [WEEKS.lanes[of][0], format.number(count)];
+    return tight ? (
       <g {...lane(of, count)}><text x={0} y={y - 26} className="nx-lane">{name}{whose && <tspan dx={6} className="nx-says">{whose}</tspan>}</text><text x={0} y={y - 10} className="nx-says"><tspan className="nx-n">{n}</tspan><tspan dx={6}>{note.replace(/\n(?=[A-Z])/g, ". ").replaceAll("\n", " ")}</tspan></text></g>
     ) : (
       <g {...lane(of, count)}>
@@ -191,6 +192,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
         {[...note.split("\n"), whose].filter(Boolean).map((s, i) => <text key={s} x={0} y={y + 55 + i * 15} className="nx-says">{s}</text>)}
       </g>
     );
+  };
   const bar = (i: number, top: number, h: number, high: number) => ({ x: mid(i) - wide / 2, width: wide, y: top + h - high, height: high });
   return (
     <>
@@ -254,7 +256,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
             {ticks.map((v) => <text key={v} x={first - 8} y={sum(v)} textAnchor="end" dominantBaseline="central" className="nx-says">{format.number(v)}</text>)}
             {head("starts", starts.reduce((n, s) => n + s.length, 0), Y2)}
             {never.length > 0 && <><text x={pen} y={Y2 + H2 - 14} textAnchor="middle" className="nx-n">{format.number(never.length)}</text><text x={pen} y={Y2 + H2} textAnchor="middle" className="nx-says">{WEEKS.noStart}</text></>}
-            {head("deliveries", sums.dated + come.late, Y3, plant, [WEEKS.lanes.deliveries[0], WEEKS.late(format.number(come.late))])}
+            {head("deliveries", sums.dated + come.late, Y3, plant, WEEKS.late(format.number(come.late)))}
             {come.late > 0 && <><rect className="nx-block" data-part="late" x={pen - wide / 2} width={wide} y={Y3 + H3 - (come.late / mostCome) * H3} height={(come.late / mostCome) * H3} rx={2} /><text x={pen + wide / 2 + 5} y={Y3 + H3 - 6} className="nx-n">{format.number(come.late)}</text></>}
             <line x1={SIDE} x2={first} y1={Y3 + H3} y2={Y3 + H3} className="nx-axis" />
             {head("below", come.below[last] ?? 0, Y4, plant)}
@@ -324,7 +326,7 @@ function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, o
         <Block title={ONE_WEEK.who} n={asked.length} none={held.some((i) => board.orders.fault[i] || !setOf(board, i).length) ? ONE_WEEK.files : ONE_WEEK.nobody}>
           <ul>
             {asked.slice(0, FEW).map((a) => (
-              <li key={a.who.key} data-meter>
+              <li key={a.who.key} data-meter ref={telling(() => thingOf(a.who))}>
                 <span className="nx-over-who"><b title={nameOf(a.who)}>{who(a)}</b></span>
                 <span className="nx-meter" aria-hidden><i style={{ inlineSize: `${(100 * a.holds) / held.length}%` }} /><i data-free style={{ inlineSize: `${(100 * a.frees) / held.length}%` }} /></span>
                 <span className="nx-over-day">{ONE_WEEK.holds(format.number(a.holds), format.number(held.length))}</span>

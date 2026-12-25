@@ -16,7 +16,7 @@ import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { useOffer } from "./ring/offers";
 import { ofPlan } from "./tells/plan";
-import { telling, useTells, type Answer } from "./tells/told";
+import { byRow, telling, useTells, type Answer } from "./tells/told";
 import { CONDITION, COPIED, DAYS, EXCLUDED, NO_SEC, NOT_COPIED, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
@@ -130,7 +130,7 @@ export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Bat
   const days = daysBetween(active.cutoff, plan.today);
   const old = days > plan.staleAfter;
   return (
-    <span ref={telling(() => ofPlan(plan, active, format))} className="hd-age nx-plan" data-tone={old ? "warning" : undefined} data-more={old || plan.excluded > 0 || !!plan.takenOff || plan.judging !== "ready" || undefined}>
+    <span ref={telling(() => ofPlan(plan, active, days, old, format))} className="hd-age nx-plan" data-tone={old ? "warning" : undefined} data-more={old || plan.excluded > 0 || !!plan.takenOff || plan.judging !== "ready" || undefined}>
       <span className="nx-bit">Files of <b>{format.date(active.cutoff)}</b> ·</span> <span className="nx-bit">plan <b>{plan.revision}</b></span>
       {old && <>{" "}<span className="nx-bit">· {format.count(days, DAYS)} old{mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}</span></>}
       <LeftOut plan={plan} />
@@ -291,10 +291,9 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
   means?: (column: string) => Answer;
 }
 /** The rows of a table say nothing of what they are, so the first cell of each does: the column that stays, or the first one. */
-function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"], keyOf: (row: T) => string): Column<T>[] {
-  if (!leads) return columns;
+export function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"], keyOf: (row: T) => string): Column<T>[] {
   const first = columns.find((c) => c.pinned) ?? columns[0];
-  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads(r)} data-row={keyOf(r)} /></> } : c));
+  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads?.(r)} data-row={keyOf(r)} /></> } : c));
 }
 /**
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
@@ -306,11 +305,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const drawn = useMemo(() => led(columns, leads, rowKey), [columns, leads]);
   const box = useRef<HTMLDivElement>(null);
-  useTells(box, (tells || means) && ((key, column) => {
-    if (key === null) return means?.(column);
-    const row = rows.find((r) => rowKey(r) === key);
-    return row && tells?.(row, column);
-  }));
+  useTells(box, (tells || means) && ((key, column) => (key === null ? means?.(column) : byRow(rows, rowKey, tells)(key, column))));
   useEdge(box);
   useSpot(box, list.spot);
   const { data, error, busy, old, again, waits } = answer;

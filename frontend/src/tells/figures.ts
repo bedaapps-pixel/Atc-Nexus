@@ -8,7 +8,7 @@ import { TO_DO } from "../words/actions";
 import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { MONTH } from "../words/plan";
 import { CARD, HEAD, from } from "../words/tells";
-import type { Step, Told } from "./told";
+import { parts, type Step, type Told } from "./told";
 
 /** The periods that stand side by side, whole months or not: those have no last day. `later`: what came before the first is carried in. */
 export interface Over {
@@ -20,6 +20,9 @@ export const wholeMonths = (months: string[]): Over => ({ periods: months.map((f
 
 /** The head of a period of Material Explorer. The month stays one word: it breaks before it. */
 export const headOf = (t: Over["periods"][number], by: By, format: Format) => (t.last === null ? `${NO_DATE}, ${format.monthShort(t.first)}` : `${named(t, by, format)}\u00a0${t.first.slice(0, 4)}`);
+
+/** What comes: with a day, and late. */
+const supply = (incoming: number, late: number) => parts([[CARD.incoming, incoming - late, "comes"], [CARD.late, late, "unsure"]]);
 
 /** Of Material Explorer: “Demand Dec 2026”, and of half months and weeks “1–15 Dec 2026”, which is a balance. */
 export function ofColumn(r: Figures, column: string, over: Over, format: Format): Told | null {
@@ -50,18 +53,16 @@ export function ofFigure(r: Figures, what: string, at: number, { periods, by, la
   const older = at === 0 && !later ? (r.older ?? 0) : 0;
   const need = CARD.need(BY[by].of);
   const chart = { label: `Balance at the end of each ${BY[by].one}, ${r.uom}`, months: periods.map((p) => (p.last === null ? "Late" : by === "month" ? format.monthShort(p.first) : format.dateShort(p.first))), values: r.balances, at };
-  if (what === "Demand") return card(demand, { title: `Demand, ${month}`, shares: demand ? [{ of: [...(older ? [{ label: CARD.older, qty: older, look: "less" as const }] : []), { label: need, qty: demand - older, look: "rest" as const }] }] : undefined, rule: older ? meant.rule : undefined, press: CARD.press.figure });
-  if (what === "Incoming") return card(incoming, { title: `Incoming, ${month}`, shares: incoming ? [{ of: [{ label: CARD.incoming, qty: incoming - credit, look: "comes" as const }, ...(credit ? [{ label: CARD.late, qty: credit, look: "unsure" as const }] : [])] }] : undefined, press: CARD.press.figure });
+  if (what === "Demand") return card(demand, { title: `Demand, ${month}`, shares: demand ? [{ of: parts([[CARD.older, older, "less"], [need, demand - older, "rest"]]) }] : undefined, rule: older ? meant.rule : undefined, press: CARD.press.figure });
+  if (what === "Incoming") return card(incoming, { title: `Incoming, ${month}`, shares: incoming ? [{ of: supply(incoming, credit) }] : undefined, press: CARD.press.figure });
   if (what !== "Balance") return null;
   const before = at ? r.balances[at - 1] : later ? carried : r.opening;
   const known = [before, demand, incoming, balance].every((q) => q != null);
   const lines: Step[] | undefined = known
     ? [
         { label: at ? CARD.before : later ? CARRIED : CARD.usable, qty: before!, look: before! < 0 ? "less" : "good" },
-        ...(incoming! - credit ? [{ label: CARD.incoming, qty: incoming! - credit, look: "comes" as const }] : []),
-        ...(credit ? [{ label: CARD.late, qty: credit, look: "unsure" as const }] : []),
-        ...(older ? [{ label: CARD.older, qty: -older, look: "need" as const }] : []),
-        ...(demand! - older ? [{ label: need, qty: older - demand!, look: "need" as const }] : []),
+        ...supply(incoming!, credit),
+        ...parts([[CARD.older, -older, "need"], [need, older - demand!, "need"]]),
         { label: CARD.left, qty: balance!, look: balance! < 0 ? "less" : "good" },
       ]
     : undefined;
@@ -100,26 +101,24 @@ export function ofMonth(r: MaterialRow, column: string, at: number, months: stri
 
 /** Of Shortage Analysis: one material over all its months. */
 export function ofShortage(r: ShortageRow, column: string, format: Format): Told | null {
-  const what = { Receipts: "Incoming", Closing: "Closing balance", "First affected start": "Needed by" }[column] ?? column;
-  const q = { Usable: r.opening, Demand: r.demand, Incoming: r.incoming, Shortage: r.shortage, "Closing balance": r.closing, "Affected orders": r.waiting }[what];
-  const meant = HEAD[what];
+  const q = { Usable: r.opening, Demand: r.demand, Receipts: r.incoming, Shortage: r.shortage, Closing: r.closing, "Affected orders": r.waiting }[column];
+  const meant = HEAD[column];
   if (!meant || q === undefined) return null;
-  const head = { sign: "shortage" as const, title: column, of: `${r.code}, ${r.name}`, value: { text: quantity(q), unit: what === "Affected orders" ? undefined : r.uom, tone: q !== null && (what === "Shortage" ? q > 0 : q < 0) ? ("danger" as const) : undefined }, ...meant, press: CARD.press.name };
+  const head = { sign: "shortage" as const, title: column, of: `${r.code}, ${r.name}`, value: { text: quantity(q), unit: column === "Affected orders" ? undefined : r.uom, tone: q !== null && (column === "Shortage" ? q > 0 : q < 0) ? ("danger" as const) : undefined }, ...meant, press: CARD.press.name };
   const credit = r.credit ?? 0;
-  if (what === "Incoming" && q) return { ...head, counts: "What suppliers deliver and can be used in these months.", shares: [{ of: [{ label: CARD.incoming, qty: q - credit, look: "comes" }, ...(credit ? [{ label: CARD.late, qty: credit, look: "unsure" as const }] : [])] }] };
-  if (what === "Demand") return { ...head, counts: "What the open orders of these months still need." };
-  if (what === "Closing balance" && [r.opening, r.incoming, r.demand, q].every((x) => x !== null))
+  if (column === "Receipts" && q) return { ...head, shares: [{ of: supply(q, credit) }] };
+  if (column === "Demand") return { ...head, counts: "What the open orders of these months still need." };
+  if (column === "Closing" && [r.opening, r.incoming, r.demand, q].every((x) => x !== null))
     return {
       ...head, counts: q! < 0 ? "So much is missing at the end of these months." : "So much is left at the end of these months.",
       lines: [
         { label: CARD.usable, qty: r.opening!, look: "good" },
-        ...(r.incoming! - credit ? [{ label: CARD.incoming, qty: r.incoming! - credit, look: "comes" as const }] : []),
-        ...(credit ? [{ label: CARD.late, qty: credit, look: "unsure" as const }] : []),
+        ...supply(r.incoming!, credit),
         { label: CARD.needs, qty: -r.demand!, look: "need" },
         { label: CARD.left, qty: q!, look: q! < 0 ? "less" : "good" },
       ],
     };
-  if (what === "Shortage") return { ...head, facts: r.actions.filter((a) => a.qty !== null).map((a) => ({ label: TO_DO[a.kind].label, value: `${quantity(a.qty)} ${r.uom}`, tone: TO_DO[a.kind].tone })) };
-  if (what === "Affected orders" && q !== null) return { ...head, value: { text: String(q), unit: q === 1 ? ORDERS.one : ORDERS.other }, facts: r.first ? [{ label: "The first starts", value: format.date(r.first) }] : [] };
+  if (column === "Shortage") return { ...head, facts: r.actions.filter((a) => a.qty !== null).map((a) => ({ label: TO_DO[a.kind].label, value: `${quantity(a.qty)} ${r.uom}`, tone: TO_DO[a.kind].tone })) };
+  if (column === "Affected orders" && q !== null) return { ...head, value: { text: String(q), unit: q === 1 ? ORDERS.one : ORDERS.other }, facts: r.first ? [{ label: "The first starts", value: format.date(r.first) }] : [] };
   return head;
 }

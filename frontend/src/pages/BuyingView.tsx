@@ -18,7 +18,7 @@ import { isOn } from "../switches";
 import { useEdge } from "../edge";
 import { useFullList } from "../full";
 import { ofAction } from "../tells/buying";
-import { useTells } from "../tells/told";
+import { byRow, useTells } from "../tells/told";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { ACTIONS, FIRST } from "../words/actions";
 import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
@@ -260,10 +260,7 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
   const box = useRef<HTMLDivElement>(null);
   const { data, error, busy, old, again, waits } = answer;
   const full = useFullList(!waits);
-  useTells(box, (key, column = "") => {
-    const row = groups.flatMap((g) => g.rows).find((r) => r.key === key);
-    return row && ofAction(row, column, format);
-  });
+  useTells(box, (key, column) => byRow(groups.flatMap((g) => g.rows), (r) => r.key, (r) => ofAction(r, column, format))(key, column));
   const tab = VIEWS.find((v) => v.id === by)!;
   const label = `Procurement: ${tab.label}`;
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
@@ -361,12 +358,11 @@ const Rows = memo(function Rows({ group, by, opened, open }: { group: Group; by:
         const own = by === "supplier" && (r.hold ? holdSays(format, r.hold) : r.check && verifySays(r.check));
         return (
           <tr role="row" key={r.key} data-open={(open && opensOf(r, by) === open) || undefined}>
-            <th scope="row" role="rowheader" data-pin>
+            <th scope="row" role="rowheader" data-pin data-row={r.key}>
               <span className="nx-pair">
                 <span><Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge></span>
                 {by === "supplier" ? <MaterialOf r={r} /> : <SupplierOf r={r} />}
               </span>
-              <i hidden data-row={r.key} />
             </th>
             {CELLS.map((c) => {
               // What a hold would cover, or which totals differ, stands where a delivery has its days.

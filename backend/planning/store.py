@@ -20,7 +20,7 @@ from engine.model import ZERO, Plan, Stock
 from engine.months import WAITING, Cut, Month, View, counted_in, gap_at_start, ledger, overdue_demand
 from engine.readiness import disagree
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, ask_for, month_end, next_month
-from engine.steps import is_late
+from engine.steps import is_late, material_key
 
 from . import bulk, deductions, periods
 from .models import BATCH_TABLES, Batch, Excluded, Finding, Idle, Material, Need, Order, Receipt, Take
@@ -478,7 +478,7 @@ def material_rows(batch_id: int, months: int, only: str | None = None) -> list[d
             "credit": number(x.unconfirmed),
         }
         for x in lines(batch_id, months)
-        if only is None or f"{x.code}|{x.uom}" == only
+        if only is None or material_key(x) == only
     ]
 
 

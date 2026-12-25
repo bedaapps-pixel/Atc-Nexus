@@ -208,7 +208,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   return (
     <section className="nx-band" aria-label={BAND.label}>
       <div className="nx-hero">
-        <div ref={telling(() => ofReady(ready!, partsOf(rows), plans, format))}>
+        <div ref={telling(() => ofReady(partsOf(rows), plans, format))}>
           <h2>{STATE.ready.label}</h2>
           <p><Way href={ready ? to.orders({ ...at, view: "ready" }) : null} className="nx-band-n"><strong>{format.number(ready)}</strong><span className="hd-sr"> {STATE.ready.label}</span></Way> <span>{BAND.of(format.count(total(rows), ORDERS))}</span></p>
           <p className="hd-note" aria-live="polite">
@@ -320,7 +320,7 @@ function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpe
       ) : (
         <ul className="nx-group-bars" data-few={groups.length <= 4 || undefined}>
           {groups.map(({ name, all, parts }) => (
-            <li key={name} ref={telling(() => ofGroup(name || GROUP.none, all, parts, format))}>
+            <li key={name} ref={telling(() => ofGroup(name || GROUP.none, parts, format))}>
               <button type="button" aria-pressed={open === (name || NONE)} disabled={!onOpen} onClick={() => onOpen?.(name || NONE)}>
                 <span><b>{name || GROUP.none}</b> <span>{GROUPS_OF.ready(format.number(parts.ready), format.number(all))}</span></span>
                 <span className="nx-stack" aria-hidden>{there.map((p) => parts[p] > 0 && <i key={p} data-part={p} style={{ flexGrow: parts[p] }} />)}</span>

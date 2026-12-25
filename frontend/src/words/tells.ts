@@ -1,21 +1,21 @@
 /** The words of the cards that open where the pointer rests: what a column, a state and an action mean, and where a figure comes from. The tours of the pages say the same words. */
-import { CONDITION, LINE, type Tone } from "../words";
-import { ACTIONS, TO_DO } from "./actions";
+import { CONDITION, LINE, ROLE, type Tone } from "../words";
+import { TO_DO } from "./actions";
 import { COLUMNS } from "./buying";
 import { STATE, TODO } from "./orders";
 import { PART } from "./overview";
 import { MONTH } from "./plan";
-import { NO_DATE, NO_DATE_MEANS } from "./periods";
+import { CARRIED, NO_DATE, NO_DATE_MEANS, USABLE } from "./periods";
 import { LINE_MEANS, TODO_MEANS } from "./rules";
 
-/** The files of Odoo by what is in them. */
+/** The files of Odoo, called as on Data. */
 export const FILE = {
-  orders: "Manufacturing orders",
-  stock: "Stock report",
-  hold: "Quality hold",
-  receipts: "Incoming transfers",
+  orders: ROLE.orders!,
+  stock: ROLE.stock!,
+  hold: ROLE.hold!,
+  receipts: ROLE.receipts!,
   plan: "Worked out by Nexus",
-} as const;
+};
 type File = keyof typeof FILE;
 export const from = (...files: File[]) => files.map((f) => FILE[f]).join(" + ");
 
@@ -29,7 +29,7 @@ export interface Meant {
 }
 const DELIVERED = "The day after it is due. From day 25 it counts from the first of the next month.";
 const NEXUS = "Kept by Nexus";
-const TURN = "The earlier start gets the material first.";
+export const TURN = "The earlier start gets the material first.";
 const LATE_ONCE = "Late deliveries count once, in the first month: nobody knows their day.";
 /** By the head of the column, without its month. A head that means the same on every page stands here once. */
 export const HEAD: Record<string, Meant> = {
@@ -40,20 +40,20 @@ export const HEAD: Record<string, Meant> = {
   "QC Hold": { counts: "Stock that quality has not released. It never counts as usable.", source: from("hold"), rule: "Released, it would be usable at once." },
   Usable: { counts: "What can be used now: on hand less quality hold, never below zero.", source: from("stock", "hold") },
   Demand: { counts: "What the open orders that start in this month still need.", source: from("orders"), rule: "Demand from before the files stands in the first month until it is closed." },
-  Incoming: { counts: "What suppliers deliver and can be used in this month.", source: from("receipts"), rule: "A delivery is usable the day after it is due. From day 25 it counts from the first of the next month." },
+  Incoming: { counts: "What suppliers deliver and can be used in this month.", source: from("receipts"), rule: USABLE },
   Balance: { counts: "What is left at the end of the month. Red is below zero: that much is missing.", source: from("plan"), rule: "The balance before, plus incoming, less demand." },
-  "Closing balance": { counts: "What is left at the end of the month. Red is below zero: that much is missing.", source: from("plan"), rule: "The balance before, plus incoming, less demand." },
-  "Carried in": { counts: "The balance at the end of the month before these.", source: from("plan") },
+  [MONTH.closing]: { counts: "What is left at the end of the month. Red is below zero: that much is missing.", source: from("plan"), rule: "The balance before, plus incoming, less demand." },
+  [CARRIED]: { counts: "The balance at the end of the month before these.", source: from("plan") },
   "Short from": { counts: "The first month that ends below zero.", source: from("plan") },
   Short: { counts: "The first month that ends below zero.", source: from("plan") },
   "Affected orders": { counts: "The orders that miss this material or get it too late.", source: from("orders", "plan") },
-  "Allocated stock": { counts: "The stock that the orders of the month are given, the earliest start first.", source: from("plan") },
-  "Incoming, dated": { counts: "Deliveries that have a day.", source: from("receipts") },
-  "Late, no date": { counts: "Deliveries whose day has passed. The supplier has given no new one.", source: from("receipts"), rule: LATE_ONCE },
-  "Monthly gap": { counts: "What the orders of this month alone still miss at its end.", source: from("plan") },
+  [MONTH.fromStock]: { counts: "The stock that the orders of the month are given, the earliest start first.", source: from("plan") },
+  [MONTH.dated]: { counts: "Deliveries that have a day.", source: from("receipts") },
+  [MONTH.credit]: { counts: "Deliveries whose day has passed. The supplier has given no new one.", source: from("receipts"), rule: LATE_ONCE },
+  [MONTH.gap]: { counts: "What the orders of this month alone still miss at its end.", source: from("plan") },
   Shortage: { counts: "What the orders of each month miss at its end, added up.", source: from("plan"), rule: "Each need counts in its own month, so nothing is counted twice." },
   Quantity: { counts: "How many the order makes.", source: from("orders") },
-  Start: { counts: "The day the order is planned to start.", source: from("orders"), rule: "The earlier start gets the material first." },
+  Start: { counts: "The day the order is planned to start.", source: from("orders"), rule: TURN },
   State: { counts: "Where the order stands with its material: the most severe thing that holds it.", source: from("plan") },
   "What holds it": { counts: "The first thing the order waits for, and who has to answer.", source: from("plan") },
   "Can start": { counts: "The day all its material can be used.", source: from("receipts", "plan"), rule: "No day is given while something is not ordered or has no date." },
@@ -87,7 +87,6 @@ export const HEAD: Record<string, Meant> = {
   "What to do": { counts: "What has to be done so that no order waits, and the quantity.", source: from("plan"), named: true },
   "Late lines": { counts: "Deliveries whose day has passed. The supplier has given no new one.", source: from("receipts"), named: true },
   Oldest: { counts: "How long ago the first of its late deliveries was due.", source: from("receipts"), named: true },
-  "Shortage lines": { counts: "The materials the order misses.", source: from("plan") },
 
   // One material looked into: its deliveries, and the orders that share it.
   "Purchase order, supplier": { counts: "The purchase order, and who delivers it.", source: from("receipts") },
@@ -169,11 +168,13 @@ export const LANE: Record<"due" | "starts" | "deliveries" | "below", Meant> = {
   below: { counts: "Materials whose balance is below zero at the end of the week. Solid ones are new in it.", source: from("stock", "orders", "receipts") },
 };
 
-/** By the words on its sign: the states of an order and a material, and what is to be done. */
-export const SAID: Record<string, { tone: Tone; means: string }> = Object.fromEntries([
-  ...Object.entries(LINE).map(([is, x]): [string, { tone: Tone; means: string }] => [x.label, { tone: x.tone, means: LINE_MEANS[is as keyof typeof LINE] }]),
-  ...Object.entries(TODO).map(([kind, x]): [string, { tone: Tone; means: string }] => [x.label, { tone: x.tone, means: TODO_MEANS[kind as keyof typeof TODO] }]),
-  ...[...Object.values(ACTIONS), ...Object.values(CONDITION), ...Object.values(PART).map((p) => ({ ...p, tone: "unknown" as const })), ...Object.values(STATE), ...Object.values(TO_DO)].map((x): [string, { tone: Tone; means: string }] => [x.label, { tone: x.tone, means: /\.$/.test(x.means) ? x.means : `${x.means}.` }]),
+interface Said { tone: Tone; means: string }
+const said = ({ label, tone, means }: Said & { label: string }): [string, Said] => [label, { tone, means: /\.$/.test(means) ? means : `${means}.` }];
+/** By the words on its sign: the states of an order and a material, and what is to be done. Where two have one word, the last holds. */
+export const SAID: Record<string, Said> = Object.fromEntries([
+  ...Object.entries(LINE).map(([is, x]) => said({ ...x, means: LINE_MEANS[is as keyof typeof LINE] })),
+  ...Object.entries(TODO).map(([kind, x]) => said({ ...x, means: TODO_MEANS[kind as keyof typeof TODO] })),
+  ...[...Object.values(CONDITION), ...[PART.confirm, PART.fix].map((p) => ({ ...p, tone: "unknown" as const })), ...Object.values(STATE), ...Object.values(TO_DO)].map(said),
 ]);
 
 export const CARD = {
@@ -181,6 +182,7 @@ export const CARD = {
   loading: "Reading",
   failed: "Nexus could not read more about it.",
   gone: "It is not in the plan in use.",
+  passed: "Its day has passed, and the supplier has given no new one.",
   press: { figure: "Press to see each order and delivery in it", name: "Press to open it", list: "Press to see which" },
   /** The lines of a sum. */
   before: "Balance before",

@@ -3,7 +3,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { to } from "../addresses";
 import type { Board } from "../api/board";
 import type { ApiError } from "../api/call";
-import { answersOf, chosen, count, flowOf, freedBy, gains, NAMED, nameOf, PARTS, type Answer, type Flow, type FlowNode, type NodeId, type Part, type Ribbon } from "../board";
+import { answersOf, chosen, count, flowOf, freedBy, gains, NAMED, nameOf, PARTS, thingOf, type Answer, type Flow, type FlowNode, type NodeId, type Part, type Ribbon } from "../board";
 import { useRoom, type useView } from "../hooks";
 import { To } from "../parts";
 import type { Months } from "../range";
@@ -173,7 +173,7 @@ const among = (these: number[]) => {
 export const cut = (words: string, most: number) => (words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words);
 
 /** How the orders of a node are parted: by the ribbons that touch it, each of one colour. */
-const partsIn = (flow: Flow, n: FlowNode) => PARTS.map((part) => ({ part, n: flow.ribbons.reduce((sum, r) => (r.part === part && (r.from === n.id || r.to === n.id) ? sum + r.rows.length : sum), 0) })).filter((p) => p.n);
+const partsIn = (flow: Flow, n: FlowNode) => PARTS.map((part) => ({ part, n: flow.ribbons.reduce((sum, r) => (r.part === part && (r.from === n.id || r.to === n.id) ? sum + r.rows.length : sum), 0) }));
 
 interface ChartProps {
   flow: Flow;
@@ -346,7 +346,7 @@ function Answers({ found, more, ticked, freed, months, onTick, onSee }: AnswersP
               const [on, gain, name] = [ticked.has(a.at), more.get(a.at) ?? 0, who(a)];
               const { material, key } = a.who;
               return (
-                <li key={key} data-on={on || undefined} ref={telling(() => (material ? { kind: "material", key: `${material.code}|${material.uom}` } : { kind: "supplier", key }))}>
+                <li key={key} data-on={on || undefined} ref={telling(() => thingOf(a.who))}>
                   <label>
                     <input type="checkbox" checked={on} onChange={() => change(a.at)} />
                     <span className="nx-over-who"><b title={name}>{name}</b><small title={asks(a)}>{asks(a)}</small></span>

@@ -2,7 +2,9 @@
  * What the two views of Overview count (T129). Nothing is judged here: each order is as the server says it is, and is
  * only counted by where it stands. An order is its place in the columns of `Board`, and a list of orders their places.
  */
+import type { Thing } from "./addresses";
 import type { Board, Who } from "./api/board";
+import { keyOf } from "./api/materials";
 import type { OrderRow, State } from "./api/orders";
 import { NONE } from "./words";
 import { HELD } from "./words/orders";
@@ -18,6 +20,8 @@ export function partOf({ states, orders }: Board, i: number): Part {
   const state = states[orders.state[i]!]!;
   return state === "data" ? (orders.unconfirmed[i] ? "confirm" : "fix") : state;
 }
+/** How many of these orders stand where. */
+export const partsOf = (b: Board, rows: number[]) => PARTS.map((part) => ({ part, n: count(rows, (i) => partOf(b, i) === part) }));
 /** The same of an order as MO Readiness lists it. */
 export const partIn = (r: Pick<OrderRow, "status" | "unconfirmed">): Part => (r.status === "data" ? (r.unconfirmed ? "confirm" : "fix") : r.status);
 export const lacks = (b: Board, i: number) => !FINE.has(partOf(b, i));
@@ -56,6 +60,8 @@ export function answersOf(b: Board, rows: number[]): Answer[] {
     .filter((a) => a.holds)
     .sort((x, y) => y.frees - x.frees || y.holds - x.holds || nameOf(x.who).localeCompare(nameOf(y.who)) || x.at - y.at);
 }
+/** What its name leads to. */
+export const thingOf = ({ key, material }: Who): Thing => (material ? { kind: "material", key: keyOf(material) } : { kind: "supplier", key });
 /** Where the file names no supplier, each purchase order or transfer is a call of its own: its number tells them apart. */
 export const nameOf = ({ key, supplier, material }: Pick<Who, "key" | "supplier"> & Partial<Who>) => (material ? material.code : key.startsWith("supplier:") ? supplier : `${supplier || HELD.unnamed}, ${key.slice(key.indexOf(":") + 1)}`);
 

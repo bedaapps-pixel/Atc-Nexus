@@ -7,24 +7,22 @@ import { quantity } from "../quantity";
 import { DAYS, NOT_COUNTED } from "../words";
 import { source } from "../words/buying";
 import { LINE_MEANS } from "../words/rules";
-import { CARD, from } from "../words/tells";
-import type { Share, Told } from "./told";
+import { CARD, TURN, from } from "../words/tells";
+import { parts, type Told } from "./told";
 
-const parts = (of: [string, number | null | undefined, Share["look"]][]): Share[] => of.filter(([, qty]) => qty).map(([label, qty, look]) => ({ label, qty: qty!, look }));
 /** When it comes, and to whom one speaks about it. */
 const facts = (d: { due: string | null; days: number | null; usable: string | null; supplier?: string }, format: Format): Told["facts"] => [
   { label: "Due", value: `${format.date(d.due)}${d.days ? `, ${format.count(d.days, DAYS)} ago` : ""}`, tone: d.days ? "warning" : undefined },
   ...(d.usable && !d.days ? [{ label: "Usable from", value: format.date(d.usable), tone: "info" as const }] : []),
   ...(d.supplier ? [{ label: "Supplier", value: d.supplier }] : []),
 ];
-const LATE = "Its day has passed, and the supplier has given no new one.";
 
 /** Of a material: who has what of it. */
 export function ofReceipt(r: ReceiptLine, format: Format): Told {
   const known = r.counted && r.qty !== null && r.later !== null && r.spare !== null;
   return {
     sign: "supplier", title: r.po || r.ref, of: r.po && r.ref, value: { text: quantity(r.qty), unit: r.uom },
-    counts: !r.counted ? `It does not count: ${NOT_COUNTED[r.whyNot]}.` : r.overdue ? `${LATE} It counts once, in the first month.` : r.late > 0 ? `${quantity(r.late)} ${r.uom} of it comes after an order starts.` : "It comes in time for every order that needs it.",
+    counts: !r.counted ? `It does not count: ${NOT_COUNTED[r.whyNot]}.` : r.overdue ? `${CARD.passed} It counts once, in the first month.` : r.late > 0 ? `${quantity(r.late)} ${r.uom} of it comes after an order starts.` : "It comes in time for every order that needs it.",
     shares: known ? [{ label: "Who has it", of: parts([["Orders of these months", r.used, "comes"], ["Orders before them", r.earlier, "need"], ["Orders after them", r.later, "ahead"], ["Left over", r.spare, "good"]]) }] : undefined,
     facts: facts({ due: r.scheduled, days: r.overdue ? r.daysOverdue : null, usable: r.usable, supplier: r.supplier }, format), rule: source(r.n, r.po && r.ref), source: from("receipts", "plan"),
   };
@@ -33,13 +31,12 @@ export function ofReceipt(r: ReceiptLine, format: Format): Told {
 export function ofDelivery(d: Delivery, format: Format): Told {
   return {
     sign: "supplier", title: d.po || d.transfer, of: `${d.material}, ${d.name}`, value: { text: quantity(d.open), unit: d.uom },
-    counts: d.days !== null ? LATE : d.kind === "earlier" ? "It comes after an order starts." : "It comes in time.",
+    counts: d.days !== null ? CARD.passed : d.kind === "earlier" ? "It comes after an order starts." : "It comes in time.",
     shares: d.needed === null ? undefined : [{ of: parts([["Orders wait for it", d.needed, d.days !== null ? "unsure" : "ahead"], ["The rest of it", d.open - d.needed, "need"]]) }],
     facts: [...facts(d, format)!, ...(d.target ? [{ label: "Ask for it by", value: format.date(d.target), tone: "info" as const }] : [])], rule: source(d.row, d.transfer), source: from("receipts", "plan"),
   };
 }
 
-const TURN = "The order that starts first is served first.";
 /** What one order has of a material. */
 export function ofNeed(n: NeedLine, code: string, uom: string, format: Format): Told {
   return {

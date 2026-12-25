@@ -1,5 +1,5 @@
 /** What a card says of the figure, the state or the name under the pointer, and where the pages leave it for the layer that draws it (Tells.tsx). */
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import type { Thing } from "../addresses";
 import type { Part } from "../board";
 import type { Drawn } from "../Plot";
@@ -60,22 +60,30 @@ export const isThing = (a: Told | Thing): a is Thing => "kind" in a;
 
 /** `row`: the key of the row, null for the head itself. `column`: the head of the cell, as it is written. */
 type Tell = (row: string | null, column: string) => Answer;
-const lists = new WeakMap<Element, RefObject<Tell>>();
+const lists = new WeakMap<Element, Tell>();
 /** The list in `box` answers for its cells. It costs nothing until somebody rests on one. A row says its key in a hidden `data-row`. */
 export function useTells(box: RefObject<Element | null>, tell: Tell | undefined): void {
-  const now = useRef<Tell>(() => null);
-  useEffect(() => { now.current = tell ?? (() => null); });
-  const has = !!tell;
   // After every draw: a list can wait for its rows, and has no box until then.
-  useEffect(() => { if (box.current && has) lists.set(box.current, now); });
+  useEffect(() => {
+    if (!box.current) return;
+    if (tell) lists.set(box.current, tell);
+    else lists.delete(box.current);
+  });
 }
+/** The row that a key stands for is looked up when somebody rests on it. */
+export const byRow = <T>(rows: T[], keyOf: (row: T) => string, tells: ((row: T, column: string) => Answer) | undefined): Tell => (key, column) => {
+  const row = tells && rows.find((r) => keyOf(r) === key);
+  return row && tells(row, column);
+};
 export function askList(cell: Element, row: string | null, column: string): Answer {
   for (let e: Element | null = cell; e; e = e.parentElement) {
     const list = lists.get(e);
-    if (list) return list.current(row, column);
+    if (list) return list(row, column);
   }
   return null;
 }
+/** The parts that are there: a name, how much, and its colour. */
+export const parts = <L extends Share["look"]>(of: [label: string, qty: number | null | undefined, look: L][]) => of.filter(([, qty]) => qty).map(([label, qty, look]) => ({ label, qty: qty!, look }));
 
 const marked = new WeakMap<Element, () => Answer>();
 /** For one thing outside a list: `<li ref={telling(() => …)}>`. What it says is made when somebody rests on it. */

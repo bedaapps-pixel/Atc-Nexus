@@ -10,8 +10,8 @@ import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from 
 import { inTurn, TO_DO } from "../words/actions";
 import { asksIn, source } from "../words/buying";
 import { TAKEN } from "../words/data";
-import { LATE, NOTHING_OPEN, REASON, namesOf } from "../words/materials";
-import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
+import { LATE, NOTHING_OPEN, REASON, affected, namesOf } from "../words/materials";
+import { BY, CARRIED, NO_DATE, NO_DATE_MEANS, USABLE } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
 import type { Months as Reach } from "../range";
 import { BalanceChart } from "./BalanceChart";
@@ -202,7 +202,7 @@ function Story({ m }: { m: MaterialDetail }) {
   if (m.fault && m.conditions.includes("enough")) return <p>No order asks for it through the end of {format.month(m.months[m.months.length - 1]?.first)}. {FAULT[m.fault]}</p>;
   if (m.fault) return <Notice tone="unknown">{FAULT[m.fault]}</Notice>;
   if (m.waiting === null) return <Notice tone="unknown">{UNREAD}</Notice>;
-  const orders = m.waiting > 0 && ` ${format.count(m.waiting, ORDERS)} ${m.waiting === 1 ? "is" : "are"} affected${m.first ? `, the first starts ${format.date(m.first)}` : ""}.`;
+  const orders = m.waiting > 0 && ` ${affected(m.waiting, m.first, format)}`;
   const last = m.months[m.months.length - 1];
   if (m.shortFrom)
     return (
@@ -329,7 +329,7 @@ const missed = (t: MonthLine, format: Format) => (t.missed ? `On ${format.date(t
 const moves = (t: MonthLine) =>
   t.nextMonth
     ? `${quantity(t.nextMonth)} is due on day 25 or later, so it counts from the first of the next month.`
-    : "A delivery is usable the day after it is due. From day 25 it counts from the first of the next month.";
+    : USABLE;
 
 /** The balance, with the sum behind it. */
 function Balance({ t, as, first }: { t: MonthLine; as: Speak; first: boolean }) {

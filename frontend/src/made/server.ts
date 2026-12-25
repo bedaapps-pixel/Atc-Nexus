@@ -5,6 +5,7 @@
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
+import { keyOf } from "../api/materials";
 import type { Reason, There } from "../api/orders";
 import type { Packed } from "../api/reports";
 import type { Ring } from "../api/ring";
@@ -178,7 +179,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
     const cut = path.startsWith("/api/materials") && !path.endsWith("/idle") ? cutOf(ask) : null;
     if (cut) return path === "/api/materials" ? [200, { ...cut.list, revision }] : ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(cut.detail.find((d) => d.n === n)) as [number, unknown];
-    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(count).filter((r) => !ask.has("key") || `${r.code}|${r.uom}` === ask.get("key")) }];
+    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(count).filter((r) => !ask.has("key") || keyOf(r) === ask.get("key")) }];
     if (/^\/api\/materials\/\d+$/.test(path)) return ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(stock.detail(n, count)) as [number, unknown];
     if (path === "/api/shortages") return [200, { revision, months: monthsFrom(months), ...stock.shortages(count) }];
 

@@ -68,7 +68,6 @@
 .nx-tell small { color: var(--hd-muted); font-size: var(--hd-fs-note); }
 .nx-tell-value { flex: none; display: grid; text-align: end; line-height: 1.15; }
 .nx-tell-value b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.nx-tell-value[data-tone="danger"] b { color: var(--hd-danger); }
 .nx-tell-states { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .nx-tell :is(ul, dl, figure) { margin: 0; padding: 0; list-style: none; }

@@ -8,7 +8,7 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, led, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
@@ -18,7 +18,7 @@ import { shown, ticked } from "../table";
 import { useEdge } from "../edge";
 import { ofNeed, ofReceipt } from "../tells/deliveries";
 import { ofMonth, rowOf } from "../tells/figures";
-import { useTells, type Answer } from "../tells/told";
+import { byRow, useTells, type Answer } from "../tells/told";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
@@ -194,14 +194,10 @@ function Material({ m, category, months }: { m: MaterialDetail; category: string
 function Table<T>({ tells, ...props }: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[]; tells: (row: T, column: string) => Answer }) {
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
-  useTells(box, (key, column) => {
-    const row = props.rows.find((r) => props.rowKey(r) === key);
-    return row && tells(row, column);
-  });
-  const cell = (c: Column<T>, r: T) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-row={props.rowKey(r)} /></>;
+  useTells(box, byRow(props.rows, props.rowKey, tells));
   return (
     <div ref={box} className="nx-list nx-plain">
-      <DataTable {...props} columns={props.columns.map((c, i) => ({ ...c, ...(i === 0 && { cell: (r: T) => cell(c, r) }), pinned: i === 0, filterable: false, sortable: false }))} phone="cards" zoom={false} />
+      <DataTable {...props} columns={led(props.columns, undefined, props.rowKey).map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" zoom={false} />
     </div>
   );
 }

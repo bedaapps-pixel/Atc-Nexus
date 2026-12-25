@@ -8,9 +8,9 @@ import { materialRow, type MaterialRow } from "../api/materials";
 import { orderRow } from "../api/orders";
 import { useAnswer } from "../hooks";
 import { quantity } from "../quantity";
-import type { Months } from "../range";
+import { reaching, type Months } from "../range";
 import { CONDITION, ORDERS } from "../words";
-import { DO, namesOf } from "../words/materials";
+import { DO, affected, namesOf } from "../words/materials";
 import { TO_DO } from "../words/actions";
 import { CARD, from } from "../words/tells";
 import { Card } from "./Card";
@@ -18,19 +18,18 @@ import { ofSupplier } from "./buying";
 import { ofOrder } from "./orders";
 import type { Told } from "./told";
 
-interface Of { thing: Thing; revision: number; months: number; cutoff: string; onStop: (e: ApiError) => void }
+interface Of { thing: Thing; revision: number; months: Months; cutoff: string; onStop: (e: ApiError) => void }
 export function ThingCard({ thing, revision, months, cutoff, onStop }: Of) {
   const { format } = useHadi();
   const { data, error, busy } = useAnswer(`${revision} ${months} ${thing.kind} ${thing.key}`, () => read(thing, revision, months, format, cutoff), onStop);
-  const told: Told | null | undefined = data;
-  if (told && !busy) return <Card told={told} />;
+  if (data && !busy) return <Card told={data} />;
   return <Card told={{ sign: thing.kind, title: nameOf(thing), counts: error && !busy ? CARD.failed : busy ? `${CARD.loading}…` : CARD.gone }} />;
 }
 
 async function read({ kind, key }: Thing, revision: number, months: Months, format: Format, cutoff: string): Promise<Told | null> {
   if (kind === "order") return orderRow(key, revision, months).then((r) => r && ofOrder(r, format, cutoff));
   if (kind === "supplier") return callOf(key, revision, months).then((c) => c && ofSupplier(c, format));
-  return materialRow(key, revision, Number(months)).then((m) => m && ofMaterial(m.row, m.months, format));
+  return materialRow(key, revision, reaching(months, cutoff)).then((m) => m && ofMaterial(m.row, m.months, format));
 }
 
 function ofMaterial(r: MaterialRow, months: string[], format: Format): Told {
@@ -40,7 +39,7 @@ function ofMaterial(r: MaterialRow, months: string[], format: Format): Told {
     title: r.code,
     of: r.name,
     states: [...new Map(r.conditions.map((c) => [CONDITION[c].label, CONDITION[c]])).values()],
-    counts: left ? CONDITION.excluded.means : r.waiting === null ? CONDITION.check.means : r.shortFrom ? `It runs short in ${format.month(r.shortFrom)}. ${format.count(r.waiting, ORDERS)} ${r.waiting === 1 ? "is" : "are"} affected${r.first ? `, the first starts ${format.date(r.first)}` : ""}.` : r.waiting ? `Enough in all, and ${format.count(r.waiting, ORDERS)} ${r.waiting === 1 ? "waits" : "wait"} for a delivery.` : CONDITION[r.conditions[0] ?? "enough"].means,
+    counts: left ? CONDITION.excluded.means : r.waiting === null ? CONDITION.check.means : r.shortFrom ? `It runs short in ${format.month(r.shortFrom)}. ${affected(r.waiting, r.first, format)}` : r.waiting ? `Enough in all, and ${format.count(r.waiting, ORDERS)} ${r.waiting === 1 ? "waits" : "wait"} for a delivery.` : CONDITION[r.conditions[0] ?? "enough"].means,
     months: { label: `Balance at the end of each month, ${r.uom}`, months: months.map((m) => format.monthShort(m)), values: r.balances },
     facts: [
       { label: "Usable now", value: `${quantity(r.opening)} ${r.uom}` },
