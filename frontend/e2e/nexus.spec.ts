@@ -349,6 +349,21 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".nx-paper")).toHaveCSS("display", "block");
   await page.emulateMedia({ media: null });
+  // Twelve months are drawn smaller than a list as a rule is, so that the last of them stands on the sheet too.
+  const small = () => page.evaluate(() => Number(document.documentElement.style.getPropertyValue("--nx-paper")));
+  expect(await small()).toBeGreaterThan(0.4);
+  await page.goto("/materials?months=12");
+  await expect(short.locator("tbody tr").nth(20)).toBeVisible();
+  await page.pdf();
+  expect(await small()).toBeLessThan(0.45);
+  await expect(page.locator(".nx-paper")).toHaveAttribute("data-says", /Material Explorer · Runs short · 12 months · files of/);
+  // Procurement is a table again, so its headings stand on every sheet, and its head line says what was chosen.
+  await page.goto("/procurement?action=late");
+  await expect(page.locator(".nx-groups tbody th").first()).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".nx-groups thead")).toHaveCSS("display", "table-header-group");
+  await expect(page.locator(".nx-paper")).toHaveAttribute("data-says", /Procurement · By Supplier, Late delivery · 6 months/);
+  await page.emulateMedia({ media: null });
   // The largest figures the sample holds, seven digits of them below zero.
   await page.goto("/materials?view=all&q=millions");
   await expect(table.getByText(/^−\d,\d{3},\d{3}$/).first()).toBeVisible();

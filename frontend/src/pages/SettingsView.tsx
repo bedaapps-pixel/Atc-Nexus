@@ -70,6 +70,7 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
               title="Settings"
               views={<SettingsTabs value="excluded" user={user} excluded={data ? data.rows.length : answer.busy ? null : undefined} />}
               filters={filters}
+              shows={text && `“${text}”`}
               on={text ? 1 : 0}
               plan={plan}
               active={active}

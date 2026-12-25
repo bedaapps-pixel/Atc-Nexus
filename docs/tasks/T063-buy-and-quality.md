@@ -1,5 +1,5 @@
 # T063 · Procurement: By Material
-State: planned. After: T055, T062. Feature: P027, P028. Rules: R002, R008, R012, R019, R030, R033. Batch: 2.
+State: done. After: T055, T062. Feature: P027, P028. Rules: R002, R008, R012, R019, R030, R033. Batch: 2.
 Release: 2. Book: C13, C14, C36, C43, A19, A52; p14, p18.
 
 ## What
@@ -27,7 +27,7 @@ One material can need a purchase, an earlier day and an answer from quality at t
 - Row 9 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -44,3 +44,4 @@ The view By Material in `BuyingView.tsx` and `BuyPanel.tsx`; `BuyTab.tsx` and `Q
 Run: `src/pages/buy.test.tsx` (13 tests); the browser test `buy` stands in `e2e/procurement.spec.ts`, not in a file of its own. In a real Nexus with 9,040 orders the quantity to purchase was the one of Material Explorer for every material at 1, 3, 6 and 12 months (0, 24, 292 and 1,059).
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

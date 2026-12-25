@@ -1,5 +1,5 @@
 # T055 · Procurement, from the server
-State: planned. After: T052. Feature: P026, P027, P028. Rules: R012, R013, R019, R023, R024, R027, R029, R030, R031, R033, R036. Batch: 2.
+State: done. After: T052. Feature: P026, P027, P028. Rules: R012, R013, R019, R023, R024, R027, R029, R030, R031, R033, R036. Batch: 2.
 Release: 2. Book: C19, C21 to C27, C36, C43, C45, C47, A19, A28, A30 to A32, A34, A35, A50, A52, A54; p14, p15, p16, p18 (Procurement Follow-up), p19 (grain of “procurement”), p41.
 
 ## What
@@ -46,7 +46,7 @@ Forty late deliveries are a few calls, and one material can need more than one a
 - `test_t055_…` in `backend/tests/test_buying.py`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 
@@ -87,3 +87,4 @@ The first of each is with nothing in memory. The largest answer has 401 KB. Not 
 With the rows of actions, on the same made-up plant, in ms: 6 months 556 to 689 the first time, 236 to 545 again, 607 KB; 12 months 1,069 to 1,305 the first time, 395 to 770 again, 1,309 KB (measured while others used the machine too).
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

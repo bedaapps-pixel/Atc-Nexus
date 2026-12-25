@@ -1,5 +1,5 @@
 # T102 · Shortage Analysis
-State: planned. After: T055, T072. Feature: P039. Rules: R010, R011, R012, R014, R015, R019, R033, R035. Batch: 2.
+State: done. After: T055, T072. Feature: P039. Rules: R010, R011, R012, R014, R015, R019, R033, R035. Batch: 2.
 Release: own (Materials). Book: C5, C13, C14, C15, C46, A9; p11, p14, p18 (Shortage Analysis), p20.
 
 ## What
@@ -33,7 +33,7 @@ Procurement is read by supplier and by delivery line. This page says for a mater
 - `frontend/src/pages/shortage.test.tsx`; row 17 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-written on 24 December 2026; to be read by someone who did not write it
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -55,3 +55,4 @@ Chosen, and where it differs from “Calls”:
 Run: `test_t102_…`, `test_r035_…` and `test_p20_the_file_of_the_shortage_analysis_…` in `backend/tests/test_material_book.py` (150 made-up plans, each period of the page, all twelve months for every tenth); `frontend/src/pages/shortage.test.tsx`; `frontend/e2e/shortages.spec.ts` with 1,684 materials. The answer for these took 0.6 seconds for six months, 0.7 for twelve. Not run: desktop Excel.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

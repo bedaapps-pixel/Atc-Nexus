@@ -1,5 +1,5 @@
 # T053 · MO Readiness: the list of orders, from the server
-State: planned. After: T052. Feature: P021, P022. Rules: R004, R009, R014, R015, R018, R020, R028. Batch: 2.
+State: done. After: T052. Feature: P021, P022. Rules: R004, R009, R014, R015, R018, R020, R028. Batch: 2.
 Release: 1. Book: C2, C5, C10, C11, C30, C39, C45, A9, A17, A18, A39, A40, A46; p12, p13, p17, p18 (MO Readiness).
 
 ## What
@@ -40,7 +40,7 @@ The page filters by itself, as Material Explorer does. Only the search by a comp
 - `test_t053_…` in `backend/tests/test_orders.py`; the time in T067.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -69,3 +69,4 @@ Chosen where the text left it open:
 Run on 24 December 2026: 32 tests in `test_orders.py`. In one of them 100 made-up plans are worked out by `engine`, kept, and each row is held against the calculation: step, state, day, days late, what holds it with its quantity and day, and the search. 31 faults were put in one at a time, each noticed. With a made-up plan of 9,040 orders, 109,139 lines and 12,219 waits, on a machine that other work was done on: 0.37 to 0.40 s for twelve months, 0.44 to 0.49 s compressed (398 KB, 6 MB before), 0.12 to 0.23 s for the search; 11 questions to the database, 12 with a search, however many rows.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

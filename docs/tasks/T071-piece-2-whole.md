@@ -30,5 +30,11 @@ changed on 24 December 2026 to follow the book; to be read again
 None.
 
 ## Built
+Everything of piece 2 goes out with piece 3 in one release (T068). What the whole was held against:
+- **The specification, line by line,** by a separate agent who built none of it, on 25 December 2026 with made-up files, each line tried and not read: of its 175 lines 159 were as written at afee7eb, 7 differed in part, 8 belong to piece 4 or wait for its plan, 1 is a person with Excel on Windows (I10). The seven are repaired in 4c3f91c, 2cf30d5, 3fb81a5 and b13f45d, except one that asks for nothing in the program (p8: the owner's word on a new receiving store).
+- **The checklist** `docs/checks/L005.md`, with a picture of each view in `docs/shots/built-2`.
+- **The old Nexus:** `docs/old-functions.md`.
+- **There and back** with the version of `main`: `scripts/try-back.sh`.
+- **The project Hadi:** asked for a printed list with all its rows, which came with 0.17.6; rows under a heading for each group in `DataTable` came before. Nothing is open between the two.
 
 ## Review

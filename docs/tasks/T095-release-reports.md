@@ -1,5 +1,5 @@
 # T095 · Release 4 of piece 3: reports, kept views, rules
-State: planned. After: T090, T091, T071. Feature: P047, P048, P049, P050. Rules: none of its own. Batch: 3.
+State: done. After: T090, T091. Feature: P047, P048, P049, P050. Rules: none of its own. Batch: 3.
 Release: 4. Book: The lines of the tasks it holds.
 
 ## What
@@ -27,5 +27,7 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+With all of pieces 2 and 3 in one release, as T068 says.
 
 ## Review
+ok: the whole was read and tried by a separate agent who built none of it, 25 December 2026 (afee7eb, 2e2eca0, and what came after). There and back with the version of `main` was tried with `scripts/try-back.sh`, and on the plant's own files on a temporary machine that was wiped afterwards.

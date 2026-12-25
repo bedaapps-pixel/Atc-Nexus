@@ -187,6 +187,180 @@
       "id": "L005-D4",
       "kind": "rule",
       "what": "r020 as the book has it (p12, C39, C45, A46): the pages show the five states of an order in the order of page 12, never the inner step (to check, to buy, date unconfirmed ...). An order with one uncovered material and one that hangs on an overdue delivery reads Data Issue, with the shortage named beside it. No state of an order and no quantity changes"
+    },
+    {
+      "at": "2026-12-25T07:21:49.204Z",
+      "do": "decide",
+      "id": "L005-D5",
+      "kind": "rule",
+      "what": "r027: a delivery line of which nothing is open any more is not late: it is not asked about, not counted and stands in no message, and stays in sight at its material. A quantity that nobody knows is not nothing: that line stays late. No need, share, balance or state of an order changes"
+    },
+    {
+      "at": "2026-12-25T07:22:07.032Z",
+      "do": "task",
+      "task": "T053",
+      "mark": "25b79a76caf9"
+    },
+    {
+      "at": "2026-12-25T07:22:39.701Z",
+      "do": "task",
+      "task": "T054",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:40.477Z",
+      "do": "task",
+      "task": "T055",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:41.047Z",
+      "do": "task",
+      "task": "T056",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:41.524Z",
+      "do": "task",
+      "task": "T057",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:42.355Z",
+      "do": "task",
+      "task": "T059",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:43.060Z",
+      "do": "task",
+      "task": "T072",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:43.623Z",
+      "do": "task",
+      "task": "T101",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:44.218Z",
+      "do": "task",
+      "task": "T102",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:44.653Z",
+      "do": "task",
+      "task": "T103",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:45.251Z",
+      "do": "task",
+      "task": "T060",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:45.703Z",
+      "do": "task",
+      "task": "T061",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:46.198Z",
+      "do": "task",
+      "task": "T062",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:46.692Z",
+      "do": "task",
+      "task": "T063",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:47.203Z",
+      "do": "task",
+      "task": "T064",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:47.765Z",
+      "do": "task",
+      "task": "T058",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:48.302Z",
+      "do": "task",
+      "task": "T065",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:48.797Z",
+      "do": "task",
+      "task": "T066",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:49.408Z",
+      "do": "task",
+      "task": "T067",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:49.914Z",
+      "do": "task",
+      "task": "T068",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:50.340Z",
+      "do": "task",
+      "task": "T069",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:50.853Z",
+      "do": "task",
+      "task": "T070",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:51.404Z",
+      "do": "task",
+      "task": "T107",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:22:51.919Z",
+      "do": "task",
+      "task": "T108",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
     }
   ],
   "was": [

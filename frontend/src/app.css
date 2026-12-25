@@ -1467,7 +1467,7 @@ a.nx-over-bar:hover {
 }
 @media print {
   .hd-root {
-    zoom: 0.62;
+    zoom: var(--nx-paper, 0.62); /* from Paper, parts.tsx */
   }
   .nx-paper {
     display: block;
@@ -1476,6 +1476,30 @@ a.nx-over-bar:hover {
   }
   .nx-paper::before {
     content: attr(data-says);
+  }
+  .nx-paper::after {
+    content: attr(data-cut);
+  }
+  .hd-root .nx-narrow {
+    inline-size: min-content !important;
+    min-inline-size: 0 !important;
+  }
+  /* A real table again: only so do its headings stand on every sheet. */
+  .nx-groups {
+    display: table;
+    inline-size: 100%;
+  }
+  .nx-groups thead {
+    display: table-header-group;
+  }
+  .nx-groups tbody {
+    display: table-row-group;
+  }
+  .nx-groups tr {
+    break-inside: avoid;
+  }
+  .nx-groups .nx-group {
+    break-after: avoid;
   }
   .hd-table :is(th, td):first-child {
     min-inline-size: 150px;

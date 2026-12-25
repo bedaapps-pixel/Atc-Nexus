@@ -1,5 +1,5 @@
 # T068 · Release 1: MO Readiness
-State: planned. After: T050, T052, T053, T054, T057, T060, T061, T067, T103. Feature: P021, P022, P023, P029, P032. Rules: none of its own. Batch: 2.
+State: done. After: T050, T052, T053, T054, T057, T060, T061, T067, T103. Feature: P021, P022, P023, P029, P032. Rules: none of its own. Batch: 2.
 Release: 1. Book: The lines of the tasks it holds.
 
 ## What
@@ -24,11 +24,13 @@ The switch of T059 for MO Readiness (`orders`) becomes on. Before it: the whole 
 - `scripts/try-release.sh`, `scripts/try-back.sh`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
 
 ## Built
+Its pages go out with all of pieces 2 and 3 in one release: the owner said on 24 December 2026, 22:29 UTC, that all is to be finished first and published once, and on 25 December that the team and the eight reports follow in steps. No task of it stands alone any more. How the states of the plant's own files stand was told to the owner outside the repository.
 
 ## Review
+ok: the whole was read and tried by a separate agent who built none of it, 25 December 2026 (afee7eb, 2e2eca0, and what came after). There and back with the version of `main` was tried with `scripts/try-back.sh`, and on the plant's own files on a temporary machine that was wiped afterwards.

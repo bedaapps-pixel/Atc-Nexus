@@ -1,5 +1,5 @@
 # T087 · Data: written twice?
-State: planned. After: T086, T059. Feature: P044, P045, P046. Rules: R045, R046. Batch: 3.
+State: done. After: T086, T059. Feature: P044, P045, P046. Rules: R045, R046. Batch: 3.
 Release: 3. Book: p13, p18; I08.
 
 ## What
@@ -43,3 +43,4 @@ On 24 and 25 December 2026, behind the switch `twice`: `/data/twice`, `DataTabs.
 Run: `pairs.test.tsx` (20) on the answers of the server; `e2e/pairs.spec.ts` (12: 1440, 1280 and 390, light and dark, wide letters, keyboard, phone, axe); all specs of the pages, and those that need a running Nexus. Looked at in a running Nexus with a plan of the plant's size and 230 pairs, light and dark, at the three widths.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. It may be released; what was found is repaired in a4aadff, and read again at afee7eb.

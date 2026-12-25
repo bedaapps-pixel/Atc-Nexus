@@ -1,5 +1,5 @@
 # T059 · The frame for the new pages
-State: planned. After: none. Feature: P033. Rules: none of its own. Batch: 2.
+State: done. After: none. Feature: P033. Rules: none of its own. Batch: 2.
 Release: 1. Book: p18 (navigation, visual contract), I10.
 
 ## What
@@ -27,7 +27,7 @@ Begins after the repairs to Materials and Data are on `main`, and takes over wha
 - Rows 2 and 3 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 To Hadi: the buttons of a table (Views, Columns) should become signs when a panel leaves no room. Until it answers they go to a second line. And: a table that tells the page which rows it shows; with that `shown` can go.
@@ -53,3 +53,4 @@ To Hadi: the buttons of a table (Views, Columns) should become signs when a pane
 **Left.** The table counts its rows as 34 px high before they are drawn, and rows with two lines are 47: the scroll bar grows on the way down. Every row is reached and Back finds its place (tested). To Hadi.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

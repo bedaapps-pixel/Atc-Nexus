@@ -120,6 +120,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               ]}
             />
           }
+          shows={[words, ...ticked(columns, list.state, format.monthShort)].join(", ")}
+          months={idle ? undefined : months}
           on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
           filters={filters}
           plan={plan}

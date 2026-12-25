@@ -1,5 +1,5 @@
 # T086 · One need written twice: taken off with proof
-State: planned. After: T084, T085. Feature: P045, P046. Rules: R046. Batch: 3.
+State: done. After: T084, T085. Feature: P045, P046. Rules: R046. Batch: 3.
 Release: 3. Book: C6, C7, A13, A14; p13, p23, p42.
 
 ## What
@@ -53,3 +53,4 @@ Known, and left so: when the version before runs again and the list of excluded 
 Run: `test_pairs.py` (79). The calculation with deductions against a slow and simple one of its own, that asks the files for less, on 2,200 random plans; 60 random plans written again in the database, held against those written at once and against what the look before said; needed and taken off together are the files over the sample of the plant; two people, a worker in the middle, a changed list, another plan and back, each as its own test. A made-up plant in a running Nexus: look 0.2 s, yes 0.1 s, new figures after 11 to 14 s; after an undo every row of Material Explorer was as before. `scripts/try-back.sh` with an approved deduction, against 7fe8ed6 and 14ad9c2, with a stand-in for docker: green. How many pairs the plant's files hold is not counted yet.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. It may be released; what was found (a proof that could not be read, a cause named wrongly) is repaired in 5c87e1d, and read again at afee7eb.

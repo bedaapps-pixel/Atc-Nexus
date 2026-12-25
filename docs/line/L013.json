@@ -1,0 +1,234 @@
+{
+  "piece": "L013",
+  "name": "Periods, left out, written twice, kept views, reports",
+  "way": "existing",
+  "from": "L005",
+  "fault": "none",
+  "opened": "2026-12-25T07:21:49.676Z",
+  "log": [
+    {
+      "at": "2026-12-25T07:21:49.831Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-25T07:22:53.286Z",
+      "do": "decide",
+      "id": "L013-D1",
+      "kind": "calculation",
+      "what": "R040 to R047 as planned: half months, weeks and a later first month carry on from the months; an excluded material is left out of the judgement and stays in every quantity; a need written twice is taken off only by a person, with written proof and after its effect was shown. With an empty list and nothing taken off, every stored figure is the one of before"
+    },
+    {
+      "at": "2026-12-25T07:22:53.380Z",
+      "do": "agree",
+      "id": "L013-D1",
+      "says": "«امشي اى حاجه زى الكتاب بتاع نكسوس», 24 December 2026, 17:24 in Riyadh, after the plan of piece 3 was shown"
+    },
+    {
+      "at": "2026-12-25T07:23:29.983Z",
+      "do": "yes",
+      "station": 6,
+      "by": "owner",
+      "says": "«امشي اى حاجه زى الكتاب بتاع نكسوس», 24 December 2026, 17:24 in Riyadh, after the plan of piece 3 was shown",
+      "sheet": 2,
+      "tasks": [
+        "T080",
+        "T081",
+        "T082",
+        "T083",
+        "T084",
+        "T085",
+        "T086",
+        "T087",
+        "T088",
+        "T089",
+        "T090",
+        "T091",
+        "T092",
+        "T093",
+        "T094",
+        "T095",
+        "T096"
+      ],
+      "batch": "3",
+      "later": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005",
+        "P006",
+        "P007",
+        "P008",
+        "P009",
+        "P010",
+        "P011",
+        "P012",
+        "P013",
+        "P014",
+        "P015",
+        "P016",
+        "P017",
+        "P018",
+        "P019",
+        "P020",
+        "P021",
+        "P022",
+        "P023",
+        "P024",
+        "P025",
+        "P026",
+        "P027",
+        "P028",
+        "P029",
+        "P030",
+        "P031",
+        "P032",
+        "P033",
+        "P034",
+        "P035",
+        "P036",
+        "P037",
+        "P038",
+        "P039"
+      ],
+      "views": [
+        "Weeks",
+        "Half months",
+        "Written twice",
+        "Report, to buy",
+        "Report, late",
+        "Report, readiness",
+        "Left out",
+        "How Nexus counts",
+        "A report on a phone",
+        "Weeks on a phone"
+      ]
+    },
+    {
+      "at": "2026-12-25T07:23:52.716Z",
+      "do": "agree",
+      "id": "L013-D1",
+      "says": "«امشي اى حاجه زى الكتاب بتاع نكسوس», 24 December 2026, 17:24 in Riyadh, after the plan of piece 3 was shown"
+    },
+    {
+      "at": "2026-12-25T07:23:52.811Z",
+      "do": "task",
+      "task": "T080",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T053 of L005 was told with: pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:53.504Z",
+      "do": "task",
+      "task": "T081",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:54.123Z",
+      "do": "task",
+      "task": "T082",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:54.746Z",
+      "do": "task",
+      "task": "T083",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:55.323Z",
+      "do": "task",
+      "task": "T084",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:55.919Z",
+      "do": "task",
+      "task": "T085",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:56.487Z",
+      "do": "task",
+      "task": "T086",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:57.081Z",
+      "do": "task",
+      "task": "T087",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:57.612Z",
+      "do": "task",
+      "task": "T088",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:58.204Z",
+      "do": "task",
+      "task": "T089",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:58.747Z",
+      "do": "task",
+      "task": "T090",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:59.344Z",
+      "do": "task",
+      "task": "T091",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:23:59.933Z",
+      "do": "task",
+      "task": "T092",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:24:00.572Z",
+      "do": "task",
+      "task": "T093",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:24:01.110Z",
+      "do": "task",
+      "task": "T094",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:24:01.563Z",
+      "do": "task",
+      "task": "T095",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    },
+    {
+      "at": "2026-12-25T07:24:02.121Z",
+      "do": "task",
+      "task": "T106",
+      "mark": "25b79a76caf9",
+      "instead": "Its code stands in the change that T080 was told with: the pages of pieces 2 and 3 were built side by side, and are told together before the one release"
+    }
+  ]
+}

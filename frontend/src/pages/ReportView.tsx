@@ -166,11 +166,11 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
     </>
   );
 
+  const shows = [data?.ends && end && `${REPORTS.end}: ${month(`${end}-01`)}`, ...chosen.map(({ f, value }) => `${f.label}: ${named(f, value)}`), text.trim() && `“${text.trim()}”`].filter(Boolean).join(", ");
   const write = () => {
     if (!data || old) return excel.write(0, data?.noun ?? { one: "row", other: "rows" }, async () => undefined);
     const now = shown(rows, columns, list.state);
-    const said = [data.ends && end && `${REPORTS.end}: ${month(`${end}-01`)}`, ...chosen.map(({ f, value }) => `${f.label}: ${named(f, value)}`), text.trim() && `“${text.trim()}”`].filter(Boolean);
-    const both = { months, ...(data.ends && end && { end }), columns: now.columns.map((c) => c.id), shown: said.join(", ") };
+    const both = { months, ...(data.ends && end && { end }), columns: now.columns.map((c) => c.id), shown: shows };
     if (data.long) excel.write(data.long.total, data.noun, () => longExcel(data, ask, both));
     else excel.write(now.rows.length, data.noun, () => reportExcel(data, { ...both, rows: now.rows.map((r) => r.key), group: group?.id ?? null }));
   };
@@ -188,6 +188,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             title={data?.name ?? REPORTS.all}
             views={views}
             filters={data ? filters : undefined}
+            shows={[group && `grouped ${group.label.toLowerCase()}`, shows].filter(Boolean).join(" · ")}
+            months={months}
             on={chosen.length + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
             plan={plan}
             active={active}

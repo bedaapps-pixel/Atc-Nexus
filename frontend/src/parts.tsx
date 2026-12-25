@@ -11,7 +11,7 @@ import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
-import { CONDITION, DAYS, EXCLUDED, FILTERS, NO_SEC, ORDERS } from "./words";
+import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
 import { OUTSIDE } from "./words/periods";
@@ -46,6 +46,9 @@ export interface TopProps {
   plan: Data;
   active: Batch;
   mayPublish: boolean;
+  /** What the page shows of all there is, in the words of its Excel file: the head of the sheet on paper says them. */
+  shows?: string;
+  months?: Months;
   /** From `useExcel`. Left out: no button. */
   excel?: ExcelProps;
   /** Which of its rows a sheet of paper has, where the page shows a part of them. */
@@ -55,15 +58,41 @@ export interface TopProps {
   /** From `useKept`: what of a kept view is not there any more. */
   notice?: ReactNode;
 }
-/** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
-export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, excel, part, fault, notice }: TopProps) {
-  const small = useSmall();
+/** How small a list is drawn on paper, at most and as a rule, and the room of a sheet that lies on its side, less its edges. */
+const [SMALLEST, USUAL, SHEET] = [0.32, 0.62, 1050];
+/** On paper the bar is gone, and a list without its day is worth nothing: the head of the sheet says what it is of. The widest list of the page says how small it is drawn (app.css). */
+export function Paper({ title, plan, active, shows, months, part }: Pick<TopProps, "title" | "plan" | "active" | "shows" | "months" | "part">) {
   const { format } = useHadi();
-  // On paper the bar is gone, and a list without its day is worth nothing: the head of the sheet says what it is of (app.css).
-  const paper = `Nexus · ${title} · files of ${format.date(active.cutoff)} · plan ${plan.revision}${on ? ` · ${format.count(on, FILTERS)} on` : ""}${part ? ` · ${part}` : ""}`;
+  const line = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const print = window.matchMedia("print");
+    // Every row stands there by now, in the letters and columns of the sheet: as narrow as they go, that is what has to fit.
+    const measure = () => {
+      if (!print.matches) return;
+      const drawn = document.documentElement.style;
+      drawn.setProperty("--nx-paper", "1"); // measured as large as it is, whatever was printed before
+      const widest = Math.max(0, ...[...document.querySelectorAll<HTMLElement>(".hd-scroll table")].map((t) => {
+        t.classList.add("nx-narrow");
+        const { width } = t.getBoundingClientRect();
+        t.classList.remove("nx-narrow");
+        return width;
+      }));
+      const fits = widest ? SHEET / widest : USUAL;
+      drawn.setProperty("--nx-paper", String(Math.min(USUAL, Math.max(SMALLEST, fits))));
+      if (line.current) line.current.dataset.cut = fits < SMALLEST ? ` · ${TOO_WIDE}` : "";
+    };
+    print.addEventListener("change", measure);
+    return () => print.removeEventListener("change", measure);
+  }, []);
+  const says = ["Nexus", title, shows, typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`, part];
+  return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden />;
+}
+/** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
+export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, months, excel, part, fault, notice }: TopProps) {
+  const small = useSmall();
   return (
     <>
-      <p className="nx-paper" data-says={paper} aria-hidden />
+      <Paper {...{ title, plan, active, shows, months, part }} />
       <PageBar
         label={`${title}: views and filters`}
         views={views}

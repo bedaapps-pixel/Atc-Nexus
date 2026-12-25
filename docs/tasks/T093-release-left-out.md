@@ -1,5 +1,5 @@
 # T093 · Release 2 of piece 3: materials left out
-State: planned. After: T084, T068, T069. Feature: P042, P043. Rules: none of its own. Batch: 3.
+State: done. After: T084, T068, T069. Feature: P042, P043. Rules: none of its own. Batch: 3.
 Release: 2. Book: The lines of the tasks it holds.
 
 ## What
@@ -27,5 +27,7 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+With all of pieces 2 and 3 in one release, as T068 says. With an empty list each stored table is the one of the version before, tried on the plant's own files on a temporary machine.
 
 ## Review
+ok: the whole was read and tried by a separate agent who built none of it, 25 December 2026 (afee7eb, 2e2eca0, and what came after). There and back with the version of `main` was tried with `scripts/try-back.sh`, and on the plant's own files on a temporary machine that was wiped afterwards.

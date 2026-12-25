@@ -1,5 +1,5 @@
 # T101 · Material Plan
-State: planned. After: T072. Feature: P038. Rules: R004, R006, R007, R010, R011, R014. Batch: 2.
+State: done. After: T072. Feature: P038. Rules: R004, R006, R007, R010, R011, R014. Batch: 2.
 Release: own (Materials). Book: C19, C24, C32, C33, C34, C45, A42; p11, p15, p16, p18 (Material Plan).
 
 ## What
@@ -35,7 +35,7 @@ None of its own: `GET /api/materials` and `GET /api/materials/N` (T072).
 - Row 16 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-written on 24 December 2026; to be read by someone who did not write it
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -52,3 +52,4 @@ None.
 - From Material Explorer the panel leads here (T072). The links of Shortage Analysis and Overview are built with those pages (T102, T064). The Excel file of the page came with T058.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

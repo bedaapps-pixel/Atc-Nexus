@@ -1,5 +1,5 @@
 # T106 · A range of one's own on Overview
-State: built. After: T056, T080, T081. Feature: P034. Rules: R022, R035, R036, R040. Batch: after 3.
+State: done. After: T056, T080, T081. Feature: P034. Rules: R022, R035, R036, R040. Batch: after 3.
 Release: own. Book: C20, A44; p11, p17, p20.
 
 ## What
@@ -29,7 +29,7 @@ Page 17 asks for it, and since T080 a plan can be cut at a later first month.
 `backend/tests/test_range.py`; `frontend/src/pages/range.test.tsx`; the browser test `a range of one's own` in `overview.spec.ts`.
 
 ## Checked by
-Nobody yet.
+ok: read with what was built by a separate agent, 25 December 2026.
 
 ## Questions
 None.
@@ -48,3 +48,4 @@ None.
 Ran: 200 made-up plans over a year, each with a range drawn at random, every figure against the lists of the same range; 60 plans whose ranges add up to the whole. On about 9,000 orders, 1440, 1280 and 390, light and dark: nothing is cut, and Ready Now and Late delivery are the numbers of their lists.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. Read with the repairs at afee7eb: nothing found that stops it.

@@ -1,5 +1,5 @@
 # T085 · One need written in an order and in a reservation: found
-State: planned. After: T083. Feature: P044. Rules: R045. Batch: 3.
+State: done. After: T083. Feature: P044. Rules: R045. Batch: 3.
 Release: 3. Book: C2, C7, A11, A12, A13; p13 (Proven overlap).
 
 ## What
@@ -36,3 +36,4 @@ On 24 and 25 December 2026: `engine/pairs.py` finds the pairs and sets the two s
 Run: the `test_t085_…` of `backend/tests/test_pairs.py`: 3,000 random pairs of rows for what is offered; 2,200 random plans in which the calculation without a deduction is the one before. Every answer, panel and Excel file of 60 random plans and of a made-up plant gave the same sum in 7fe8ed6 and here, with pairs in all of them. At that size, with 1,025 pairs, the list answers in 0.5 s.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. It may be released; what was found (what was taken off before was not shown to everybody) is repaired in 5c87e1d and a4aadff, and read again at afee7eb.

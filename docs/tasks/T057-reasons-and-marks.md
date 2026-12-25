@@ -1,5 +1,5 @@
 # T057 · Why an order did not start, and which message was copied
-State: planned. After: T052. Feature: P029, P026. Rules: R032. Batch: 2.
+State: done. After: T052. Feature: P029, P026. Rules: R032. Batch: 2.
 Release: 1. Book: p21 (the server decides who may, the record of changes), p22 (two people at once); the reason itself is not in the book.
 
 ## What
@@ -48,3 +48,4 @@ Run on 24 December 2026: 34 tests in `test_notes.py`, two of them with two conne
 Left to the answers that show them: that whoever only reads sees the reason is tested with the list of orders (T053), the mark with the calls (T055).
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

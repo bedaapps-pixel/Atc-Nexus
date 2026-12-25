@@ -1,5 +1,5 @@
 # T072 · Material Explorer, as page 17 has it
-State: planned. After: T052, T059. Feature: P007, P008, P035. Rules: R004, R006, R007, R010, R011, R014, R019. Batch: 2.
+State: done. After: T052, T059. Feature: P007, P008, P035. Rules: R004, R006, R007, R010, R011, R014, R019. Batch: 2.
 Release: own (Materials). Book: C24, C32, C33, C34, A41, A42; p11, p14, p17, p18, p20.
 
 ## What
@@ -42,7 +42,7 @@ What stands in every list and in the panel of a material (`MaterialHead` in `fro
 - Row 15 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -69,3 +69,4 @@ The page, 24 December 2026.
 - The words of the page are in `words/materials.ts`; its actions are those of `words/buying.ts`.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

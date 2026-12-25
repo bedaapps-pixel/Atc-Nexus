@@ -1,5 +1,5 @@
 # T054 · MO Readiness: one order, from the server
-State: planned. After: T052. Feature: P023. Rules: R009, R012, R014, R020, R023, R029, R030. Batch: 2.
+State: done. After: T052. Feature: P023. Rules: R009, R012, R014, R020, R023, R029, R030. Batch: 2.
 Release: 1. Book: C1, C4, C7, C8, C30, C33, C44, A7, A8, A13, A38, A40, A46; p10 to p14, p18 (MO Readiness).
 
 ## What
@@ -35,7 +35,7 @@ Whoever sees “Uncovered Shortage” asks at once what, how much and by when.
 - `test_t054_…` in `backend/tests/test_order.py`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -61,3 +61,4 @@ Chosen where the text left it open:
 Run on 24 December 2026: 33 tests in `test_order.py`. In one of them 60 made-up plans, some with lines that lack their quantity, unit or code, are worked out by `engine`, kept, and every order is opened and held against the calculation: each component with its shares, the parts, what to do with its quantities, and the day. 56 faults were put in one at a time, 55 noticed; the last showed a condition that nothing needed, and it is gone. On the made-up plan of T053, on a machine that other work was done on: 27 ms in the middle of 200 orders, 100 ms at most, 13 questions to the database however many lines. The whole suite, with T057 and T053: 426 passed.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

@@ -1,5 +1,5 @@
 # T080 · Half months, weeks and a later first month in the ledger
-State: planned. After: none. Feature: P040, P041. Rules: R040, R041. Batch: 3.
+State: done. After: none. Feature: P040, P041. Rules: R040, R041. Batch: 3.
 Release: 1. Book: C5, C20, C24, C37, A26, A27, A44, I09; p11, p17, p20.
 
 ## What
@@ -42,3 +42,4 @@ None.
 Ran: 600 made-up plans against a slow count of day after day, 400 against the ledger of the version before, 60 stored ones (list, panel and ledger say the same). A plan of the size of a plant, stored by the version before and one stored by this one: 1,045 answers and parts of Excel files of 1, 3, 6, 9 and 12 months are the same in both versions.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. The first found nothing that stops it. The second, on the joined program (afee7eb), worked the periods out again on their own plans without a difference.

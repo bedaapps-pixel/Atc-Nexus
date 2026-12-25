@@ -1,5 +1,5 @@
 # T065 · If material changed hands: in the panel of an order
-State: planned. After: T051, T054, T061. Feature: P024, P025. Rules: R025, R026. Batch: 2.
+State: done. After: T051, T054, T061. Feature: P024, P025. Rules: R025, R026. Batch: 2.
 Release: 4. Book: C35, A43; p3.
 
 ## What
@@ -25,7 +25,7 @@ The owner decides with it whether to speak to someone; Nexus moves nothing.
 - Row 11 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -45,3 +45,4 @@ Run: `test_hands_answers.py` (23), among them A43 to the digit with every row of
 Not done: Material Plan is reached from the material, not from this part.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

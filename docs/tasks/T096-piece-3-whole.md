@@ -26,5 +26,6 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+Out with piece 2 in one release (T068). The whole was held against the specification as T071 says; what is left of it, the team and five of the eight reports, is piece 4 (`product.md`). The checklist is `docs/checks/L013.md`, with a picture of each view in `docs/shots/built-3`.
 
 ## Review

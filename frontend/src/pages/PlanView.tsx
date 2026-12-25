@@ -69,6 +69,8 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
             />
           }
           filters={filters}
+          shows={open ? (data?.rows.find((r) => keyOf(r) === open)?.code ?? "") : text && `“${text}”`}
+          months={months}
           on={(text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
           plan={plan}
           active={active}

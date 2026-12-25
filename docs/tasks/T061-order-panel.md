@@ -1,5 +1,5 @@
 # T061 · The panel of an order
-State: planned. After: T054, T059. Feature: P023. Rules: R012, R020, R023, R029, R030. Batch: 2.
+State: done. After: T054, T059. Feature: P023. Rules: R012, R020, R023, R029, R030. Batch: 2.
 Release: 1. Book: C24, C30, C33, C45, A7, A38, A46; p12, p13, p18 (one panel).
 
 ## What
@@ -26,7 +26,7 @@ The answer to “why” without leaving the list.
 - Row 6 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -40,3 +40,4 @@ On 24 December 2026, behind the switch `orders`.
 - Run: `order-panel.test.tsx` (69: all 37 orders the server answers for, and every kind of fault), and the tests `order panel` for desk and phone. They stand in `e2e/orders.spec.ts` with those of the list, not in a file of their own.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

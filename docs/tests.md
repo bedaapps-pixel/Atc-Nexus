@@ -112,7 +112,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | A40 | Test | `test_a40_zero_and_unknown_are_not_the_same`; in an upload a missing quantity is refused (p8), `test_t100_…` |
 | A41 | Test | `test_a41_backlog_is_served_first_and_shown_once` |
 | A42 | Test | `test_a42_an_old_shortage_is_carried_and_not_added_again` |
-| A43 | Not in this piece | Piece 2: the comparison between two orders |
+| A43 | Test | `test_t051_a43_copper_moves_to_the_later_order`, `test_t065_a43_both_sides_are_shown_to_the_digit_and_nothing_changes` |
 | A44 | Test | `test_a44_a_longer_view_changes_nothing_before_it` |
 | A45 | Test | `test_a45_the_cutoff_is_the_date_that_was_typed`, `test_a45_a_file_that_is_missing_or_wrong_stops_everything`, `test_a10_a45_files_that_are_refused_leave_the_plan_alone` |
 | A46 | Test | `test_a46_bad_data_stands_first_and_the_shortage_is_kept` |
@@ -132,7 +132,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | I06 | Test | `test_t083_a49_one_excluded_code_short_the_order_is_ready_and_nobody_is_asked`: every quantity before, between and after; `test_t083_with_an_empty_list_every_figure_is_as_it_was_before_there_was_one` |
 | I07 | Not in this piece | Piece 4: tasks |
 | I08 | Test | `test_i08_nothing_is_open_without_a_sign_in`, `test_i08_an_account_without_the_right_cannot_change_the_plan`, `test_t084_i08_who_only_reads_sees_the_list_and_the_server_refuses_the_rest` |
-| I09 | Not in this piece | Piece 3: half-month and week |
+| I09 | Test | `test_t080_i09_the_last_balance_of_a_month_is_the_same_in_all_three_for_the_sample` |
 | I10 | In part | Narrow browser, keyboard and panel: `nexus.spec.ts`. Real Excel: **not run**, the owner is asked to open one file |
 
 Also the worked examples of pages 15, 16 and 41: `test_page_15_cable_by_month`, `test_page_16_one_receipt_serves_orders_at_different_times`, `test_page_41_from_the_files_to_the_answer`, `test_page_41_from_the_upload_to_the_page_and_the_excel_file`.
@@ -204,7 +204,7 @@ P is the line in `product.md`.
 | The check `live` | It could ask nobody before `NEXUS_DOMAIN` was set in the repository on 24 December | With the first merge after it |
 | A file in Excel itself | There is no Excel here. Another program reads it back | The owner opens one |
 | That he knows what is short without anyone explaining | Only he can say it | With the preview |
-| A14, A43, I07, I09 | They belong to pieces 2, 3 and 4 | With their piece |
+| I07 | It belongs to piece 4 | With its piece |
 
 ## The gates before a merge
 

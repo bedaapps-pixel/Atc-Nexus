@@ -40,6 +40,7 @@ export function PairsView({ plan, active, user, onStop, onChange }: PageProps) {
           title={PAIRS.title}
           views={<DataTabs value="twice" pairs={answer} />}
           filters={filters}
+          shows={text && `“${text}”`}
           on={text ? 1 : 0}
           plan={plan}
           active={active}

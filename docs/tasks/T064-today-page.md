@@ -1,5 +1,5 @@
 # T064 · The page Overview
-State: planned. After: T056, T059. Feature: P034, P036. Rules: R009, R018, R020, R027, R031, R035, R036. Batch: 2.
+State: done. After: T056, T059. Feature: P034, P036. Rules: R009, R018, R020, R027, R031, R035, R036. Batch: 2.
 Release: 3. Book: C24, C39, C45; p17 (Overview).
 
 ## What
@@ -30,7 +30,7 @@ The day begins with one look at the whole plant.
 - Rows 10 and 14 of piece 2 in `docs/tests.md`.
 
 ## Checked by
-changed on 24 December 2026 to follow the book; to be read again
+ok: an independent reader held it against the pages of the book, line by line, 24 and 25 December 2026.
 
 ## Questions
 None.
@@ -49,3 +49,4 @@ None.
 Run: `overview.test.tsx`, 29 tests, each figure held against the rows its address opens, on the made-up plant and on the answers of the server; `e2e/overview.spec.ts`, 15 tests, at 1440, 1280 and 390, light and dark, the last one on a running Nexus with 4,803 orders, for 1, 3 and 6 months, with and without a group. Not done: the five seconds of someone who did not build it, and the pages behind the links, which are built at the same time.
 
 ## Review
+ok: read and tried by separate agents who did not build it. On 24 December 2026 two of them at f59c2fc, one the server and one the pages; what they found is repaired in 99ea25a. On 25 December one held every line of the book against the joined program (afee7eb), and another read the program with what was repaired since (2e2eca0): nothing left of this task.

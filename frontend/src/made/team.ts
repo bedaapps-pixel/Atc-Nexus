@@ -27,7 +27,7 @@ export const teamAnswers = {
   },
   "photo": {"photo": 1},
   "made": {
-    "account": {"id": 6, "name": "huda", "fullName": "Huda Viewer", "role": "viewer", "given": [], "position": "", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:12:00Z", "openTasks": 0, "last": false},
+    "account": {"id": 6, "name": "huda", "fullName": "Huda Viewer", "role": "viewer", "given": [], "position": "", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:11:00Z", "openTasks": 0, "last": false},
     "password": "Made-Up-Word-0000",
   },
   "password": {
@@ -44,7 +44,7 @@ export const teamAnswers = {
       "version": 2,
       "state": "waits",
       "lastSignIn": null,
-      "since": "2026-12-21T06:05:00Z",
+      "since": "2026-12-21T06:04:00Z",
       "openTasks": 0,
       "last": false,
     },
@@ -64,13 +64,13 @@ export const teamAnswers = {
       "version": 2,
       "state": "waits",
       "lastSignIn": null,
-      "since": "2026-12-21T06:07:00Z",
+      "since": "2026-12-21T06:06:00Z",
       "openTasks": 0,
       "last": false,
     },
   },
   "closed": {
-    "account": {"id": 5, "name": "sami", "fullName": "Sami Long-Gone", "role": "viewer", "given": [], "position": "", "department": "", "email": "", "photo": null, "version": 2, "state": "closed", "lastSignIn": null, "since": "2026-12-21T06:09:00Z", "openTasks": 0, "last": false},
+    "account": {"id": 5, "name": "sami", "fullName": "Sami Long-Gone", "role": "viewer", "given": [], "position": "", "department": "", "email": "", "photo": null, "version": 2, "state": "closed", "lastSignIn": null, "since": "2026-12-21T06:08:00Z", "openTasks": 0, "last": false},
   },
   "accounts": {
     "accounts": [
@@ -88,12 +88,12 @@ export const teamAnswers = {
         "version": 2,
         "state": "waits",
         "lastSignIn": null,
-        "since": "2026-12-21T06:07:00Z",
+        "since": "2026-12-21T06:06:00Z",
         "openTasks": 0,
         "last": false,
       },
-      {"id": 6, "name": "huda", "fullName": "Huda Viewer", "role": "viewer", "given": [], "position": "", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:12:00Z", "openTasks": 0, "last": false},
-      {"id": 2, "name": "omar", "fullName": "Omar Planner", "role": "engineer", "given": [], "position": "Planner", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:03:00Z", "openTasks": 0, "last": false},
+      {"id": 6, "name": "huda", "fullName": "Huda Viewer", "role": "viewer", "given": [], "position": "", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:11:00Z", "openTasks": 0, "last": false},
+      {"id": 2, "name": "omar", "fullName": "Omar Planner", "role": "engineer", "given": [], "position": "Planner", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:02:00Z", "openTasks": 0, "last": false},
       {
         "id": 3,
         "name": "rana",
@@ -107,11 +107,11 @@ export const teamAnswers = {
         "version": 2,
         "state": "waits",
         "lastSignIn": null,
-        "since": "2026-12-21T06:05:00Z",
+        "since": "2026-12-21T06:04:00Z",
         "openTasks": 0,
         "last": false,
       },
-      {"id": 5, "name": "sami", "fullName": "Sami Long-Gone", "role": "viewer", "given": [], "position": "", "department": "", "email": "", "photo": null, "version": 2, "state": "closed", "lastSignIn": null, "since": "2026-12-21T06:09:00Z", "openTasks": 0, "last": false},
+      {"id": 5, "name": "sami", "fullName": "Sami Long-Gone", "role": "viewer", "given": [], "position": "", "department": "", "email": "", "photo": null, "version": 2, "state": "closed", "lastSignIn": null, "since": "2026-12-21T06:08:00Z", "openTasks": 0, "last": false},
     ],
     "rights": [
       {"right": "read", "words": "Look at every page", "super_admin": "yes", "engineer": "yes", "viewer": "yes"},
@@ -145,7 +145,7 @@ export const teamAnswers = {
       "body": {
         "code": "changed",
         "message": "Somebody changed this account after this page read it, so nothing was done. Look at it as it is now.",
-        "account": {"id": 2, "name": "omar", "fullName": "Omar Planner", "role": "engineer", "given": [], "position": "Planner", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:03:00Z", "openTasks": 0, "last": false},
+        "account": {"id": 2, "name": "omar", "fullName": "Omar Planner", "role": "engineer", "given": [], "position": "Planner", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:02:00Z", "openTasks": 0, "last": false},
       },
     },
     "taken": {"status": 409, "body": {"code": "name", "message": "There is an account “omar” already. Choose another name to sign in with."}},
@@ -158,7 +158,7 @@ export const teamAnswers = {
     "rows": [
       {
         "id": 19,
-        "at": "2026-12-21T06:24:00Z",
+        "at": "2026-12-21T06:23:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Took an Excel file",
         "about": "Activity, 12 rows",
@@ -167,7 +167,7 @@ export const teamAnswers = {
       },
       {
         "id": 18,
-        "at": "2026-12-21T06:23:00Z",
+        "at": "2026-12-21T06:22:00Z",
         "who": {"id": 2, "name": "omar", "fullName": "Omar Planner", "photo": null},
         "did": "Signed in",
         "about": "",
@@ -176,7 +176,7 @@ export const teamAnswers = {
       },
       {
         "id": 17,
-        "at": "2026-12-21T06:22:00Z",
+        "at": "2026-12-21T06:21:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Published a plan",
         "about": "Files of 1 Dec 2026, plan 1",
@@ -185,7 +185,7 @@ export const teamAnswers = {
       },
       {
         "id": 16,
-        "at": "2026-12-21T06:21:00Z",
+        "at": "2026-12-21T06:20:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Uploaded files",
         "about": "Files of 1 Dec 2026",
@@ -194,7 +194,7 @@ export const teamAnswers = {
       },
       {
         "id": 15,
-        "at": "2026-12-21T06:20:00Z",
+        "at": "2026-12-21T06:19:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Made an account",
         "about": "nora",
@@ -203,7 +203,7 @@ export const teamAnswers = {
       },
       {
         "id": 14,
-        "at": "2026-12-21T06:19:00Z",
+        "at": "2026-12-21T06:18:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Made an account",
         "about": "omar",
@@ -212,7 +212,7 @@ export const teamAnswers = {
       },
       {
         "id": 13,
-        "at": "2026-12-21T06:18:00Z",
+        "at": "2026-12-21T06:17:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Closed an account",
         "about": "Omar Planner",
@@ -221,7 +221,7 @@ export const teamAnswers = {
       },
       {
         "id": 12,
-        "at": "2026-12-21T06:17:00Z",
+        "at": "2026-12-21T06:16:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Closed an account",
         "about": "Ann Planner",
@@ -230,7 +230,7 @@ export const teamAnswers = {
       },
       {
         "id": 10,
-        "at": "2026-12-21T06:16:00Z",
+        "at": "2026-12-21T06:15:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Closed an account",
         "about": "Sami Long-Gone",
@@ -239,7 +239,7 @@ export const teamAnswers = {
       },
       {
         "id": 9,
-        "at": "2026-12-21T06:15:00Z",
+        "at": "2026-12-21T06:14:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Changed a role or rights",
         "about": "Faisal Al-Harbi: Engineer to Viewer; given: Take Excel files",
@@ -248,7 +248,7 @@ export const teamAnswers = {
       },
       {
         "id": 8,
-        "at": "2026-12-21T06:14:00Z",
+        "at": "2026-12-21T06:13:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Gave a new temporary password",
         "about": "Rana Reader",
@@ -257,7 +257,7 @@ export const teamAnswers = {
       },
       {
         "id": 7,
-        "at": "2026-12-21T06:13:00Z",
+        "at": "2026-12-21T06:12:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Made an account",
         "about": "Huda Viewer, Viewer",
@@ -266,7 +266,7 @@ export const teamAnswers = {
       },
       {
         "id": 6,
-        "at": "2026-12-21T06:11:00Z",
+        "at": "2026-12-21T06:10:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Changed their photo",
         "about": "Ann Planner",
@@ -275,7 +275,7 @@ export const teamAnswers = {
       },
       {
         "id": 5,
-        "at": "2026-12-21T06:10:00Z",
+        "at": "2026-12-21T06:09:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Made an account",
         "about": "Sami Long-Gone, Viewer",
@@ -284,7 +284,7 @@ export const teamAnswers = {
       },
       {
         "id": 4,
-        "at": "2026-12-21T06:08:00Z",
+        "at": "2026-12-21T06:07:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Made an account",
         "about": "Faisal Al-Harbi, Engineer",
@@ -293,7 +293,7 @@ export const teamAnswers = {
       },
       {
         "id": 3,
-        "at": "2026-12-21T06:06:00Z",
+        "at": "2026-12-21T06:05:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Made an account",
         "about": "Rana Reader, Viewer, Take Excel files",
@@ -302,14 +302,14 @@ export const teamAnswers = {
       },
       {
         "id": 2,
-        "at": "2026-12-21T06:04:00Z",
+        "at": "2026-12-21T06:03:00Z",
         "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1},
         "did": "Made an account",
         "about": "Omar Planner, Engineer",
         "result": "done",
         "why": "",
       },
-      {"id": 1, "at": "2026-12-21T06:02:00Z", "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1}, "did": "Signed in", "about": "", "result": "done", "why": ""},
+      {"id": 1, "at": "2026-12-21T06:01:00Z", "who": {"id": 1, "name": "ann", "fullName": "Ann Planner", "photo": 1}, "did": "Signed in", "about": "", "result": "done", "why": ""},
     ],
     "people": [
       {"name": "ann", "fullName": "Ann Planner"},
@@ -337,16 +337,16 @@ export const teamAnswers = {
   },
   "seen": {
     "rows": [
-      {"id": 2, "number": "E-2", "place": "worker · planning/jobs.py:88", "kind": "MemoryError", "version": "3f9c2a1", "first": "2026-12-21T06:27:00Z", "last": "2026-12-21T06:27:00Z", "count": 1, "new": false, "seenAt": "2026-12-21T06:28:00Z", "seenBy": "Ann Planner"},
-      {"id": 1, "number": "E-1", "place": "/api/orders · planning/views.py:120", "kind": "KeyError", "version": "3f9c2a1", "first": "2026-12-21T06:25:00Z", "last": "2026-12-21T06:26:00Z", "count": 3, "new": true, "seenAt": null, "seenBy": null},
+      {"id": 2, "number": "E-2", "place": "worker · planning/jobs.py:88", "kind": "MemoryError", "version": "3f9c2a1", "first": "2026-12-21T06:26:00Z", "last": "2026-12-21T06:26:00Z", "count": 1, "new": false, "seenAt": "2026-12-21T06:27:00Z", "seenBy": "Ann Planner"},
+      {"id": 1, "number": "E-1", "place": "/api/orders · planning/views.py:120", "kind": "KeyError", "version": "3f9c2a1", "first": "2026-12-21T06:24:00Z", "last": "2026-12-21T06:25:00Z", "count": 3, "new": true, "seenAt": null, "seenBy": null},
     ],
     "new": 1,
   },
   "faults": {
     "rows": [
-      {"id": 3, "number": "E-3", "place": "page /plan · index-4f2a.js:1:2048", "kind": "TypeError", "version": "3f9c2a1", "first": "2026-12-21T06:29:00Z", "last": "2026-12-21T06:29:00Z", "count": 1, "new": true, "seenAt": null, "seenBy": null},
-      {"id": 2, "number": "E-2", "place": "worker · planning/jobs.py:88", "kind": "MemoryError", "version": "3f9c2a1", "first": "2026-12-21T06:27:00Z", "last": "2026-12-21T06:27:00Z", "count": 1, "new": false, "seenAt": "2026-12-21T06:28:00Z", "seenBy": "Ann Planner"},
-      {"id": 1, "number": "E-1", "place": "/api/orders · planning/views.py:120", "kind": "KeyError", "version": "3f9c2a1", "first": "2026-12-21T06:25:00Z", "last": "2026-12-21T06:26:00Z", "count": 3, "new": true, "seenAt": null, "seenBy": null},
+      {"id": 3, "number": "E-3", "place": "page /plan · index-4f2a.js:1:2048", "kind": "TypeError", "version": "3f9c2a1", "first": "2026-12-21T06:28:00Z", "last": "2026-12-21T06:28:00Z", "count": 1, "new": true, "seenAt": null, "seenBy": null},
+      {"id": 2, "number": "E-2", "place": "worker · planning/jobs.py:88", "kind": "MemoryError", "version": "3f9c2a1", "first": "2026-12-21T06:26:00Z", "last": "2026-12-21T06:26:00Z", "count": 1, "new": false, "seenAt": "2026-12-21T06:27:00Z", "seenBy": "Ann Planner"},
+      {"id": 1, "number": "E-1", "place": "/api/orders · planning/views.py:120", "kind": "KeyError", "version": "3f9c2a1", "first": "2026-12-21T06:24:00Z", "last": "2026-12-21T06:25:00Z", "count": 3, "new": true, "seenAt": null, "seenBy": null},
     ],
     "new": 2,
   },
@@ -918,7 +918,7 @@ export const teamAnswers = {
         "body": {
           "code": "hand_to",
           "message": "Omar Planner has open tasks: 1. Choose who takes them, then close the account.",
-          "account": {"id": 2, "name": "omar", "fullName": "Omar Planner", "role": "engineer", "given": [], "position": "Planner", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:03:00Z", "openTasks": 1, "last": false},
+          "account": {"id": 2, "name": "omar", "fullName": "Omar Planner", "role": "engineer", "given": [], "position": "Planner", "department": "", "email": "", "photo": null, "version": 1, "state": "waits", "lastSignIn": null, "since": "2026-12-21T06:02:00Z", "openTasks": 1, "last": false},
         },
       },
     },

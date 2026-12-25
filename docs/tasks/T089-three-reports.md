@@ -1,5 +1,5 @@
 # T089 · The three reports, from the server
-State: planned. After: T053, T055, T058, T083, T080. Feature: P048, P049. Rules: R048. Batch: 3.
+State: done. After: T053, T055, T058, T083, T080. Feature: P048, P049. Rules: R048. Batch: 3.
 Release: 4. Book: C5, C32, C42, C46, A9, A40, I05; p14, p19 (mo, overdue, purchase), p20.
 
 ## What
@@ -49,3 +49,4 @@ Run: `test_reports.py`: every figure against the answer of its page, on 80 made-
 Found on the way: the notes of the Excel files named Verify Supply before Data Issue, the pages the other way round. Now as on the pages.
 
 ## Review
+ok: read and tried by separate agents who did not build it, 25 December 2026. It had to change (words of a cause, the category of the late lines); repaired in 5c87e1d, read again at afee7eb. At 2e2eca0 one thing was left, the SEC item that has to lead the readiness report; repaired in c07dd0b.
