@@ -77,6 +77,17 @@ export const FORM = {
   save: "Save",
   you: (name: string) => `${name} (you)`,
 };
+/** What is open about one thing, where that thing stands (T123). */
+export const ABOUT = {
+  open: (n: number) => `Tasks (${n} open)`,
+  count: (n: number) => `${n} open`,
+  of: (what: string) => `Tasks about ${what}`,
+  with: (who: string, long: string) => `With ${who} for ${long}`,
+  none: "Nothing is open about it.",
+  done: (n: number) => (n === 1 ? "One is completed." : `${n} are completed.`),
+  others: (n: number) => (n === 1 ? "Show one more" : `Show ${n} more`),
+  failed: "The tasks about it could not be read. Everything else here is right.",
+};
 export const LETTERS = { title: 200, words: 4000 };
 
 const DID: Record<TaskLine["kind"], string> = { made: "gave the task", said: "wrote", handed: "handed it over", done: "completed it", changed: "changed it" };

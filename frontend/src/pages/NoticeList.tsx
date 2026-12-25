@@ -31,15 +31,13 @@ export function NoticeList({ of, onMore }: { of: ReturnType<typeof useNotices>; 
 function One({ n, onOpen }: { n: Notice; onOpen: () => void }) {
   const { format } = useHadi();
   const { title, body, href } = saysOfNotice(n, format);
-  const says = (
-    <>
+  return (
+    <Link to={href} onClick={onOpen}>
       <span className="nx-notice-head">
         {n.read ? <span>{title}</span> : <b><span className="hd-sr">{NOTICES.unread}: </span>{title}</b>}
         <time className="hd-note" dateTime={n.at}>{format.time(n.at)}</time>
       </span>
       {body && <span className="hd-note">{body}</span>}
-    </>
+    </Link>
   );
-  // One that leads nowhere, such as other rights, is only marked.
-  return href ? <Link to={href} onClick={onOpen}>{says}</Link> : n.read ? <div>{says}</div> : <button type="button" onClick={onOpen}>{says}</button>;
 }

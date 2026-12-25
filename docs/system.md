@@ -736,6 +736,7 @@ Why the ties are so:
 | A bad file takes the place of the plan | It never becomes `ready` |
 | Another system is slow or calls twice | Not needed: Nexus speaks to no other system |
 | Two people hand over one task | Each names the version they read, and the task is locked before it is compared: the second is told who was quicker and shown the task as it is now. A comment moves no version, so it stops nobody (T121) |
+| A panel waits for its tasks, or fails with them | They are asked for beside it and drawn in a place of their own; when they do not come a line says so there and nowhere else (`TasksAbout.tsx`, T123). A delivery is asked about only when its “Tasks” is opened |
 | A page of tasks stands open while others work | It hears within a minute that something was written (`touched`), says so, and reads again; what is being typed stays (T122) |
 | “Give a task” or “Write” is pressed twice | The key of the press stands at the task and at the comment, once in the whole table: the second press finds what the first one made (T121). The page sends the same key again after a connection that was lost (`press.ts`, T122) |
 | A notice is lost, or speaks of what never happened | It is written in the transaction of what it speaks of, so both are there or neither (T124) |

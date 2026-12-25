@@ -84,3 +84,76 @@ test("what it is about is one press away, and Back finds the task open", async (
   await page.goBack();
   await expect(page.getByRole("complementary", { name: "Why does it still wait?" })).toBeVisible();
 });
+
+test("a task from an order", async ({ page }) => {
+  await page.goto("/orders");
+  // The panel is open. Four presses and one line of words, by keyboard.
+  await page.locator("tbody th button, tbody td button").filter({ hasText: /\S/ }).first().press("Enter");
+  const panel = page.getByRole("complementary");
+  await expect(panel.getByText("Nothing is open about it.")).toBeVisible();
+  const there = page.url();
+  const count = Number(await page.getByRole("link", { name: /^Tasks/ }).innerText().then((t) => t.replace(/\D/g, "")));
+  await panel.getByRole("button", { name: "Give a task" }).press("Enter");
+  const form = page.getByRole("dialog", { name: "Give a task" });
+  await expect(form.getByText(/^About order P\/MO\//)).toBeVisible();
+  await form.getByRole("textbox", { name: "What is to be done" }).fill("Ask when it leaves");
+  await form.getByRole("combobox", { name: "Who does it" }).selectOption({ label: "Ann Planner (you)" });
+  await form.getByRole("button", { name: "Give the task" }).press("Enter");
+  // It stands there at once, the menu counts it, and the panel is still the same.
+  await expect(form).toHaveCount(0);
+  await expect(panel.getByRole("heading", { name: "Tasks (1 open)" })).toBeVisible();
+  await expect(panel.getByText("With Ann Planner for 0 days")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Tasks/ })).toContainText(String(count + 1));
+  expect(page.url()).toBe(there);
+  // To the task, from it to the order, and Back twice to where it was.
+  await panel.getByRole("link", { name: "Ask when it leaves" }).press("Enter");
+  const task = page.getByRole("complementary", { name: "Ask when it leaves" });
+  await task.getByRole("link", { name: /^P\/MO\// }).press("Enter");
+  await expect(page.getByRole("complementary").getByRole("heading", { name: "Tasks (1 open)" })).toBeVisible();
+  await page.goBack();
+  await expect(task).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(there);
+  await expect(panel.getByRole("link", { name: "Ask when it leaves" })).toBeVisible();
+  // Escape closes the form alone, and the panel stays.
+  await panel.getByRole("button", { name: "Give a task" }).press("Enter");
+  await expect(form).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Give a task" })).toBeFocused();
+});
+
+const line = (page: Page) => page.getByRole("complementary").getByRole("button", { name: /^Tasks about / }).first().click();
+for (const { name, of } of SCREENS)
+  test.describe(`where the question arises, ${name}`, () => {
+    test.use(of);
+    for (const [what, path, first] of [
+      ["an order", "/orders?view=all&open=P%2FMO%2F26027", undefined],
+      ["a material and its delivery", "/materials?view=all&open=BM-0170%7CPC", line],
+      ["a supplier and its delivery", "/procurement?open=supplier%3ANorrvik+Steel", line],
+      ["what to buy", "/procurement?view=material&open=BM-0170%7CPC", line],
+      ["a report", "/reports/readiness", (page: Page) => page.getByRole("main").getByRole("button", { name: /^Tasks/ }).click()],
+    ] as const)
+      test(`the tasks of ${what} are whole and can be read`, async ({ page }) => {
+        for (const colorScheme of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme });
+          await page.goto(path);
+          await expect(page.getByRole("button", { name: what === "a report" ? /^Tasks/ : "Give a task" }).first()).toBeVisible({ timeout: 20_000 });
+          await still(page);
+          await first?.(page);
+          const give = page.getByRole("button", { name: "Give a task" }).last();
+          const whole = async () => {
+            await give.evaluate((e) => e.scrollIntoView({ block: "center" }));
+            expect(await give.evaluate((e) => { const { left, right } = e.getBoundingClientRect(); return left >= 0 && right <= innerWidth && e.scrollWidth <= e.clientWidth + 1; })).toBe(true);
+          };
+          await whole();
+          if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/about-${what.replaceAll(" ", "-")}-${name}-${colorScheme}.png` });
+          await readable(page);
+        }
+        for (const letters of ["Windows", "wide"]) {
+          if (letters === "wide") await wider(page);
+          await inside(page);
+        }
+      });
+  });

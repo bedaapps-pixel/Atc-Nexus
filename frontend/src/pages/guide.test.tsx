@@ -76,7 +76,7 @@ const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, 
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
   { it: "the menu", go: () => open("/overview"), press: Object.values(PAGE) },
   { it: "Overview", go: () => open("/overview"), stands: [HEADS.orders, HEADS.materials, CRITICAL.label, OVERDUE.label] },
-  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide] },
+  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
   {
     it: "the panel of an order that waits",
     go: () => open(to.order(ORDERS.find((r) => r.status === "short")!.ref)),
@@ -135,6 +135,22 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   },
   { it: "Errors", go: () => open("/settings/errors"), press: [FAULTS.look] },
   { it: "Activity", go: () => open("/settings/activity"), press: [EXPORT] },
+  ...[
+    { of: "an order", at: to.order(ORDERS[0]!.ref) },
+    { of: "a material", at: to.material({ code: "BM-0170", uom: "PC" }) },
+    { of: "a supplier", at: to.supplier(new Plant().buying(6).calls[0]!.key) },
+  ].map(({ of, at }) => ({ it: `the panel of ${of}, for a task`, go: async () => { open(at); await userEvent.click(await within(await screen.findByRole("complementary")).findByRole("button", { name: TEAM.give })); await screen.findByRole("dialog"); }, press: [TEAM.giveIt] })),
+  { it: "Tasks", go: () => open("/tasks"), press: [TEAM.tasks, TEAM.mine, TEAM.notices, TEAM.give] },
+  { it: "a task", go: () => open("/tasks?open=1"), press: [TEAM.hand, TEAM.complete] },
+  { it: "Settings, for a Super Admin", go: () => open("/settings"), press: [TEAM.accounts, TEAM.rights] },
+  { it: "Accounts", go: () => open(to.accounts()), press: [TEAM.add] },
+  { it: "the form for another account", go: async () => { open(to.accounts()); await press(TEAM.add); }, press: [TEAM.make] },
+  {
+    it: "the panel of an account",
+    go: async () => { open(to.accounts(3)); await userEvent.click((await within(await screen.findByRole("complementary")).findAllByRole("checkbox")).find((c) => !(c as HTMLInputElement).disabled)!); },
+    press: [TEAM.saveRights, TEAM.password, TEAM.close],
+  },
+  { it: "an account that is closed", go: () => open(to.accounts(5)), press: [TEAM.reopen] },
 ];
 
 describe("what the guide names", () => {
@@ -144,9 +160,9 @@ describe("what the guide names", () => {
     for (const name of some) await canPress(name);
   });
 
-  it("is looked for above, each word of it, but for the pages that are not here yet", () => {
+  it("is looked for above, each word of it", () => {
     const looked = WHERE.flatMap((p) => [...(p.press ?? []), ...(p.stands ?? [])]);
-    expect(named.filter((n) => !looked.includes(n) && !Object.values(TEAM).includes(n))).toEqual([]);
+    expect(named.filter((n) => !looked.includes(n))).toEqual([]);
     expect(Object.values(TEAM).filter((n) => !named.includes(n))).toEqual([]);
   });
 

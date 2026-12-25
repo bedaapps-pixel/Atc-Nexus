@@ -26,21 +26,21 @@ function nowSays(of: Changed): string {
   return of.now === "late" ? `${of.label} is late now` : `${of.label} has another day`;
 }
 
-/** `href`: where it leads. None: there is nothing more to see. */
-export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href?: string } {
+/** `href`: where it leads. */
+export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href: string } {
   const by = n.by.fullName;
-  const href = n.task ? to.tasks({ open: n.task.id }) : undefined;
+  const href = to.tasks({ open: n.task?.id });
   if (n.kind === "given" || n.kind === "handed")
     return { title: n.kind === "given" ? `${by} gave you ${quoted(n.task)}` : `${by} handed over ${quoted(n.task)} to you`, body: n.of.due ? `Wanted by ${format.date(n.of.due)}` : undefined, href };
   if (n.kind === "taken") return { title: `${by} handed over ${quoted(n.task)} to ${n.of.to}`, body: "It is not on your list any more.", href };
   if (n.kind === "said") return { title: `${by} wrote on ${quoted(n.task)}`, body: n.of.words, href };
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
-  if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}` };
+  if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
   const { did, cutoff, tasks, things, more } = n.of;
   const named = [...things.map(nowSays), ...(more ? [`${format.number(more)} more`] : [])].join("; ");
   return {
     title: `${by} ${did === "published" ? "published" : "went back to"} the files of ${format.date(cutoff)}`,
     body: `${tasks === 1 ? "One of your tasks speaks" : `${format.number(tasks)} of your tasks speak`} of something that changed: ${named}.`,
-    href: href ?? to.tasks(),
+    href,
   };
 }

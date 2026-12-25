@@ -211,7 +211,7 @@ export const EVERYONE: Topic[] = [
     title: "Give a task",
     right: "tasks",
     steps: [
-      step`Open the order, the material or the supplier it is about, and press ${w(TEAM.give)}. For anything else, press it on the page ${w(TEAM.tasks)}.`,
+      step`Open the order, the material or the supplier it is about, and press ${w(TEAM.give)}. In a line of a delivery and in an opened report it stands under ${w(TEAM.tasks)}. For anything else, press it on the page ${w(TEAM.tasks)}.`,
       step`Say in a few words what has to be done, and choose one person. A day is not needed.`,
       step`Press ${w(TEAM.giveIt)}. The person is told in Nexus, and nowhere else.`,
       step`A task changes no figure. When a new plan settles the matter, the task says so and stays open until a person completes it.`,
