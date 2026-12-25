@@ -1,5 +1,7 @@
 # What was decided, when and by whom
 
+Newest seen: 0.17.7. It is a change of its own, after the second release.
+
 | Day | Decision | By |
 |---|---|---|
 | 19 December 2026 | The difference of deliveries and stock report counts in both directions, 0.001 | The owner |
@@ -25,6 +27,9 @@
 | 25 December, 10:32 UTC | The far edge of a list stands still while it is moved: no column is covered and the list is not pulled to one; a fade of one width says that there is more. Each list can fill the window and come back | The owner |
 | 25 December, 10:39 UTC | `hadi-gate` no longer holds a merge; its files stay. The five other checks of `main`, a trial in a browser and a second reader do | The owner |
 | 25 December, 10:54 UTC | What a page holds fills its whole width, on every page, from now on | The owner |
+| 25 December, 11:22 UTC | The lists to choose from are Nexus' own, by the pictures that were shown; several choices in one filter follow by themselves. `Chooser` stands on the `Popover` of `hadi-ui` until the library has a sheet for the phone, a button that takes a choice off and a short list without a search box | The owner, by a button |
+| 25 December, 11:48 UTC | The menu: small models of what stands in the factory, in the angle of the mark, chosen from three pictures (the others: flat shapes in two colours, words alone). Copper comes beside green, in these signs alone | The owner |
+| 25 December, 11:45 UTC | Small finished pieces go out together: one branch, one reader who built none of it, one full round. What fails is taken out and the rest goes; a wrong figure goes out alone at once, and large work alone | The owner |
 | 25 December, 12:34 UTC | An excluded material is on no page, in no report, file or search, and in no count; an order says how many it leaves out and not which. R042 and R043 say so now; stock and the states of orders are worked out as before | The owner |
 
 ## Piece 2

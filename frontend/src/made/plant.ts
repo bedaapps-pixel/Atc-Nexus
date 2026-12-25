@@ -594,7 +594,13 @@ export class Plant {
     return { request: row.request!, qty: row.qty!, by: row.target, held: MATERIALS.find((m) => m.n === n)!.held, orders };
   }
 
-  overview(months: Months, revision: number, shown = 10): Overview {
+  private starts = (rows: OrderRow[], months: string[]): Overview["starts"] =>
+    months.map((month, i) => {
+      const of = rows.filter((r) => r.start && (r.start.slice(0, 7) === month.slice(0, 7) || (!i && r.start < month)));
+      return Object.fromEntries(STATES.map((state) => [state, of.filter((r) => r.status === state).length]).filter(([, n]) => n));
+    });
+  /** `below` is known to the stockroom, which stands on this plant. */
+  overview(months: Months, revision: number, shown = 10, below: Overview["below"] = monthsFrom(months === 1 ? 3 : months).map(() => 0)): Overview {
     const wide = months === 1 ? 3 : months;
     const { actions: all, calls, counts } = this.buying(wide);
     const rows = this.in(months).map((o) => o.row);
@@ -629,7 +635,7 @@ export class Plant {
       revision, cutoff: CUTOFF, months: { orders: monthsFrom(months), materials: monthsFrom(wide) },
       orders: { all: rows.length, ready: count("ready"), short: count("short"), unconfirmed: readiness.reduce((sum, r) => sum + r.unconfirmed, 0) },
       pairs: Object.fromEntries(Object.keys(ACTIONS).map((kind) => [kind, counts[kind as Action].pairs])) as Overview["pairs"],
-      needed: pairsOf(late.filter((r) => r.qty)), unsure: pairsOf(late.filter((r) => r.qty === null)), readiness,
+      needed: pairsOf(late.filter((r) => r.qty)), unsure: pairsOf(late.filter((r) => r.qty === null)), readiness, starts: this.starts(rows, monthsFrom(months)), below,
       critical: { count: critical.length, rows: critical.slice(0, shown) }, suppliers: { count: suppliers.length, rows: suppliers.slice(0, shown) },
     };
   }

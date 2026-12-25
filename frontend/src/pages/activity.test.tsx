@@ -8,6 +8,7 @@ import { App } from "../App";
 import { pretend, type Scene } from "../made/server";
 import { teamAnswers } from "../made/team";
 import { ACTIVITY } from "../words/activity";
+import { choicesOf, choose } from "../test-choose";
 
 let asked: { url: string; body?: Record<string, unknown> }[] = [];
 const serve = (...scenes: Scene[]) => {
@@ -57,12 +58,12 @@ it("turns to the next page behind the line it began with, and another question b
   await userEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(await screen.findByText("101 to 200 of 230 lines")).toBeTruthy();
   expect([last().get("page"), last().get("before")]).toEqual(["2", "231"]);
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: ACTIVITY.columns.did }), "Signing in");
+  await choose(screen.getByRole("combobox", { name: ACTIVITY.columns.did }), "Signing in");
   await waitFor(() => expect(router.state.location.search).toBe("?kind=sign_in"));
   await waitFor(() => expect([last().get("page"), last().get("before"), last().get("kind")]).toEqual(["1", null, "sign_in"]));
   await waitFor(async () => expect((await rows()).every((r) => r[2] === "Signed in")).toBe(true));
   // What is searched for begins there too.
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: ACTIVITY.columns.did }), "");
+  await choose(screen.getByRole("combobox", { name: ACTIVITY.columns.did }), "");
   await userEvent.click(await screen.findByRole("button", { name: "Next" }));
   await waitFor(() => expect(router.state.location.search).toBe("?page=2&before=231"));
   await userEvent.type(screen.getByRole("searchbox"), "rana");
@@ -114,7 +115,7 @@ it("the kinds and the people of the choices are those that the server names", as
   serve();
   open();
   await table();
-  const choices = (name: string) => within(screen.getByRole("combobox", { name })).getAllByRole("option").map((o) => o.textContent);
-  expect(choices(ACTIVITY.columns.did)).toEqual([ACTIVITY.everything, ...teamAnswers.activity.kinds.map((k) => k.words)]);
-  expect(choices(ACTIVITY.columns.who)).toEqual([ACTIVITY.everybody, ...teamAnswers.activity.people.map((p) => p.fullName)]);
+  const choices = (name: string) => choicesOf(screen.getByRole("combobox", { name }));
+  expect(await choices(ACTIVITY.columns.did)).toEqual([ACTIVITY.everything, ...teamAnswers.activity.kinds.map((k) => k.words)]);
+  expect(await choices(ACTIVITY.columns.who)).toEqual([ACTIVITY.everybody, ...teamAnswers.activity.people.map((p) => p.fullName)]);
 });

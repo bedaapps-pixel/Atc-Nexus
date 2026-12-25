@@ -1,6 +1,6 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy } from "lucide-react";
-import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
+import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { use, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
@@ -9,6 +9,7 @@ import type { Batch, Data } from "./api/data";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
+import { Chooser } from "./Chooser";
 import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
@@ -214,11 +215,10 @@ export function Period<Of extends Months>({ months, plan, onChange }: { months: 
   const { format } = useHadi();
   const counts = typeof months === "number" ? [...new Set([...MONTHS, months])].sort((a, b) => a - b) : MONTHS;
   return (
-    <Select
-      className="nx-pick"
-      aria-label="Period"
+    <Chooser
+      label="Period"
       value={String(months)}
-      onChange={(e) => onChange(Number(e.target.value) === plan.defaultMonths ? null : e.target.value)}
+      onChange={(v) => onChange(Number(v) === plan.defaultMonths ? null : v)}
       options={[...(typeof months === "number" ? [] : [{ value: months as string, label: spanOf(months, format) }]), ...counts.map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))]}
     />
   );

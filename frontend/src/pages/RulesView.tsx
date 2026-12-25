@@ -74,11 +74,13 @@ function Read({ of }: { of: Rules }) {
           ]}
         />
       </Section>
-      <Words title="The state of an order" note="The first of these that is true of the order, of one of its materials or of a part that is made for it." of={Object.values(STATE)} as={Status} />
-      <Words title="The state of one material in an order" of={(Object.keys(LINE_MEANS) as (keyof typeof LINE)[]).map((k) => ({ ...LINE[k], means: LINE_MEANS[k] }))} as={Status} />
-      <Words title="The state of a material" of={GROUPS.map(({ label, means, of: [first] }) => ({ label, means, tone: CONDITION[first!].tone }))} as={Status} />
-      <Words title="What to do about a material" of={Object.values(TO_DO)} as={Badge} />
-      <Words title="What to do about an order" note={`“${UNCONFIRMED}” stands wherever an order hangs on a late delivery.`} of={(Object.keys(TODO) as (keyof typeof TODO)[]).map((k) => ({ ...TODO[k], means: TODO_MEANS[k] }))} as={Badge} />
+      <div className="nx-pairs">
+        <Words title="The state of an order" note="The first of these that is true of the order, of one of its materials or of a part that is made for it." of={Object.values(STATE)} as={Status} />
+        <Words title="The state of one material in an order" of={(Object.keys(LINE_MEANS) as (keyof typeof LINE)[]).map((k) => ({ ...LINE[k], means: LINE_MEANS[k] }))} as={Status} />
+        <Words title="The state of a material" of={GROUPS.map(({ label, means, of: [first] }) => ({ label, means, tone: CONDITION[first!].tone }))} as={Status} />
+        <Words title="What to do about a material" of={Object.values(TO_DO)} as={Badge} />
+        <Words title="What to do about an order" note={`“${UNCONFIRMED}” stands wherever an order hangs on a late delivery.`} of={(Object.keys(TODO) as (keyof typeof TODO)[]).map((k) => ({ ...TODO[k], means: TODO_MEANS[k] }))} as={Badge} />
+      </div>
     </>
   );
 }

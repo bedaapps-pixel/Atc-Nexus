@@ -1,9 +1,10 @@
-import { Badge, Button, Empty, Notice, SearchInput, Select, useHadi, useMedia, type Column } from "hadi-ui";
+import { Badge, Button, Empty, Notice, SearchInput, useHadi, useMedia, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { to } from "../addresses";
 import { keyOf, shortages, shortagesExcel, type ShortageRow, type ToDo } from "../api/materials";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, List, Named, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
@@ -31,14 +32,19 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
 
   /** What nothing is to be done about is looked up in Material Explorer. */
   const all = useMemo(() => (data?.rows ?? []).filter((r) => r.actions.length), [data]);
-  const rows = useMemo(() => {
-    const fits = finder(text);
-    // One order has to have both: a group with a SEC item of another one is nobody.
-    const asks = (data?.asks ?? []).map((a) => (!group || (a.group || NONE) === group) && (!sec || (a.sec || NONE) === sec));
-    return all.filter(
-      (r) => (!category || r.category === category) && (!action || r.actions.some((a) => a.kind === action)) && ((!group && !sec) || r.asks.some((i) => asks[i])) && fits(r),
-    );
+  /** The rows of these choices. What is not named here is as it was chosen. */
+  const leaves = useMemo(() => {
+    const said = all.filter(finder(text));
+    return (other: Partial<Record<"category" | "group" | "sec" | "action", string>> = {}) => {
+      const now = { category, group, sec, action, ...other };
+      // One order has to have both: a group with a SEC item of another one is nobody.
+      const asks = (data?.asks ?? []).map((a) => (!now.group || (a.group || NONE) === now.group) && (!now.sec || (a.sec || NONE) === now.sec));
+      return said.filter(
+        (r) => (!now.category || r.category === now.category) && (!now.action || r.actions.some((a) => a.kind === now.action)) && ((!now.group && !now.sec) || r.asks.some((i) => asks[i])),
+      );
+    };
   }, [all, data, text, category, group, sec, action]);
+  const rows = useMemo(() => leaves(), [leaves]);
   const columns = useMemo(() => columnsOf(format.date, phone), [format, phone]);
 
   const secsOf = (of: string) => (data?.asks ?? []).filter((a) => !of || (a.group || NONE) === of).map((a) => a.sec || NONE);
@@ -64,10 +70,10 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
       <Period months={months} plan={plan} onChange={show} />
-      <Pick label="Category" all="All categories" value={category} of={all.map((r) => r.category)} onChange={(v) => set({ category: v })} />
-      <Pick label="Product group" all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} onChange={(v) => set({ group: v, sec: secsOf(v).includes(sec) ? sec : null })} />
-      <Pick label="SEC item" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} onChange={(v) => set({ sec: v })} />
-      <Select className="nx-pick" aria-label="Action" placeholder="All actions" value={action} onChange={(e) => set({ action: e.target.value })} options={Object.entries(TO_DO).map(([value, a]) => ({ value, label: a.label }))} />
+      <Among label="Category" all="All categories" value={category} of={all.map((r) => r.category)} many={(v) => leaves({ category: v }).length} onChange={(v) => set({ category: v })} />
+      <Among label="Product group" all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} many={(v) => leaves({ group: v, ...(!secsOf(v).includes(sec) && { sec: "" }) }).length} onChange={(v) => set({ group: v, sec: secsOf(v).includes(sec) ? sec : null })} />
+      <Among label="SEC item" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} many={(v) => leaves({ sec: v }).length} onChange={(v) => set({ sec: v })} />
+      <Chooser label="Action" all="All actions" value={action} onChange={(v) => set({ action: v })} options={Object.entries(TO_DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: leaves({ action: value }).length }))} />
     </>
   );
   const unasked = data && !filtered ? data.lateUnasked : 0;
@@ -145,9 +151,9 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
 }
 
 /** A filter with what the plan has, each once. What the address asks for stands in it also when the plan does not have it: a filter that is on is seen. */
-function Pick({ label, all, value, of, name = (v) => v, onChange }: { label: string; all: string; value: string; of: string[]; name?: (value: string) => string; onChange: (value: string) => void }) {
+function Among({ label, all, value, of, name = (v) => v, many, onChange }: { label: string; all: string; value: string; of: string[]; name?: (value: string) => string; /** How many materials it leaves. */ many: (value: string) => number; onChange: (value: string) => void }) {
   const each = [...new Set(value ? [...of, value] : of)].sort((a, b) => Number(a === NONE) - Number(b === NONE) || a.localeCompare(b, undefined, { numeric: true }));
-  return <Select className="nx-pick" aria-label={label} placeholder={all} value={value} onChange={(e) => onChange(e.target.value)} options={each.map((v) => ({ value: v, label: name(v) }))} />;
+  return <Chooser label={label} all={all} value={value} onChange={(v) => onChange(v)} options={each.map((v) => ({ value: v, label: name(v), count: many(v) }))} />;
 }
 
 /** Every column stands in sight on a screen of 1440 with the menu open. On a phone what to do and what is missing come right after the code. */

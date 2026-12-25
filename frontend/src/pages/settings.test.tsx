@@ -11,6 +11,7 @@ import { LeftOut } from "../made/settings";
 import { EXCLUDED, NO_SEC } from "../words";
 import { STATE } from "../words/orders";
 import { BACK, EFFECT, FORM, LIST } from "../words/settings";
+import { choose } from "../test-choose";
 
 /** What was asked of the server, and with which body. */
 let asked: { url: string; body?: Record<string, unknown>; written?: string }[] = [];
@@ -178,7 +179,7 @@ describe("excluding", () => {
     serve("excluded");
     open("/settings");
     await userEvent.click(await screen.findByRole("button", { name: LIST.add }));
-    await userEvent.selectOptions(within(await panel()).getByRole("combobox"), "Consumables");
+    await choose(within(await panel()).getByRole("combobox"), "Consumables");
     const boxes = async () => (await within(await panel()).findAllByRole("checkbox")) as HTMLInputElement[];
     await waitFor(async () => expect((await boxes()).length).toBeGreaterThan(4));
     const free = (await boxes()).filter((b) => !b.disabled);

@@ -5,15 +5,16 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { signIn } from "./running";
+import { has, signIn } from "./running";
+import { choose } from "./choose";
 
 type Row = Record<string, string | number | null>;
 const READ = "import sys, json, openpyxl; b = openpyxl.load_workbook(sys.argv[1]); h, *r = b['Data'].values; print(json.dumps([b.sheetnames, [dict(zip(h, x)) for x in r], dict(b['Report Notes'].values)], default=str))";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
-  const there = await page.getByRole("navigation").getByRole("link").allInnerTexts();
-  test.skip(!["Overview", "MO Readiness", "Procurement", "Material Plan"].every((of) => there.includes(of)), "The pages are not switched on in this Nexus");
+  const there = await Promise.all(["Overview", "MO Readiness", "Procurement", "Material Plan"].map((name) => has(page, name)));
+  test.skip(there.includes(false), "The pages are not switched on in this Nexus");
 });
 
 async function written(page: Page, name: string, has = ["Data", "Report Notes"]): Promise<[Row[], Record<string, string>]> {
@@ -118,7 +119,7 @@ test("a report: its columns, its rows and their order are those of the page, als
   expect(seen.length).toBeGreaterThan(3);
   for (const [i, code] of seen.entries()) expect(code).toContain(String(file[i]!.Material));
 
-  await page.getByRole("combobox", { name: "Report", exact: true }).selectOption("Requirements");
+  await choose(page.getByRole("combobox", { name: "Report", exact: true }), "Requirements");
   const all = await heads("Requirements");
   const total = page.getByText(/^1 to \d+ of [\d,]+ requirements$/);
   await expect(total).toBeVisible();
@@ -126,7 +127,7 @@ test("a report: its columns, its rows and their order are those of the page, als
   await page.getByRole("columnheader").getByRole("button", { name: "Needs", exact: true }).click();
   await expect(page.getByRole("columnheader", { name: /Needs/ })).toHaveAttribute("aria-sort", "ascending");
   await page.getByRole("button", { name: /^Filters/ }).click();
-  await page.getByRole("combobox", { name: "State" }).selectOption("Uncovered Shortage");
+  await choose(page.getByRole("combobox", { name: "State" }), "Uncovered Shortage");
   await page.keyboard.press("Escape");
   await expect.poll(() => total.innerText()).not.toBe(whole);
   const many = Number((await total.innerText()).replace(/^.* of /, "").replace(/\D/g, ""));

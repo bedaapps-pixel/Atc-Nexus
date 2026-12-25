@@ -50,6 +50,11 @@ export class Stockroom {
   }
 
   list = (months: number): MaterialRow[] => [...this.asked.keys()].map((m) => this.of(m, months).row).sort(inTurn);
+  /** How many are below zero at the end of each month, for Overview. `skip`: so many months lie before the first. */
+  below = (skip: number, count: number): number[] => {
+    const short = this.list(skip + count).filter((r) => r.conditions.includes("short"));
+    return Array.from({ length: count }, (_, i) => short.filter((r) => (r.balances[skip + i] ?? 0) < 0).length);
+  };
   detail = (n: number, months: number): MaterialDetail | null => (this.asked.has(MATERIALS[n - 1]!) ? this.of(MATERIALS[n - 1]!, months).detail : null);
 
   idle(text: string): Omit<IdleMaterials, "revision"> {

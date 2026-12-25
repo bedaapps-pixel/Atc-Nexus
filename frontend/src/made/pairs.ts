@@ -799,6 +799,8 @@ export const pairAnswers = {
         {"group": "", "state": "short", "orders": 3, "unconfirmed": 0},
         {"group": "", "state": "ready", "orders": 1, "unconfirmed": 0},
       ],
+      "starts": [{"short": 5, "late": 1, "ready": 1}, {}, {}, {}, {}, {}],
+      "below": [3, 3, 3, 3, 3, 3],
       "critical": {
         "count": 3,
         "rows": [
@@ -2045,6 +2047,8 @@ export const pairAnswers = {
         {"group": "", "state": "short", "orders": 3, "unconfirmed": 0},
         {"group": "", "state": "ready", "orders": 1, "unconfirmed": 0},
       ],
+      "starts": [{"late": 1, "none": 1, "ready": 2, "short": 3}, {}, {}, {}, {}, {}],
+      "below": [2, 2, 2, 2, 2, 2],
       "critical": {
         "count": 2,
         "rows": [
