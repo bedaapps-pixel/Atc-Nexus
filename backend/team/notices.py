@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from django.db.models import Count, Max, QuerySet
+from django.db.models import Count, F, Func, JSONField, Max, Q, QuerySet
 from django.utils import timezone
 
 from planning.models import User
@@ -66,8 +66,12 @@ def unread(user: User) -> dict[str, int | None]:
 
 
 def theirs(user: User) -> QuerySet[Notice]:
-    """Those of a person, without the ones about a task that speaks of an excluded material."""
-    return left_out.shown(Notice.objects.filter(to=user, kind__in=KINDS))
+    """Those of a person, without the ones about a task that speaks of an excluded material, and without an alert of
+    which nothing is left."""
+    json = {"output_field": JSONField()}
+    named = Func(Func(F("detail__names"), function="jsonb_array_length", **json), function="to_jsonb", **json)
+    alone = Q(kind=ALERT, detail__names__contained_by=left_out.code_list(), detail__all=named)
+    return left_out.shown(Notice.objects.filter(to=user, kind__in=KINDS)).exclude(alone)
 
 
 def clean_up() -> None:

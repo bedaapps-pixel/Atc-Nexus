@@ -27,10 +27,11 @@ from ai.tables import TABLES, Field, Table
 from ai.tools import PERIODS_MOST, Desk
 from planning.excel import UNKNOWN
 from planning.models import Event, Excluded, KeptView, Material, Order, Site, User
+from team import notices
 from team.models import Grant, Notice, Task
 from tests.make import fixture, order_row, receipt_row, stock_row
 from tests.test_ai import NOTHING, Made, calls, is_there, says
-from tests.test_left_out import judge
+from tests.test_left_out import exclude, judge
 from tests.test_rights import signed_in
 from tests.test_server import PASSWORD, person, post, publish
 
@@ -749,6 +750,72 @@ def test_who_may_not_exclude_is_told_so_and_no_press_does_it(c, two):
     Grant.objects.filter(user__username="planner", right="leave_out").delete()
     Grant.objects.get_or_create(user=User.objects.get(username="planner"), right="assistant")
     assert presses(c, x, status=403)["code"] == "not_allowed" and not Excluded.objects.exists()
+
+
+def goes_on(c, x, question, *said) -> dict:
+    """The next question of the same conversation."""
+    talk = str(Ask.objects.get(key=x["key"]).talk.key)
+    there = post(c, "/api/ai/ask", key=str(uuid.uuid4()), question=question, talk=talk)
+    assert there.status_code == 200, there.json()
+    answer(take(), Made(*said))
+    return c.get(f"/api/ai/talks/{talk}").json()["asks"][-1]
+
+
+def test_a_conversation_carries_no_figure_over_an_exclusion(c, two):
+    """The plan keeps its number when it is worked out with another list, and its figures are others (R042)."""
+    short = calls("ask_table", **NOTHING | SHORT)
+    x = asks(c, "How many are short?", short, says("[[a1]] are short."))
+    before = x["answer"]["places"]["a1"]["value"]
+    x = goes_on(c, x, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
+    presses(c, x)
+    judge()
+    # The answer that names the old figure is sent back, since this conversation does not know it any more.
+    x = goes_on(c, x, "And now?", says("Still [[a1]]."), short, says("[[a1]] are short."))
+    assert x["answer"]["places"]["a1"]["value"] == before - 1
+
+
+def test_a_proposal_shown_again_after_the_material_came_back_is_refused(c, two):
+    x = asks(c, "Exclude RM-02", calls("propose_exclude", materials=["M1"], why="Bought"), says("[[p1]]"))
+    presses(c, x)
+    judge()
+    done, of = Ask.objects.get(key=x["key"]), Excluded.objects.get()
+    assert post(c, "/api/excluded/back", codes=[{"code": of.code, "uom": of.uom}], version=1).status_code == 200
+    judge()
+    Ask.objects.create(talk=done.talk, key=uuid.uuid4(), question="Again", state="done", answer=done.answer)
+    presses(c, {"key": str(Ask.objects.latest("pk").key)}, status=409)
+    assert not Excluded.objects.exists()
+
+
+def test_what_a_person_named_after_an_excluded_material_does_not_name_it(c, two, clock):
+    """The title of a report and of an alert, in the bell and in a file that is made afterwards."""
+    x = asks(
+        c, "Send me RM-02 every day at seven", calls("ask_table", **NOTHING | SHORT),
+        calls("make_report", **REPORT | {"title": "[[M1]] every morning", "headline": "Watch [[M1]]"}),
+        calls("propose_report", **KEEP), says("[[p1]]"),
+    )  # fmt: skip
+    presses(c, x)
+    user = User.objects.get(username="planner")
+    told = {"cutoff": "2026-12-02", "table": "materials"}
+    notices.from_nexus(
+        user, "alert", timezone.now(), title="RM-02 is short", names=["RM-02", "RM-01"], new=2, all=2, **told
+    )
+    notices.from_nexus(user, "alert", timezone.now(), title="Short", names=["RM-02"], new=1, all=1, **told)
+    # Of seven it names three, so something is left of it.
+    notices.from_nexus(user, "alert", timezone.now(), title="Many", names=["RM-02"], new=7, all=7, **told)
+    assert c.get("/api/notices").json()["unread"] == 3
+    exclude(c, ("RM-02", "KG"))
+    clock(Regular.objects.get().next_at + timedelta(seconds=5))
+    assert regular.round_of() == 1
+    c.post("/api/sign-in", json.dumps({"name": "planner", "password": PASSWORD}), content_type="application/json")
+    bell = c.get("/api/notices").json()
+    assert "RM-02" not in json.dumps(bell) and bell["unread"] == 3
+    assert [(n["of"]["title"], n["of"].get("all")) for n in bell["rows"]] == [
+        ("an excluded material every morning", None), ("Many", 6), ("an excluded material is short", 1),
+    ]  # fmt: skip
+    paper = Paper.objects.latest("pk")
+    assert papers.file_name(paper).startswith("an excluded material every morning")
+    of = zipfile.ZipFile(io.BytesIO(bytes(paper.excel)))
+    assert not [n for n in of.namelist() if b"RM-02" in of.read(n)]
 
 
 def test_a_change_meanwhile_is_told_and_nothing_is_excluded(c, two):

@@ -1,7 +1,8 @@
 """An excluded material is nowhere in Nexus (R042), so what the assistant said, drew and set up before it was excluded
 does not name it either, as long as it is excluded. What is kept stays as it is: once it counts again it is there.
 
-A file that was made is what it was on its day, as one that somebody took to their own computer."""
+A file that was made is what it was on its day, as one that somebody took to their own computer. One that is made now is
+written without them, also by a set-up of before (`papers.content`)."""
 
 from __future__ import annotations
 
@@ -19,7 +20,9 @@ class Unnamed:
     """`but`: words in which a person named it: what they typed is theirs."""
 
     def __init__(self, but: str = ""):
-        gone = {x for x in left_out.now().codes if x and not _whole([x]).search(but)}
+        gone = {x for x in left_out.now().codes if x}
+        if gone and but:
+            gone -= {*_whole(gone).findall(but)}
         self.codes = _whole(gone) if gone else None
         self.names = _names(gone) if gone else set()
 

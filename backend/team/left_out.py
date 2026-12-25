@@ -8,7 +8,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from django.db.models import Exists, F, Func, OuterRef, Q, QuerySet, TextField, Value
+from django.contrib.postgres.expressions import ArraySubquery
+from django.db.models import Exists, F, Func, JSONField, OuterRef, Q, QuerySet, TextField, Value
 from django.db.models.functions import Concat
 
 from planning.models import Excluded, Idle, Material, Site
@@ -40,6 +41,11 @@ class Unnamed:
 def now() -> Unnamed:
     keys = frozenset(Excluded.objects.values_list("code", "uom"))
     return Unnamed(keys, frozenset(_codes().values_list("code", flat=True)) if keys else frozenset())
+
+
+def code_list() -> Func:
+    """Those `codes` as a JSON list, inside the question of a page."""
+    return Func(ArraySubquery(_codes().values("code")), function="to_jsonb", output_field=JSONField())
 
 
 def _codes() -> QuerySet[Excluded]:
