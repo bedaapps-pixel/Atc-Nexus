@@ -46,11 +46,12 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_finder.py`, `frontend/src/search.test.ts`, `frontend/src/pages/links.test.tsx`, `frontend/e2e/find.spec.ts` | Row 13 of piece 2 from the material on: what Ctrl K finds and where it leads, that the server and the pages compare in one way, material, orders, order, supplier and back three times with filter, place and row | `npx playwright test find.spec.ts` in `frontend`, without Nexus |
 | `backend/tests/test_piece3_store.py`, `test_left_out.py` | The tables of piece 3; excluded materials: the judgement against a slow and simple one and against a plan without the material, on random plans; an empty list changes nothing; every answer and Excel file; two people, two workers and two processes at once | the same |
 | `frontend/src/pages/settings.test.tsx`, `frontend/e2e/settings.spec.ts` | Settings with its list and its form, by keyboard and on a phone; what the other pages say of an excluded material; the page reads again when its plan is judged again | `npm run check`; `npx playwright test settings` |
+| `backend/tests/test_pairs.py`, `whole.py`, `frontend/src/pages/pairs.test.tsx`, `frontend/e2e/pairs.spec.ts` | One need written twice (T085 to T087): what is found and offered; the calculation against a slow and simple one on random plans; nothing decided, nothing changed; the look before against the new figures; two people, new files, a changed list, another plan and back, undo, each while the worker is at it; the page and its panel in every state, by keyboard and on a phone | `python -m pytest tests/test_pairs.py` in `backend`; `npm run check`; `npx playwright test pairs` |
 | `python -m tools.sample FOLDER DATE plant` | Made-up files with as many rows as the plant's of 16 December 2026: 1,669 materials, 9,231 orders, 112,841 lines, 1,486 deliveries, about as many findings. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
 | `backend/tests/test_sample.py` | That those files have these sizes, and that a day always gives the same files | `python -m pytest` in `backend` |
 | `scripts/try-gap.sh` | That a release leaves nobody without an answer: real containers behind a Traefik, asked all the time | by itself; in the checks the job `gap`, only when the change can touch the server or a release (`scripts/touches-release.sh`) |
 | `scripts/try-release.sh`, `try-worker.sh`, `try-backup.sh`, `try-limits.sh` | Releases that go wrong, a dead worker, a backup that brings all back, requests that are too large or stop half way | `scripts/…`, the last three after `try.sh` |
-| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database; and the same with an excluded material, which the version before does not know. Held side by side are the quantities that both versions give | `scripts/try-back.sh`, by itself |
+| `scripts/try-back.sh` | Row 1 of piece 2, without a person: the version of `live` with published plans, then this one, back, and this one again, on one database; the same with an excluded material, and with a need that was taken off because it is written twice, which the version before does not know. Held side by side are the quantities that both versions give | `scripts/try-back.sh`, by itself |
 | `backend/tools/compare.py` | The plant's own files against the results of the old Nexus | by hand, where those files are allowed to be |
 
 ## The scenarios of the specification
@@ -70,7 +71,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | A11 | Test | `test_a11_a_reservation_is_an_order_like_any_other` |
 | A12 | Test | `test_a5_a12_a24_a25_same_day_goes_by_number_not_by_row_hour_or_prefix` |
 | A13 | Test | `test_a13_equal_lines_are_two_needs` |
-| A14 | Not in this piece | Piece 3: the same need written twice. The Odoo files carry no proof of an overlap, so nothing is taken off today and both needs count in full (page 13) |
+| A14 | Test | `test_t086_a13_a14_10_and_6_with_4_proven_and_with_all_6`, `test_t086_a14_from_the_yes_to_every_page` |
 | A15 | Test | `test_a15_what_was_consumed_already_does_not_lower_the_need_of_an_order_to_close` |
 | A16 | Test | `test_a3_a16_a17_only_open_orders_ask` |
 | A17 | Test | `test_a3_a16_a17_only_open_orders_ask` |
@@ -245,7 +246,8 @@ Written with the plan; the last column is filled by whoever walks the row on the
 | C5, C39, A9, A46 | T056 | In the answer of Overview, `test_overview.py` (names as above); the order of p17 for materials (R035) and suppliers (R036): `test_c5_many_made_up_plans_agree_…`, `test_t056_c39_…`, `test_a9_…`, `test_a46_…`; page 14 `test_t056_every_late_delivery_…`, page 17 `test_t056_readiness_…` |
 | A22, A40, A53, I05 by product, country, supplier | T058 | In the files; the reports of piece 3 again |
 | I10 | T059 to T064 | Narrow browser, keyboard, panel, copying. Real Excel: row 12 |
-| A14, I09 | piece 3 | |
+| A14 | T086 | Piece 3, below |
+| I09 | piece 3 | |
 | I07 | piece 4 | |
 
 ## The scenarios for piece 3
@@ -254,7 +256,7 @@ Written with the plan; the last column is filled by whoever walks the row on the
 |---|---|---|
 | C20, A26, A27, A44, I09 | T080, T081 | The ledger, the page and the file |
 | A47, A48, A49, I06 | T083, T084 | The judgement and the list |
-| A13, A14, C7 | T085, T086 | Pairs and deductions |
+| A13, A14, C7 | T085, T086 | Pairs and deductions, `test_pairs.py` (`test_t085_…`, `test_t086_…`) |
 | I05 by product, country, supplier; A40, A53 | T089 | The reports |
 | p19, kept views | T088, T090 | Two computers, one name |
 

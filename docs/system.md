@@ -106,9 +106,9 @@ Limits set while building: a quantity over 10¹² or a day outside 2000 to 2099 
 | D016 | The pages go out one by one, each behind a switch until its release | Finished work is not kept waiting, and nobody sees half a page | One release at the end | The owner: as fast as possible, without faults |
 | D017 | Other periods are added up when they are asked for, from the stored needs and deliveries | Twelve months by week for every material would be 52 more figures each, and few are read | Storing them with the plan | Assumed, piece 3 |
 | D018 | When the list of excluded materials changes, the worker judges the kept plans again; the revision stays and `Site.exclusions` grows; each plan keeps the state it was judged with (`Batch.judged`) | No quantity changes, so nobody's preview is refused; and no page works the judgement out by itself | Judging on every request: slow, and each page could differ | Built, T083 |
-| D019 | A deduction marks the plan `due`; the worker works it out again from its own files, and the revision grows in the same transaction as the figures | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Assumed, piece 3 |
-| D020 | A deduction ends with its upload; the next one offers it to be confirmed again | The specification ties it to one upload, and the rows may have changed | Carrying it on by itself: a need could vanish unseen | Assumed, piece 3 |
-| D021 | D004 gets two exceptions: a deduction, and the judgement after a change of the excluded materials. Both are done by one function from the files, the deductions and the list, with `Site` locked while it writes, and what the server keeps in memory is keyed by `Batch.written`, which grows with every writing | A published plan otherwise never changes | A new plan for each change: ten kept plans would soon be ten versions of one day | Assumed, piece 3 |
+| D019 | A deduction marks the plan `due`; the worker works it out again from its own files, and the revision grows in the same transaction as the figures | It changes figures, so whoever has the page or a file of before has to know | A correction laid over the result: two truths | Built, T086 |
+| D020 | A deduction ends with its upload; the next one offers it to be confirmed again | The specification ties it to one upload, and the rows may have changed | Carrying it on by itself: a need could vanish unseen | Built, T086 |
+| D021 | D004 gets two exceptions: a deduction, and the judgement after a change of the excluded materials. Both are done by one function from the files, the deductions and the list, with `Site` locked while it writes, and what the server keeps in memory is keyed by `Batch.written`, which grows with every writing | A published plan otherwise never changes | A new plan for each change: ten kept plans would soon be ten versions of one day | Built, T083 and T086 |
 
 ## The parts
 
@@ -167,6 +167,15 @@ flowchart TB
   excluded --> steps
   excluded --> excel
   excluded --> db
+  web --> pairs["pairs: one need written twice: the list, the look before, the yes and the undo"]
+  pairs --> deductions["deductions: what was taken off, by whom and why; what goes over to the next plan"]
+  pairs -- "what fits, what would change" --> calc
+  pairs -- "a yes waits for the worker" --> steps
+  pairs --> excel
+  jobs -- "what is taken off" --> deductions
+  store -- "written twice with" --> deductions
+  deductions --> calc
+  deductions --> db
   web --> hands["hands: if material changed hands: reads what is touched, writes nothing"]
   hands --> calc
   hands -- "the turn of what holds an order" --> orders
@@ -212,6 +221,7 @@ flowchart TB
   subgraph calc["backend/engine: knows neither the database nor the pages"]
     workbooks["workbooks: reads and refuses the files"]
     allocate["allocate: who gets what"]
+    twins["pairs: who may be written twice, and what may be taken off"]
     advice["advice: what to do"]
     months["months: month by month"]
     waits["steps: what an order waits for, whose answer frees it"]
@@ -222,6 +232,7 @@ flowchart TB
     allocate --> readiness
     waits --> readiness
     readiness --> model --> rules
+    twins --> model
     workbooks --> model
   end
 ```
@@ -230,7 +241,7 @@ flowchart TB
 backend/engine/      the calculation: plain Python, tried on the worked examples
 backend/planning/    tables, the queue, the answers to the pages, the Excel files
 backend/nexus/       settings and addresses
-backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
+backend/tests/       test_acceptance (the calculation), test_steps (what an order waits for), test_server (the road of an upload), test_steps_store (where the steps are kept), test_notes (reasons and marks), test_orders (the list of orders), test_order (one order), test_hands (material that changes hands), test_hands_answers (the same as the panel asks for it), test_finder (what Ctrl K finds, and how a search compares), test_buying (Procurement), test_overview (Overview), test_material_book (Material Explorer, Material Plan, Shortage Analysis and their file), test_lists_excel (the files of the other lists), test_piece3_store (the tables of piece 3), test_left_out (excluded materials: the judgement, every answer and file, the list), test_pairs (one need written twice), whole (all that is said of a plan, to hold two versions against each other), test_answers (the real answers, kept for the pages), test_limits (what is refused), make (made-up data)
 backend/tools/       compare (against the old results), sample (made-up files)
 frontend/src/        App (frame, door, search), pages/ (each loaded when it is opened), parts.tsx and hooks.ts (what they share), words/, api/ (what is asked of the server, a file for each page), addresses.ts (every link, and where an address of before leads), switches.ts (what is not released yet), made/ (made-up answers, never in a build)
 frontend/vendor/     hadi-ui, as it was taken in
@@ -244,7 +255,7 @@ docs/                this
 
 ## The data
 
-One upload is a *batch*: its files, and what was found in them and worked out from them. The files are written when they arrive, the results later by the worker, all in one go; a preview that must be compared again gets new results in place of the old. After publishing no figure of it changes; only what each order waits for is filled in when it is not there, and the state of an order is put right by R021, R022 and R033 (D014). `Site` is one row that says which batch is in use; its *revision* grows with every change. The pages send the revision they were read at with each question about the plan; when it is another one by now, the answer is a refusal, and the page reads again.
+One upload is a *batch*: its files, and what was found in them and worked out from them. The files are written when they arrive, the results later by the worker, all in one go; a preview that must be compared again gets new results in place of the old. After publishing no figure of it changes; only what each order waits for is filled in when it is not there, the state of an order is put right by R021, R022 and R033 (D014), and a deduction or a change of the excluded materials is worked in (D021). `Site` is one row that says which batch is in use; its *revision* grows with every change. The pages send the revision they were read at with each question about the plan; when it is another one by now, the answer is a refusal, and the page reads again.
 
 ```mermaid
 erDiagram
@@ -426,9 +437,11 @@ erDiagram
 
 **Excluded materials.** `Excluded` is the list, `Site.exclusions` its version; it grows with every change, and a change names the version it read (409 `changed` with the list of now). The files are given out as before; `engine/readiness.py`, `steps.py` and `advice.py` then judge without the codes of the list. A new upload and every published plan go through one function, `jobs._written`: it reads the list, works the plan out from its files, and writes with `Site` locked; when the list changed in between it writes nothing and begins again. The one in use comes first, 7 to 9 seconds at the size of the plant; an upload that waits goes before the others. `store.save` writes a new plan, `store.judge` only what a judgement changes. A plan that cannot be judged again keeps what it says and gets −1 in `judged`.
 
-`/api/revision` says `judging` (`ready`, `pending`, `never`) and `written`. The revision stays, so a page sends beside it which writing it shows, in the header `Nexus-Written`; when that is another one by now the answer is 409 `stale`, and the page reads all of itself again. So no page and no file holds the old state beside the new one. A call without the header is not held to it.
+`/api/revision` says `judging` (`ready`, `pending`, `never`, and `due` after a deduction) and `written`. The revision stays, so a page sends beside it which writing it shows, in the header `Nexus-Written`; when that is another one by now the answer is 409 `stale`, and the page reads all of itself again. So no page and no file holds the old state beside the new one. A call without the header is not held to it.
 
-**What piece 3 adds** (built with T082; only added; `Material`, `Receipt`, `Finding` and `Idle` also got `excluded`, as it was when the plan was judged):
+**One need written twice.** A pair is an open MO and an open PCON with one sales line and one product (`engine/pairs.py`); it is found when the page asks and stored only when somebody decides. It changes no figure. A person types what is written twice and how they know it, and sees what would change (`pairs.look`, from the materials that are touched, D013). The yes needs the right to publish. It locks `Site`, writes the `Deduction` and marks the plan `due`; no figure changes yet. The worker takes that plan next and works it out by `jobs._written`, which reads the deductions beside the list and compares both again before it writes. `Need.qty` is what counts and `Need.off` what was taken off: together they are the file. The revision grows in the same transaction when the plan is the one in use, 11 to 14 seconds after the yes at the size of the plant. Meanwhile `/api/revision` says `judging` `due`, the pages say it too, and every other decision is refused (409 `working`). An undo goes the same way; its rows go when the figures are written. If the plan cannot be worked out, the decision is taken back, the figures stay, and the pair says so (`Pair.work`). A published plan starts with every need in full: “two real needs” goes over to it, a deduction is offered to be confirmed again (`Pair.again`), and both only when the two orders say the same as before.
+
+**What piece 3 adds** (built with T082, and `NEED.off`, `PAIR.work` and `PAIR.again` with T086; only added; `Material`, `Receipt`, `Finding` and `Idle` also got `excluded`, as it was when the plan was judged):
 
 ```mermaid
 erDiagram
@@ -442,6 +455,9 @@ erDiagram
   }
   ORDER {
     int left_out "how many of its materials are excluded; empty: written by a version that knows no list"
+  }
+  NEED {
+    decimal off "taken off because it is written twice; qty is what is left"
   }
   EXCLUDED {
     int id PK
@@ -462,6 +478,8 @@ erDiagram
     string order_ref "the MO"
     string reservation_ref "the PCON"
     string decision "look, both, off"
+    string work "due: not in the figures yet; fail: taken back"
+    json again "what was taken off in the plan before, to be confirmed"
     int by_id FK
     datetime at
     int version
@@ -531,6 +549,7 @@ Why the ties are so:
 | Nobody knows who changed the plan | `Event`: who uploaded, published, went back, dropped an upload, took the Excel file, wrote a reason or copied a message (each with what stood there before). Accounts made on the server do not stand there |
 | The same files twice | The same files for the same day as the plan in use are known by their content and refused. With a later day they are a new plan, with an earlier one they are refused as all files are (p5). A wrong day is put right by using a kept plan again whose day is not after the right one, then sending the files with the right day, and the classification with them when that plan has another one: the page says so until the next plan is published. When that plan was made from the same files for the right day, using it again is all |
 | Two people publish | A lock, the revision, and one upload at a time |
+| Two people decide about one pair | The version of the pair, the lock on `Site`, and one decision at a time: the second is shown what the first one did, and nothing is taken off twice |
 | Two people write a reason to one order (piece 2) | Each writes against the version they read; the second is shown the first one's |
 | A bad file takes the place of the plan | It never becomes `ready` |
 | Another system is slow or calls twice | Not needed: Nexus speaks to no other system |

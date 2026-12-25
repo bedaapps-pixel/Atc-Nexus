@@ -28,5 +28,16 @@ ok: an independent reader who did not write the plan, 24 December 2026. A second
 None.
 
 ## Built
+On 24 and 25 December 2026, behind the switch `twice`: `/data/twice`, `DataTabs.tsx`, `PairsView.tsx`, `PairPanel.tsx`, `words/data.ts`.
+- **Other than the drawing: no quantity stands in a box by itself.** Each box is empty, with “Put in 6” beside it, one press for one material. Nothing is taken off that nobody put in, and there is no button for all of them.
+- Which of the two asks for less is chosen; the reservation at first.
+- The button says what is missing: “Say how much is written twice”, “Say how you know it”, “Working out what would change”. A press on it leads there. Only what was looked at can be approved.
+- What was taken off in the plan before is shown with its proof and its name; “Put these quantities in” fills the boxes, and the proof is asked for again.
+- The unit stands with the name of the material and not in the box: a long one ran over the number.
+- Where a need was taken off it is said: in the line with the day of the files (“2 taken off”, with the way to the list), in Material Explorer, Material Plan, Shortage Analysis, Procurement and Overview beside the material, in the panel of a material with both orders, the proof and who approved it, in MO Readiness as “Written twice with”, and in Report Notes of every file.
+- The page asks every second and a half while the plan is being worked out, and says when it is done, or that the decision was taken back.
+- On a phone the line with the day of the files may take two lines, since more can stand in it.
+
+Run: `pairs.test.tsx` (20) on the answers of the server; `e2e/pairs.spec.ts` (12: 1440, 1280 and 390, light and dark, wide letters, keyboard, phone, axe); all specs of the pages, and those that need a running Nexus. Looked at in a running Nexus with 9,231 orders and 230 pairs, light and dark, at the three widths.
 
 ## Review
