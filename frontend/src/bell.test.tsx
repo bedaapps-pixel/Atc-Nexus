@@ -43,7 +43,10 @@ it("the bell says how many are unread on any page, and one that is opened leads 
   const router = open();
   await userEvent.click(await bell("Notifications: 2"));
   const all = within(await screen.findByRole("dialog"));
-  expect(all.getAllByRole("listitem").map((l) => l.textContent)).toEqual([
+  // Above them stand the tasks: the late one first.
+  await waitFor(() => expect(all.getAllByRole("listitem")).toHaveLength(8));
+  expect(all.getAllByRole("listitem").slice(0, 4).map((l) => l.querySelector("b")!.textContent)).toEqual(["Has it left?", "Why does it still wait?", "Ask for a day", "Read it with the store"]);
+  expect(all.getAllByRole("listitem").slice(4).map((l) => l.textContent)).toEqual([
     expect.stringMatching(/^Omar Planner published the files of 1 Dec 20262 of your tasks speak of something that changed: P\/MO\/00002 is now “Uncovered Shortage”; RM-01 is now “Runs short”\./),
     expect.stringMatching(/^“Read it with the store” is completedBy Omar Planner/),
     expect.stringMatching(/^Omar Planner handed over “Count it in the store” to you/),

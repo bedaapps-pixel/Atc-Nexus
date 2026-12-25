@@ -128,7 +128,7 @@ export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Bat
       <Files />
       <span className="nx-plan-says">
         <span>
-          <b className="nx-plan-day">{format.date(active.cutoff)}</b>
+          {more && <span className="hd-sr">Files of </span>}<b className="nx-plan-day">{format.date(active.cutoff)}</b>
           {old && <> <span className="nx-bit">· {format.count(days, DAYS)} old{mayPublish && <> <Link to="/data" title="Upload new files">Upload</Link></>}</span></>}
         </span>{" "}
         <span>

@@ -119,7 +119,7 @@ function Mine({ many, touched, onStop, onClose }: { many: number; touched: strin
   );
 }
 
-/** The foot of the menu. On a desk the ring stands beside the account. */
+/** The foot of the menu. On a desk the ring stands beside the account; its place is there before the ring is, so that an open menu stays open when it comes. */
 export const Account = ({ ring, children }: { ring: ReactNode; children: ReactNode }) => (ring ? <div className="nx-foot">{children}{ring}</div> : children);
 /** Who is signed in, by the first letters of the first and the last name. They are drawn (menu.css) and not written: the button says the whole name. */
 export function Initials({ of }: { of: string }) {

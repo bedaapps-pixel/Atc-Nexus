@@ -272,15 +272,14 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
     if (instead) return instead;
     if (error && !reading) return <Failed title="The actions could not be read" onRetry={again}>{error.message}</Failed>;
     if (reading && (!data || old || error)) return <Loading rows={8} label={`Loading: ${label}`} />;
-    if (!rows) return empty;
     return (
       <>
-        <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} />
+        {!rows ? empty : <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} />}
         <div className="hd-table-foot">
           <span>{tab.means}{late.length > 0 && ` ${LATE_NEEDED(ofLate(late), ofLate(late.filter((r) => r.qty)), unsure.length ? ofLate(unsure) : null)}`}</span>
           <span className="hd-end">{[by === "supplier" && groups.some((g) => g.call) && format.count(groups.filter((g) => g.call).length, SUPPLIERS), format.count(pairs, MATERIALS), format.count(rows, ACTION_ROWS)].filter(Boolean).join(", ")}</span>
           {excel && <Excel {...excel} />}
-          {!phone && <ZoomControl zoom={zoom} label={label} fit={false} />}
+          {!phone && rows > 0 && <ZoomControl zoom={zoom} label={label} fit={false} />}
         </div>
       </>
     );

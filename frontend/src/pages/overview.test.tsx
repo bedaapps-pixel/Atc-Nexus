@@ -461,7 +461,7 @@ describe("in every state", () => {
     serve(["old"]);
     open("/overview");
     await cards();
-    expect(document.querySelector(".nx-plan")!.textContent).toBe("Files of 20 Dec 2026 · plan 7 · 9 days old Upload");
+    expect(document.querySelector(".nx-plan")!.textContent).toBe("20 Dec 2026 · 9 days old Upload Odoo files · plan 7");
   });
   it.each([["pending", "Nexus works out what each order waits for"], ["never", "What the orders of this plan wait for cannot be worked out"], ["failed", "The overview could not be read"]] as const)("says so when it is %s", async (scene, words) => {
     serve([scene]);

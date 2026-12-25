@@ -19,7 +19,7 @@ const takeOff = async (page: Page) => {
   await panel(page).getByRole("button", { name: "Put in 5 KG: RM-02" }).click();
   await proof(page).fill("Both are on the sales order");
   await panel(page).getByRole("button", { name: "Approve and work out again" }).click();
-  await expect(page.locator(".nx-plan")).toHaveText(/plan 2 · 2 taken off$/, { timeout: 8000 });
+  await expect(page.locator(".nx-plan")).toHaveText(/Plan 2 · 2 taken off$/, { timeout: 8000 });
 };
 
 for (const { name, of } of SCREENS)
@@ -110,7 +110,7 @@ test("written twice: looked at, approved from the keyboard, and undone", async (
   await page.keyboard.type("Both are on the sales order");
   await page.keyboard.press("Enter");
   await expect(page.locator(".nx-plan")).toContainText("being worked out again");
-  await expect(page.locator(".nx-plan")).toHaveText(/plan 2 · 2 taken off$/, { timeout: 8000 });
+  await expect(page.locator(".nx-plan")).toHaveText(/Plan 2 · 2 taken off$/, { timeout: 8000 });
   await expect(page.getByRole("table", { name: "Written twice?" })).toContainText("Taken off once");
 
   await panel(page).getByRole("link", { name: "P/PCON/00002" }).click();

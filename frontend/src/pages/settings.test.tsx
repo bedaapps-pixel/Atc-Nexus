@@ -75,7 +75,7 @@ describe("the list", () => {
     serve();
     open("/settings");
     expect(await screen.findByText(LIST.none)).toBeTruthy();
-    expect(line()).toBe("Files of 20 Dec 2026 · plan 7");
+    expect(line()).toBe("20 Dec 2026 Odoo files · plan 7");
   });
   it("has no button for whoever only reads, also by the address", async () => {
     serve("excluded", "reads");
@@ -122,7 +122,7 @@ describe("excluding", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
     // Every page says that it still shows the plan of before, and then shows the new one by itself.
     await waitFor(() => expect(line()).toContain("being judged again"));
-    await waitFor(() => expect(line()).toBe("Files of 20 Dec 2026 · plan 7 · 1 excluded"), { timeout: 6000 });
+    await waitFor(() => expect(line()).toBe("Files of 20 Dec 2026 Plan 7 · 1 excluded"), { timeout: 6000 });
     expect(await screen.findByText("The plan is judged again. You see it as it is now.")).toBeTruthy();
   }, 15_000);
   it("keeps what was ticked while another code is searched, and shows it", async () => {
@@ -200,7 +200,7 @@ describe("every page says that a material is excluded (R042)", () => {
   it.each(["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/data", "/settings"])("%s, with the way to the list", async (at) => {
     serve("excluded");
     open(at);
-    await waitFor(() => expect(line()).toBe("Files of 20 Dec 2026 · plan 7 · 1 excluded"));
+    await waitFor(() => expect(line()).toBe("Files of 20 Dec 2026 Plan 7 · 1 excluded"));
     expect(within(document.querySelector<HTMLElement>(".nx-plan")!).getByRole("link", { name: "1 excluded" }).getAttribute("href")).toBe("/settings");
   });
   it("in the row of the material, and nowhere under what needs a look", async () => {

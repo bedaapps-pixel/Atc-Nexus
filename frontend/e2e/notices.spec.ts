@@ -37,12 +37,14 @@ for (const { name, of } of SCREENS)
       });
   });
 
-test("the bell stands under the account in the menu", async ({ page }) => {
+test("the bell stands at the top right, over the page, and the ring under the account", async ({ page }) => {
   await page.goto("/reports");
   await still(page);
   await expect(page.locator(".nx-foot").getByRole("button", { name: "Actions" })).toBeVisible();
   const [bell, account] = await Promise.all([page.getByRole("button", { name: "Notifications: 2" }).boundingBox(), page.getByRole("button", { name: /^Account of/ }).boundingBox()]);
-  expect(account!.y + account!.height).toBeLessThanOrEqual(bell!.y);
+  expect(bell!.y + bell!.height).toBeLessThan(48);
+  expect(bell!.x + bell!.width).toBeGreaterThan(page.viewportSize()!.width - 24);
+  expect(account!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
 });
 
 test("by keyboard: from the bell to the task, and the notice is read there and in the list", async ({ page }) => {

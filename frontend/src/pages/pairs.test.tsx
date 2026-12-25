@@ -193,7 +193,7 @@ describe("taking off", () => {
     expect(await screen.findByText(TAKEN.due.says)).toBeTruthy();
     expect(within(await panel()).queryByRole("button", { name: PANEL.undo })).toBeNull();
     expect(await screen.findByText(TOLD.again, {}, LATER)).toBeTruthy();
-    expect(document.querySelector(".nx-plan")!.textContent).toBe("Files of 1 Dec 2026 · plan 2 · 2 taken off");
+    expect(document.querySelector(".nx-plan")!.textContent).toBe("Files of 1 Dec 2026 Plan 2 · 2 taken off");
     await waitFor(async () => expect((await rows()).find((r) => r.startsWith("S-A"))).toContain(DECIDED.off.label));
     expect((await panel()).textContent).toContain("Both are on the sales order");
   });
@@ -203,7 +203,7 @@ describe("taking off", () => {
     await approve();
     expect(await screen.findByText(TOLD.stayed, {}, LATER)).toBeTruthy();
     expect(await within(await panel()).findByText(PANEL.fail)).toBeTruthy();
-    expect(document.querySelector(".nx-plan")!.textContent).toBe("Files of 1 Dec 2026 · plan 1");
+    expect(document.querySelector(".nx-plan")!.textContent).toBe("1 Dec 2026 Odoo files · plan 1");
     expect((await boxOf("RM-01")).value).toBe("");
   });
   it("is undone after a question, and everything counts in full again", async () => {
@@ -215,7 +215,7 @@ describe("taking off", () => {
     expect(await screen.findByText(UNDO.body)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: UNDO.button }));
     expect(await within(await panel()).findByText(PANEL.undone)).toBeTruthy();
-    await waitFor(() => expect(document.querySelector(".nx-plan")!.textContent).toBe("Files of 1 Dec 2026 · plan 3"), LATER);
+    await waitFor(() => expect(document.querySelector(".nx-plan")!.textContent).toBe("1 Dec 2026 Odoo files · plan 3"), LATER);
     expect((await boxOf("RM-01")).value).toBe("");
   });
   it("says two real needs, and lets it be looked at again", async () => {
@@ -376,7 +376,7 @@ describe("where a need was taken off, every page says so", () => {
     const router = open("/materials?view=all");
     for (const at of ["/materials?view=all", "/plan", "/orders?view=all", "/shortages", "/overview", "/procurement?view=material"]) {
       await act(() => router.navigate(at));
-      await screen.findByText(/^plan/, { selector: ".nx-plan *" });
+      await screen.findByText(/plan \d+$/, { selector: ".nx-plan .nx-bit" });
       expect(document.body.textContent).not.toMatch(/taken off|written twice/i);
     }
   });

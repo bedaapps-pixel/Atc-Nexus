@@ -33,10 +33,10 @@
 }
 @media (min-width: 1400px) {
   .hd-main:has(> .nx-corner > .nx-ask) {
-    --nx-corner: 136px;
+    --nx-corner: calc(64px + 72px * var(--nx-wider, 1));
   }
   .nx-ask {
-    inline-size: 96px;
+    inline-size: calc(24px + 72px * var(--nx-wider, 1));
   }
   .nx-ask > span {
     display: inline;
@@ -122,6 +122,10 @@
 @media (max-width: 640px) {
   .hd-table-foot {
     column-gap: 8px;
+  }
+  .hd-table-foot .nx-excel {
+    gap: 6px;
+    padding-inline: 4px;
   }
 }
 .nx-excel > svg {

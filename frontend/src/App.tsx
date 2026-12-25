@@ -369,7 +369,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
       panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
       foot={
-        <Account ring={!small && isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}><Menu
+        <Account ring={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),

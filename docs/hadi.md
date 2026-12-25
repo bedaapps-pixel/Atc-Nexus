@@ -33,6 +33,7 @@ Newest seen: 0.17.7. It is a change of its own, after the second release.
 | 25 December, 14:22 UTC | At a desk the menu is always narrow: no button, no key and no pointer opens it, and a menu left wide before is narrow too. On a phone it opens as a drawer. `AppShell` has no such choice, so `menu.css` hides its button: proposed to Hadi | The owner |
 | 25 December, 14:33 UTC | The tour of five steps at the first sign-in, by the pictures that were shown. It is Nexus' own: the library has no tour | The owner, by a button |
 | 25 December, 14:50 UTC | Text in three sizes and rows in two spacings, by the pictures that were shown. The spacing is the `density` of `hadi-ui`; the sizes set its `--hd-fs-*` in `size.css`, until the library has them | The owner, by a button |
+| 25 December, 15:31 UTC | The top line, by the pictures that were shown: a corner with Ask AI and the bell on every page, and Export in the foot of the lists. `AppShell` has no such place at a desk but in a bar of its own, and `DataTable` none in its foot, so both are Nexus’ own (`strip.css`) | The owner, by a button |
 
 ## Piece 2
 
