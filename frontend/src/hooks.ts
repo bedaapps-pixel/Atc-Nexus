@@ -71,6 +71,34 @@ export function useAnswer<T>(key: string | null, read: () => Promise<T>, onStop:
   return { ...loaded, waits };
 }
 
+/** A place for something of ours in a part of the library that takes none: `find` says where in `box`, again whenever it is drawn anew. */
+export function usePlaceIn(box: () => HTMLElement | null, find: (box: HTMLElement) => Element | null | undefined, name: string, first = false): HTMLElement | null {
+  const [place, setPlace] = useState<HTMLElement | null>(null);
+  const boxOf = useEffectEvent(box);
+  const findIn = useEffectEvent(find);
+  useEffect(() => {
+    const within = boxOf();
+    if (!within) return;
+    let made: HTMLElement | null = null;
+    let gone = false;
+    const look = () => {
+      const at = findIn(within);
+      if (gone || !at || made?.parentElement === at) return;
+      made?.remove();
+      made = document.createElement("span");
+      made.className = name;
+      if (first) at.prepend(made);
+      else at.append(made);
+      setPlace(made);
+    };
+    const seen = new MutationObserver(look);
+    seen.observe(within, { childList: true, subtree: true });
+    queueMicrotask(look);
+    return () => { gone = true; seen.disconnect(); made?.remove(); };
+  }, [name, first]);
+  return place;
+}
+
 /** One thing a person asked for: it is on its way, it went well, or it says why not. */
 export function useAct(onStop?: (e: ApiError) => void) {
   const [busy, setBusy] = useState(false);

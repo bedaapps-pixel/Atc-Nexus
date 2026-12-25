@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence, Set
 from dataclasses import dataclass, field
 from functools import lru_cache
 
 from planning.models import Batch, Idle, Material, Order, Receipt, User
 from planning.search import typed
 
+from .changes import NoneBefore, before
 from .ledger import KINDS, Ledger
 from .tables import NAMELESS, TABLES
 
@@ -46,6 +47,7 @@ _BEGINS_NOTHING = frozenset({"al", "el", "the", "company", "messrs", *(typed(x) 
 _UNSEEN = re.compile("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]")
 # Behind a code, without a space: “RM-01-B” is another thing than “RM-01”.
 _LONGER = re.compile(r"(?:-(?:[A-Z0-9]{1,4}|[a-z]|[0-9]{1,4}[a-z])|\.[0-9]{1,4})(?![^\W_])")
+_CUT = re.compile(r"(?<=[^\W_][-/])\n")  # inside a word, where a line was too short for it
 _CODES = {"M", "O", "P", "T"}
 _SAME = str.maketrans("‐‑‒–—−’‘ʼ٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "------'''01234567890123456789")
 
@@ -122,6 +124,14 @@ def _is_name(key: str) -> bool:
 
 
 # ------------------------------------------------------------------ which there are
+
+
+def of_files(batch: Batch) -> list[Names]:
+    """Of this plan and of the one before: what is gone since then is still spoken of."""
+    try:
+        return [of_plan(batch), of_plan(before(batch))]
+    except NoneBefore:
+        return [of_plan(batch)]
 
 
 def of_plan(batch: Batch) -> Names:
@@ -223,6 +233,23 @@ def hidden(said: str, known: Sequence[Names], ledger: Ledger) -> str:
     return "".join([*out, said[at:]])
 
 
+def hidden_lines(lines: Sequence[str], known: Sequence[Names], ledger: Ledger) -> list[str]:
+    """Of words that a mail or a PDF broke into lines. A name that goes over the end of one is found all the same, also
+    one that was cut behind its dash (“P/2026-” and “0012”). Its symbol stands where it begins."""
+    said = _seen("\n".join(lines))
+    whole = said.translate(_SAME)
+    cuts = [m.start() for m in _CUT.finditer(whole)]
+    gone = {*cuts}
+    where = [i for i in range(len(whole)) if i not in gone]
+    joined = {at - n for n, at in enumerate(cuts)}
+    out, at = [], 0
+    for begin, end, (letter, name, part) in _found("".join(whole[i] for i in where), known, joined):
+        begin, end = where[begin], where[end - 1] + 1
+        out += [said[at:begin], ledger.name(letter, name, part=part), "\n" * said.count("\n", begin, end)]
+        at = end
+    return "".join([*out, said[at:]]).split("\n")
+
+
 def in_words(said: Iterable[str], known: Sequence[Names]) -> list[list[str]]:
     """The names that stand in these words, to be kept beside them: a later plan may not have them any more."""
     ledger = Ledger()
@@ -243,8 +270,8 @@ def _cuts(word: str) -> list[tuple[int, str]]:
     return [*dict.fromkeys(x for x in out if x[0] < len(word))]
 
 
-def _found(said: str, known: Sequence[Names]) -> Iterator[tuple[int, int, Name]]:
-    """The longest name at each place."""
+def _found(said: str, known: Sequence[Names], joined: Set[int] = frozenset()) -> Iterator[tuple[int, int, Name]]:
+    """The longest name at each place. `joined`: where a line ended. Only a name that is known goes on behind that."""
     words = [m.span() for m in _WORD.finditer(said)]
     i = 0
     while i < len(words):
@@ -255,6 +282,8 @@ def _found(said: str, known: Sequence[Names]) -> Iterator[tuple[int, int, Name]]
         start, end, name = there
         i = _after(words, i, end)
         more = _LONGER.match(said, end) if name[0] in _CODES else None
+        if more and any(end < at < more.end() for at in joined):
+            more = None  # “P02988-”, and in the next line “25 pieces”
         if more and not (i < len(words) and _name_at(said, words, i, known)):
             end = more.end()  # nothing of the plan, so it is looked up as it was typed, and not found
             name = name[0], said[start:end], False

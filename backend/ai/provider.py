@@ -8,7 +8,7 @@ the provider steps in where the first declines (`fallbacks`): the same question 
 from __future__ import annotations
 
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -58,6 +58,8 @@ class Provider(Protocol):
 
     def say(self, system: str, tools: Sequence[dict[str, Any]], messages: Sequence[dict[str, Any]]) -> Reply: ...
 
+    def read(self, system: str, said: str, schema: Mapping[str, Any]) -> Reply: ...
+
 
 def key() -> str:
     return os.environ.get("NEXUS_AI_KEY", "").strip()
@@ -78,17 +80,26 @@ class Claude:
         self._client = anthropic.Anthropic(api_key=secret, timeout=WAIT_MOST, max_retries=TRIES)
 
     def say(self, system: str, tools: Sequence[dict[str, Any]], messages: Sequence[dict[str, Any]]) -> Reply:
+        return self._sent(
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            tools=[*tools],
+            messages=[*messages],
+            output_config={"effort": EFFORT},
+            cache_control={"type": "ephemeral"},
+        )
+
+    def read(self, system: str, said: str, schema: Mapping[str, Any]) -> Reply:
+        """One question without tools, whose answer has a fixed form."""
+        return self._sent(
+            system=system,
+            messages=[{"role": "user", "content": said}],
+            output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
+        )
+
+    def _sent(self, **asked: Any) -> Reply:
         of = self._of
         try:
-            said = self._client.messages.create(
-                model=self.model,
-                max_tokens=TOKENS_MOST,
-                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-                tools=[*tools],
-                messages=[*messages],
-                output_config={"effort": EFFORT},
-                cache_control={"type": "ephemeral"},
-            )
+            said = self._client.messages.create(model=self.model, max_tokens=TOKENS_MOST, **asked)
         except of.APIConnectionError:  # a time-out is one too
             raise Away("away") from None
         except of.APIStatusError as e:
