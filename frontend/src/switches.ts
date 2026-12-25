@@ -36,6 +36,8 @@ const RELEASED = {
   rescue: true,
   /** “Read their reply”, in the panel of a supplier, and what they promised. */
   reply: true,
+  /** “What looks odd” in new files, on Data. */
+  odd: true,
 };
 export type Switch = keyof typeof RELEASED;
 

@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from ahead import morning, replies, rescue
+from ahead import morning, odd, replies, rescue
 from ai import views as ai
 from planning import (
     buying,
@@ -32,6 +32,8 @@ urlpatterns = [
     path("api/uploads", views.upload),
     path("api/uploads/<int:pk>/publish", views.publish),
     path("api/uploads/<int:pk>/withdraw", views.withdraw),
+    path("api/uploads/<int:pk>/odd", odd.odd),
+    path("api/uploads/<int:pk>/odd/right", odd.right),
     path("api/plans/<int:pk>/use", views.use_again),
     path("api/findings", views.findings),
     path("api/materials", views.materials),

@@ -12,6 +12,7 @@ import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 import { START_WITHOUT, THEIRS, UPLOAD } from "../words/data";
 import { DataTabs } from "./DataTabs";
+import { Odd } from "./Odd";
 
 interface Props {
   plan: Data;
@@ -134,6 +135,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
               />
             </div>
           )}
+          {ready && active && !ready.tooOld && isOn("odd") && <Odd key={`odd ${ready.id}`} upload={ready.id} of={`${plan.revision} ${plan.written}`} onStop={onStop} />}
           {ready ? (
             <Checks key={ready.id} title="What was found in the new files" found={ready.summary.findings} before={active?.summary.findings} open={kind} onOpen={setKind} />
           ) : (

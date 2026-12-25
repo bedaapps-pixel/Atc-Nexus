@@ -76,7 +76,7 @@ def _read(batch: Batch) -> None:
         there[x.ref, x.po, x.code, x.uom].append(x)
     new, old = [], []
     for name, found in rows.items():
-        pairs, rest = _pairs(there.get(name, []), found)
+        pairs, rest = same_lines(there.get(name, []), found)
         for x, r in pairs:
             _seen(x, r, batch.cutoff)
             old.append(x)
@@ -98,11 +98,13 @@ def _back(names: Iterable[Name]) -> list[Line]:
     return [x for x in gone if (x.ref, x.po, x.code, x.uom) in wanted]
 
 
-def _pairs(lines: list[Line], rows: list[Receipt]) -> tuple[list[tuple[Line, Receipt]], list[Receipt]]:
+def same_lines[L: (Line, Receipt)](
+    before: list[L], now: list[Receipt]
+) -> tuple[list[tuple[L, Receipt]], list[Receipt]]:
     """Which line of before each row is: the one with the same day, else the next in turn. And the rows that are new."""
-    left, out, rest = list(lines), [], []
-    for r in rows:
-        same = next((x for x in left if x.due == r.scheduled), None)
+    left, out, rest = list(before), [], []
+    for r in now:
+        same = next((x for x in left if _day(x) == r.scheduled), None)
         if same:
             left.remove(same)
             out.append((same, r))
@@ -110,6 +112,10 @@ def _pairs(lines: list[Line], rows: list[Receipt]) -> tuple[list[tuple[Line, Rec
             rest.append(r)
     taken = min(len(left), len(rest))
     return [*out, *zip(left[:taken], rest[:taken], strict=True)], rest[taken:]
+
+
+def _day(x: Line | Receipt) -> date | None:
+    return x.due if isinstance(x, Line) else x.scheduled
 
 
 def _seen(x: Line, r: Receipt, cutoff: date) -> None:
