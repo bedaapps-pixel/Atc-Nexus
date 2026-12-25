@@ -112,7 +112,7 @@ test("by keyboard alone: every figure is reached and named, and a name of the fl
     expect({ said, ring }).toEqual({ said: expect.stringMatching(/\S/), ring: true });
     met.push(said);
   }
-  const says = [/^\d+ Ready Now$/, /^\d+ Purchase required$/, /^Start has come: \d+ orders$/, /^Data Issue: no date: \d+ orders\. /, /^Dune Wire Works: \d+ orders\. Ask for a new date$/, /^Tick the best three$/, /^Dune Wire Works.*frees \d+ of the \d+ it holds$/, /^Orders that wait for the late lines of Norrvik Steel: \d+$/, /^Show all 24$/, /^Power transformers/];
+  const says = [/^\d+ Ready Now$/, /^\d+ Purchase required$/, /^Start has come \d+ orders$/, /^\d+ .*Data Issue: no date/, /^\d+ Dune Wire Works\. Ask for a new date$/, /^Tick the best three$/, /^Dune Wire Works.*frees \d+ of the \d+ it holds$/, /^Orders that wait for the late lines of Norrvik Steel: \d+$/, /^Show all 24$/, /^Power transformers/];
   for (const what of says) expect(met.filter((m) => what.test(m)), String(what)).toHaveLength(1);
   await page.locator(".nx-node").nth(3).focus();
   await page.keyboard.press("Enter");

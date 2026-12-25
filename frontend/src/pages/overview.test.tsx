@@ -138,7 +138,7 @@ describe("who frees them", () => {
     expect(nodes.length).toBeGreaterThan(12);
     let linked = 0;
     for (const n of nodes) {
-      const n0 = figure(/: ([\d,]+) orders?/.exec(n.getAttribute("aria-label")!)![1]!);
+      const n0 = figure(/^[\d,]+(?= )|[\d,]+(?= orders?$)/.exec(n.getAttribute("aria-label")!)![0]);
       await userEvent.click(n);
       const list = document.querySelector<HTMLElement>(".nx-over-side")!;
       expect(figure(list.querySelector(".hd-note")!.textContent)).toBe(n0);
@@ -186,7 +186,7 @@ describe("who frees them", () => {
   });
   it("the list takes the keyboard when it was opened, names its orders, and Escape gives the keyboard back", async () => {
     open("/overview");
-    const late = await node(/^Late Material: /);
+    const late = await node(/^\d+ Late Material/);
     late.focus();
     await userEvent.keyboard("{Enter}");
     expect(document.activeElement!.textContent).toBe("Late Material");
@@ -195,7 +195,7 @@ describe("who frees them", () => {
     expect(first.textContent).toContain(row.ref);
     expect(within(first).getByRole("link").getAttribute("href")).toBe(`/orders?${new URLSearchParams({ view: "all", months: "6", open: row.ref })}`);
     await userEvent.keyboard("{Escape}");
-    expect(document.activeElement).toBe(await node(/^Late Material: /));
+    expect(document.activeElement).toBe(await node(/^\d+ Late Material/));
   });
   it("stands as a table too, with the same sums", async () => {
     open("/overview");

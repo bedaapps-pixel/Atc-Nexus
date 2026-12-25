@@ -104,6 +104,8 @@ function listOf({ id }: FlowNode, cutoff: string, months: Months, group: string)
 const [BAR, ROOM, GAP, HEAD] = [10, 20, 7, 30];
 /** What the words of the first and of the last column take. */
 const [LEFT, RIGHT] = [168, 236];
+/** The letters that what has to happen may take. */
+const SAYS = 34;
 
 interface Put extends FlowNode {
   column: 0 | 1 | 2;
@@ -250,10 +252,13 @@ function FlowChart({ flow, freed, size, words, open, onOpen, title }: ChartProps
               const [left, width] = [n.column ? n.x - 4 : 0, [LEFT + BAR, Math.min(250, w - RIGHT - n.x - 12), RIGHT + BAR][n.column]!];
               const said = n.column === 1 && near ? PART[n.part!].short : cut(name, n.column === 1 ? 34 : 24);
               const number = <tspan className="nx-n">{format.number(count)}</tspan>;
+              // Its name begins with the very words that are seen, so that it is found by saying them; then what was cut.
+              const seen = n.column === 0 ? `${said} ${format.count(count, ORDERS)}` : [format.number(count), said, two && cut(under, SAYS)].filter(Boolean).join(" ");
+              const label = [seen, said !== name && name, under && !(two && under === cut(under, SAYS)) && under].filter(Boolean).join(". ");
               return (
                 <g
                   key={n.id} className="nx-node" data-part={n.part} data-open={open === n.id || undefined} data-dim={(here && !here(n.rows)) || undefined}
-                  role="button" tabIndex={0} aria-label={`${name}: ${format.count(count, ORDERS)}${under ? `. ${under}` : ""}`} aria-pressed={open === n.id}
+                  role="button" tabIndex={0} aria-label={label} aria-pressed={open === n.id}
                   onPointerEnter={() => setOver(n.id)} onFocus={() => setOver(n.id)} onBlur={() => setOver(null)} onClick={() => onOpen(n.id)} onKeyDown={(e) => press(e, n.id)}
                 >
                   <title>{under ? `${name}. ${under}` : name}</title>
@@ -261,11 +266,12 @@ function FlowChart({ flow, freed, size, words, open, onOpen, title }: ChartProps
                   <rect className="nx-node-bar" x={n.x} y={n.y} width={BAR} height={n.h} rx={2} />
                   {green > 0 && n.column > 0 && <rect className="nx-node-bar" data-free x={n.x} y={n.y} width={BAR} height={Math.max(1, n.h * green)} rx={2} />}
                   {n.column === 0 ? (
-                    <text x={n.x - 10} y={n.mid} textAnchor="end" dominantBaseline="central"><tspan>{said}</tspan><tspan dx={8} className="nx-n">{format.number(count)}</tspan></text>
+                    <text x={n.x - 10} y={n.mid} textAnchor="end" dominantBaseline="central"><tspan>{said}</tspan> <tspan dx={4} className="nx-n">{format.number(count)}</tspan></text>
                   ) : (
-                    <text x={n.x + BAR + 9} y={n.mid - (two ? 8 : 0)} dominantBaseline="central" className={n.column === 1 ? "nx-halo" : undefined}>{number}<tspan dx={7}>{said}</tspan></text>
+                    <text x={n.x + BAR + 9} y={n.mid - (two ? 8 : 0)} dominantBaseline="central" className={n.column === 1 ? "nx-halo" : undefined}>{number} <tspan dx={3}>{said}</tspan></text>
                   )}
-                  {two && <text x={n.x + BAR + 9} y={n.mid + 9} dominantBaseline="central" className="nx-says">{cut(under, 34)}</text>}
+                  {" "}
+                  {two && <text x={n.x + BAR + 9} y={n.mid + 9} dominantBaseline="central" className="nx-says">{cut(under, SAYS)}</text>}
                 </g>
               );
             })}

@@ -58,7 +58,7 @@ test("each name of the flow, and each product group, opens as many orders as it 
     for (let i = 0; i < (await names.count()); i++) {
       const one = names.nth(i);
       const said = (await one.getAttribute("aria-label")) ?? (await one.innerText());
-      const n = number(/(?:: |of )([\d,]+) (?:orders?|ready)/.exec(said)![1]!);
+      const n = number(/(?<=of )[\d,]+(?= ready)|[\d,]+(?= orders?$)|^[\d,]+(?= )/.exec(said)![0]);
       await one.click();
       const list = page.locator(".nx-over-side");
       await expect(list.locator("header")).toContainText(new RegExp(`(^|\\D)${n.toLocaleString("en-US")} orders?, `));
