@@ -9,12 +9,12 @@ from datetime import date
 from functools import lru_cache
 from typing import Any
 
-from ai.changes import NoneBefore, before
 from engine.advice import Condition
 from engine.model import Status
 from engine.rules import DEFAULT_MONTHS, month_end, months_from
 from engine.steps import Kind
 from planning.buying import NOT_NAMED
+from planning.changes import NoneBefore, before
 from planning.models import Batch, Order
 from planning.steps import Answer, answers
 from planning.store import by_affected, late_since, left_out_of, lines, short_before
