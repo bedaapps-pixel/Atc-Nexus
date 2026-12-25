@@ -1188,15 +1188,25 @@ a.nx-over-bar:hover {
   margin-inline-start: 0;
 }
 .nx-views-kept {
-  inline-size: min(340px, 80vw);
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: min(390px, 80vw);
 }
 .nx-views-kept ul {
-  display: grid;
-  max-block-size: 40vh;
+  position: relative; /* the one in use is moved in sight by its place in here */
+  /* So that what stands under it is in sight too: the name of a new one. */
+  max-block-size: clamp(130px, var(--radix-popper-available-height, 80vh) - 310px, 340px);
   margin: 0;
   padding: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
   list-style: none;
+  /* A shade at the edge behind which there is more. The two covers move with the rows and hide it at the end. */
+  background:
+    linear-gradient(var(--hd-surface) 40%, transparent) top / 100% 32px no-repeat local,
+    linear-gradient(transparent, var(--hd-surface) 60%) bottom / 100% 32px no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--hd-text) 28%, transparent), transparent) top / 100% 14px no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--hd-text) 28%, transparent)) bottom / 100% 14px no-repeat scroll,
+    var(--hd-surface);
 }
 .nx-views-kept li {
   display: flex;
@@ -1211,6 +1221,27 @@ a.nx-over-bar:hover {
 }
 .nx-views-kept [aria-pressed="true"] {
   color: var(--hd-link);
+}
+.nx-views-kept li > .hd-btn {
+  flex: none;
+}
+.nx-views-kept li > .hd-btn-quiet {
+  padding-inline: 6px;
+  font-size: var(--hd-fs-note);
+}
+.nx-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-2);
+}
+.nx-views-kept .nx-ways {
+  flex: 1 0 100%;
+}
+/* A long name goes on in the next line. */
+.nx-views-kept > .hd-btn {
+  padding-block: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .nx-views-kept form {
   display: grid;

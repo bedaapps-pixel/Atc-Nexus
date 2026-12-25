@@ -7,6 +7,7 @@ export type Months = number | Range;
 export const REACH = 12;
 
 const RANGE = /^(\d{4}-\d\d)\.(\d+)$/;
+export const isRange = (said: string): said is Range => RANGE.test(said);
 /** `first`: a day of its first month, or that month. */
 export const rangeOf = (first: string, months: number): Range => `${first.slice(0, 7)}.${months}`;
 /** The two names under which every address and every request has it. */
@@ -23,7 +24,7 @@ type Change = Record<string, string | null>;
 /** What the address of a page asks for. Whether the plan has these months is said by the server. */
 export function monthsIn(get: Get, otherwise: number): Months {
   const said = get("months");
-  if (RANGE.test(said)) return said as Range;
+  if (isRange(said)) return said;
   const count = countOf(said) ?? otherwise;
   return get("from") ? rangeOf(get("from"), count) : count;
 }
@@ -54,7 +55,7 @@ export function keptIn(view: { get: Get; set: (change: Change) => void }, otherw
 }
 /** What is written into the address for a period that was chosen. `null`: the months a plan opens with. */
 export function inAddress(months: string | null): Change {
-  if (!months || !RANGE.test(months)) return { from: null, months };
-  const { from, months: count } = asked(months as Range);
+  if (!months || !isRange(months)) return { from: null, months };
+  const { from, months: count } = asked(months);
   return { from: from!, months: String(count) };
 }

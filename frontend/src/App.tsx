@@ -125,7 +125,7 @@ const PAGES: PageEntry[] = [
 ];
 
 /** With the view that the person chose for it. The other pages have none, and Reports looks for that of each report itself. */
-const opens = (page: string, drawn: ReactNode) => (page in KEPT ? <OpensWith page={page}>{drawn}</OpensWith> : drawn);
+const opens = (page: string, first: string, drawn: ReactNode) => (page in KEPT ? <OpensWith page={page} first={first}>{drawn}</OpensWith> : drawn);
 
 interface FrameProps {
   user: User;
@@ -281,7 +281,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                     !view ? (
                       <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
                     ) : active ? (
-                      opens(href.slice(1), <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)
+                      opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)
                     ) : (
                       <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />
                     )

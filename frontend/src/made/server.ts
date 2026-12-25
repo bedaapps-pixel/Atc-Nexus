@@ -72,7 +72,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     judgedWith = leftOut.list().version;
     written++;
   };
-  const user = { fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
+  const user = { id: is("reads") ? 2 : 1, fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();

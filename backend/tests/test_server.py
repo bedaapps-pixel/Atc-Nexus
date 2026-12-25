@@ -724,7 +724,8 @@ def test_t021_the_password_of_the_nexus_before_goes_on_working():
 
     account("beth", "--hashed", "--may-publish", password=make_password("The-Word-Of-Before"))
     r = post(Client(), "/api/sign-in", name="beth", password="The-Word-Of-Before")
-    assert r.status_code == 200 and r.json()["user"] == {"fullName": "beth", "mustChange": False, "mayPublish": True}
+    said = {"id": User.objects.get(username="beth").pk, "fullName": "beth", "mustChange": False, "mayPublish": True}
+    assert r.status_code == 200 and r.json()["user"] == said
     with pytest.raises(CommandError):
         account("beth", "--hashed", password="not a hash")
 
