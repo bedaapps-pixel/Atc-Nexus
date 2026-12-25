@@ -87,6 +87,14 @@ MONTHS = """[[M1]] stays below zero from the first month on.
 Next: Who can deliver it? | Which orders wait for it?
 Title: [[M1]] over six months"""
 
+PAGE = """[[G1]] shows every open order: whether it can start, on which day, and who has to answer.
+
+- The tabs are the states. **Ready Now** can start; **Uncovered Shortage** lacks something that nobody has ordered.
+- **What holds it** names the first thing an order waits for.
+- The name of an order opens its panel. Its **What to do** says how much, until when, and whom to ask.
+
+Step by step: [[G2]]."""
+
 
 SENT = """Both files are ready, with [[a1]] materials in them.
 
@@ -176,6 +184,12 @@ def asked(monkeypatch):
             c,
             f"How does {BOARD} look over the next months?",
             Made(calls("ask_table", **months), calls("draw", **draw, values=["closing"]), says(MONTHS)),
+        )["asks"][0],
+        ask(
+            c,
+            "What is this page for?",
+            Made(calls("explain", page="MO Readiness", task="See why an order cannot start", words=[]), says(PAGE)),
+            place={"page": "orders"},
         )["asks"][0],
     ]
     first = out["answers"][0]["key"]

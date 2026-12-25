@@ -52,6 +52,16 @@ These parts are in `backend/ahead`. Only the reading of a reply asks the provide
 
 A Super Admin opens it under Settings, Ask AI (`voice` in `ai_setting`, `POST /api/ai/voice`); until then there is no microphone, and the pages are sent with `microphone=()`. The provider of the assistant takes no sound, so the browser itself turns speech into words, at its maker, with every name in it. The owner agreed to Google and Apple on 25 December 2026, so `recognition()` in `frontend/src/voice.ts` gives the microphone only to Chrome and to Safari; any other browser shows none. The words land in the box, and the person sends them. An answer is read aloud only by a voice that is on the device: one that is not would send the answer away.
 
+## What it knows of Nexus itself
+
+Whoever does not understand a page, a column, a state or a button can ask (tool `explain`, `handbook.py`). It answers from `backend/ai/handbook.json` alone, and says so when nothing stands there.
+
+- **No second text.** The file is gathered from the words that the pages have (`frontend/src/words/handbook.ts`): what each page is for and what stands on it (`words/pages.ts`), columns and figures (`words/tells.ts`), states and actions, the rules, the steps of the guide. The reports are read from the server.
+- **A new page does not go live unknown to it.** A page without an entry in `words/pages.ts` does not compile; a new file of words, or another word on a page, fails `handbook.test.ts` until the file is written anew: `WRITE_ANSWERS=1 npx vitest run src/handbook.test.ts` in `frontend`. A new button whose word stands in a file that is there already is not noticed by itself: whoever adds one writes its line in `words/pages.ts`.
+- **It goes by the rights of the person**: of what the account may not do it says which right is needed, and not how it is done.
+- **It leads there.** A page, a report or a topic of the guide stands in the answer as a link; its address comes from the file, never from the provider.
+- It knows the page the person is on, also one below another, such as “Written twice?” or one report.
+
 ## Where it runs
 
 A container of its own, `assistant` in `compose.yaml`, on the image of the application. It takes the questions from the database, three at a time, and makes the reports that somebody wants at an hour. The application only writes a question down and reads its answer.
@@ -83,7 +93,7 @@ scripts/server/try-answers.sh                      # every question three times,
 scripts/server/try-answers.sh --times 1 --most 3   # a first look
 ```
 
-It makes up a plant in a database of its own, asks 80 questions whose answers are known from the tables, 21 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. Do it again after a change of the model or of `backend/ai/prompt.py`.
+It makes up a plant in a database of its own, asks 94 questions whose answers are known, from the tables or from what Nexus says of itself, 24 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. Do it again after a change of the model or of `backend/ai/prompt.py`.
 
 ## What it costs
 
@@ -97,6 +107,7 @@ Counted from the prices of the provider on 25 December 2026, in `money.py`. For 
 - The limit of the month, and how many questions a person has in a day, are set in Settings, Ask AI. At the limit nobody can ask until the next month or a higher limit.
 - At $0.60 a question is told to answer with what it has, and at $1.00 it ends without an answer.
 - A person can have 100 files made within a day; reports at an hour do not end at that.
+- The handbook adds about 1,200 tokens to what is kept for every question, a hundredth of a cent each time, and a page of it 150 to 750 tokens to a question about Nexus. Such a question needs one look and costs about 1 cent, or about 3.5 cents when it is the first in a while.
 - About 5.5 cents for a question is an estimate: it was never asked with a real key yet.
 - Another model: `NEXUS_AI_MODEL` in `.env`, then `scripts/assistant.sh now`. One whose price is not known is refused.
 

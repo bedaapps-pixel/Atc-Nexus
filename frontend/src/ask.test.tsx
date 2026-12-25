@@ -66,6 +66,8 @@ describe("an answer", () => {
     [{ kind: "date", value: null, unit: "", of: "" }, AI.notKnown],
     [{ kind: "person", label: "Omar" }, "Omar"],
     [{ kind: "report", label: "متابعة 7" }, "[متابعة 7](/reports/mine)"],
+    [{ kind: "page", label: "Data: Written twice?", href: "/data/twice" }, "[Data: Written twice?](/data/twice)"],
+    [{ kind: "page", label: "Print a list", href: "/guide#print" }, "[Print a list](/guide#print)"],
     [{ kind: "sec", label: "A[1]|*b*" }, "[A(1)/b](/orders?view=all&q=A%5B1%5D%7C*b*)"],
     [{ kind: "material", label: "X-1" }, "[X-1](/materials?view=all&q=X-1)"],
     [{ kind: "month", value: "Before Dec 2026", unit: "", of: "" }, "Before Dec 2026"],
@@ -80,6 +82,8 @@ describe("an answer", () => {
     expect(placeOf("/procurement", "?view=material&open=GL-0100%7CPC")).toEqual({ place: { page: "procurement", kind: "material", id: "GL-0100|PC" }, label: "GL-0100" });
     expect(placeOf("/shortages", "", { kind: "supplier", key: "supplier:Norrvik Steel" })).toEqual({ place: { page: "shortages", kind: "supplier", id: "supplier:Norrvik Steel" }, label: "Norrvik Steel" });
     expect(placeOf("/settings", "?open=add")).toEqual({ place: { page: "settings" }, label: null });
+    expect(placeOf("/data/twice", "")).toEqual({ place: { page: "data/twice" }, label: null });
+    expect(placeOf("/reports/late", "?months=3")).toEqual({ place: { page: "reports/late" }, label: null });
   });
 });
 
@@ -126,6 +130,28 @@ describe("the panel", () => {
     await userEvent.keyboard("{Control>}i{/Control}");
     await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
   }, 40_000);
+
+  it("explains the page and leads to the guide, and on a phone makes room for what is opened", async () => {
+    serve();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const router = open("/data/twice");
+    await userEvent.click(await screen.findByRole("button", { name: AI.name }));
+    await say("What is this page for?");
+    const link = await within(await panel()).findByRole("link", { name: "See why an order cannot start" }, { timeout: 9000 });
+    expect(posted("/api/ai/ask")[0]).toMatchObject({ place: { page: "data/twice" } });
+    await userEvent.click(link);
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: "/guide", hash: "#order" }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
+  });
+  it("makes room on a phone also for a link to the page that is open already", async () => {
+    serve();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    open("/orders");
+    await userEvent.click(await screen.findByRole("button", { name: AI.name }));
+    await say("What is this page for?");
+    await userEvent.click(await within(await panel()).findByRole("link", { name: "MO Readiness" }, { timeout: 9000 }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
+  });
   it("opens from the ring about what the pointer was on, until another page is open", async () => {
     serve();
     const router = open("/orders?view=late");

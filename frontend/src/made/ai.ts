@@ -97,11 +97,29 @@ export const aiAnswers = {
       "good": null,
       "did": {},
     },
+    {
+      "key": "00000000-0000-4000-8000-000000000003",
+      "question": "What is this page for?",
+      "at": "2026-12-21T06:06:00Z",
+      "state": "done",
+      "doing": "",
+      "answer": {
+        "next": [],
+        "plan": {"cutoff": "2026-12-01", "revision": 1},
+        "text": "[[G1]] shows every open order: whether it can start, on which day, and who has to answer.\n\n- The tabs are the states. **Ready Now** can start; **Uncovered Shortage** lacks something that nobody has ordered.\n- **What holds it** names the first thing an order waits for.\n- The name of an order opens its panel. Its **What to do** says how much, until when, and whom to ask.\n\nStep by step: [[G2]].",
+        "about": [],
+        "places": {"G1": {"href": "/orders", "kind": "page", "label": "MO Readiness"}, "G2": {"href": "/guide#order", "kind": "page", "label": "See why an order cannot start"}},
+      },
+      "why": "",
+      "good": null,
+      "did": {},
+    },
   ],
   "list": {
     "talks": [
+      {"key": "00000000-0000-4000-8000-000000000004", "title": "What is this page for?", "says": "MO Readiness shows every open order: whether it can start, on which day, and who has to answer.", "at": "2026-12-21T06:07:00Z", "pinned": false, "open": false, "about": []},
       {
-        "key": "00000000-0000-4000-8000-000000000003",
+        "key": "00000000-0000-4000-8000-000000000005",
         "title": "PB-0030 over six months",
         "says": "PB-0030 stays below zero from the first month on.",
         "at": "2026-12-21T06:05:00Z",
@@ -110,7 +128,7 @@ export const aiAnswers = {
         "about": [{"id": "PB-0030|KG", "kind": "material"}],
       },
       {
-        "key": "00000000-0000-4000-8000-000000000004",
+        "key": "00000000-0000-4000-8000-000000000006",
         "title": "ليه ⁦P/MO/26013⁩ واقف",
         "says": "الأمر ⁦P/MO/26013⁩ مش هيقدر يبدأ: خامة متأخرة وخامة محدش طلبها.",
         "at": "2026-12-21T06:03:00Z",
@@ -119,7 +137,7 @@ export const aiAnswers = {
         "about": [{"id": "P/MO/26013", "kind": "order"}],
       },
       {
-        "key": "00000000-0000-4000-8000-000000000005",
+        "key": "00000000-0000-4000-8000-000000000007",
         "title": "Why P/MO/26013 waits",
         "says": "P/MO/26013 cannot start: one material is late and another is not ordered.",
         "at": "2026-12-21T06:01:00Z",
@@ -132,9 +150,9 @@ export const aiAnswers = {
   },
   "makes": {
     "report": {
-      "key": "00000000-0000-4000-8000-000000000006",
+      "key": "00000000-0000-4000-8000-000000000008",
       "question": "Send me an Excel and a PDF of what is missing, and every day at seven",
-      "at": "2026-12-21T06:06:00Z",
+      "at": "2026-12-21T06:08:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -144,7 +162,7 @@ export const aiAnswers = {
         "about": [{"page": "Material Explorer", "shown": "", "start": "", "table": "materials", "months": 6}],
         "places": {
           "a1": {"of": "Number of materials", "set": "d1", "kind": "number", "unit": "", "value": 2},
-          "f1": {"rows": 2, "what": "paper", "files": ["excel", "pdf"], "paper": "00000000-0000-4000-8000-000000000007", "parts": ["What is missing"], "title": "Missing materials"},
+          "f1": {"rows": 2, "what": "paper", "files": ["excel", "pdf"], "paper": "00000000-0000-4000-8000-000000000009", "parts": ["What is missing"], "title": "Missing materials"},
           "p1": {
             "act": "report",
             "says": [
@@ -163,9 +181,9 @@ export const aiAnswers = {
       "did": {},
     },
     "alert": {
-      "key": "00000000-0000-4000-8000-000000000008",
+      "key": "00000000-0000-4000-8000-000000000010",
       "question": "Tell me when something new runs short",
-      "at": "2026-12-21T06:08:00Z",
+      "at": "2026-12-21T06:10:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -191,9 +209,9 @@ export const aiAnswers = {
       "did": {},
     },
     "task": {
-      "key": "00000000-0000-4000-8000-000000000009",
+      "key": "00000000-0000-4000-8000-000000000011",
       "question": "Give me a task to call about P/MO/26013, and open what nothing covers",
-      "at": "2026-12-21T06:09:00Z",
+      "at": "2026-12-21T06:11:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -224,9 +242,9 @@ export const aiAnswers = {
       "did": {},
     },
     "message": {
-      "key": "00000000-0000-4000-8000-000000000010",
+      "key": "00000000-0000-4000-8000-000000000012",
       "question": "Write to Norrvik Steel in English",
-      "at": "2026-12-21T06:10:00Z",
+      "at": "2026-12-21T06:12:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -243,9 +261,9 @@ export const aiAnswers = {
       "did": {},
     },
     "exclude": {
-      "key": "00000000-0000-4000-8000-000000000011",
+      "key": "00000000-0000-4000-8000-000000000013",
       "question": "Exclude PB-0030, the workshop buys it itself",
-      "at": "2026-12-21T06:11:00Z",
+      "at": "2026-12-21T06:13:00Z",
       "state": "done",
       "doing": "",
       "answer": {
@@ -274,7 +292,7 @@ export const aiAnswers = {
       "did": {},
     },
   },
-  "did": [{"p1": {"at": "2026-12-21T06:12:00Z", "regular": 1}}, {"p1": {"at": "2026-12-21T06:13:00Z", "regular": 2}}, {"p1": {"at": "2026-12-21T06:14:00Z", "no": true}}],
+  "did": [{"p1": {"at": "2026-12-21T06:14:00Z", "regular": 1}}, {"p1": {"at": "2026-12-21T06:15:00Z", "regular": 2}}, {"p1": {"at": "2026-12-21T06:16:00Z", "no": true}}],
   "mine": {
     "there": true,
     "regulars": [
@@ -296,48 +314,48 @@ export const aiAnswers = {
         "what": "What is missing",
       },
     ],
-    "papers": [{"key": "00000000-0000-4000-8000-000000000007", "title": "Missing materials", "at": "2026-12-21T06:07:00Z", "cutoff": "2026-12-01", "rows": 2, "files": ["excel", "pdf"]}],
+    "papers": [{"key": "00000000-0000-4000-8000-000000000009", "title": "Missing materials", "at": "2026-12-21T06:09:00Z", "cutoff": "2026-12-01", "rows": 2, "files": ["excel", "pdf"]}],
   },
   "people": {"people": [{"id": 2, "fullName": "Omar Planner", "photo": null, "has": false}]},
   "waiting": {
-    "key": "00000000-0000-4000-8000-000000000012",
+    "key": "00000000-0000-4000-8000-000000000014",
     "title": "What needs me today?",
     "pinned": false,
     "asks": [
-      {"key": "00000000-0000-4000-8000-000000000013", "question": "What needs me today?", "at": "2026-12-21T06:15:00Z", "state": "waiting", "doing": "", "answer": null, "why": "", "good": null, "did": {}},
+      {"key": "00000000-0000-4000-8000-000000000015", "question": "What needs me today?", "at": "2026-12-21T06:17:00Z", "state": "waiting", "doing": "", "answer": null, "why": "", "good": null, "did": {}},
     ],
   },
   "failed": {
-    "key": "00000000-0000-4000-8000-000000000012",
+    "key": "00000000-0000-4000-8000-000000000014",
     "title": "What needs me today?",
     "pinned": false,
     "asks": [
-      {"key": "00000000-0000-4000-8000-000000000013", "question": "What needs me today?", "at": "2026-12-21T06:15:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
+      {"key": "00000000-0000-4000-8000-000000000015", "question": "What needs me today?", "at": "2026-12-21T06:17:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
     ],
   },
   "settings": {
     "version": 1,
-    "month": {"spent": 0.08, "most": 50, "near": false, "asks": 9},
+    "month": {"spent": 0.09, "most": 50, "near": false, "asks": 10},
     "day": 20,
     "voice": false,
     "there": true,
     "trouble": "",
     "rated": {"good": 0, "wrong": 0},
     "people": [
-      {"id": 1, "fullName": "Ann Planner", "photo": null, "role": "super_admin", "on": true, "byRole": true, "files": true, "asks": 9, "cost": 0.08},
+      {"id": 1, "fullName": "Ann Planner", "photo": null, "role": "super_admin", "on": true, "byRole": true, "files": true, "asks": 10, "cost": 0.09},
       {"id": 2, "fullName": "Omar Planner", "photo": null, "role": "engineer", "on": true, "byRole": false, "files": true, "asks": 0, "cost": 0},
       {"id": 3, "fullName": "Rana Reader", "photo": null, "role": "viewer", "on": false, "byRole": false, "files": false, "asks": 0, "cost": 0},
     ],
   },
   "changed": {"status": 409, "body": {"code": "changed", "message": "Somebody else changed these settings meanwhile. Look at them as they are now."}},
   "shared": {
-    "rows": [{"key": "00000000-0000-4000-8000-000000000014", "title": "Who waits for Norrvik Steel?", "by": "Mona Farid", "at": "2026-12-21T06:17:00Z"}],
+    "rows": [{"key": "00000000-0000-4000-8000-000000000016", "title": "Who waits for Norrvik Steel?", "by": "Mona Farid", "at": "2026-12-21T06:19:00Z"}],
     "one": {
       "by": "Mona Farid",
       "ask": {
-        "key": "00000000-0000-4000-8000-000000000014",
+        "key": "00000000-0000-4000-8000-000000000016",
         "question": "Who waits for Norrvik Steel?",
-        "at": "2026-12-21T06:16:00Z",
+        "at": "2026-12-21T06:18:00Z",
         "state": "done",
         "doing": "",
         "answer": {
@@ -358,11 +376,11 @@ export const aiAnswers = {
     "words": "You have reached your limit for today. The assistant is back tomorrow.",
     "voice": false,
     "talk": {
-      "key": "00000000-0000-4000-8000-000000000012",
+      "key": "00000000-0000-4000-8000-000000000014",
       "title": "What needs me today?",
       "pinned": false,
       "asks": [
-        {"key": "00000000-0000-4000-8000-000000000013", "question": "What needs me today?", "at": "2026-12-21T06:15:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
+        {"key": "00000000-0000-4000-8000-000000000015", "question": "What needs me today?", "at": "2026-12-21T06:17:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],
     },
   },
@@ -371,11 +389,11 @@ export const aiAnswers = {
     "words": "The assistant is not available just now. Everything else in Nexus works.",
     "voice": false,
     "talk": {
-      "key": "00000000-0000-4000-8000-000000000012",
+      "key": "00000000-0000-4000-8000-000000000014",
       "title": "What needs me today?",
       "pinned": false,
       "asks": [
-        {"key": "00000000-0000-4000-8000-000000000013", "question": "What needs me today?", "at": "2026-12-21T06:15:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
+        {"key": "00000000-0000-4000-8000-000000000015", "question": "What needs me today?", "at": "2026-12-21T06:17:00Z", "state": "failed", "doing": "", "answer": null, "why": "away", "good": null, "did": {}},
       ],
     },
   },

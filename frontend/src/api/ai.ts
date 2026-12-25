@@ -9,6 +9,8 @@ import type { KeptState } from "./views";
 export type Put =
   | { value: number | string | null; kind: "number" | "date" | "month" | "text"; unit: string; of: string; set?: string; without?: number }
   | { kind: "material" | "order" | "supplier" | "po" | "transfer" | "sec" | "person" | "report"; label: string; name?: string; uom?: string; /** Of an order, when it was answered. */ state?: State }
+  /** A page of Nexus, a report or a topic of the guide. */
+  | { kind: "page"; label: string; href: string; name?: undefined }
   | Drawn
   | Shown;
 export type FileKind = "excel" | "pdf" | "powerpoint";

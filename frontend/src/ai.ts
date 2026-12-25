@@ -1,6 +1,6 @@
 /** From what the server keeps of a conversation to what is drawn of it: every figure and every name is put in here. */
 import type { Format } from "hadi-ui";
-import { opened, to, type Thing } from "./addresses";
+import { isOpen as isReleased, opened, to, type Thing } from "./addresses";
 import type { Answered, Asked, Drawn, From, Place, Put, Shown } from "./api/ai";
 import { quantity } from "./quantity";
 import { rangeOf } from "./range";
@@ -33,6 +33,8 @@ function pageOf(x: Extract<Put, { label: string }>): string | null {
       return to.orders({ view: "all", q: x.label });
     case "report":
       return to.mine();
+    case "page":
+      return isReleased(x.href) ? x.href : null;
     case "person":
       return null;
   }
@@ -160,11 +162,11 @@ export const question = (said: string) => (ARABIC.test(said) ? `\u2067${said}\u2
 export const isOpen = (x: Asked | undefined) => x?.state === "waiting" || x?.state === "working";
 
 /**
- * What a question is about: the page, and the order, material or supplier that was pointed at, else the one whose panel
+ * What a question is about: the page by its address without the first stroke, and the order, material or supplier that was pointed at, else the one whose panel
  * is open. `label`: what the person knows it by.
  */
 export function placeOf(pathname: string, search: string, pointed?: Thing): { place: Place; label: string | null } {
-  const page = pathname.split("/")[1] ?? "";
+  const page = pathname.slice(1);
   const of = pointed ?? opened(pathname + search);
   return of ? { place: { page, kind: of.kind, id: of.key }, label: nameOf(of) } : { place: { page }, label: null };
 }

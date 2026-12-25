@@ -21,6 +21,7 @@ from team import faults
 from team.rights import may
 
 from . import money, talks
+from .handbook import page_name
 from .ledger import Ledger
 from .models import Ask, Setting, Talk
 from .offered import TOOLS, carried_out, doing
@@ -209,16 +210,12 @@ def _looked_up(ask: Ask, desk: Desk, calls: list[dict[str, Any]], last: bool, *,
 
 # ------------------------------------------------------------------ what stands around the question
 
-PAGES = {"overview": "Overview", "orders": "MO Readiness", "materials": "Material Explorer", "plan": "Material Plan",
-         "shortages": "Shortage Analysis", "procurement": "Procurement", "reports": "Reports", "tasks": "Tasks",
-         "data": "Data", "settings": "Settings"}  # fmt: skip
-
 
 def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
     batch: Batch = desk.batch
     # A conversation can go on after midnight. What was said before is never changed, so the day is said each time.
     around = [f"Today is {desk.today:%A} {desk.today}.", *([f"The files are of {batch.cutoff}."] if first else [])]
-    if page := PAGES.get(ask.place.get("page", "")):
+    if page := page_name(ask.place.get("page", "")):
         around.append(f"The person is on the page {page}.")
     if thing := _thing(desk, ask.place):
         around.append(f"{thing} is open there: “this” means it.")
@@ -251,7 +248,7 @@ def _about(ledger: Ledger, symbol: str) -> dict[str, Any]:
     if order := ledger.names.get(symbol):
         return {
             "table": "order",
-            "page": PAGES["orders"],
+            "page": page_name("orders"),
             "shown": order["label"],
             "months": DEFAULT_MONTHS,
             "start": "",

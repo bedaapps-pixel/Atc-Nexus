@@ -238,6 +238,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
+  const over = useMedia("(max-width: 1279px)"); // the assistant lies over the page (hadi-ui)
   const [password, setPassword] = useState(false);
   const [sizing, setSizing] = useState(false);
   /** The cards over figures and names. */
@@ -383,7 +384,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
-      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} onStop={stop} /></Suspense></Arrives>}
+      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} over={over} onStop={stop} /></Suspense></Arrives>}
       foot={
         <Account ring={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}

@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Maximize2, MessagesSquare, Minimize2, Sparkles, Square, SquarePen, X } from "lucide-react";
 import { Button, IconButton, Notice, Segmented, useHadi, useMedia } from "hadi-ui";
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { partsOf, placeOf, question } from "./ai";
 import type { Asked } from "./api/ai";
@@ -12,7 +12,7 @@ import { Talks } from "./AskTalks";
 import { isOn } from "./switches";
 import { AssistantGrip } from "./Panel";
 import { Microphone } from "./Voice";
-import { AROUND, FIRST, LENGTH, OTHER_PAGES, SHARE, TALKS } from "./words/ai";
+import { AROUND, FIRST, LENGTH, OTHER_PAGES, PAGE_ASKS, SHARE, TALKS } from "./words/ai";
 import { AI } from "./words/ask";
 import { PAGE } from "./words/menu";
 
@@ -21,11 +21,11 @@ const BOX_MOST = 180;
 /** Whoever is further from the end than this is reading, and is not taken there. */
 const NEAR = 60;
 
-/** The assistant beside the page, or over all of it (docs/ai.md). It is loaded when it is opened for the first time. */
-export function AskPanel({ asking, revision, onStop }: { asking: Asking; revision: number | undefined; onStop: (e: ApiError) => void }) {
+/** The assistant beside the page, or over all of it (docs/ai.md). It is loaded when it is opened for the first time. `over`: also beside the page it lies over it, as on a phone. */
+export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; revision: number | undefined; over: boolean; onStop: (e: ApiError) => void }) {
   const { t, format } = useHadi();
   const id = useId();
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
   // What was pointed at counts until another page, or something else on it, is open.
   const pointed = asking.pointed?.at === pathname + search ? asking.pointed : null;
   const { place, label } = placeOf(pathname, search, pointed?.of);
@@ -33,7 +33,8 @@ export function AskPanel({ asking, revision, onStop }: { asking: Asking; revisio
   const [without, setWithout] = useState("");
   const here = `${pathname} ${place.id ?? ""} ${pointed?.press ?? ""}`;
   const sees = without === here ? null : place;
-  const page = place.page as keyof typeof PAGE;
+  /** The page of the menu that it belongs to. */
+  const page = place.page.split("/")[0] as keyof typeof PAGE;
   const { talk, shared, sending } = asking;
   // A phone has no room for the list at its side, and the panel fills it already.
   const small = useMedia("(max-width: 640px)");
@@ -53,10 +54,11 @@ export function AskPanel({ asking, revision, onStop }: { asking: Asking; revisio
       });
     };
   }, []);
-  // A link of an answer opens a page, and that is what the person wants to see then.
-  const at = pathname + search;
+  /** What is opened from an answer would lie behind it. The conversation stays for when it is opened again. */
+  const makeRoom = () => { if (over) asking.onOpen(false); else if (full) asking.onFull(false); };
+  const at = pathname + search + hash;
   const was = useRef(at);
-  const moves = useEffectEvent(() => { if (full && was.current !== at) asking.onFull(false); was.current = at; });
+  const moves = useEffectEvent(() => { if (was.current !== at) makeRoom(); was.current = at; });
   useEffect(() => moves(), [at]);
   // What lies under it cannot be reached with the keyboard either.
   useEffect(() => {
@@ -83,10 +85,12 @@ export function AskPanel({ asking, revision, onStop }: { asking: Asking; revisio
     else if (listed) setListed(false);
     else asking.onOpen(false);
   };
+  // A link to where one already is changes no address, and would seem to do nothing.
+  const follows = (e: MouseEvent) => { if ((e.target as Element).closest("a[href]") && !e.ctrlKey && !e.metaKey) makeRoom(); };
   return (
     <>
     {!full && <AssistantGrip />}
-    <aside ref={panel} className="hd-assistant nx-chat" data-full={full || undefined} aria-labelledby={id} onKeyDown={keys}>
+    <aside ref={panel} className="hd-assistant nx-chat" data-full={full || undefined} aria-labelledby={id} onKeyDown={keys} onClick={follows}>
       {full && (
         <section className="nx-chat-side" aria-label={TALKS.title}>
           <header className="hd-assistant-head"><h2 className="hd-title-2 hd-grow hd-clip">{TALKS.title}</h2>{fresh}</header>
@@ -111,7 +115,7 @@ export function AskPanel({ asking, revision, onStop }: { asking: Asking; revisio
             {!some && !asking.coming && (
               <div className="hd-assistant-first">
                 <p>{t.askAbout}</p>
-                {!asking.closed && <Chips label={t.suggestions} all={FIRST[sees?.kind ?? page] ?? OTHER_PAGES} onPress={(q) => fill(box.current, q)} />}
+                {!asking.closed && <Chips label={t.suggestions} all={(FIRST[sees?.kind ?? page] ?? OTHER_PAGES).filter((x) => sees || x !== PAGE_ASKS)} onPress={(q) => fill(box.current, q)} />}
               </div>
             )}
             {shared && <Notice>{SHARE.from(shared.by)}</Notice>}

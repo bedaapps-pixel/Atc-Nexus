@@ -169,6 +169,6 @@ export const pageOf = (pathname: string) => (pathname.startsWith("/procurement/r
 export const pageAt = (pathname: string) => (pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname)));
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
-  const what = BEHIND[pageOf(href.split("?")[0]!)];
+  const what = BEHIND[pageOf(href.split(/[?#]/)[0]!)];
   return !what || isOn(what);
 }

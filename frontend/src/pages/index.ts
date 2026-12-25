@@ -29,6 +29,8 @@ const FILES = {
   "/settings/errors": () => import("./FaultsView"),
   "/guide": () => import("./GuideView"),
 };
+/** The address of a page. Each has its entry in words/pages.ts, or nothing compiles. */
+export type Route = keyof typeof FILES;
 export const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
 
 type Files = typeof FILES;

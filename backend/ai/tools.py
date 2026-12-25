@@ -115,7 +115,7 @@ class Desk:
     @cached_property
     def _given(self) -> Names:
         """Those of this conversation, whatever plan they came from."""
-        letters = {kind: letter for letter, kind in KINDS.items() if kind != "report"}
+        letters = {kind: letter for letter, kind in KINDS.items() if kind not in ("report", "page")}
         return of_kept([letters[x["kind"]], x["label"]] for x in self.ledger.names.values() if x["kind"] in letters)
 
     @cached_property

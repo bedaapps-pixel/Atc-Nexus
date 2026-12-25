@@ -1,0 +1,2656 @@
+{
+ "pages": {
+  "/overview": {
+   "name": "Overview",
+   "is": "The first page: how the plant stands today, and what to do about it first. On top stands the summary of the morning, then six figures, below them one of two views, and under these the critical materials, the overdue suppliers and the product groups. Everything on it opens the list behind it.",
+   "parts": [
+    {
+     "name": "This morning",
+     "means": "Three lines over the figures: “Changed” is what became different since the files of before, “Worst” the material that holds the most orders, and “Start with” whose answer frees the most. An underlined word opens what it speaks of. It can be folded."
+    },
+    {
+     "name": "The six figures on top",
+     "means": "How many orders can start now, how many lack something that nobody has ordered, and how many materials have to be bought, asked about, brought forward or may be released. An order that waits for a delivery is in none of them: MO Readiness has every state. Beneath the first stands how it changed since the plan before. Press one: it opens the orders or materials it counts."
+    },
+    {
+     "name": "Who frees them",
+     "means": "The view that the page opens with. Its drawing leads from the month in which the orders start, over the state they are in, to the one whose answer they wait for. A ribbon is as thick as it has orders, and each order stands once in every column. Press a name to see its orders."
+    },
+    {
+     "name": "What if they answered?",
+     "means": "Beside each supplier or purchase stands how many orders wait for it alone, and how many it holds in all. Tick who might answer: Nexus says how many orders nothing else would hold then. It is only tried out, and nothing is changed or sent. The link at the end of a line opens the message to send, or what to buy."
+    },
+    {
+     "name": "Would be free",
+     "means": "How many orders nothing else holds once those that are ticked have answered."
+    },
+    {
+     "name": "Week by week",
+     "means": "The other view: week after week, how many orders are due and how many are able to start, the orders by their Start, the deliveries that can be used, and the materials below zero. Press a week to see it in full."
+    },
+    {
+     "name": "Due, and able to start",
+     "means": "Two lines: how many orders have their Start by the end of the week, and how many of them can start by then. What lies between the two still lacks material."
+    },
+    {
+     "name": "Orders by their Start",
+     "means": "The orders that start in the week, each in the colour of its state."
+    },
+    {
+     "name": "Deliveries",
+     "means": "The deliveries that can first be used in that week, and not those of the weeks before it. Late ones have no day, so they stand before the weeks."
+    },
+    {
+     "name": "Materials below zero",
+     "means": "How many materials have a balance below zero at the end of the week. The solid ones are new in that week."
+    },
+    {
+     "name": "Critical materials",
+     "means": "The materials that hold the most orders: most affected orders first, then the earliest need. An order is affected when it lacks some of the material, gets some of it after its Start, counts on a late delivery of it, or when its data has to be put right first."
+    },
+    {
+     "name": "Overdue suppliers",
+     "means": "The suppliers whose deliveries are past their day: most late lines first, then the oldest. Orders wait for them counts the orders that need one of these deliveries. Press a name to open the message to that supplier."
+    },
+    {
+     "name": "Product groups",
+     "means": "The orders of each product group by their state, so that one sees which products are ready and which are not."
+    }
+   ]
+  },
+  "/materials": {
+   "name": "Material Explorer",
+   "is": "Every material that open orders ask for, with its stock and with its balance at the end of each month. It answers what runs short, when, and why. The code of a material opens its panel beside the list.",
+   "parts": [
+    {
+     "name": "Runs short",
+     "means": "The balance falls below zero at the end of a month."
+    },
+    {
+     "name": "Waits for a delivery",
+     "means": "Enough in all, if every delivery comes, and some of them are late."
+    },
+    {
+     "name": "To check",
+     "means": "Something in the files does not agree. Put it right first."
+    },
+    {
+     "name": "All",
+     "means": "What runs short first, then what the most orders wait for."
+    },
+    {
+     "name": "Not requested",
+     "means": "In stock, and no open order asks for it. In no total and in no other view."
+    },
+    {
+     "name": "A figure of a month",
+     "means": "The balance at the end of that month. Red is below zero: that much is missing. Press a figure to see what makes it."
+    },
+    {
+     "name": "if it comes",
+     "means": "Only if a late delivery without a confirmed date still comes."
+    },
+    {
+     "name": "By month",
+     "means": "Shows the balance at the end of each month. The views and the actions still go by the end of each month."
+    },
+    {
+     "name": "By half month",
+     "means": "Shows the balance at the end of each half month. The views and the actions still go by the end of each month."
+    },
+    {
+     "name": "By week",
+     "means": "Shows the balance at the end of each week. The views and the actions still go by the end of each month."
+    },
+    {
+     "name": "Carried in",
+     "means": "Stands there when the months begin later than the files: the balance at the end of the month before them."
+    },
+    {
+     "name": "No date yet",
+     "means": "Overdue Incoming — Delivery Date Unconfirmed. Late deliveries count here, once: nobody knows the day."
+    },
+    {
+     "name": "The panel of a material",
+     "means": "What has to be done about it; its months with demand, incoming and balance, and a chart of them; its deliveries, also those that do not count, with the reason; and the orders that need it, in their turn."
+    },
+    {
+     "name": "Exclude this material",
+     "means": "Leads to the form that leaves the material out, for everybody. It is then on no page, report, Excel file or search, and holds no order.",
+     "right": "leave_out"
+    }
+   ]
+  },
+  "/plan": {
+   "name": "Material Plan",
+   "is": "One material looked into, month by month, down to each order and each delivery. It always begins with the month of the files. For all materials at once it has the same columns in a list.",
+   "parts": [
+    {
+     "name": "One material",
+     "means": "Choose a material, or go to the one before or after it. Below stand its months, its deliveries, and who gets it in their turn."
+    },
+    {
+     "name": "List",
+     "means": "All materials in one table, one row for each material and month."
+    },
+    {
+     "name": "Month by month",
+     "means": "Closing = the one before + dated + late − demand. The first begins with what is usable. The gap is what the orders of that month alone miss at its end."
+    },
+    {
+     "name": "Allocated stock",
+     "means": "The stock that the orders of the month are given, the earliest start first."
+    },
+    {
+     "name": "Monthly gap",
+     "means": "What the orders of this month alone still miss at its end. It is no balance: nothing of the months before is in it."
+    },
+    {
+     "name": "Late, no date",
+     "means": "Late deliveries that the supplier has given no new day for. They count once, in the first month."
+    },
+    {
+     "name": "Deliveries",
+     "means": "Open is what the supplier still owes. Credited is what the orders of these months have of it."
+    },
+    {
+     "name": "Who gets it, in their turn",
+     "means": "The earliest start first. Need = stock + late + dated + missing."
+    }
+   ]
+  },
+  "/orders": {
+   "name": "MO Readiness",
+   "is": "Every open manufacturing order of the period that is chosen: whether it can start, on which day, what holds it and who has to answer. Each tab is a state. The name of an order opens its panel beside the list.",
+   "parts": [
+    {
+     "name": "All",
+     "means": "Every open order of the period, the earliest start first."
+    },
+    {
+     "name": "Data Issue",
+     "means": "Something is unknown, or a material is covered only with a late delivery that has no confirmed date."
+    },
+    {
+     "name": "Uncovered Shortage",
+     "means": "Something is covered by neither stock nor an open delivery."
+    },
+    {
+     "name": "Late Material",
+     "means": "Everything has a date, some of it after the start."
+    },
+    {
+     "name": "Covered by Incoming",
+     "means": "What is not in stock arrives in time."
+    },
+    {
+     "name": "Ready Now",
+     "means": "Stock covers what it asks for. Excluded materials and what was taken off as written twice are not asked for."
+    },
+    {
+     "name": "No material lines",
+     "means": "It waits for no material: it has no raw material and no consumable, or they are excluded, taken off as written twice, or there with a quantity of 0."
+    },
+    {
+     "name": "Delivery date unconfirmed",
+     "means": "Inside Data Issue only those of which this is true: It counts on a late delivery, and the supplier has given no new date."
+    },
+    {
+     "name": "One thing holds it",
+     "means": "Leaves only the orders that one single answer frees. One answer, and it can start."
+    },
+    {
+     "name": "What holds it",
+     "means": "In the list the first thing the order waits for, and who has to answer. As a filter: only the orders that this supplier, purchase or material holds."
+    },
+    {
+     "name": "Can start",
+     "means": "The day on which all its material can be used. No day stands there while something is not ordered or has no date: the reason stands there in its place."
+    },
+    {
+     "name": "What to do",
+     "means": "In the panel: each line is one thing that holds the order, with how much, until when, and who has to answer. The first line comes first."
+    },
+    {
+     "name": "Its materials",
+     "means": "In the panel, first only the materials that hold the order, and all of them at a press: how much it needs of each, and what of it comes from stock, from late deliveries, from deliveries with a day, and what is missing."
+    },
+    {
+     "name": "Made for it, and It is a part of",
+     "means": "In the panel: the orders that make parts for this one, and the order that this one makes a part for. An order waits for its parts too."
+    },
+    {
+     "name": "Rescue plan",
+     "means": "In the panel of an order that waits: how it can still start on its day, step by step: which material another order can hand over because it waits for something else in any case, whom to call, what to buy, and by when. Nexus moves nothing in Odoo and sends nothing. It does not know how long a purchase takes, so ask before you count on this day. The steps can be given to people as tasks."
+    },
+    {
+     "name": "If material changed hands",
+     "means": "In the panel, under Work it out: who could start if this order let go of its stock, and which orders have what it lacks. Advice only. Nexus moves nothing, here or in Odoo."
+    },
+    {
+     "name": "Say why",
+     "means": "Writes down why an order that has everything did not start. It stands with the order for everybody, and changes no figure.",
+     "right": "reasons"
+    },
+    {
+     "name": "Still needed?",
+     "means": "The Start of this order is long past. Ask whether it is still needed, and close it in Odoo if it is not. Until then it keeps its share of the material. A press opens the form in which the reason is written down, for everybody to see.",
+     "right": "reasons"
+    }
+   ]
+  },
+  "/shortages": {
+   "name": "Shortage Analysis",
+   "is": "What is missing of each material over the period that is chosen, for the planning meeting: only materials of which something is missing, late or to be checked. A row is one material. It says how much is short, by when, how many orders it affects and what to do.",
+   "parts": [
+    {
+     "name": "Shortage",
+     "means": "“Shortage” adds up what the orders of each month miss at its end. Every quantity is plant-wide."
+    },
+    {
+     "name": "What to do, how much",
+     "means": "What has to be done so that no order waits for the material, and the quantity."
+    },
+    {
+     "name": "Affected orders",
+     "means": "How many orders miss this material or get it too late."
+    },
+    {
+     "name": "Product group and SEC item",
+     "means": "These filters choose rows by the orders that ask for the material. The quantities stay those of the whole plant."
+    }
+   ]
+  },
+  "/procurement": {
+   "name": "Procurement",
+   "is": "Whom to call and what to buy. A row is one action on one delivery line or on one material, with its quantity, the day it is needed by and the day to ask for. The rows stand under their supplier or under their material.",
+   "parts": [
+    {
+     "name": "By Supplier",
+     "means": "Most late lines first, then the oldest. A row is one action on one delivery line, or on one material."
+    },
+    {
+     "name": "By Material",
+     "means": "Most affected orders first, then the earliest need. A material can need more than one action."
+    },
+    {
+     "name": "Open",
+     "means": "The whole line of the delivery that has not arrived."
+    },
+    {
+     "name": "Action qty",
+     "means": "The part of it that the orders of these months need."
+    },
+    {
+     "name": "Needed by",
+     "means": "The first Start that is affected."
+    },
+    {
+     "name": "Target day",
+     "means": "The day to ask for: the last one that is in time for that Start."
+    },
+    {
+     "name": "Days",
+     "means": "How many days earlier than scheduled, or how many days overdue on the day of the files."
+    },
+    {
+     "name": "Orders",
+     "means": "The orders this action is for."
+    },
+    {
+     "name": "Likely late",
+     "means": "Deliveries that an order needs, with a day still to come. A guess from the past, which changes no order and no state. Beside the day that a delivery says stands the day it likely comes, by how late its supplier usually was. Orders at risk opens the orders that would then have to wait."
+    },
+    {
+     "name": "How late each supplier usually is",
+     "means": "Beneath that list: each dot is a delivery that came. the line is the middle one. Nexus says nothing of a supplier before it has seen enough deliveries of it."
+    },
+    {
+     "name": "Message",
+     "means": "Beside the name of a supplier: opens a message that names every delivery to ask about, ready to copy with Copy the message. Nexus sends nothing."
+    },
+    {
+     "name": "Their reply",
+     "means": "In the panel of a supplier, “Read their reply” opens the page on which the words of their mail are read, and the replies of before.",
+     "right": "assistant"
+    },
+    {
+     "name": "Promised",
+     "means": "Beside a delivery: a day that the supplier gave in a reply and somebody kept. They stand beside the delivery as promised. The plan changes when the next Odoo files have the new days."
+    },
+    {
+     "name": "Copy the request",
+     "means": "Copies a list for purchasing of what has to be bought, at once."
+    },
+    {
+     "name": "Unassigned",
+     "means": "Materials that have to be bought: no supplier until there is an order."
+    },
+    {
+     "name": "Still coming?",
+     "means": "More than 60 days late, without a new date from the supplier. Ask whether the delivery comes at all."
+    }
+   ]
+  },
+  "/procurement/reply": {
+   "name": "Procurement: Their reply",
+   "right": "assistant",
+   "is": "Reads what a supplier wrote back: paste the words or give the file, and Nexus shows which open delivery comes when, beside the sentence it was read from. Somebody compares each line and keeps it. It is opened from the panel of a supplier in Procurement.",
+   "parts": [
+    {
+     "name": "What they wrote",
+     "means": "Copy the mail and paste it here. Their old mails under it are left out by themselves. Purchase orders, codes and names that Nexus knows, e-mail addresses and phone numbers are hidden before the AI reads it. The words stay in Nexus for 30 days."
+    },
+    {
+     "name": "Or a file",
+     "means": "An e-mail (.eml), a workbook, a PDF with words in it, or a text file. No scans and no pictures."
+    },
+    {
+     "name": "What Nexus read",
+     "means": "One line for each delivery that the words name, with the quantity and the new day. A line that is not certain says why, and is not ticked. The day and the quantity can be put right here."
+    },
+    {
+     "name": "Keep the promises",
+     "means": "Keeps the lines that are ticked. They stand beside the delivery as promised. The plan changes when the next Odoo files have the new days."
+    },
+    {
+     "name": "If they keep these days",
+     "means": "Which orders would then get a day to start, before anything is kept."
+    },
+    {
+     "name": "Copy the days for Odoo",
+     "means": "Copies the lines as a table, for whoever writes the new days into Odoo."
+    }
+   ]
+  },
+  "/reports": {
+   "name": "Reports",
+   "is": "The list of the reports of Nexus. Each reads the page it belongs to and has no figure of its own. The name of a report opens it; what is seen there is what Excel gets.",
+   "parts": [
+    {
+     "name": "One row is",
+     "means": "What one line of the report stands for."
+    },
+    {
+     "name": "For whom",
+     "means": "Who has a use for it."
+    },
+    {
+     "name": "Its figures are those of",
+     "means": "The page that shows the same figures."
+    },
+    {
+     "name": "Rows now",
+     "means": "How many rows the report has with the plan in use."
+    },
+    {
+     "name": "Views",
+     "means": "Ready-made choices of the same report."
+    },
+    {
+     "name": "Last taken",
+     "means": "When you took its Excel file last."
+    }
+   ]
+  },
+  "/reports/": {
+   "name": "One report",
+   "is": "A report opened: its rows, with its filters, its months and its headings. What is chosen here is what Excel gets.",
+   "parts": [
+    {
+     "name": "Rows under headings",
+     "means": "Puts the rows together under a heading, such as their supplier."
+    },
+    {
+     "name": "Search the report",
+     "means": "Leaves only the rows that hold the word."
+    },
+    {
+     "name": "Month end",
+     "means": "Of the shortages: at the end of which month the report looks."
+    },
+    {
+     "name": "Views",
+     "means": "Ready-made choices of this report, and those that you kept."
+    }
+   ]
+  },
+  "/reports/mine": {
+   "name": "Comes to me",
+   "right": "assistant",
+   "is": "The reports and alerts that come to you by themselves, and the files that were made for you. Only you see them.",
+   "parts": [
+    {
+     "name": "Reports and alerts",
+     "means": "What comes by itself, and when: every day at an hour, after every new plan, or only when you ask. Each can be removed, and what comes by itself can be switched off. A report can also be made at once, or be given other days and another hour. A new one is asked for in Ask AI."
+    },
+    {
+     "name": "Files made for you",
+     "means": "Each file is kept for 30 days, and only you can take it."
+    }
+   ]
+  },
+  "/tasks": {
+   "name": "Tasks",
+   "is": "Who has to do what. A task is about an order, a material, a supplier, a delivery or a report, and leads back to it. It changes no figure, and nothing is sent out of Nexus.",
+   "parts": [
+    {
+     "name": "My tasks",
+     "means": "What waits for you, the one that waits the longest first."
+    },
+    {
+     "name": "Team tasks",
+     "means": "Every open task, whoever has it."
+    },
+    {
+     "name": "Completed",
+     "means": "What is done, with its history."
+    },
+    {
+     "name": "Notices",
+     "means": "Only what concerns you, and never what you did yourself. Kept for 90 days. Nothing is sent out of Nexus."
+    },
+    {
+     "name": "Give a task",
+     "means": "Opens the form of a new task. A task changes no figure, no order and no delivery. Everyone can read it.",
+     "right": "tasks"
+    },
+    {
+     "name": "Hand over",
+     "means": "Gives the task to another person. The pending days begin again, and the days in all go on. Only the person who has the task can do it, or who manages every task.",
+     "right": "tasks"
+    },
+    {
+     "name": "Complete",
+     "means": "Both clocks stop. A completed task is not opened again; everyone can still read it and write on it. Only the person who has the task can do it, or who manages every task.",
+     "right": "tasks"
+    },
+    {
+     "name": "Pending days",
+     "means": "Calendar days that the task has been with this person."
+    },
+    {
+     "name": "Days in all",
+     "means": "Calendar days since the task was given."
+    }
+   ]
+  },
+  "/data": {
+   "name": "Data: Files",
+   "is": "Which files the plan was worked out from, what was found in them, and the way to new ones. Nexus reads files that were taken out of Odoo, and never writes to Odoo.",
+   "parts": [
+    {
+     "name": "The plan in use",
+     "means": "The day of its files, and who published it. Everybody sees this plan."
+    },
+    {
+     "name": "New files",
+     "means": "Here the files of Odoo go in. Nexus works them out and shows what would change. Nobody else sees anything of it before it is published.",
+     "right": "publish"
+    },
+    {
+     "name": "Day the files were taken from Odoo",
+     "means": "It decides what is late, so it has to be the real one.",
+     "right": "publish"
+    },
+    {
+     "name": "What was found in the files",
+     "means": "Lines that cannot be read or do not agree, how many there are, and what Nexus does with them. Open one to see where it stands in the file. It is put right in Odoo, never here."
+    },
+    {
+     "name": "What looks odd",
+     "means": "After new files were read: what differs so much from the plan in use that it may be a slip, such as a stock that is ten times what it was, another unit, or a delivery that moved by a year. “It is right” says that somebody looked. Look at them before you publish. Nothing here stops you.",
+     "right": "publish"
+    },
+    {
+     "name": "Other plans",
+     "means": "The last plans that were published. A Super Admin can bring one back."
+    }
+   ]
+  },
+  "/data/twice": {
+   "name": "Data: Written twice?",
+   "is": "Needs that may be written twice. The same sales line and product stand in an order and in a reservation. Both count in full until somebody shows that they are one need.",
+   "parts": [
+    {
+     "name": "To look at",
+     "means": "Nobody has decided about this pair yet. Until then both count in full."
+    },
+    {
+     "name": "Taken off once",
+     "means": "Somebody showed that it is one need, and it counts once."
+    },
+    {
+     "name": "Two real needs",
+     "means": "Somebody looked, and they are two needs. Both go on counting."
+    },
+    {
+     "name": "Confirm again",
+     "means": "It was taken off in the plan before. With new files somebody has to confirm it again."
+    },
+    {
+     "name": "Nothing in both",
+     "means": "The two have no material in common, so nothing has to be decided."
+    },
+    {
+     "name": "Take off",
+     "means": "Takes the part that is written twice off one of the two, with a proof. New files ask again: a deduction belongs to one upload.",
+     "right": "deduct"
+    },
+    {
+     "name": "Taken off, on any page",
+     "means": "It stands in an order and in a reservation, and somebody showed that it is one need. It counts once."
+    }
+   ]
+  },
+  "/settings": {
+   "name": "Settings: Excluded materials",
+   "is": "The materials that somebody left out of the plan, with the reason. They are on no page, report, Excel file or search, for everybody. Only this list names them, and the activity.",
+   "parts": [
+    {
+     "name": "Orders it would hold",
+     "means": "How many orders would wait for the material if it counted."
+    },
+    {
+     "name": "Exclude materials",
+     "means": "Opens the form that leaves materials out, for everybody, with a reason.",
+     "right": "leave_out"
+    },
+    {
+     "name": "Bring back",
+     "means": "Takes a material back: it raises alerts and holds orders again, for everybody.",
+     "right": "leave_out"
+    }
+   ]
+  },
+  "/settings/rules": {
+   "name": "Settings: How Nexus counts",
+   "is": "The rules by which Nexus counts, and what each state and each action means. They are fixed: they are here to be read, and nobody can change them.",
+   "parts": []
+  },
+  "/settings/accounts": {
+   "name": "Settings: Accounts",
+   "right": "accounts",
+   "is": "Everybody who has an account, with the role, the rights given beside it, the last sign-in and the open tasks. The name of a person opens the panel in which role, rights and password are changed.",
+   "parts": [
+    {
+     "name": "New account",
+     "means": "Makes an account and shows a temporary password once."
+    },
+    {
+     "name": "Rights given beside the role",
+     "means": "What this person may do beyond the role."
+    },
+    {
+     "name": "Give a new temporary password",
+     "means": "Makes a new password that is shown once, and signs the person out everywhere."
+    },
+    {
+     "name": "Close the account",
+     "means": "The person cannot sign in any more. Nothing is deleted, and the account can be opened again."
+    }
+   ]
+  },
+  "/settings/rights": {
+   "name": "Settings: Who may do what",
+   "right": "accounts",
+   "is": "The table of what each role may do. Rights come with the role. “If given” is given to one person by name, in the panel of the account. The server looks at them each time something is asked for, whatever the page shows.",
+   "parts": []
+  },
+  "/settings/assistant": {
+   "name": "Settings: Ask AI",
+   "right": "accounts",
+   "is": "Whether the assistant works, what it cost this month, how much it may cost, and who may ask it.",
+   "parts": [
+    {
+     "name": "The assistant",
+     "means": "Whether it answers, and if not, why: no key, a key that is not taken, or a balance that is used up."
+    },
+    {
+     "name": "Dollars a month, everybody together",
+     "means": "At this limit nobody can ask until the next month, or until the limit is higher."
+    },
+    {
+     "name": "Questions a day, one person",
+     "means": "At this limit the person can ask again the next day."
+    },
+    {
+     "name": "Who may ask",
+     "means": "A switch for each person. A Super Admin has none, since the assistant is always open for that role. Nobody sees more through the assistant than their own account may see."
+    },
+    {
+     "name": "Speaking",
+     "means": "Whether questions can be spoken. The browser turns the speech into words, and the sound goes to its maker with every name in it. An answer is read aloud by the device itself."
+    }
+   ]
+  },
+  "/settings/activity": {
+   "name": "Settings: Activity",
+   "right": "activity",
+   "is": "Who did what in Nexus, and what was refused, with the reason. The newest first. Nobody can change or delete a line, and going back to an earlier plan keeps them all.",
+   "parts": []
+  },
+  "/settings/errors": {
+   "name": "Settings: Errors",
+   "right": "activity",
+   "is": "What broke in Nexus itself. Each of them is a fault of Nexus itself. The person was told its number. A line holds no name and no figure, and goes a year after it last happened.",
+   "parts": [
+    {
+     "name": "Mark as looked at",
+     "means": "Says that somebody has seen to it. If it happens again, it is new again."
+    }
+   ]
+  },
+  "/account": {
+   "name": "My account",
+   "is": "Your name, position, department, e-mail and photo, what you may do, and your password.",
+   "parts": [
+    {
+     "name": "About me",
+     "means": "Everybody who uses Nexus sees your name, position and photo. Your department and e-mail are seen by a Super Admin."
+    },
+    {
+     "name": "What I may do",
+     "means": "A Super Admin gives rights and takes them away."
+    },
+    {
+     "name": "Password",
+     "means": "With a new one you stay signed in here, and are signed out everywhere else."
+    }
+   ]
+  },
+  "/guide": {
+   "name": "Guide",
+   "is": "The common tasks step by step, and what the colours mean. It shows only what your account may do.",
+   "parts": []
+  },
+  "": {
+   "name": "On every page",
+   "is": "What stands on many pages of Nexus, or on each of them.",
+   "parts": [
+    {
+     "name": "Files of … · plan …",
+     "means": "The line at the top of a page: the day of the files that the figures come from, and the number of the plan. It turns amber when the files are too old. Beside it stands how many needs were taken off."
+    },
+    {
+     "name": "The story of this page",
+     "means": "The sign of an open book: tells what is happening on the page now with its own figures, what that means, and what there is to decide, with the way to each place. At its end the page after it tells its own."
+    },
+    {
+     "name": "Explain what I point at",
+     "means": "Rest the pointer on a figure, a state, a bar or a name, or press ? on it: a card says what it is, where it comes from and what belongs to it. It is switched off in the menu of your account."
+    },
+    {
+     "name": "A filter",
+     "means": "Several choices can be ticked in one filter. The number beside a choice says how many rows it has with the other filters on. A page is as you left it when you come back to it, until you sign out or close the tab. “Clear 2” says how many filters are on, and takes them off."
+    },
+    {
+     "name": "Period",
+     "means": "How many months the figures cover. The usual are six, and up to twelve can be chosen."
+    },
+    {
+     "name": "The head of a column",
+     "means": "Press it to sort by the column. Its menu filters it and hides it, in the lists that have one: not every list can be sorted or filtered at the head."
+    },
+    {
+     "name": "Columns",
+     "means": "Chooses which columns a list shows and in which order. The edge of a head makes its column wider or narrower. It is kept at your account."
+    },
+    {
+     "name": "Views",
+     "means": "A view keeps the columns, the order, the filters and the period, and opens on the newest plan. Only you see yours. Open with it: the page then opens with that view."
+    },
+    {
+     "name": "Export",
+     "means": "Under a list, beside the number of its rows. Writes the rows of the page, with the filters and the months, into an Excel file. On the first page it writes the open orders.",
+     "right": "export"
+    },
+    {
+     "name": "Full screen",
+     "means": "The list over the whole window. Normal size brings the rest of the page back."
+    },
+    {
+     "name": "The panel at the side",
+     "means": "What a press on a name opens beside the list. Its edge can be pulled, to make it wider or narrower. “Previous in the list” and “Next in the list” go through the list without closing it."
+    },
+    {
+     "name": "Search",
+     "means": "Ctrl and K: finds an order, a material, a supplier, a purchase order, a sales line or a SEC item from every page."
+    },
+    {
+     "name": "Actions",
+     "means": "The ring of actions: the wheel of the mouse, or Ctrl and the full stop, over an order, a material, a supplier or an empty place. It opens what can be done about that one. On a phone, hold a finger on the row."
+    },
+    {
+     "name": "Macros",
+     "means": "Several pages one after the other, and the choice of what stands in this ring."
+    },
+    {
+     "name": "Choose my ring",
+     "means": "Says which actions stand in your ring. It is kept at your account, for you alone."
+    },
+    {
+     "name": "The bell",
+     "means": "At the top right. Its number says how many notices you have not read. It opens your open tasks, those whose day has passed first, and under them the notices. “Mark all as read” takes the number away. Only what concerns you, and never what you did yourself. Kept for 90 days. Nothing is sent out of Nexus."
+    },
+    {
+     "name": "Ask AI",
+     "means": "At the top right, or Ctrl and I: opens the assistant beside the page. It answers from the figures of Nexus, and changes nothing without your press.",
+     "right": "assistant"
+    },
+    {
+     "name": "Chats",
+     "means": "In Ask AI: every chat you had, by its subject. Each chat stands here under its subject. One that is not pinned goes 30 days after it was last used. One can be pinned, given another name, searched for, or deleted for good.",
+     "right": "assistant"
+    },
+    {
+     "name": "New chat",
+     "means": "In Ask AI: begins another subject. The one before stays under Chats.",
+     "right": "assistant"
+    },
+    {
+     "name": "Full screen of Ask AI",
+     "means": "The assistant over the whole window, with the list of the chats at its side. “Beside the page” brings the page back.",
+     "right": "assistant"
+    },
+    {
+     "name": "Short or Detailed",
+     "means": "In Ask AI: how long its answers are. It is kept at your account.",
+     "right": "assistant"
+    },
+    {
+     "name": "Share this answer",
+     "means": "Under an answer: a colleague who may use Ask AI gets it as a notice. They see this question and this answer alone. Your files, and what waits for your press, stay with you.",
+     "right": "assistant"
+    },
+    {
+     "name": "Asked about it",
+     "means": "In the panel of an order, a material or a supplier: the questions you asked about it before, and the answers about it that somebody shared with you.",
+     "right": "assistant"
+    },
+    {
+     "name": "Speak",
+     "means": "The microphone in the box of Ask AI, when a Super Admin has opened it: the question is spoken, and its words land in the box. “Read it aloud” under an answer reads it to you.",
+     "right": "assistant"
+    },
+    {
+     "name": "Text and spacing",
+     "means": "In the menu of your account: how large the letters are and how much room the rows have. The page changes at once. It is kept at your account, for you alone, and holds on every computer."
+    },
+    {
+     "name": "Light, Dark, As the computer",
+     "means": "In the menu of your account: the colours of the whole program."
+    },
+    {
+     "name": "Show the tour",
+     "means": "In the menu of your account: goes through five things on the pages, as at the first sign-in."
+    },
+    {
+     "name": "Guide",
+     "means": "In the menu of your account: the common tasks step by step."
+    },
+    {
+     "name": "Print",
+     "means": "Ctrl and P prints the list, with the page, the day of the files and the filters in the head of the sheet. Of a long report, and of the tasks, it prints what is loaded: scroll to the end first, or take the Excel file."
+    }
+   ]
+  }
+ },
+ "words": [
+  {
+   "name": "Data Issue",
+   "is": "state of an order",
+   "means": "Something is unknown, or a material is covered only with a late delivery that has no confirmed date."
+  },
+  {
+   "name": "Uncovered Shortage",
+   "is": "state of an order on the first page",
+   "means": "Something is covered by neither stock nor an open delivery."
+  },
+  {
+   "name": "Late Material",
+   "is": "state of an order on the first page",
+   "means": "Everything has a date, some of it after the start."
+  },
+  {
+   "name": "Covered by Incoming",
+   "is": "state of an order on the first page",
+   "means": "What is not in stock arrives in time."
+  },
+  {
+   "name": "Ready Now",
+   "is": "state of an order",
+   "means": "Stock covers what it asks for. Excluded materials and what was taken off as written twice are not asked for."
+  },
+  {
+   "name": "No material lines",
+   "is": "state of an order",
+   "means": "It waits for no material: it has no raw material and no consumable, or they are excluded, taken off as written twice, or there with a quantity of 0."
+  },
+  {
+   "name": "Ready Now",
+   "is": "state of an order on the first page",
+   "means": "Stock covers what it asks for."
+  },
+  {
+   "name": "Data Issue: no date",
+   "is": "state of an order on the first page",
+   "means": "Overdue Incoming — Delivery Date Unconfirmed. It counts on a late delivery without a new date."
+  },
+  {
+   "name": "Data Issue: files",
+   "is": "state of an order on the first page",
+   "means": "Something in the files is missing or does not agree. Put it right first."
+  },
+  {
+   "name": "No material lines",
+   "is": "state of an order on the first page",
+   "means": "It waits for no material."
+  },
+  {
+   "name": "Runs short",
+   "is": "state of a material",
+   "means": "The balance falls below zero at the end of a month."
+  },
+  {
+   "name": "Waits for a delivery",
+   "is": "state of a material",
+   "means": "Enough in all, if every delivery comes, and some of them are late."
+  },
+  {
+   "name": "To check",
+   "is": "state of a material",
+   "means": "Something in the files does not agree. Put it right first."
+  },
+  {
+   "name": "Enough",
+   "is": "state of a material",
+   "means": "Every open order has it in stock or gets it in time."
+  },
+  {
+   "name": "To check",
+   "is": "state of one material in an order",
+   "means": "Something about it is missing or does not agree, or it is covered only with a late delivery that has no new date."
+  },
+  {
+   "name": "Not covered",
+   "is": "state of one material in an order",
+   "means": "Part of it is covered by neither stock nor a delivery."
+  },
+  {
+   "name": "Arrives late",
+   "is": "state of one material in an order",
+   "means": "A delivery covers it, and can be used only after the order starts."
+  },
+  {
+   "name": "On its way",
+   "is": "state of one material in an order",
+   "means": "A delivery covers it and can be used by the start."
+  },
+  {
+   "name": "In stock",
+   "is": "state of one material in an order",
+   "means": "Usable stock covers it."
+  },
+  {
+   "name": "Purchase required",
+   "is": "what to do about a material",
+   "means": "What no stock and no open delivery covers."
+  },
+  {
+   "name": "Expedite delivery",
+   "is": "what to do about a material",
+   "means": "It can be used only after an order starts."
+  },
+  {
+   "name": "Late delivery",
+   "is": "what to do about a material",
+   "means": "Its day has passed. Ask for a new one, also when no order needs it now."
+  },
+  {
+   "name": "QC hold review",
+   "is": "what to do about a material",
+   "means": "Stock on hold of a material that orders miss. It never counts until it is released."
+  },
+  {
+   "name": "Verify Supply",
+   "is": "what to do about a material",
+   "means": "The deliveries and the stock report say different totals. Neither buy nor expedite until they agree."
+  },
+  {
+   "name": "Data Issue",
+   "is": "what to do about a material",
+   "means": "Something about it in the files is missing or cannot be read. Put it right in Odoo first."
+  },
+  {
+   "name": "Put right in Odoo",
+   "is": "what to do about an order",
+   "means": "Something in the files is missing or does not agree. After it is right, upload new files."
+  },
+  {
+   "name": "Set the starts right",
+   "is": "what to do about an order",
+   "means": "The order that makes a part starts after the order that needs it."
+  },
+  {
+   "name": "Ask quality",
+   "is": "what to do about an order",
+   "means": "Stock on quality hold could cover what is missing. Ask before you buy."
+  },
+  {
+   "name": "Buy",
+   "is": "what to do about an order",
+   "means": "No stock and no open delivery covers it."
+  },
+  {
+   "name": "Ask for a new date",
+   "is": "what to do about an order",
+   "means": "The day of the delivery has passed. Ask the supplier when it comes."
+  },
+  {
+   "name": "Ask for an earlier day",
+   "is": "what to do about an order",
+   "means": "The delivery can be used only after the start. Nexus names the last day that would still do, or says “as soon as possible” when that day has passed."
+  },
+  {
+   "name": "Ask when it arrives",
+   "is": "what to do about an order",
+   "means": "It was due by today, and the files do not have it in stock yet."
+  },
+  {
+   "name": "Order without components",
+   "is": "what was found in the files",
+   "means": "What it needs is not known, so it is never ready."
+  },
+  {
+   "name": "No start date",
+   "is": "why an order has no day, or no material",
+   "means": "Its material is not planned until it has one."
+  },
+  {
+   "name": "A component that cannot be read",
+   "is": "why an order has no day, or no material",
+   "means": "One of its lines has no code, quantity, unit or category."
+  },
+  {
+   "name": "Component without a category",
+   "is": "why an order has no day, or no material",
+   "means": "Until it is there, nobody can say what the order waits for."
+  },
+  {
+   "name": "Component without a code",
+   "is": "why an order has no day, or no material",
+   "means": "Until it is there, nobody can say what the order waits for."
+  },
+  {
+   "name": "Component without a quantity",
+   "is": "why an order has no day, or no material",
+   "means": "Until it is there, nobody can say what the order waits for."
+  },
+  {
+   "name": "Component without a unit",
+   "is": "why an order has no day, or no material",
+   "means": "Until it is there, nobody can say what the order waits for."
+  },
+  {
+   "name": "Deliveries and stock report differ",
+   "is": "why an order has no day, or no material",
+   "means": "Until they agree, Nexus says neither buy nor bring forward."
+  },
+  {
+   "name": "Not in the stock file",
+   "is": "why an order has no day, or no material",
+   "means": "This material is not in the stock file, so nobody can say how much there is."
+  },
+  {
+   "name": "Another unit than the stock",
+   "is": "why an order has no day, or no material",
+   "means": "The orders ask for it in another unit than the stock file counts it in."
+  },
+  {
+   "name": "Stock without a quantity or unit",
+   "is": "why an order has no day, or no material",
+   "means": "The stock file or the quality hold has no quantity or no unit for it."
+  },
+  {
+   "name": "Two orders with the same turn",
+   "is": "what is wrong with the data of a material",
+   "means": "Two orders of the same day have the same number, so who comes first is not known."
+  },
+  {
+   "name": "Order number that cannot be read",
+   "is": "what is wrong with the data of a material",
+   "means": "An order that asks for it has no number at its end, so its turn is not known."
+  },
+  {
+   "name": "The part starts after the order",
+   "is": "why an order has no day, or no material",
+   "means": "The two starts do not fit, so no delivery can free the order."
+  },
+  {
+   "name": "No raw material and no consumable",
+   "is": "why an order has no day, or no material",
+   "means": "It asks for no raw material and no consumable."
+  },
+  {
+   "name": "Asks for 0 of its material",
+   "is": "why an order has no day, or no material",
+   "means": "Its raw material and consumables stand in the file with a quantity of 0."
+  },
+  {
+   "name": "All its materials are excluded",
+   "is": "why an order has no day, or no material",
+   "means": "Every material it asks for is excluded, so it waits for none."
+  },
+  {
+   "name": "Written twice with another order",
+   "is": "why an order has no day, or no material",
+   "means": "All it asks for is written in another order too, and was taken off here. The other one asks for it."
+  },
+  {
+   "name": "Written twice, and the rest excluded",
+   "is": "why an order has no day, or no material",
+   "means": "Some of what it asks for is written in another order too, and was taken off here. All the rest is excluded, so it waits for none."
+  },
+  {
+   "name": "Not covered",
+   "is": "why an order has no day, or no material",
+   "means": "No day can be given before everything is ordered."
+  },
+  {
+   "name": "Overdue Incoming — Delivery Date Unconfirmed",
+   "is": "why an order has no day, or no material",
+   "means": "No day can be given before the supplier names one."
+  },
+  {
+   "name": "Start has come",
+   "is": "filter by the start of an order",
+   "means": "Start has come, held against the day of the files."
+  },
+  {
+   "name": "Start passed within 30 days",
+   "is": "filter by the start of an order",
+   "means": "Start passed within 30 days, held against the day of the files."
+  },
+  {
+   "name": "Start more than 30 days ago",
+   "is": "filter by the start of an order",
+   "means": "Start more than 30 days ago, held against the day of the files."
+  },
+  {
+   "name": "Starts within 30 days, or has come",
+   "is": "filter by the start of an order",
+   "means": "Starts within 30 days, or has come, held against the day of the files."
+  },
+  {
+   "name": "Starts after 30 days",
+   "is": "filter by the start of an order",
+   "means": "Starts after 30 days, held against the day of the files."
+  },
+  {
+   "name": "Deliveries and stock report differ",
+   "is": "what was found in the files",
+   "means": "Nexus counts the deliveries of the transfers file. Where an order hangs on the difference, buying advice waits until the two agree."
+  },
+  {
+   "name": "Order without a start date",
+   "is": "what was found in the files",
+   "means": "Its materials are not planned until it has one."
+  },
+  {
+   "name": "Component without a code",
+   "is": "what was found in the files",
+   "means": "The line is left out and its order is marked."
+  },
+  {
+   "name": "Component without a quantity",
+   "is": "what was found in the files",
+   "means": "The line is left out and its order is marked."
+  },
+  {
+   "name": "Component without a unit",
+   "is": "what was found in the files",
+   "means": "The line is left out and its order is marked."
+  },
+  {
+   "name": "Component without a category",
+   "is": "what was found in the files",
+   "means": "It cannot be told whether it is a material, so its order is marked."
+  },
+  {
+   "name": "Material not in the stock file",
+   "is": "what was found in the files",
+   "means": "Its cover is not known."
+  },
+  {
+   "name": "Unit differs from the stock",
+   "is": "what was found in the files",
+   "means": "Its cover is not known. Nexus never converts units."
+  },
+  {
+   "name": "Stock or hold without a quantity or unit",
+   "is": "what was found in the files",
+   "means": "Its cover is not known."
+  },
+  {
+   "name": "Two orders with the same turn",
+   "is": "what was found in the files",
+   "means": "Who gets the material first is not known."
+  },
+  {
+   "name": "Order number that cannot be read",
+   "is": "what was found in the files",
+   "means": "Its turn is not known."
+  },
+  {
+   "name": "Delivery in another unit",
+   "is": "what was found in the files",
+   "means": "It is not counted."
+  },
+  {
+   "name": "Delivery without a quantity",
+   "is": "what was found in the files",
+   "means": "It is not counted."
+  },
+  {
+   "name": "Delivery without a date",
+   "is": "what was found in the files",
+   "means": "It is not counted."
+  },
+  {
+   "name": "Delivery to another store",
+   "is": "what was found in the files",
+   "means": "It is counted. A store that was not used before needs the owner’s word: ask whether deliveries to it count."
+  },
+  {
+   "name": "Delivery in an unknown state",
+   "is": "what was found in the files",
+   "means": "It is not counted."
+  },
+  {
+   "name": "Order in an unknown state",
+   "is": "what was found in the files",
+   "means": "It is not planned."
+  },
+  {
+   "name": "Stock without its Incoming figure",
+   "is": "what was found in the files",
+   "means": "Its deliveries are counted, and cannot be held against the stock report."
+  },
+  {
+   "name": "More on hold than in stock",
+   "is": "what was found in the files",
+   "means": "Nothing of it is usable."
+  },
+  {
+   "name": "Stock below zero",
+   "is": "what was found in the files",
+   "means": "It counts as zero."
+  },
+  {
+   "name": "Delivery line without a code",
+   "is": "what was found in the files",
+   "means": "It is not counted. Often a service or a one-off."
+  },
+  {
+   "name": "Transfer inside the plant",
+   "is": "what was found in the files",
+   "means": "It is not supply, so it is not counted."
+  },
+  {
+   "name": "Stock line without a code",
+   "is": "what was found in the files",
+   "means": "It is not counted."
+  },
+  {
+   "name": "Component differs from the BoM",
+   "is": "what was found in the files",
+   "means": "The order’s own component is used."
+  },
+  {
+   "name": "Component without a BoM line",
+   "is": "what was found in the files",
+   "means": "The order’s own component is used."
+  },
+  {
+   "name": "Material not in the stock file",
+   "is": "what is wrong with the data of a material",
+   "means": "This material is not in the stock file, so nobody can say how much there is."
+  },
+  {
+   "name": "Unit differs from the stock",
+   "is": "what is wrong with the data of a material",
+   "means": "The orders ask for it in another unit than the stock file counts it in."
+  },
+  {
+   "name": "Stock or hold without a quantity or unit",
+   "is": "what is wrong with the data of a material",
+   "means": "The stock file or the quality hold has no quantity or no unit for it."
+  },
+  {
+   "name": "Local",
+   "is": "where a supplier is",
+   "means": "From Saudi Arabia."
+  },
+  {
+   "name": "Import",
+   "is": "where a supplier is",
+   "means": "From another country."
+  },
+  {
+   "name": "Unknown",
+   "is": "where a supplier is",
+   "means": "The files name no country."
+  },
+  {
+   "name": "State",
+   "is": "column of “MO Readiness”",
+   "means": "Where the order stands with its material: the most severe thing that holds it."
+  },
+  {
+   "name": "Demand",
+   "is": "column of “Shortage Analysis”",
+   "means": "What the open orders of these months still need."
+  },
+  {
+   "name": "State",
+   "is": "column of “Accounts”",
+   "means": "Whether the person can sign in."
+  },
+  {
+   "name": "Code",
+   "is": "column",
+   "means": "The code of the material in Odoo. From: Manufacturing orders + Stock on hand."
+  },
+  {
+   "name": "Material",
+   "is": "column",
+   "means": "The code of the material, with its name. From: Manufacturing orders + Stock on hand."
+  },
+  {
+   "name": "Description",
+   "is": "column",
+   "means": "The name of the material, its unit, and the first day an order needs it. From: Manufacturing orders + Stock on hand."
+  },
+  {
+   "name": "On Hand",
+   "is": "column",
+   "means": "All that is in stock, with what is on quality hold. Below zero in Odoo counts as nothing usable. From: Stock on hand."
+  },
+  {
+   "name": "QC Hold",
+   "is": "column",
+   "means": "Stock that quality has not released. It never counts as usable. Released, it would be usable at once. From: Quality hold (HM01)."
+  },
+  {
+   "name": "Usable",
+   "is": "column",
+   "means": "What can be used now: on hand less quality hold, never below zero. From: Stock on hand + Quality hold (HM01)."
+  },
+  {
+   "name": "Demand",
+   "is": "column",
+   "means": "What the open orders that start in this month still need. Demand from before the files stands in the first month until it is closed. From: Manufacturing orders."
+  },
+  {
+   "name": "Incoming",
+   "is": "column",
+   "means": "What suppliers deliver and can be used in this month. A delivery is usable the day after it is due. From day 25 it counts from the first of the next month. From: Incoming transfers."
+  },
+  {
+   "name": "Balance",
+   "is": "column",
+   "means": "What is left at the end of the month. Red is below zero: that much is missing. The balance before, plus incoming, less demand. From: Worked out by Nexus."
+  },
+  {
+   "name": "Closing balance",
+   "is": "column",
+   "means": "What is left at the end of the month. Red is below zero: that much is missing. The balance before, plus incoming, less demand. From: Worked out by Nexus."
+  },
+  {
+   "name": "Carried in",
+   "is": "column",
+   "means": "The balance at the end of the month before these. From: Worked out by Nexus."
+  },
+  {
+   "name": "Short from",
+   "is": "column",
+   "means": "The first month that ends below zero. From: Worked out by Nexus."
+  },
+  {
+   "name": "Short",
+   "is": "column",
+   "means": "The first month that ends below zero. From: Worked out by Nexus."
+  },
+  {
+   "name": "Affected orders",
+   "is": "column",
+   "means": "An order is affected when it lacks some of the material, gets some of it after its Start, counts on a late delivery of it, or when its data has to be put right first. From: Manufacturing orders + Worked out by Nexus."
+  },
+  {
+   "name": "Allocated stock",
+   "is": "column",
+   "means": "The stock that the orders of the month are given, the earliest start first. From: Worked out by Nexus."
+  },
+  {
+   "name": "Incoming, dated",
+   "is": "column",
+   "means": "Deliveries that have a day. From: Incoming transfers."
+  },
+  {
+   "name": "Late, no date",
+   "is": "column",
+   "means": "Deliveries whose day has passed. The supplier has given no new one. Late deliveries count once, in the first month: nobody knows their day. From: Incoming transfers."
+  },
+  {
+   "name": "Monthly gap",
+   "is": "column",
+   "means": "What the orders of this month alone still miss at its end. From: Worked out by Nexus."
+  },
+  {
+   "name": "Shortage",
+   "is": "column",
+   "means": "What the orders of each month miss at its end, added up. Each need counts in its own month, so nothing is counted twice. From: Worked out by Nexus."
+  },
+  {
+   "name": "Quantity",
+   "is": "column",
+   "means": "How many the order makes. From: Manufacturing orders."
+  },
+  {
+   "name": "Start",
+   "is": "column",
+   "means": "The day the order is planned to start. The earlier start gets the material first. From: Manufacturing orders."
+  },
+  {
+   "name": "State",
+   "is": "column",
+   "means": "Where it stands now. Rest on a sign to read what that one means. From: Worked out by Nexus."
+  },
+  {
+   "name": "What holds it",
+   "is": "column",
+   "means": "The first thing the order waits for, and who has to answer. From: Worked out by Nexus."
+  },
+  {
+   "name": "Can start",
+   "is": "column",
+   "means": "The day all its material can be used. No day is given while something is not ordered or has no date. From: Incoming transfers + Worked out by Nexus."
+  },
+  {
+   "name": "Days late",
+   "is": "column",
+   "means": "Days from its Start to the day it can start. From: Worked out by Nexus."
+  },
+  {
+   "name": "Product",
+   "is": "column",
+   "means": "What the order makes, and its sales line. From: Manufacturing orders."
+  },
+  {
+   "name": "SEC item, order",
+   "is": "column",
+   "means": "The SEC item of the product, and the number of the order. From: Manufacturing orders."
+  },
+  {
+   "name": "PO",
+   "is": "column",
+   "means": "The purchase order at the supplier. From: Incoming transfers."
+  },
+  {
+   "name": "Open",
+   "is": "column",
+   "means": "What the supplier still owes of it. From: Incoming transfers."
+  },
+  {
+   "name": "Action qty",
+   "is": "column",
+   "means": "The part of it that the orders of these months need. From: Worked out by Nexus."
+  },
+  {
+   "name": "Needed by",
+   "is": "column",
+   "means": "The first Start that is affected. From: Manufacturing orders + Worked out by Nexus."
+  },
+  {
+   "name": "Scheduled",
+   "is": "column",
+   "means": "The day of the delivery in Odoo. From: Incoming transfers."
+  },
+  {
+   "name": "Usable from",
+   "is": "column",
+   "means": "The first day the delivery can be used. The day after it is due. From day 25 it counts from the first of the next month. From: Incoming transfers + Worked out by Nexus."
+  },
+  {
+   "name": "Target day",
+   "is": "column",
+   "means": "The day to ask for: the last one that is in time for that Start. From: Worked out by Nexus."
+  },
+  {
+   "name": "Days",
+   "is": "column",
+   "means": "How many days earlier than scheduled, or how many days overdue on the day of the files. From: Incoming transfers."
+  },
+  {
+   "name": "Orders",
+   "is": "column",
+   "means": "The orders this action is for. From: Worked out by Nexus."
+  },
+  {
+   "name": "Supplier",
+   "is": "column",
+   "means": "Who has to answer. From: Incoming transfers."
+  },
+  {
+   "name": "Unit",
+   "is": "column",
+   "means": "The unit of its quantities in Odoo. One code in two units is two materials. From: Manufacturing orders + Stock on hand."
+  },
+  {
+   "name": "Order",
+   "is": "column",
+   "means": "The number of the order in Odoo. From: Manufacturing orders."
+  },
+  {
+   "name": "Transfer",
+   "is": "column",
+   "means": "The number of the transfer in Odoo. From: Incoming transfers."
+  },
+  {
+   "name": "Was due",
+   "is": "column",
+   "means": "The day of the delivery in Odoo. It has passed. From: Incoming transfers."
+  },
+  {
+   "name": "Local or import",
+   "is": "column",
+   "means": "Whether the supplier delivers from inside the country. From: Incoming transfers."
+  },
+  {
+   "name": "Month",
+   "is": "column",
+   "means": "One month of the plan. Its last day decides whether the material is enough. From: Worked out by Nexus."
+  },
+  {
+   "name": "Period",
+   "is": "column",
+   "means": "Some days of a month. Weeks are 1 to 7, 8 to 14, 15 to 21 and 22 to the end; half months are 1 to 15 and 16 to the end. From: Worked out by Nexus."
+  },
+  {
+   "name": "No date yet",
+   "is": "column",
+   "means": "Overdue Incoming — Delivery Date Unconfirmed. Late deliveries count here, once: nobody knows the day. From: Incoming transfers."
+  },
+  {
+   "name": "Of it older",
+   "is": "column",
+   "means": "The part of the demand that is from before the files. It stays until its orders are closed. From: Manufacturing orders."
+  },
+  {
+   "name": "Category",
+   "is": "column",
+   "means": "Raw material or consumable, as in Odoo. From: Manufacturing orders."
+  },
+  {
+   "name": "Receipts",
+   "is": "column",
+   "means": "What suppliers deliver and can be used in these months. Late deliveries count once, in the first month: nobody knows their day. From: Incoming transfers."
+  },
+  {
+   "name": "Closing",
+   "is": "column",
+   "means": "What is left at the end of these months. Red is below zero. Usable, plus receipts, less demand. From: Worked out by Nexus."
+  },
+  {
+   "name": "First affected start",
+   "is": "column",
+   "means": "The start of the first order that misses this material or gets it too late. From: Manufacturing orders + Worked out by Nexus."
+  },
+  {
+   "name": "What to do, how much",
+   "is": "column",
+   "means": "What has to be done so that no order waits for this material, and the quantity. From: Worked out by Nexus."
+  },
+  {
+   "name": "What to do",
+   "is": "column",
+   "means": "What has to be done so that no order waits, and the quantity. From: Worked out by Nexus."
+  },
+  {
+   "name": "Late lines",
+   "is": "column",
+   "means": "Deliveries whose day has passed. The supplier has given no new one. From: Incoming transfers."
+  },
+  {
+   "name": "Oldest",
+   "is": "column",
+   "means": "How long ago the first of its late deliveries was due. From: Incoming transfers."
+  },
+  {
+   "name": "Purchase order, supplier",
+   "is": "column",
+   "means": "The purchase order, and who delivers it. From: Incoming transfers."
+  },
+  {
+   "name": "Transfer, row",
+   "is": "column",
+   "means": "The transfer in Odoo, and where it stands in the file. From: Incoming transfers."
+  },
+  {
+   "name": "Credited",
+   "is": "column",
+   "means": "What the orders of these months have of it. From: Worked out by Nexus."
+  },
+  {
+   "name": "To later orders",
+   "is": "column",
+   "means": "What orders that start after these months have of it. From: Worked out by Nexus."
+  },
+  {
+   "name": "Left over",
+   "is": "column",
+   "means": "What no order has of it. From: Worked out by Nexus."
+  },
+  {
+   "name": "SEC item, order, row",
+   "is": "column",
+   "means": "The order, and where it asks for the material in the file. From: Manufacturing orders."
+  },
+  {
+   "name": "Order, start",
+   "is": "column",
+   "means": "The order, and the day it is planned to start. From: Manufacturing orders."
+  },
+  {
+   "name": "Need",
+   "is": "column",
+   "means": "What the order still needs of the material. From: Manufacturing orders."
+  },
+  {
+   "name": "Needs",
+   "is": "column",
+   "means": "What the order still needs of the material. From: Manufacturing orders."
+  },
+  {
+   "name": "Stock",
+   "is": "column",
+   "means": "What the order has of the stock. The earlier start gets the material first. From: Stock on hand + Worked out by Nexus."
+  },
+  {
+   "name": "In stock",
+   "is": "column",
+   "means": "What the order has of the stock. The earlier start gets the material first. From: Stock on hand + Worked out by Nexus."
+  },
+  {
+   "name": "Late",
+   "is": "column",
+   "means": "What the order has of late deliveries. Nobody knows their day. From: Incoming transfers + Worked out by Nexus."
+  },
+  {
+   "name": "Dated",
+   "is": "column",
+   "means": "What the order has of deliveries with a day. From: Incoming transfers + Worked out by Nexus."
+  },
+  {
+   "name": "Missing",
+   "is": "column",
+   "means": "What neither stock nor an open delivery covers. Procurement says whether it has to be bought. From: Worked out by Nexus."
+  },
+  {
+   "name": "Also waits for",
+   "is": "column",
+   "means": "What else holds the order. One answer is not enough then. From: Worked out by Nexus."
+  },
+  {
+   "name": "Deliveries",
+   "is": "column",
+   "means": "What the open deliveries of the material add up to. From: Incoming transfers."
+  },
+  {
+   "name": "Stock report",
+   "is": "column",
+   "means": "What the stock report says is coming. From: Stock on hand."
+  },
+  {
+   "name": "Difference",
+   "is": "column",
+   "means": "How far the two are apart. Until they agree nobody can say how much is coming. From: Incoming transfers + Stock on hand."
+  },
+  {
+   "name": "Of it in stock",
+   "is": "column",
+   "means": "The part on hold that stands in stock, and that a release would add. From: Stock on hand + Quality hold (HM01)."
+  },
+  {
+   "name": "The hold would cover",
+   "is": "column",
+   "means": "What a release would cover of the shortage. From: Quality hold (HM01) + Worked out by Nexus."
+  },
+  {
+   "name": "Still short",
+   "is": "column",
+   "means": "What stays missing after a release. From: Worked out by Nexus."
+  },
+  {
+   "name": "In Odoo",
+   "is": "column",
+   "means": "The state of the order in Odoo. From: Manufacturing orders."
+  },
+  {
+   "name": "In the files",
+   "is": "column",
+   "means": "Where the order stands in the file, to find it there. From: Manufacturing orders."
+  },
+  {
+   "name": "Sales line",
+   "is": "column",
+   "means": "The line of the sales order that this order makes. From: Manufacturing orders."
+  },
+  {
+   "name": "Product group",
+   "is": "column",
+   "means": "The group of the product, as the first page counts it. From: Manufacturing orders."
+  },
+  {
+   "name": "SEC item",
+   "is": "column",
+   "means": "The item number of the product. From: Manufacturing orders."
+  },
+  {
+   "name": "Task",
+   "is": "column",
+   "means": "What a colleague asked for. From: Kept by Nexus."
+  },
+  {
+   "name": "About",
+   "is": "column",
+   "means": "What it is about: an order, a material, a supplier or a report. From: Kept by Nexus."
+  },
+  {
+   "name": "Pending with",
+   "is": "column",
+   "means": "Who has to do the next step. From: Kept by Nexus."
+  },
+  {
+   "name": "Pending days",
+   "is": "column",
+   "means": "Calendar days it has been with this person. A comment stops no clock. Handing it over starts a new one. From: Kept by Nexus."
+  },
+  {
+   "name": "Days in all",
+   "is": "column",
+   "means": "Calendar days since the task was given. From: Kept by Nexus."
+  },
+  {
+   "name": "Wanted by",
+   "is": "column",
+   "means": "The day the task has to be done. From: Kept by Nexus."
+  },
+  {
+   "name": "Status",
+   "is": "column",
+   "means": "Whether the task is still open, and whether its day has passed. From: Kept by Nexus."
+  },
+  {
+   "name": "Who",
+   "is": "column",
+   "means": "The person who did it. From: Kept by Nexus."
+  },
+  {
+   "name": "Last update",
+   "is": "column",
+   "means": "When somebody last wrote or changed something in it. From: Kept by Nexus."
+  },
+  {
+   "name": "Open tasks",
+   "is": "column",
+   "means": "How many tasks are with this person now. From: Kept by Nexus."
+  },
+  {
+   "name": "Last sign-in",
+   "is": "column",
+   "means": "When the person last signed in. From: Kept by Nexus."
+  },
+  {
+   "name": "Role",
+   "is": "column",
+   "means": "What the person may do in Nexus. From: Kept by Nexus."
+  },
+  {
+   "name": "Rights given beside the role",
+   "is": "column",
+   "means": "What the person may do beyond the role. From: Kept by Nexus."
+  },
+  {
+   "name": "Rows now",
+   "is": "column",
+   "means": "How many rows the report has with the plan in use. From: Worked out by Nexus."
+  },
+  {
+   "name": "Last taken",
+   "is": "column",
+   "means": "When you last took its Excel file. From: Kept by Nexus."
+  },
+  {
+   "name": "One row is",
+   "is": "column",
+   "means": "What one line of the report stands for. From: Kept by Nexus."
+  },
+  {
+   "name": "Its figures are those of",
+   "is": "column",
+   "means": "The page that shows the same figures. Nothing is worked out a second way. From: Kept by Nexus."
+  },
+  {
+   "name": "Views",
+   "is": "column",
+   "means": "Ready-made choices of the same report. From: Kept by Nexus."
+  },
+  {
+   "name": "What was found",
+   "is": "column",
+   "means": "Something in the files that cannot be read or does not agree. From: Checks of the files."
+  },
+  {
+   "name": "Lines",
+   "is": "column",
+   "means": "How many lines of the files have it. From: Checks of the files."
+  },
+  {
+   "name": "Matters",
+   "is": "column",
+   "means": "How much it changes the plan. From: Checks of the files."
+  },
+  {
+   "name": "What Nexus does with it",
+   "is": "column",
+   "means": "How the plan treats such lines until they are put right in Odoo. From: Checks of the files."
+  },
+  {
+   "name": "When",
+   "is": "column",
+   "means": "The time in Riyadh. From: Kept by Nexus."
+  },
+  {
+   "name": "Did what",
+   "is": "column",
+   "means": "What the person did in Nexus. From: Kept by Nexus."
+  },
+  {
+   "name": "Result",
+   "is": "column",
+   "means": "Whether it was done or refused. From: Kept by Nexus."
+  },
+  {
+   "name": "How often",
+   "is": "column",
+   "means": "How many times the same error came. From: Kept by Nexus."
+  },
+  {
+   "name": "A column of half months or weeks",
+   "is": "column",
+   "means": "What is left at the end of these days. Red is below zero: that much is missing. The balance before, plus incoming, less demand. From: Worked out by Nexus."
+  },
+  {
+   "name": "Purchase required",
+   "is": "figure on the first page",
+   "means": "Materials that orders need and that neither stock nor an open delivery covers. From: Manufacturing orders + Stock on hand + Incoming transfers."
+  },
+  {
+   "name": "Expedite delivery",
+   "is": "figure on the first page",
+   "means": "Materials whose delivery can be used only after an order starts. From: Manufacturing orders + Incoming transfers."
+  },
+  {
+   "name": "Late delivery",
+   "is": "figure on the first page",
+   "means": "Materials with a delivery whose day has passed. The supplier has given no new one. They are asked about also when no order needs them now. From: Incoming transfers."
+  },
+  {
+   "name": "QC hold review",
+   "is": "figure on the first page",
+   "means": "Materials that orders miss, with stock on quality hold that may help. Stock on hold never counts until it is released. From: Quality hold (HM01) + Manufacturing orders."
+  },
+  {
+   "name": "Open it",
+   "is": "action in the ring",
+   "means": "Opens the order beside the list."
+  },
+  {
+   "name": "Say why",
+   "is": "action in the ring",
+   "means": "Asks why it did not start. Nothing is written before you confirm."
+  },
+  {
+   "name": "Open it",
+   "is": "action in the ring",
+   "means": "Opens the material beside the list."
+  },
+  {
+   "name": "Month by month",
+   "is": "action in the ring",
+   "means": "Opens its months: need, stock, deliveries, balance."
+  },
+  {
+   "name": "What to do",
+   "is": "action in the ring",
+   "means": "Opens what to buy, bring forward or ask about."
+  },
+  {
+   "name": "Orders that wait",
+   "is": "action in the ring",
+   "means": "Opens MO Readiness, only the orders it holds."
+  },
+  {
+   "name": "Open it",
+   "is": "action in the ring",
+   "means": "Opens the message, ready to copy, and the deliveries it speaks of."
+  },
+  {
+   "name": "Go to",
+   "is": "action in the ring",
+   "means": "The pages of Nexus."
+  },
+  {
+   "name": "Show",
+   "is": "action in the ring",
+   "means": "Light or dark, more months, the full screen."
+  },
+  {
+   "name": "Export the list",
+   "is": "action in the ring",
+   "means": "Writes the list of this page to Excel."
+  },
+  {
+   "name": "Search",
+   "is": "action in the ring",
+   "means": "Finds an order, a material or a supplier. The same as Ctrl and K."
+  },
+  {
+   "name": "Late deliveries",
+   "is": "action in the ring",
+   "means": "Procurement, only what is late."
+  },
+  {
+   "name": "Ready orders",
+   "is": "action in the ring",
+   "means": "MO Readiness, only what can start now."
+  },
+  {
+   "name": "To buy",
+   "is": "action in the ring",
+   "means": "Procurement, only what nobody has ordered."
+  },
+  {
+   "name": "Readiness",
+   "is": "action in the ring",
+   "means": "Overview, how many orders are ready."
+  },
+  {
+   "name": "Look at every page",
+   "is": "right of an account",
+   "means": "Materials, orders, procurement, reports."
+  },
+  {
+   "name": "Take part in tasks",
+   "is": "right of an account",
+   "means": "Give a task, comment, and finish or hand over one's own."
+  },
+  {
+   "name": "Take Excel files",
+   "is": "right of an account",
+   "means": "Export, under every list."
+  },
+  {
+   "name": "Ask the assistant",
+   "is": "right of an account",
+   "means": "Questions about the plan, in words. Never a change of its own."
+  },
+  {
+   "name": "Write reasons and marks",
+   "is": "right of an account",
+   "means": "Why an order did not start, that a message was copied."
+  },
+  {
+   "name": "Upload and publish",
+   "is": "right of an account",
+   "means": "New files become the plan everyone sees."
+  },
+  {
+   "name": "Leave materials out",
+   "is": "right of an account",
+   "means": "They raise no alert, for everybody."
+  },
+  {
+   "name": "Take off what is written twice",
+   "is": "right of an account",
+   "means": "With proof. It changes what is to be bought."
+  },
+  {
+   "name": "Manage every task",
+   "is": "right of an account",
+   "means": "Hand over or finish the task of somebody else."
+  },
+  {
+   "name": "Go back to an earlier plan",
+   "is": "right of an account",
+   "means": "One of the ten that are kept."
+  },
+  {
+   "name": "Accounts and settings",
+   "is": "right of an account",
+   "means": "Make, change and close accounts, give rights."
+  },
+  {
+   "name": "See the activity",
+   "is": "right of an account",
+   "means": "Who did what, and errors that happened."
+  },
+  {
+   "name": "Change how Nexus counts",
+   "is": "right of an account",
+   "means": "The rules are fixed and stand under How Nexus counts."
+  },
+  {
+   "name": "Super Admin, Engineer, Viewer",
+   "is": "role of an account",
+   "means": "What each role may do stands in the table of the rights, which a Super Admin can open. Further rights are given to one person by name."
+  },
+  {
+   "name": "Colour of Uncovered Shortage, Runs short, Not covered, Purchase required",
+   "is": "colour",
+   "means": "Something is missing, and nothing that is ordered covers it. Begin here. A colour never stands alone: a word stands beside it, and it means the same on every page."
+  },
+  {
+   "name": "Colour of Late Material, Waits for a delivery, Arrives late, Late delivery",
+   "is": "colour",
+   "means": "It hangs on something that is late or not certain. Somebody has to be asked. A colour never stands alone: a word stands beside it, and it means the same on every page."
+  },
+  {
+   "name": "Colour of Covered by Incoming, On its way, Expedite delivery",
+   "is": "colour",
+   "means": "It is on its way. Sometimes it has to come earlier. A colour never stands alone: a word stands beside it, and it means the same on every page."
+  },
+  {
+   "name": "Colour of Ready Now, Enough, In stock",
+   "is": "colour",
+   "means": "It is there, or comes in time. A colour never stands alone: a word stands beside it, and it means the same on every page."
+  },
+  {
+   "name": "Colour of Data Issue, To check, Verify Supply",
+   "is": "colour",
+   "means": "Something in the files does not agree or cannot be read. Put it right in Odoo first: until then no advice holds. A colour never stands alone: a word stands beside it, and it means the same on every page."
+  },
+  {
+   "name": "Colour of No material lines, QC hold review",
+   "is": "colour",
+   "means": "It raises no alarm by itself. A colour never stands alone: a word stands beside it, and it means the same on every page."
+  },
+  {
+   "name": "Orders that count",
+   "is": "rule of “How Nexus counts”",
+   "means": "Confirmed, In Progress and To Close."
+  },
+  {
+   "name": "Materials that count",
+   "is": "rule of “How Nexus counts”",
+   "means": "The categories Consumables and Raw Material, with all that stands below them."
+  },
+  {
+   "name": "How much",
+   "is": "rule of “How Nexus counts”",
+   "means": "The real quantity of each component, as the order has it."
+  },
+  {
+   "name": "Who gets it first",
+   "is": "rule of “How Nexus counts”",
+   "means": "The order with the earlier start. On the same day, the lower order number."
+  },
+  {
+   "name": "An order without a start",
+   "is": "rule of “How Nexus counts”",
+   "means": "Takes no material and is a data issue, until the files have its start."
+  },
+  {
+   "name": "Usable stock",
+   "is": "rule of “How Nexus counts”",
+   "means": "On hand less quality hold, and never below 0."
+  },
+  {
+   "name": "Deliveries that count",
+   "is": "rule of “How Nexus counts”",
+   "means": "From a supplier, Ready in Odoo, with a code, a quantity and a day, in the unit of the stock."
+  },
+  {
+   "name": "Due before day 25 of a month",
+   "is": "rule of “How Nexus counts”",
+   "means": "Usable the next day."
+  },
+  {
+   "name": "Due on day 25 or later",
+   "is": "rule of “How Nexus counts”",
+   "means": "Usable on the first day of the next month."
+  },
+  {
+   "name": "A late delivery",
+   "is": "rule of “How Nexus counts”",
+   "means": "Covers what is needed and promises no day. It counts once, in the first month."
+  },
+  {
+   "name": "Deliveries against the stock report",
+   "is": "rule of “How Nexus counts”",
+   "means": "They agree when they differ by 0.001 at most. Until they do, Nexus says neither buy nor expedite."
+  },
+  {
+   "name": "The day to ask a supplier for",
+   "is": "rule of “How Nexus counts”",
+   "means": "The last one that can still be used by the start. Once that day has passed: as soon as possible."
+  },
+  {
+   "name": "Is the order still needed?",
+   "is": "rule of “How Nexus counts”",
+   "means": "Its start is more than 30 days before the day of the files. It keeps its share."
+  },
+  {
+   "name": "Is the delivery still coming?",
+   "is": "rule of “How Nexus counts”",
+   "means": "It is more than 60 days late. It counts as before."
+  },
+  {
+   "name": "Are the files too old?",
+   "is": "rule of “How Nexus counts”",
+   "means": "More than 4 days after their day."
+  },
+  {
+   "name": "How far the lists look",
+   "is": "rule of “How Nexus counts”",
+   "means": "6 months, and up to 12."
+  },
+  {
+   "name": "Rounding",
+   "is": "rule of “How Nexus counts”",
+   "means": "Only what is shown is rounded, never what is counted with."
+  }
+ ],
+ "tasks": [
+  {
+   "id": "day",
+   "title": "Begin the day",
+   "steps": [
+    {
+     "says": "Open “Overview”. The line at the top says of which day the files are. When they are too old, it has the colour of a warning."
+    },
+    {
+     "says": "Read the lines above the figures. “Changed” is since the files of before, “Worst” is the material that holds the most orders, and “Start with” says whose answer frees the most. An underlined word opens what it speaks of."
+    },
+    {
+     "says": "Look at “Ready Now” and the figures beside it. Press one: it opens the orders or materials that it counts."
+    },
+    {
+     "says": "Under “Who frees them” go to “What if they answered?” and tick who might answer. You see how many orders nothing else holds. The link at the end of a line opens the message to send, or what to buy."
+    },
+    {
+     "says": "Press “Week by week” to see what is due, what arrives and what runs out in each week. Press a week to see it in full."
+    },
+    {
+     "says": "Go through “Critical materials”. The one that holds the most orders stands first. Press its code to see its months."
+    },
+    {
+     "says": "Go through “Overdue suppliers”. Press a name to open the message to that supplier."
+    },
+    {
+     "says": "Then open “Tasks” and look at “My tasks”: what waits for you."
+    }
+   ]
+  },
+  {
+   "id": "order",
+   "title": "See why an order cannot start",
+   "steps": [
+    {
+     "says": "Open “MO Readiness” and type the number of the order in the search. From any other page “Search” in the menu of your account finds it too, or Ctrl and K."
+    },
+    {
+     "says": "Press its underlined name. Its state stands on top, with the day on which it can start."
+    },
+    {
+     "says": "Read “What to do”. Each line is one thing that holds the order: how much, by when, and who has to answer."
+    },
+    {
+     "says": "Press “Rescue plan” to see how it can still start on its day: which material another order can hand over because it waits for something else in any case, whom to call, what to buy, and by when. Nexus moves nothing and sends nothing."
+    },
+    {
+     "says": "Is it urgent? Under “If material changed hands” press “Work it out”. It shows which orders have the material now. Nothing is moved by that."
+    },
+    {
+     "says": "Is everything there, and it still did not start? Press “Say why” and choose the reason. For several orders, tick them and press “Say why … did not start”.",
+     "right": "reasons"
+    }
+   ]
+  },
+  {
+   "id": "supplier",
+   "title": "Ask a supplier for a date",
+   "steps": [
+    {
+     "says": "Open “Procurement” and stay on “By Supplier”. Choose “Late delivery” to see only what is past its day."
+    },
+    {
+     "says": "Beside the name of the supplier press “Message”."
+    },
+    {
+     "says": "Press “Copy the message”. It has every delivery that you have to ask about."
+    },
+    {
+     "says": "Paste it into a mail of your own and send it. Nexus sends nothing."
+    },
+    {
+     "says": "The day on which you copied it now stands beside the supplier, so nobody asks twice.",
+     "right": "reasons"
+    },
+    {
+     "says": "Did they write back? Open the supplier again and press “Read their reply”. Paste what they wrote or give the file. Nexus shows which delivery comes when, beside their own words. Compare each line before you keep it.",
+     "right": "assistant"
+    },
+    {
+     "says": "Write the new day into Odoo when the supplier has answered. Nexus counts with it from the next files on."
+    }
+   ]
+  },
+  {
+   "id": "likely",
+   "title": "See which deliveries are likely to be late",
+   "steps": [
+    {
+     "says": "Open “Procurement” and choose “Likely late”. It has the deliveries that an order needs and whose day is still to come."
+    },
+    {
+     "says": "Beside the day a delivery says stands the day it likely comes, by how late its supplier usually was. Press the number under “Orders at risk” to see the orders that would then have to wait."
+    },
+    {
+     "says": "“How late each supplier usually is” shows the deliveries that came. Nexus says nothing of a supplier before it has seen ten of them, so the first weeks many are not known yet."
+    },
+    {
+     "says": "It is a guess from the past. No order, no state and no quantity changes by it. Call those first who put the most orders at risk."
+    }
+   ]
+  },
+  {
+   "id": "buy",
+   "title": "See what to buy",
+   "steps": [
+    {
+     "says": "Open “Procurement” and choose “Purchase required”. These are the materials that no stock and no open delivery covers."
+    },
+    {
+     "says": "Press the code of a material. It says how much to buy, by when, and which orders need it."
+    },
+    {
+     "says": "Does it speak of quality hold? Ask quality first. A release may be quicker than a purchase."
+    },
+    {
+     "says": "Press “Copy the request” and send it to purchasing. The heading “Unassigned” has the same button for all that is in the list."
+    },
+    {
+     "says": "Does a material say “Verify Supply”? Neither buy nor hurry it. Put the two totals right in Odoo first."
+    }
+   ]
+  },
+  {
+   "id": "exclude",
+   "title": "Leave a material out",
+   "right": "leave_out",
+   "steps": [
+    {
+     "says": "Open “Settings”. The first list is “Excluded materials”. Press “Exclude materials”."
+    },
+    {
+     "says": "Type the beginning of a code, or choose a category. Tick the materials."
+    },
+    {
+     "says": "Fill in “Why”. It stands beside the material in this list. Nexus names the orders that change, before anything is saved."
+    },
+    {
+     "says": "Press “Exclude …”. The material is on no page, report, Excel file or search any more, for everybody, and holds no order. Nothing is deleted."
+    },
+    {
+     "says": "To take it back, press “Bring back” beside it in the list."
+    }
+   ]
+  },
+  {
+   "id": "twice",
+   "title": "Take off a need that is written twice",
+   "right": "deduct",
+   "steps": [
+    {
+     "says": "Open “Data”, then “Written twice?”. Look for “To look at”."
+    },
+    {
+     "says": "Press its sales line. It shows an order and a reservation of the same sales line side by side."
+    },
+    {
+     "says": "Is it one need? Write under “Take off” how much is written twice, and under “How do you know it is one need?” who confirmed it."
+    },
+    {
+     "says": "Read what would change. Then press “Approve and work out again”."
+    },
+    {
+     "says": "Are they two needs? Press “Two real needs”. Both go on counting."
+    },
+    {
+     "says": "Was it wrong? Open the pair again and press “Undo”. New files ask about each pair again."
+    }
+   ]
+  },
+  {
+   "id": "view",
+   "title": "Keep a page as you set it up",
+   "steps": [
+    {
+     "says": "Set the page up: the filters, the months, the order of the rows, the columns."
+    },
+    {
+     "says": "Go to another page and come back: it is as you left it, until you sign out or close the tab. “Clear 2” says how many filters are on. Press it to take them off."
+    },
+    {
+     "says": "Press “Views” in the bar of the list. Type a name and press “Keep this view”."
+    },
+    {
+     "says": "Next time press the same button and choose the name. The view opens on the newest plan."
+    },
+    {
+     "says": "Press “Open with it” beside a view, and the page always opens like that. Only you see your views."
+    }
+   ]
+  },
+  {
+   "id": "report",
+   "title": "Take a report or an Excel file",
+   "right": "export",
+   "steps": [
+    {
+     "says": "Open “Reports” and press the name of the one that answers your question. The list says for whom each one is."
+    },
+    {
+     "says": "Choose the months and the filters. The file has the rows that you see on the page."
+    },
+    {
+     "says": "Press “Export” under the list, beside the number of its rows. The file is saved where your browser saves files."
+    },
+    {
+     "says": "The other lists have “Export” too, such as “MO Readiness” and “Procurement”."
+    }
+   ]
+  },
+  {
+   "id": "print",
+   "title": "Print a list",
+   "steps": [
+    {
+     "says": "Set the page up as you want it on paper. Then press Ctrl and P, as in any other program."
+    },
+    {
+     "says": "Every row of the list is printed, also those that are not in sight. The head of the sheet says the page, the day of the files and the filters."
+    },
+    {
+     "says": "Does the sheet say that columns do not fit? Choose fewer months. For a very long list the Excel file is better."
+    }
+   ]
+  },
+  {
+   "id": "upload",
+   "title": "Upload new files and publish them",
+   "right": "publish",
+   "steps": [
+    {
+     "says": "Take four files out of Odoo, one right after the other: “Manufacturing orders”, “Stock on hand”, “Quality hold (HM01)” and “Incoming transfers”. The fifth, “Classification”, only when it changed."
+    },
+    {
+     "says": "Open “Data” and put them all under “Odoo files”."
+    },
+    {
+     "says": "Choose the “Day the files were taken from Odoo”. It decides what is late, so take the real one."
+    },
+    {
+     "says": "Press “Check the files”. It takes about a minute, and you can go on working."
+    },
+    {
+     "says": "Look at “What looks odd”: a stock that is ten times what it was, another unit, a delivery that moved by a year. Is it as it should be? Press “It is right”. It warns you and stops nothing."
+    },
+    {
+     "says": "Look at what changes and at what was found in the files. Is something wrong? Press “Drop the upload”, put it right in Odoo and begin again."
+    },
+    {
+     "says": "Press “Publish the plan of …”. Everybody sees the new plan within a minute. Until you press it, nobody sees anything of it."
+    },
+    {
+     "says": "A plan that turned out wrong is not lost: a Super Admin can bring the one before back."
+    }
+   ]
+  },
+  {
+   "id": "ask",
+   "title": "Ask for an answer or a chart",
+   "right": "assistant",
+   "steps": [
+    {
+     "says": "Press “Ask AI” at the top right of any page, or Ctrl and I. It opens beside the page you are on, and knows what is open there. In the ring of an order, a material or a supplier it opens about that one."
+    },
+    {
+     "says": "Ask in Arabic or English, as you would ask a colleague: which orders wait for this supplier, what runs short first, what if this order starts a week later."
+    },
+    {
+     "says": "Every figure in the answer comes from Nexus, and an underlined name opens its page. What Nexus does not know, the answer says it does not know."
+    },
+    {
+     "says": "Ask for a chart in the same way: late deliveries of each supplier as bars, or the balance of a material over the months as a line."
+    },
+    {
+     "says": "Is there a microphone in the box? Then the question can be spoken: press it, choose the language, speak, and press “Finish”. The words land in the box. Read them before you send them. “Read it aloud” under an answer reads it to you."
+    },
+    {
+     "says": "It can also write a message to a supplier, prepare a task or tell you when something runs short. Nothing of that happens before you press the button under the answer."
+    }
+   ]
+  },
+  {
+   "id": "words",
+   "title": "Have a report made the way you want it",
+   "right": "assistant",
+   "steps": [
+    {
+     "says": "Press “Ask AI” and say what the report is called and what stands in it: which charts and of what kind, which lists, which columns and in which order, for which months. What you do not say is chosen for you."
+    },
+    {
+     "says": "The name is taken letter for letter, also an Arabic one, and is the name of the file. Everything else in the report is in English."
+    },
+    {
+     "says": "Take it under the answer as Excel, PDF or PowerPoint. The first page says the most important thing; the whole lists stand in Excel.",
+     "right": "export"
+    },
+    {
+     "says": "For a meeting, ask for slides for the planning meeting. Each slide says one thing: what can start, what holds the most orders, whom to call, what to buy. The last one is a list to decide on, with room for who and until when. The charts can be changed in PowerPoint.",
+     "right": "export"
+    },
+    {
+     "says": "Is something not as you want it? Say only that: take the ring out, call it something else, add the first start. The rest stays as it was."
+    },
+    {
+     "says": "To have it come by itself, say when, such as every day at seven, and press “Send it to me”. The report is then made from the plan in use at that hour, and stands in your notices.",
+     "right": "export"
+    },
+    {
+     "says": "Under “Reports”, “Comes to me” has what you keep. “Make … now” makes one at once. “Change when … comes” changes the hour, or keeps it for “Only when I ask, here or in Ask AI”. The files made for you stand below, for 30 days.",
+     "right": "export"
+    }
+   ]
+  },
+  {
+   "id": "task",
+   "title": "Give a task",
+   "right": "tasks",
+   "steps": [
+    {
+     "says": "Open the order, the material or the supplier it is about, and press “Give a task”. In a line of a delivery and in an opened report it stands under “Tasks”. For anything else, press it on the page “Tasks”."
+    },
+    {
+     "says": "Say in a few words what has to be done, and choose one person. A day is not needed."
+    },
+    {
+     "says": "Press “Give the task”. The person is told in Nexus, and nowhere else."
+    },
+    {
+     "says": "A task changes no figure. When a new plan settles the matter, the task says so and stays open until a person completes it."
+    }
+   ]
+  },
+  {
+   "id": "hand",
+   "title": "Work on a task, hand it over, complete it",
+   "right": "tasks",
+   "steps": [
+    {
+     "says": "Open “Tasks”. Under “My tasks” the one that waits the longest stands first. Press it."
+    },
+    {
+     "says": "Write below what you did or what you wait for. Everybody can read it, and nobody can change it later."
+    },
+    {
+     "says": "Is it somebody else’s turn? Press “Hand over” and choose the person. The days with that person begin anew, and the days in all go on."
+    },
+    {
+     "says": "Is it done? Press “Complete”. Only who has the task can do these two, or who manages every task."
+    }
+   ]
+  },
+  {
+   "id": "rest",
+   "title": "Ask what a figure means",
+   "steps": [
+    {
+     "says": "Rest the pointer on any figure, state, bar or name. A card says what it is, where it comes from and what belongs to it."
+    },
+    {
+     "says": "From the keyboard press ? on a cell or a name. The card goes along with the arrows, and Escape shuts it."
+    },
+    {
+     "says": "You do not need the cards any more? Press your name at the foot of the menu and switch “Explain what I point at” off."
+    }
+   ]
+  },
+  {
+   "id": "ring",
+   "title": "Do it from where the pointer is",
+   "steps": [
+    {
+     "says": "Press the wheel of the mouse over an order, a material or a supplier, or press Ctrl and the full stop. A ring opens with what can be done about that one. On a phone, hold a finger on the row."
+    },
+    {
+     "says": "Move towards “Open it” or another action and let go, or press it. The sentence under the ring says first what will happen. What is grey says why it cannot be pressed."
+    },
+    {
+     "says": "Over an empty place of the page, and with the button “Actions”, the ring is about the page: other pages, the search, the Excel file, and “Macros”."
+    },
+    {
+     "says": "A macro is a round of pages: “My morning” begins with the late deliveries. The bar that then stands below leads from each to the one after it. For one of your own press “New macro”, then “Add this page” on each page that belongs to it."
+    },
+    {
+     "says": "Under “Macros”, “Choose my ring” says which actions stand in your ring. It is kept at your account, for you alone."
+    },
+    {
+     "says": "The keyboard does the same: the menu key on a row opens its actions as a list. The ring writes, sends and deletes nothing by itself. It opens the page or the question for it."
+    }
+   ]
+  },
+  {
+   "id": "notices",
+   "title": "See what concerns you",
+   "steps": [
+    {
+     "says": "The bell stands at the top right of every page. Its number says how many notices you have not read."
+    },
+    {
+     "says": "Press the bell. Above stand your open tasks, those whose day has passed first, and under them the notices. A press on one opens it. All notices stand on “Tasks” under “Notices”, for 90 days."
+    },
+    {
+     "says": "You are told when a task comes to you or leaves you, when somebody writes on one of yours, when your rights change, and when somebody else changes the plan."
+    }
+   ]
+  },
+  {
+   "id": "me",
+   "title": "Your account and your password",
+   "steps": [
+    {
+     "says": "On a computer the menu says each page in one word: “Readiness” is “MO Readiness”. On a phone it says the whole names."
+    },
+    {
+     "says": "The menu of your account stands at the foot of the menu, under your letters. Choose there between light and dark."
+    },
+    {
+     "says": "“Show the tour” in the same menu goes through five things on the pages, as at your first sign-in. Leave it at any moment with “Skip the tour” or with Escape."
+    },
+    {
+     "says": "The open book on a page, “The story of this page”, tells what is happening on it now, what that means and what there is to decide. At its end the page after it tells its own."
+    },
+    {
+     "says": "“Text and spacing” there makes the letters larger and gives the rows more room. It is kept at your account."
+    },
+    {
+     "says": "Press “Change my password” for a new password. At least ten letters or figures."
+    },
+    {
+     "says": "Press “My account” for your name, your position, your department and your photo, and to see what you may do."
+    },
+    {
+     "says": "Press “Sign out” on a computer that others use too. After eight hours Nexus asks for the password again by itself."
+    }
+   ]
+  },
+  {
+   "id": "account",
+   "title": "Make an account",
+   "right": "accounts",
+   "steps": [
+    {
+     "says": "Open “Settings”, then “Accounts”. Press “New account”."
+    },
+    {
+     "says": "Fill in the name and the name to sign in with, and choose the role. “Who may do what” says what each role may do."
+    },
+    {
+     "says": "Press “Make the account”. The temporary password is shown once. Copy it now, and give it to the person yourself."
+    },
+    {
+     "says": "At the first sign-in Nexus asks the person for a password of their own."
+    }
+   ]
+  },
+  {
+   "id": "right",
+   "title": "Give a right, or take one away",
+   "right": "accounts",
+   "steps": [
+    {
+     "says": "Open “Settings”, then “Accounts”, and press the person."
+    },
+    {
+     "says": "Tick what the person may do beside their role. What comes with the role is ticked already and stays."
+    },
+    {
+     "says": "Press “Save the changes”. Before anything is saved, Nexus says what the person gets and loses."
+    },
+    {
+     "says": "It holds from the next thing the person presses. Give no more than the work needs."
+    }
+   ]
+  },
+  {
+   "id": "signin",
+   "title": "Help somebody who cannot sign in",
+   "right": "accounts",
+   "steps": [
+    {
+     "says": "Is the password forgotten? Open the person under “Accounts” and press “Give a new temporary password”. It is shown once, and it signs the person out everywhere."
+    },
+    {
+     "says": "Is the account closed? Press “Open the account again”."
+    },
+    {
+     "says": "Does Nexus speak of too many tries? Wait a quarter of an hour. If it does not end, ask whoever looks after the server."
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "title": "Close an account",
+   "right": "accounts",
+   "steps": [
+    {
+     "says": "Open the person under “Accounts” and press “Close the account”."
+    },
+    {
+     "says": "Does the person have open tasks? Choose who takes them. Without that the account stays open."
+    },
+    {
+     "says": "The person is signed out at once. Nothing they wrote is deleted, and “Open the account again” gives the account back."
+    },
+    {
+     "says": "The last Super Admin cannot be closed. Give the role to somebody else first."
+    }
+   ]
+  },
+  {
+   "id": "back",
+   "title": "Bring an earlier plan back",
+   "right": "restore",
+   "steps": [
+    {
+     "says": "Open “Data” and go down to “Other plans”. The last ten are kept."
+    },
+    {
+     "says": "Find the plan by the day of its files and press “Use this plan”. Nexus asks once more. Then everybody sees that plan."
+    },
+    {
+     "says": "The wrong one stays in the list, so this too can be taken back in the same way. What people wrote, their tasks and their accounts stay as they are."
+    },
+    {
+     "says": "Was only the day of the files wrong? Go back to a plan whose day is not later than the right one. Then upload the files again with the right day."
+    }
+   ]
+  },
+  {
+   "id": "assistant",
+   "title": "Say who may ask, and what it may cost",
+   "right": "accounts",
+   "steps": [
+    {
+     "says": "Open “Settings”, then “Ask AI”. Every person who may ask can be switched on and off under “Who may ask”."
+    },
+    {
+     "says": "Under “Dollars a month, everybody together” and “Questions a day, one person” you set how much may be used. At the limit it stops until the next month or day. Press “Save the limits”."
+    },
+    {
+     "says": "Nobody sees more through it than their own account may see, and only who may take Excel files gets files from it."
+    }
+   ]
+  },
+  {
+   "id": "error",
+   "title": "Follow an error number",
+   "right": "activity",
+   "steps": [
+    {
+     "says": "When Nexus itself fails, it tells the person a number, such as E-12. Ask for it."
+    },
+    {
+     "says": "Open “Settings”, then “Errors”, and find the number. The line says where it happened, how often, and in which version."
+    },
+    {
+     "says": "Give the whole line to whoever looks after the server. It holds no name and no figure of the plant."
+    },
+    {
+     "says": "Then press “Mark as looked at”. If it happens again, it is new again."
+    }
+   ]
+  },
+  {
+   "id": "who",
+   "title": "See who did what",
+   "right": "activity",
+   "steps": [
+    {
+     "says": "Open “Settings”, then “Activity”. The newest stands first."
+    },
+    {
+     "says": "Choose a person, a kind or the days. What was refused stands there too, with the reason."
+    },
+    {
+     "says": "“Export” writes what you see into an Excel file. Nobody can change or delete a line."
+    }
+   ]
+  }
+ ]
+}

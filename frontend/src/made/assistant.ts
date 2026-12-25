@@ -11,7 +11,7 @@ const MEANWHILE = ["", "Looking for it", "Looking at it"];
 const answerTo = (question: string): Asked["answer"] => {
   const { report, alert, task, message, exclude } = real.makes as unknown as Record<keyof typeof real.makes, Asked>;
   const one = /exclude|استبعد/i.test(question) ? exclude : /excel|pdf|every/i.test(question) ? report : /tell me when/i.test(question) ? alert : /task/i.test(question) ? task : /^write/i.test(question) ? message : null;
-  return (one ?? (real.answers[/month|chart|شهر|شارت/i.test(question) ? 2 : /[\u0600-\u06ff]/.test(question) ? 1 : 0] as unknown as Asked)).answer;
+  return (one ?? (real.answers[/this page|الصفحة دي/i.test(question) ? 3 : /month|chart|شهر|شارت/i.test(question) ? 2 : /[\u0600-\u06ff]/.test(question) ? 1 : 0] as unknown as Asked)).answer;
 };
 type Kept = Omit<TalkRow, "says" | "open"> & { asks: (Asked & { read: number })[] };
 const format = createFormat("en-GB", "latn");

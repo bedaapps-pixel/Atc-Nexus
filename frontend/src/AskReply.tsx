@@ -40,7 +40,7 @@ function signOf({ text, places }: Answered) {
   const first = text.trim().split("\n")[0]!;
   const orders = [...new Set([...first.matchAll(/\[\[(O\d+)\]\]/g)].map((m) => m[1]!))].map((symbol) => places[symbol]);
   const [one, another] = orders;
-  return one && !another && "label" in one && one.state ? STATE[one.state] : null;
+  return one && !another && "kind" in one && one.kind === "order" && one.state ? STATE[one.state] : null;
 }
 
 function Said({ of, answer, revision, voice, onPress, onAgain, onRate, onShare }: Props & { answer: Answered }) {
