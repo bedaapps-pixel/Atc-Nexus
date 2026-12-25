@@ -16,7 +16,7 @@ from typing import Any
 from django.utils import timezone
 
 from planning.excel import UNKNOWN
-from planning.models import Idle, Material, Order, Receipt, Site, User
+from planning.models import Excluded, Idle, Material, Order, Receipt, Site, User
 from planning.order import order_detail
 from planning.reports.frame import Source
 from planning.search import typed, wanted
@@ -99,7 +99,7 @@ class Desk:
 
     @property
     def names(self) -> list[Names]:
-        return [*self._files, self._people, self._given, *self.learnt]
+        return [*self._files, self._excluded, self._people, self._given, *self.learnt]
 
     @cached_property
     def _files(self) -> list[Names]:
@@ -108,6 +108,12 @@ class Desk:
             return [of_plan(self.batch), of_plan(before(self.batch))]
         except NoneBefore:
             return [of_plan(self.batch)]
+
+    @cached_property
+    def _excluded(self) -> Names:
+        """No page names them, and one who asks for one back does: it goes out as a symbol like every other code, also
+        when no file has it any more."""
+        return of_kept(("M", code) for code in Excluded.objects.values_list("code", flat=True))
 
     @cached_property
     def _people(self) -> Names:
@@ -238,7 +244,7 @@ def find(desk: Desk, given: Mapping[str, Any]) -> str:
             out.append(lines_of(rows[:FOUND_MOST]))
 
     for title, table in (("Materials", Material), ("Materials in stock that no open order asks for", Idle)):
-        found = table.objects.filter(batch=batch).order_by("n").values_list("code", "name", "uom")
+        found = table.shown.filter(batch=batch).order_by("n").values_list("code", "name", "uom")
         found = [x for x in found if fits(x[0], x[1])]
         some(title, _lazy(found, lambda x: (ledger.name("M", x[0], uom=x[2], name=x[1]), _words_of(desk, x), x[2])))
     refs = Order.objects.filter(batch=batch).values_list("ref", "product")
@@ -246,7 +252,7 @@ def find(desk: Desk, given: Mapping[str, Any]) -> str:
                          lambda x: (ledger.name("O", x[0]), desk.said(IN_BRACKETS.sub("", x[1])))))  # fmt: skip
     for title, letter, column in (("Suppliers", "S", "supplier"), ("Purchase orders", "P", "po"),
                                   ("Transfers", "T", "ref")):  # fmt: skip
-        names = Receipt.objects.filter(batch=batch).values_list(column, flat=True).distinct()
+        names = Receipt.shown.filter(batch=batch).values_list(column, flat=True).distinct()
         some(title, _lazy(sorted(x for x in names if x and fits(x)), lambda x, k=letter: (ledger.name(k, x),)))
     secs = Order.objects.filter(batch=batch).values_list("sec", flat=True).distinct()
     some("SEC items", _lazy(sorted(x for x in secs if x and fits(x)), lambda x: (ledger.name("K", x),)))
@@ -287,7 +293,7 @@ def look_at(desk: Desk, given: Mapping[str, Any]) -> str:
         shown = tuple(f.id for f in TABLES[table].fields)
         found = desk.ask(Query(table=table, where=((column, "is", (there["label"],)),), show=shown))
         out.append(f"{TABLES[table].page}. {TABLES[table].one}.\n{told(desk, found, LOOKED_MOST)}")
-    idle = Idle.objects.filter(batch=desk.batch, code=there["label"]) if there["kind"] == "material" else ()
+    idle = Idle.shown.filter(batch=desk.batch, code=there["label"]) if there["kind"] == "material" else ()
     for x in idle:
         on_hand = _figure(desk, x.on_hand, "On hand", x.uom)
         out.append(f"In stock in {desk.ledger.text(x.uom)}, and no open order asks for it in this unit: {on_hand}")
@@ -371,7 +377,7 @@ def told_whole(desk: Desk, places: Mapping[str, Mapping[str, Any]]) -> dict[str,
     codes = [x["label"] for x in places.values() if x.get("kind") == "material"]
     found: dict[str, list[tuple[str, str]]] = {}
     for table in (Material, Idle):
-        rows = table.objects.filter(batch=desk.batch, code__in=codes)
+        rows = table.shown.filter(batch=desk.batch, code__in=codes)
         for code, name, uom in rows.values_list("code", "name", "uom"):
             found.setdefault(code, []).append((name, uom))
     out = {}

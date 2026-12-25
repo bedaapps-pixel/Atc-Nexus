@@ -14,6 +14,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from planning.models import Event, Site, User
+from planning.web import BETWEEN
 from team import accounts, tasks
 from team.models import Grant, Task, TaskLine, Turn
 from tests.make import day, fixture, order_row, receipt_row, stock_row
@@ -391,7 +392,16 @@ def test_t121_the_three_lists_their_order_and_what_is_searched_for(clock):
     assert listed(a)["counts"] == {"mine": 1, "team": 1, "done": 2}
     assert titles(a, view="team", q="PUMP ann") == ["First"] and titles(a, view="team", q="pump omar") == []
     assert titles(a, view="done", who=omar) == ["Second"]
-    for wrong in ({"view": "all"}, {"who": "ann"}, {"before": "x"}, {"before": "2026-12-01~4"}, {"q": "x" * 201}):
+    assert titles(a, view="done", who=BETWEEN.join([str(ann), str(omar)])) == ["Second", "Third"]
+    for wrong in (
+        {"view": "all"},
+        {"who": "ann"},
+        {"who": f"{ann}{BETWEEN}x"},
+        {"who": "1" * 4001},
+        {"before": "x"},
+        {"before": "2026-12-01~4"},
+        {"q": "x" * 201},
+    ):
         refused(a.get("/api/tasks", wrong), 400, "bad_request")
 
 

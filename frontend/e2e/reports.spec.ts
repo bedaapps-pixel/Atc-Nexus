@@ -1,6 +1,6 @@
 /** Reports and the kept views in a browser (T088, T090; p18, p19), on the answers of src/made. */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { BAR, cut, inside, openMenu, PHONE, readable, SCREENS, test, wider } from "./made";
+import { BAR, cut, inside, PHONE, readable, SCREENS, test, wider } from "./made";
 import { choose } from "./choose";
 
 const REPORTS = [
@@ -93,7 +93,7 @@ test.describe("on a desk of 1440", () => {
     go();
     expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe("/reports/readiness");
   });
-  test("every column of a report stands in sight beside the narrow menu, also beside a scroll bar of Windows", async ({ page }) => {
+  test("every column of a report stands in sight beside the menu, also beside a scroll bar of Windows", async ({ page }) => {
     await page.setViewportSize({ width: 1440 - BAR, height: 900 });
     for (const [id, title] of REPORTS.filter(([id]) => id !== WIDE)) {
       await page.goto(`/reports/${id}`);
@@ -105,7 +105,6 @@ test.describe("on a desk of 1440", () => {
     await drawn(page, "MO readiness");
     const name = page.getByRole("table", { name: "MO readiness" }).getByText("Uncovered Shortage", { exact: true }).first();
     expect((await name.boundingBox())!.height).toBeLessThan(45);
-    await openMenu(page);
     await inside(page);
   });
   test("the views of the table itself are gone, and Columns stays", async ({ page }) => {

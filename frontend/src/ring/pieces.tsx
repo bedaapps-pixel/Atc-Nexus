@@ -1,12 +1,13 @@
 /** What stands in the ring of an order, a material, a supplier and a page. The places never change: what cannot be pressed says why. */
 import type { Format } from "hadi-ui";
-import { CalendarClock, ChartColumn, ClipboardCheck, ClipboardList, ClipboardPen, Copy, FileDown, Gauge, History, LayoutGrid, Mail, Maximize2, Minimize2, Moon, PackageX, PanelLeft, PanelRightOpen, Phone, Plus, Presentation, Search, Settings2, ShoppingCart, Sparkles, Sun, Sunrise, Truck, UserRoundPlus, Workflow } from "lucide-react";
+import { CalendarClock, ChartColumn, ClipboardCheck, ClipboardList, ClipboardPen, Copy, FileDown, Gauge, History, LayoutGrid, Mail, Maximize2, Minimize2, Moon, PackageX, PanelRightOpen, Phone, Plus, Presentation, Search, Settings2, ShoppingCart, Sparkles, Sun, Sunrise, Truck, UserRoundPlus, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 import { ofKey, to, type Thing } from "../addresses";
 import type { Buying } from "../api/buying";
 import { keyOf } from "../api/materials";
 import type { OrderRow } from "../api/orders";
 import { MOST, type Macro, type Ring } from "../api/ring";
+import type { Begins } from "../hooks";
 import type { Months } from "../range";
 import { FULL, ORDERS } from "../words";
 import { STATE, TODO } from "../words/orders";
@@ -116,7 +117,7 @@ export interface PageLink {
   icon: ReactNode;
 }
 export interface AroundPage {
-  go: (href: string) => void;
+  go: (href: string, state?: Begins) => void;
   /** The address the person is on, without what was chosen there. */
   here: string;
   pages: PageLink[];
@@ -126,8 +127,6 @@ export interface AroundPage {
   months?: { other: number; show: () => void };
   /** The list over the whole window. None: no list stands on the page. */
   full?: { on: boolean; turn: () => void };
-  /** None: there is no side menu to make wide. */
-  onMenu?: () => void;
   mayExport: boolean;
   onExcel?: () => void;
   onSearch: () => void;
@@ -168,12 +167,11 @@ export function catalogue(a: AroundPage): Record<string, RingItem> {
     { id: "theme", label: GENERAL.theme[other], says: GENERAL.theme.says(other), icon: other === "light" ? <Sun /> : <Moon />, run: () => a.onTheme(other) },
     { id: "months", label: GENERAL.months.label(months?.other ?? 12), says: GENERAL.months.says(months?.other ?? 12), icon: <CalendarClock />, off: months ? undefined : OFF.months, run: months?.show },
     { id: "full", label: FULL.label(!!full?.on), says: FULL.says(!!full?.on), icon: full?.on ? <Minimize2 /> : <Maximize2 />, off: full ? undefined : OFF.list, run: full?.turn },
-    ...(a.onMenu && !full?.on ? [{ id: "menu", ...GENERAL.menu, icon: <PanelLeft />, run: a.onMenu }] : []),
   ];
   const all: RingItem[] = [
     asks(a.stands || ASK.page, a.onAsk),
     macro(READY.morning, <Sunrise />),
-    { id: "go", label: GENERAL.go.label, says: GENERAL.go.says, icon: <LayoutGrid />, items: a.pages.map(({ href, label, icon }) => ({ id: href, label, icon, says: href === a.here ? GENERAL.go.here : GENERAL.go.opens(label), run: () => go(href) })) },
+    { id: "go", label: GENERAL.go.label, says: GENERAL.go.says, icon: <LayoutGrid />, items: a.pages.map(({ href, label, icon }) => ({ id: href, label, icon, says: href === a.here ? GENERAL.go.here : GENERAL.go.opens(label), run: () => go(href, { begins: true }) })) },
     { id: "show", ...GENERAL.show, icon: <Settings2 />, items: show },
     { id: "excel", ...GENERAL.excel, icon: <FileDown />, off: !a.mayExport ? OFF.export : a.onExcel ? undefined : OFF.files, run: a.onExcel },
     { id: "search", ...GENERAL.search, icon: <Search />, run: a.onSearch },

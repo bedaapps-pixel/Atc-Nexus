@@ -1,9 +1,10 @@
 /** Which actions stand in the ring of a page, and which macros a person has. Saved on their account, for every computer. */
-import { Button, Dialog, Field, IconButton, Notice, Section, Select, useToast } from "hadi-ui";
+import { Button, Dialog, Field, IconButton, Notice, Section, useToast } from "hadi-ui";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { ApiError } from "../api/call";
 import { keepRing, ringThere, type Ring } from "../api/ring";
+import { Chooser } from "../Chooser";
 import { useAct } from "../hooks";
 import { CHOOSE, MACROS } from "../words/ring";
 import type { RingItem } from "./ActionRing";
@@ -73,7 +74,7 @@ export function ChooseRing({ ring, all, onRing, onStop, onClose }: Props) {
         <div className="nx-ring-places">
           {places.map((id, i) => (
             <Field key={i} label={CHOOSE.place(i + 1)}>
-              <Select value={id} options={known.map((c) => ({ value: c.id, label: c.label }))} onChange={(e) => put(i, e.target.value)} />
+              <Chooser form label={CHOOSE.place(i + 1)} value={id} options={known.map((c) => ({ value: c.id, label: c.label }))} onChange={(now) => put(i, now)} />
             </Field>
           ))}
         </div>

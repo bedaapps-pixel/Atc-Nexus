@@ -24,6 +24,7 @@ from team.rights import GIVEN, RIGHTS, YES, may, rights_of, role
 from . import makes, money, regular
 from .models import Ask, Paper, Regular, Setting, Spent, Talk
 from .papers import FILES, file_name
+from .unnamed import Unnamed
 
 QUESTION_MOST = 2000  # letters
 GOES_ON = timedelta(hours=8)  # so long the panel opens with the last conversation
@@ -82,22 +83,23 @@ def _mine(user: User, key: uuid.UUID) -> Talk:
 
 def _talk(of: Talk) -> dict[str, Any]:
     asks = [*of.asks.order_by("-pk")[:SHOWN_MOST]][::-1]
-    return {"key": of.key, "asks": [_ask(x) for x in asks]}
+    unnamed = Unnamed(but="\n".join(x.question for x in asks))
+    return {"key": of.key, "asks": [_ask(x, unnamed) for x in asks]}
 
 
-def _ask(x: Ask) -> dict[str, Any]:
+def _ask(x: Ask, unnamed: Unnamed) -> dict[str, Any]:
     return {
-        "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": x.doing, "answer": _shown(x),
-        "why": x.why, "good": x.good, "did": x.did,
+        "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": x.doing,
+        "answer": _shown(x, unnamed), "why": x.why, "good": x.good, "did": x.did,
     }  # fmt: skip
 
 
-def _shown(x: Ask) -> dict[str, Any] | None:
+def _shown(x: Ask, unnamed: Unnamed) -> dict[str, Any] | None:
     """What a proposal would do stays here (`makes.carry_out`): the page has it in words."""
     if not x.answer:
         return x.answer
     places = {k: {n: v for n, v in p.items() if n != "give"} for k, p in x.answer["places"].items()}
-    return x.answer | {"places": places}
+    return unnamed.of(x.answer | {"places": places})
 
 
 @call("POST", right="assistant")
@@ -190,7 +192,7 @@ def mine(request: HttpRequest) -> dict[str, Any]:
 
 
 def _mine_all(user: User) -> dict[str, Any]:
-    regulars = Regular.objects.filter(user=user).order_by("-pk")
+    regulars, unnamed = Regular.objects.filter(user=user).order_by("-pk"), Unnamed()
     papers = (
         Paper.objects.filter(user=user)
         .order_by("-pk")
@@ -198,8 +200,8 @@ def _mine_all(user: User) -> dict[str, Any]:
     )
     return {
         "there": Setting.now().seen,
-        "regulars": [regular.said_of(x) for x in regulars],
-        "papers": [x | {"files": [of for of in FILES if of in x["files"]]} for x in papers[:PAPERS_SHOWN]],
+        "regulars": [unnamed.of(regular.said_of(x)) for x in regulars],
+        "papers": [unnamed.of(x | {"files": [of for of in FILES if of in x["files"]]}) for x in papers[:PAPERS_SHOWN]],
     }
 
 

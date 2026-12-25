@@ -1,4 +1,4 @@
-import { Button, Facts, Field, Fold, Notice, Section, SidePanel, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
+import { Button, Facts, Field, Fold, Notice, Section, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
 import { useEffect, useRef, useState } from "react";
 import { formOf, givenIn, holds, inWords, meanwhile } from "../account";
 import { accountThere, changeAccount, closeAccount, givePassword, makeAccount, openAccount, people, type Account, type AccountForm, type RightRow } from "../api/accounts";
@@ -7,6 +7,7 @@ import { to } from "../addresses";
 import { Chooser } from "../Chooser";
 import { useLoad } from "../hooks";
 import { moment } from "../moment";
+import { SidePanel } from "../Panel";
 import { CopyText, To } from "../parts";
 import { ACCOUNTS, CLOSE, MAKE, ME, OPEN, PANEL, PASSWORD, ROLES, SAID } from "../words/team";
 import { Fields, Rights, useForm } from "./AccountForm";
@@ -154,9 +155,12 @@ export function AccountPanel({ account: now, self, table, onStop, onTold, onClos
   });
 
   const closed = now.state === "closed";
+  // A password stands here once and is nowhere else.
+  const unsaved = changed || !!password || busy; // also while a password is made: it is shown once
   return (
     <SidePanel title={name} sub={account.name} onClose={onClose} panelKey={`${now.id} ${closed}`}>
       {dialog}
+      <i hidden data-unsaved={unsaved || undefined} />
       {fault && (
         <div ref={told} tabIndex={-1} className="nx-told">
           <Notice tone="danger">

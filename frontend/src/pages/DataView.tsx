@@ -1,4 +1,4 @@
-import { Badge, Button, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, PageBar, Section, SidePanel, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
+import { Badge, Button, DateInput, Facts, Failed, Field, Figure, Figures, FileUpload, Job, Loading, Notice, PageBar, Section, Beside, daysBetween, useConfirm, useHadi, useToast, type Column } from "hadi-ui";
 import { Page } from "hadi-ui/templates";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
@@ -7,7 +7,8 @@ import { canBeRead, publish, publishAgain, upload, withdraw, type Batch, type Da
 import { pairs } from "../api/pairs";
 import { may, type User } from "../api/session";
 import { useAct, useAnswer, useLoad } from "../hooks";
-import { Excluded, PlanLine, SmallTable } from "../parts";
+import { SidePanel } from "../Panel";
+import { PlanLine, SmallTable } from "../parts";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 import { START_WITHOUT, THEIRS, UPLOAD } from "../words/data";
@@ -363,7 +364,7 @@ function Findings({ kind, of, onStop, onClose }: { kind: string; of: string; onS
       id: "of",
       header: whose,
       value: (f) => [f.ref, f.code].filter(Boolean).join(", "),
-      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}{f.excluded && <span className="hd-note"><Excluded /></span>}</span>,
+      cell: (f) => <span className="nx-two nx-words"><span>{f.ref || f.code}</span>{f.ref && f.code && <span className="hd-note">{f.code}</span>}</span>,
       width: 141,
       filterable: false,
     },

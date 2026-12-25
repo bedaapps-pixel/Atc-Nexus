@@ -171,7 +171,6 @@ def test_p17_t066_a_material_nobody_asks_for_is_found_with_its_stock_and_its_hol
         "name": "Test wire",
         "onHand": 12,
         "held": 4,
-        "excluded": False,
     }
     # By its name too, and what is asked for is not among them: the page has that itself.
     assert names(find(c, "wire")["idle"], "code") == ["ELSE", "OLD-1", "OLD-10"]

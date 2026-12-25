@@ -138,7 +138,7 @@ class Ask:
     """Which rows of a long report, and in which order: what stands on its page in place of a list of their keys."""
 
     text: str = ""
-    chosen: Mapping[str, str] = field(default_factory=dict)  # by the name of a filter
+    chosen: Mapping[str, Sequence[str]] = field(default_factory=dict)  # by the name of a filter: any of these
     sort: Sequence[tuple[str, bool]] = ()  # columns, and whether the largest comes first
     group: str = ""
 

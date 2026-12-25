@@ -17,9 +17,21 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from planning.models import User
-from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
+from planning.web import (
+    CHOSEN_MOST,
+    UNREADABLE,
+    Stop,
+    body,
+    call,
+    note,
+    one_address,
+    readable,
+    several,
+    speaks_of,
+    whole,
+)
 
-from . import notices, says
+from . import left_out, notices, says
 from .accounts import key_of, photos, version_of
 from .models import Task, TaskLine, Turn
 from .rights import may
@@ -30,6 +42,7 @@ VIEWS = ("mine", "team", "done")
 TITLE_MOST, WORDS_MOST, KEY_MOST, SAID_MOST = 200, 4000, 400, 200
 LINES_MOST = 200  # tasks and comments of one person in an hour: a stolen session cannot fill what stays for ever
 GONE = "There is no such task."
+NOT_THERE = "The plan in use does not have what this task is about, so the task was not given."
 NOT_YOURS = "Only the person who has this task can do that, or a Super Admin."
 COMPLETED = "This task is completed. It stays as it is, and you can still write on it."
 
@@ -71,9 +84,10 @@ def _row(turn: Turn, me: User, everyone: bool, now: datetime, pictures: Mapping[
 
 
 def _turns(**which: Any) -> QuerySet[Turn]:
-    """The last of each task. One without an end is the last of its task anyway, so nothing more is asked of it."""
+    """The last of each task. One without an end is the last of its task anyway, so nothing more is asked of it.
+    None that speaks of an excluded material."""
     rows = Turn.objects.filter(until=None) if which == {"until": None} else last_turns().filter(**which)
-    return rows.select_related("person", "task__by", "task__done_by")
+    return left_out.shown(rows).select_related("person", "task__by", "task__done_by")
 
 
 def _line(line: TaskLine, names: Mapping[int, str], pictures: Mapping[int, int | None]) -> dict[str, Any]:
@@ -186,8 +200,8 @@ def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due
         return there
     kind, of = about
     then = says.of(kind, of) if kind else {}
-    if kind and not (then and then["there"]):
-        raise Stop(404, "gone", "The plan in use does not have what this task is about, so the task was not given.")
+    if kind and (not (then and then["there"]) or left_out.now().has(kind, of)):  # a plan is judged again after the list
+        raise Stop(404, "gone", NOT_THERE)
     with transaction.atomic():
         _not_too_many(by)
         person, now = receiver(who), timezone.now()
@@ -233,7 +247,7 @@ def say(by: User, pk: int, words: str, key: uuid.UUID) -> None:
 
 def _locked(pk: int) -> Task:
     task = Task.objects.select_for_update(no_key=True).filter(pk=pk).first()
-    if task is None:
+    if task is None or left_out.tasks().filter(pk=pk).exists():
         raise Stop(404, "gone", GONE)
     return task
 
@@ -335,14 +349,15 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     """Open ones: whoever has had one the longest first. Completed ones: the newest first. `next` is sent back as
     `before` for those that follow."""
     me, view, text = request.user, request.GET.get("view", "mine"), request.GET.get("q", "")
-    if view not in VIEWS or len(text) > SAID_MOST:
+    who = request.GET.get("who", "")
+    if view not in VIEWS or len(text) > SAID_MOST or len(who) > CHOSEN_MOST:
         raise Stop(400, "bad_request", UNREADABLE)
     everyone, now, pictures = may(me, "tasks_all"), timezone.now(), photos()
     opened, done = _turns(until=None), _turns(until__isnull=False)
     views = {"mine": opened.filter(person=me), "team": opened, "done": done}
     rows = _fits(views[view], text)
-    if who := request.GET.get("who"):
-        rows = rows.filter(person=whole(who, "who", 1, 2**31 - 1))
+    if people := several(who):
+        rows = rows.filter(person__in=[whole(x, "who", 1, 2**31 - 1) for x in people])
     total = rows.count()
     by, further = ("task__done_at", "lt") if view == "done" else ("since", "gt")
     if before := request.GET.get("before"):

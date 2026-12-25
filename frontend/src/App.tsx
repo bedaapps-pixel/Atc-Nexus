@@ -1,7 +1,7 @@
 import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
 import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
+import { Component, lazy, Suspense, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ahead, useAhead } from "./ahead";
@@ -13,7 +13,7 @@ import { readPlans, whoIsThere } from "./api/start";
 import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
-import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Wider, Written } from "./hooks";
+import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, useWhileSeen, Wider, Written, type Begins } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { useAsk } from "./ask";
 import { Account, Bell, Initials } from "./Bell";
@@ -52,7 +52,10 @@ function NoTour({ onMissing }: TourProps) {
 /** Another number shows it to everybody once more. */
 const THIS_TOUR = 1;
 
-const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
+const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} state={use(FindsAgain) && !href.includes("?") ? AGAIN : undefined} {...p} />;
+const AGAIN: Begins = { begins: true };
+/** As it was left. Its place is looked up before it is drawn, which nobody sees. */
+const Stay = ({ children }: { children: ReactNode }) => useStay() && children;
 const AskPanel = lazy(() => arrived(import("./AskPanel")).then((m) => ({ default: m.AskPanel })));
 
 export function App() {
@@ -146,6 +149,7 @@ function Door({ theme, onTheme, own, size, onSize, onPerson }: DoorProps) {
   const { busy, fault, act } = useAct();
   const ask = useEffectEvent(() => void act(() => whoIsThere((plans) => void ahead(location.href, plans)), setUser));
   useEffect(() => ask(), []);
+  useEffect(() => { if (user === null) dropStays(); }, [user]);
 
   if (user === undefined)
     return fault ? (
@@ -171,7 +175,7 @@ function Door({ theme, onTheme, own, size, onSize, onPerson }: DoorProps) {
 interface PageEntry {
   href: string;
   label: string;
-  /** Under its sign in the narrow menu: one word, so that every entry is as high as the next. */
+  /** Under its sign in the menu of a desk: one word, so that every entry is as high as the next. */
   short?: string;
   icon: ReactNode;
   /** Those of one group stand together, and the last group at the foot of the menu. */
@@ -224,6 +228,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
   useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
+  useStays();
   useBack();
   useLayoutEffect(() => leaveFull, [pathname]);
   const toast = useToast();
@@ -357,15 +362,19 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
     { value: "dark", label: "Dark", icon: <Moon /> },
     { value: "system", label: "As the computer", icon: <SunMoon /> },
   ];
+  // At a desk the menu is always narrow (the owner's wish). Whoever left it wide before finds it narrow too; the button that made it wide is gone (menu.css).
+  useState(() => { try { localStorage.removeItem("hadi.menu.narrow"); } catch { /* where nothing is kept it is narrow */ } });
   return (
+    <FindsAgain value>
     <AppShell
+      menu="narrow"
       brand={<span className="hd-row"><Mark size={36} /> <strong>Nexus</strong></span>}
       mark={<Mark size={36} />}
       title={title}
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
       onSearch={small ? () => setSearching(true) : undefined}
-      notifications={small && bell}
+      notifications={small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
       panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
       foot={
@@ -391,10 +400,11 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         /></Account>
       }
     >
+      <FindsAgain value={false}>
       <CommandPalette
         open={searching}
         onOpen={setSearching}
-        commands={pages.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href) }))}
+        commands={pages.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href, { state: AGAIN }) }))}
         find={find}
       />
       {tour && <Suspense><Tour user={user} small={small} onDone={() => { setTouring(false); setToured(true); own?.write(NAMES.tour, THIS_TOUR); }} onMissing={() => { setTouring(false); setToured(true); toast(TOUR.missing); }} /></Suspense>}
@@ -410,6 +420,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
           </Suspense>
         )}
         <Arrives key={pathname}>
+          <Stay>
           <Suspense fallback={<div className="nx-scroll"><Loading rows={12} /></div>}>
             <Routes>
               <Route path="/" element={<Navigate to={active && isOpen("/overview") ? "/overview" : "/materials"} replace />} />
@@ -447,6 +458,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
               <Route path="*" element={<StopPage kind="missing" actions={<Button variant="main" onClick={() => void go("/materials")}>Open the materials</Button>} />} />
             </Routes>
           </Suspense>
+          </Stay>
         </Arrives>
         </TeamHere>
         </TakesFiles>
@@ -456,6 +468,8 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       ) : (
         <div className="nx-scroll"><Loading rows={12} /></div>
       )}
+      </FindsAgain>
     </AppShell>
+    </FindsAgain>
   );
 }

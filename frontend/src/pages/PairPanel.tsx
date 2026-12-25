@@ -1,4 +1,4 @@
-import { Button, Facts, Failed, Field, Fold, Loading, Notice, NumberInput, RadioGroup, Section, SidePanel, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
+import { Button, Facts, Failed, Field, Fold, Loading, Notice, NumberInput, RadioGroup, Section, TextInput, useConfirm, useHadi, useToast } from "hadi-ui";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { to } from "../addresses";
@@ -6,7 +6,8 @@ import type { ApiError } from "../api/call";
 import type { Data } from "../api/data";
 import { PROOF_MOST, approve, both, look, pair, pairThere, undo, type Couple, type Figures, type Off, type PairDetail, type PairLook, type Side, type Two } from "../api/pairs";
 import { useAct, useAnswer } from "../hooks";
-import { Excluded, To, ToOrder } from "../parts";
+import { SidePanel } from "../Panel";
+import { To, ToOrder } from "../parts";
 import { exactly, inList, quantity } from "../quantity";
 import { DONE, LOOK, OTHERS, PANEL, UNDO } from "../words/data";
 import { Changes } from "./OrderHands";
@@ -84,6 +85,7 @@ export function PairPanel({ two, plan, mayDecide, onStop, onDecided, onClose }: 
         </div>
         {due && <Notice tone="info">{p.decision === "off" ? PANEL.due : PANEL.undone}</Notice>}
         {p.work === "fail" && <Notice tone="danger">{p.decision === "off" ? PANEL.failUndo : PANEL.fail}</Notice>}
+        {p.decision !== "look" && !due && p.before && <Before of={p.before}><p>{PANEL.wasExcluded}</p></Before>}
         {p.off.length > 0 && <Taken p={p} />}
         {fault && <Notice tone="danger">{fault}</Notice>}
         {p.decision === "look" && !due && p.same > 0 && (
@@ -266,7 +268,7 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
   };
   const { before } = p;
   return (
-    <form ref={form} className="nx-gap" onSubmit={send}>
+    <form ref={form} className="nx-gap" data-unsaved={!!proof.trim() || [...typed.values()].some((q) => q !== null) || undefined} onSubmit={send}>
       {before && (
         <Before of={before}>
           {before.put ? (
@@ -347,8 +349,8 @@ function Looked({ of }: { of: PairLook }) {
           <caption className="hd-sr">{LOOK.title}</caption>
           <thead><tr><td /><th scope="col" data-kind="number">{LOOK.now}</th><th scope="col" data-kind="number">{LOOK.then}</th></tr></thead>
           {changed.map(({ m, those }) => (
-            <tbody key={`${m.code}|${m.uom}`} data-excluded={m.excluded || undefined}>
-              <tr><th scope="rowgroup" colSpan={3}>{m.code} <span className="nx-name">{m.name}, {m.uom}</span>{m.excluded && <small><Excluded /></small>}</th></tr>
+            <tbody key={`${m.code}|${m.uom}`}>
+              <tr><th scope="rowgroup" colSpan={3}>{m.code} <span className="nx-name">{m.name}, {m.uom}</span></th></tr>
               {those.map((f) => (
                 <tr key={f}>
                   <th scope="row" className="nx-name">{LOOK.figures[f]}</th>

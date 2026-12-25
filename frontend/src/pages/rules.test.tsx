@@ -42,10 +42,10 @@ it("has every state, step and action of the other pages, with the same word and 
   open();
   expect(await words("The state of an order")).toEqual(those(Object.values(STATE)));
   expect(await words("The state of one material in an order")).toEqual(expect.arrayContaining(those(Object.values(LINE))));
-  expect(await words("The state of a material")).toEqual([...GROUPS.map((g) => [g.label, CONDITION[g.of[0]!].tone]), [CONDITION.excluded.label, CONDITION.excluded.tone]]);
+  expect(await words("The state of a material")).toEqual(GROUPS.map((g) => [g.label, CONDITION[g.of[0]!].tone]));
   expect(await words("What to do about a material")).toEqual(those(Object.values(TO_DO)));
   expect(await words("What to do about an order")).toEqual(expect.arrayContaining(those(Object.values(TODO))));
-  expect(document.querySelectorAll(".nx-means > div")).toHaveLength([STATE, LINE, GROUPS, TO_DO, TODO].reduce((n, of) => n + Object.keys(of).length, 1));
+  expect(document.querySelectorAll(".nx-means > div")).toHaveLength([STATE, LINE, GROUPS, TO_DO, TODO].reduce((n, of) => n + Object.keys(of).length, 0));
 });
 
 it("says the figures that the server says, and no other", async () => {

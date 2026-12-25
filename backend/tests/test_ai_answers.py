@@ -76,6 +76,9 @@ CALL = """[[S1]] is late with [[M1]], so a call comes first.
 [[p1]]
 
 [[w1]]"""
+LEAVE = """Nothing changes before you press. These orders stand otherwise without [[M1]]:
+
+[[p1]]"""
 LETTER = """Dear [[S1]],
 
 [[a4]] of [[M1]] were expected on [[a6]] and have not arrived. Please confirm the new delivery date.
@@ -106,6 +109,8 @@ def made(c):
         says("Here it is, to be copied.\n\n[[m1]]")))  # fmt: skip
     out = {"makes": {k: x["asks"][-1] for k, x in (("report", report), ("alert", alert), ("task", task))}}
     out["makes"]["message"] = letter["asks"][-1]
+    out["makes"]["exclude"] = ask(c, f"Exclude {BOARD}, the workshop buys it itself", Made(
+        calls("propose_exclude", materials=["M1"], why="The workshop buys it itself"), says(LEAVE)))["asks"][-1]  # fmt: skip
     for x in (report, alert, task):
         r = post(c, "/api/ai/do", key=x["asks"][-1]["key"], symbol="p1", yes=x is not task)
         assert r.status_code == 200, r.json()

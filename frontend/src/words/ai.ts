@@ -46,8 +46,11 @@ export const SHOWS = {
     alert: { is: "Alert", press: "Tell me" },
     task: { is: "Task", press: "Give the task" },
     view: { is: "View", press: "Keep the view" },
+    exclude: { is: "Exclude from Nexus", press: "Exclude" },
+    count_again: { is: "Bring back", press: "Bring back" },
   },
   task: "Open the task",
+  list: "Excluded materials",
   regular: "Everything that comes to me",
   view: (name: string) => `“${name}” stands with your views of that page.`,
 };

@@ -169,5 +169,5 @@ def messages(request):
 
 
 def _has_delivery(batch: Batch, key: str) -> bool:
-    counted = Receipt.objects.filter(batch=batch, counted=True).only("supplier", "po", "ref")
+    counted = Receipt.shown.filter(batch=batch, counted=True).only("supplier", "po", "ref")
     return any(supplier_key(r) == key for r in counted)

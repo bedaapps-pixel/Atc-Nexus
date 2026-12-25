@@ -7,14 +7,15 @@ import { isOpen, to } from "../addresses";
 import { longExcel, report, reportExcel, reports, type Cell, type Report, type ReportColumn, type ReportFilter, type ReportRow, type Share } from "../api/reports";
 import { ofReports } from "../api/views";
 import { Chooser } from "../Chooser";
-import { useAnswer, useList, useLoad, useView } from "../hooks";
+import { useAnswer, useList, useLoad, useView, type Begins } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
-import { useKept, type Begins } from "../KeptViews";
+import { useKept } from "../KeptViews";
 import { Bar, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
 import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
+import { among, either, partsOf } from "../several";
 import { shown } from "../table";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { KEPT } from "../words/kept";
@@ -88,7 +89,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const filters_ = data?.filters ?? [];
   const month = (first: string) => `${format.monthShort(first)} ${first.slice(0, 4)}`;
   const named = (f: ReportFilter, value: string) => nameOf(f, value, data?.columns[at(f.id)]?.kind === "month" ? month : undefined);
-  const absent = data ? chosen.filter(({ f, value }) => !valuesOf(data, f, get).includes(value)).map(({ f, value }) => `${f.label} “${named(f, value)}”`) : [];
+  const absent = data ? chosen.flatMap(({ f, value }) => { const there = valuesOf(data, f, get); return partsOf(value).filter((v) => !there.includes(v)).map((v) => `${f.label} “${named(f, v)}”`); }) : [];
   if (data?.ends && get("end") !== end) absent.push(`${REPORTS.end} “${isMonth(get("end")) ? month(`${get("end")}-01`) : get("end")}”`);
   const kept = useKept({ page: REPORT_PAGE(id), names, view: keptIn(view, plan.defaultMonths), table: list, columns: data ? columns : null, absent, first: active.cutoff, onStop });
 
@@ -136,7 +137,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
 
   const choice = (f: ReportFilter) => (
     <Field key={f.id} label={f.label}>
-      <Chooser label={f.label} all={f.all} value={get(f.id)} onChange={(v) => set({ [f.id]: v })} options={[...new Set([...(get(f.id) ? [get(f.id)] : []), ...valuesOf(data!, f, get)])].map((v) => ({ value: v, label: named(f, v) }))} />
+      <Chooser label={f.label} several={REPORTS.several(f.label, f.all)} all={f.all} value={get(f.id)} onChange={(v) => set({ [f.id]: v })} options={[...new Set([...valuesOf(data!, f, get), ...partsOf(get(f.id))])].map((v) => ({ value: v, label: named(f, v) }))} />
     </Field>
   );
   /** Another period: a month end that is not in it goes. */
@@ -151,6 +152,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const nth = from ? all.findIndex((m) => m.startsWith(from)) : 0;
   const start = (skip: number) => show(skip ? rangeOf(all[skip]!, Math.min(count, REACH - skip)) : count === plan.defaultMonths ? null : String(count));
   const clear = () => set({ q: null, ...Object.fromEntries(filters_.map((f) => [f.id, null])) });
+  const off = { on: chosen.length + (text ? 1 : 0), onClear: clear };
   const filters = (
     <>
       <SearchInput label={REPORTS.search} placeholder={REPORTS.placeholder} value={view.typed} onChange={view.type} />
@@ -172,7 +174,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
     </>
   );
 
-  const shows = [data?.ends && end && `${REPORTS.end}: ${month(`${end}-01`)}`, ...chosen.map(({ f, value }) => `${f.label}: ${named(f, value)}`), text.trim() && `“${text.trim()}”`].filter(Boolean).join(", ");
+  const shows = [data?.ends && end && `${REPORTS.end}: ${month(`${end}-01`)}`, ...chosen.map(({ f, value }) => `${f.label}: ${either(partsOf(value).map((v) => named(f, v)))}`), text.trim() && `“${text.trim()}”`].filter(Boolean).join(", ");
   const write = () => {
     if (!data || old) return excel.write(0, data?.noun ?? { one: "row", other: "rows" }, async () => undefined);
     const now = shown(rows, columns, list.state);
@@ -196,7 +198,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             filters={data ? filters : undefined}
             shows={[group && `grouped ${group.label.toLowerCase()}`, shows].filter(Boolean).join(" · ")}
             months={months}
-            on={chosen.length + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+            clear={off}
+            on={off.on + (months === plan.defaultMonths ? 0 : 1)}
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
@@ -222,7 +225,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             instead={instead}
             mayPublish={user.mayPublish}
             label={data?.name ?? "Report"}
-            toolbar={<><Bar>{data && filters}</Bar>{data && <TasksOfReport id={id} name={data.name} />}{data && kept.keep}</>}
+            toolbar={<><Bar clear={data ? off : undefined}>{data && filters}</Bar>{data && <TasksOfReport id={id} name={data.name} />}{data && kept.keep}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => String(r.key)}
@@ -274,12 +277,13 @@ function leadsTo({ opens }: Pick<Report, "opens">, key: string, months?: Months)
 
 // ------------------------------------------------------------------ what can be chosen
 
-/** What a filter can say in this plan. Of the two about who asks, a SEC item is one of the product group that is on. */
+/** What a filter can say in this plan. Of the two about who asks, a SEC item is one of a product group that is on. */
 function valuesOf(of: Report, f: ReportFilter, get: (name: string) => string): string[] {
   if (of.long) return of.long.choices[f.id] ?? [];
   const at = of.columns.findIndex((c) => c.id === f.id);
+  const inGroup = among(f.id === "sec" ? get("group") : "");
   const found = f.asks
-    ? of.asks.filter((a) => f.id !== "sec" || !get("group") || (a.group || NONE) === get("group")).map((a) => (f.id === "sec" ? a.sec : a.group) || NONE)
+    ? of.asks.filter((a) => inGroup(a.group || NONE)).map((a) => (f.id === "sec" ? a.sec : a.group) || NONE)
     : of.rows.map((r) => String(r.cells[at]));
   // As its headings follow each other, such as the states of page 12.
   const turn = f.asks ? [] : (of.groups.find((g) => g.id === f.id)?.turn ?? []);
@@ -293,11 +297,11 @@ function rowsOf(of: Report, text: string, chosen: { f: ReportFilter; value: stri
   const at = (id: string) => of.columns.findIndex((c) => c.id === id);
   const fits = wordsOf(text);
   const said = of.columns.flatMap((c, i) => (c.kind === "text" ? [i] : []));
-  const own = chosen.filter(({ f }) => !f.asks).map(({ f, value }) => ({ i: at(f.id), value }));
+  const own = chosen.filter(({ f }) => !f.asks).map(({ f, value }) => ({ i: at(f.id), fits: among(value) }));
   // One order has to have both: a group with a SEC item of another one is nobody.
-  const who = chosen.filter(({ f }) => f.asks);
-  const asks = of.asks.map((a) => who.every(({ f, value }) => ((f.id === "sec" ? a.sec : a.group) || NONE) === value));
-  const left = of.rows.filter((r) => own.every(({ i, value }) => String(r.cells[i]) === value) && (!who.length || r.asks.some((i) => asks[i])) && fits(...said.map((i) => String(r.cells[i] ?? "")), ...of.columns.map((c) => underOf(r, c))));
+  const who = chosen.filter(({ f }) => f.asks).map(({ f, value }) => ({ f, fits: among(value) }));
+  const asks = of.asks.map((a) => who.every(({ f, fits }) => fits((f.id === "sec" ? a.sec : a.group) || NONE)));
+  const left = of.rows.filter((r) => own.every(({ i, fits }) => fits(String(r.cells[i]))) && (!who.length || r.asks.some((i) => asks[i])) && fits(...said.map((i) => String(r.cells[i] ?? "")), ...of.columns.map((c) => underOf(r, c))));
   const turn = of.groups.find((g) => g.id === group)?.turn;
   if (!turn) return left;
   const place = new Map(turn.map((name, i) => [name, i]));
