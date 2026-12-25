@@ -43,6 +43,8 @@ interface Props {
   foot: HTMLElement | null;
   onTheme: (to: "light" | "dark") => void;
   onSearch: () => void;
+  /** Opens the assistant about this, on the page of this address. Left out: the account may not. */
+  onAsk?: (of: Thing | null, at: string) => void;
   /** Left out: the team is not there. A task was given: the frame asks how many are open. */
   onTask?: () => void;
   onStop: (e: ApiError) => void;
@@ -53,7 +55,7 @@ const CALLS = 5;
 const PANEL = "#hd-main aside.hd-panel";
 const MENU = ".hd-side :is([aria-label='Make the menu wide'], [aria-label='Make the menu narrow'])";
 
-export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSearch, onTask, onStop }: Props) {
+export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSearch, onAsk, onTask, onStop }: Props) {
   const { revision, defaultMonths } = plan;
   const go = useNavigate();
   const here = useLocation();
@@ -130,11 +132,14 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
   const shown = period?.at ?? defaultMonths;
   /** What the page lends is asked for here, while the ring is open or a choice is made: it knows it by then. */
   const page = (): AroundPage => {
+    const open = opened(address);
     const other = shown === REACH ? defaultMonths : REACH;
     return {
       go: (href) => void go(href),
       here: here.pathname,
       pages, theme, onTheme, onSearch, ring,
+      stands: open ? nameOf(open) : "",
+      onAsk: onAsk && (() => onAsk(null, address)),
       months: period && { other, show: () => period.show(other === defaultMonths ? null : String(other)) },
       full: offered("full"),
       onMenu: small ? undefined : () => document.querySelector<HTMLElement>(MENU)?.click(),
@@ -151,6 +156,7 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
   const doing: Doing = {
     go: (href) => void go(href),
     copy: (text) => void copy(text).then((done) => toast(done ? COPIED(text) : NOT_COPIED(text))),
+    ask: onAsk && ((of) => onAsk(of, address)),
     task: onTask && may(user, "tasks") ? setGiving : undefined,
     say: may(user, "reasons") ? setAsking : undefined,
   };

@@ -55,7 +55,7 @@ test.describe("at a desk", () => {
     await expect(about(page)).toContainText("Order");
     const ref = (await about(page).locator("strong").textContent())!;
     expect(ref).toMatch(/^P\/MO\/\d+$/);
-    expect(await labels(page)).toEqual(["Open it", expect.stringMatching("What holds it"), expect.any(String), "Say why", "Copy number", "Give a task", "The page ›"]);
+    expect(await labels(page)).toEqual(["Ask AI", "Open it", expect.stringMatching("What holds it"), expect.any(String), "Say why", "Copy number", "Give a task", "The page ›"]);
     await expect(page.locator("tr[data-ring]")).toContainText(ref);
     await page.keyboard.press("Escape");
     await expect(ring(page)).toHaveCount(0);
@@ -70,7 +70,7 @@ test.describe("at a desk", () => {
       const to = at === "/procurement" ? page.locator("tr.nx-group").first() : row(page);
       await wheel(page, { ...(await middle(to)), x: (await to.boundingBox())!.x + 200 });
       await expect(about(page).locator("small").first(), at).toHaveText(kind);
-      expect(await labels(page)).toHaveLength(7);
+      expect(await labels(page)).toHaveLength(8);
       await page.keyboard.press("Escape");
     }
     await opened(page, "/tasks?view=team");
@@ -137,12 +137,12 @@ test.describe("at a desk", () => {
     await page.keyboard.press("ArrowUp");
     const before = await page.evaluate(() => document.activeElement!.textContent);
     await page.keyboard.press("Control+.");
-    await expect(piece(page, /^Open it/)).toBeFocused();
+    await expect(piece(page, /^Ask AI/)).toBeFocused();
     await page.keyboard.press("ArrowRight");
-    await expect(piece(page, /^What holds it/)).toBeFocused();
-    await page.keyboard.press("7");
+    await expect(piece(page, /^Open it/)).toBeFocused();
+    await page.keyboard.press("8");
     await expect(ring(page).getByRole("menu", { name: "The page" })).toBeAttached();
-    await page.keyboard.press("Digit2");
+    await page.keyboard.press("Digit3");
     await expect(piece(page, /^Overview/)).toBeFocused();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
@@ -158,7 +158,7 @@ test.describe("at a desk", () => {
     await name.focus();
     await page.keyboard.press("Shift+F10");
     const list = page.locator(".nx-ring-list");
-    await expect(list.getByRole("menuitem")).toHaveCount(7);
+    await expect(list.getByRole("menuitem")).toHaveCount(8);
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
     await expect(list.getByRole("menuitem", { name: "Go to" })).toBeVisible();
@@ -193,7 +193,7 @@ test.describe("at a desk", () => {
     await opened(page, "/shortages");
     const open = async () => wheel(page, { x: 700, y: 24 });
     await open();
-    expect(await labels(page)).toEqual(["My morning", "Go to ›", "Show ›", "Export the list", "Search", "Last opened", "Late deliveries", "Macros ›"]);
+    expect(await labels(page)).toEqual(["Ask AI", "My morning", "Go to ›", "Show ›", "Export the list", "Search", "Last opened", "Macros ›"]);
     await expect(piece(page, /^Last opened/)).toHaveAttribute("aria-disabled", "true");
     await pressPiece(page, /^Show/);
     await pressPiece(page, /^12 months/);
@@ -282,7 +282,7 @@ test.describe("at a desk", () => {
     const box = page.getByRole("dialog", { name: "Choose my ring" });
     await box.getByLabel("Place 1").selectOption({ label: "Cables" });
     await box.getByLabel("Place 2").selectOption({ label: "Show" });
-    await expect(box.getByLabel("Place 3")).toHaveValue("go"); // they change places
+    await expect(box.getByLabel("Place 4")).toHaveValue("morning"); // they change places
     await readable(page, ".hd-dialog");
     await box.getByRole("button", { name: "Save my ring" }).click();
     await expect(box).toHaveCount(0);
@@ -313,6 +313,18 @@ test.describe("at a desk", () => {
     const name = await about(page).locator("strong").textContent();
     await pressPiece(page, /^Copy number/);
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(name);
+  });
+
+  test("Ask AI opens beside the list, about what the pointer was on, and one can write at once", async ({ page }) => {
+    await opened(page, "/orders");
+    await wheel(page, await middle(row(page, 2)));
+    const ref = (await about(page).locator("strong").textContent())!;
+    await pressPiece(page, /^Ask AI/);
+    const panel = page.getByRole("complementary", { name: "Ask AI" });
+    await expect(panel).toContainText(ref);
+    await expect(panel.getByRole("textbox")).toBeFocused();
+    await expect(page.locator("aside.hd-panel h2")).toHaveCount(0);
+    expect(where(page)).toBe("/orders");
   });
 
   test("whoever only reads cannot say why, and without the right to files nothing is exported", async ({ page }) => {
