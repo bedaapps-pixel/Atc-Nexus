@@ -40,8 +40,8 @@ export interface Answers {
   >;
   seen: {
     state: Every<State>;
-    /** `left_out` is in excluded.ts, `written_twice` in pairs.ts. */
-    why: Every<Exclude<Why, "left_out" | "written_twice">>;
+    /** `left_out` is in excluded.ts, `written_twice` in pairs.ts; with both at once there is `twice_left_out`. */
+    why: Every<Exclude<Why, "left_out" | "written_twice" | "twice_left_out">>;
     secFrom: Every<OrderRow["secFrom"]>;
     kind: Every<Kind>;
     cause: Every<Cause>;

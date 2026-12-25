@@ -1,5 +1,5 @@
 /** Reports (T090): the page on the real answers of the server (made/answers.ts). Its figures are held against their pages in backend/tests/test_reports.py. */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,7 +90,7 @@ describe("the reports", () => {
     r.rows.forEach((row, i) => there.forEach((c, j) => {
       const value = row.cells[at(r, c.id)];
       if (value === null) expect(said[i]![j]).toBe(c.kind === "number" ? "—" : "Not known");
-      else if (c.kind === "text" || value === "") expect(said[i]![j]).toBe(value);
+      else if (c.kind === "text" || value === "") expect(said[i]![j]).toBe(`${String(value)}${row.under?.[c.id] ?? ""}`);
     }));
     expect(screen.getByText(new RegExp(`Every figure is the one of ${r.page}`))).toBeTruthy();
   });
@@ -185,6 +185,39 @@ describe("a report and its page", () => {
     await router.navigate("/reports?report=late&supplier=Hexley+Gauges");
     await drawn(late);
     expect(router.where()).toBe("/reports?report=late&supplier=Hexley Gauges");
+  });
+  it("takes nothing of the one before with it, also when that was not read yet", async () => {
+    const server = globalThis.fetch;
+    let go = () => {};
+    const wait = new Promise<void>((r) => (go = r));
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (String(url).startsWith("/api/reports/late?")) await wait;
+      return server(url, init);
+    });
+    const router = open("/reports?report=late&origin=Local&months=3&q=wire&by=category");
+    await userEvent.click(await screen.findByRole("tab", { name: /Readiness of orders/ }));
+    await waitFor(() => expect(router.where()).toBe("/reports?report=readiness&months=3"));
+    go();
+    await drawn(readiness);
+    expect(router.where()).toBe("/reports?report=readiness&months=3");
+  });
+  it("says in small letters why an order has no material lines, and what of a need was taken off", async () => {
+    const none = readiness.rows.filter((r) => r.cells[at(readiness, "state")] === "No material lines");
+    expect(none.map((r) => r.under!.state)).toContain("No raw material and no consumable");
+    open("/reports?report=readiness&by=-&q=No+raw+material");
+    await drawn(readiness);
+    expect((await lines(readiness)).map((l) => l[1])).toEqual(["No material linesNo raw material and no consumable"]);
+    cleanup();
+    const server = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (!String(url).startsWith("/api/reports/buy?")) return server(url, init);
+      return new Response(JSON.stringify({ ...buy, revision: 7, rows: buy.rows.map((r, i) => (i ? r : { ...r, under: { qty: 1234.5 } })) }));
+    });
+    forget();
+    open("/reports?report=buy&by=-");
+    await drawn(buy);
+    expect((await lines(buy))[0]![2]).toMatch(/1,234\.5 taken off$/);
+    expect(screen.getAllByText(/taken off$/)).toHaveLength(1);
   });
   it("says when it could not be read", async () => {
     serve("failed");

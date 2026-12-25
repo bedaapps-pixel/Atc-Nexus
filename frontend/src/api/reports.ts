@@ -24,6 +24,8 @@ export interface ReportColumn {
   width: number;
   means: string;
   hidden: boolean;
+  /** Some rows say something in small letters under this one (`under` of the row): `{}` is what they say. */
+  under?: { says: string; means: string };
 }
 export interface ReportFilter {
   /** Its name in the address, and that of its column. */
@@ -44,6 +46,8 @@ export interface ReportRow {
   cells: Cell[];
   /** Places in `asks` of the report. */
   asks: number[];
+  /** By the column, what stands under its cell. The file has it in a column beside that one. */
+  under?: Record<string, string | number>;
 }
 export interface Report {
   revision: number;

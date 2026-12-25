@@ -1,15 +1,15 @@
 import { SlidersHorizontal } from "lucide-react";
 import { Button, Empty, Failed, Field, Notice, Popover, SearchInput, Select, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { isOpen, to } from "../addresses";
 import { report, reportExcel, reports, type Cell, type Report, type ReportColumn, type ReportFilter, type ReportRow } from "../api/reports";
 import { useAnswer, useList, useView } from "../hooks";
 import { addressOf, REPORT_NAMES } from "../kept";
 import { beginWith, opensWith, useKept } from "../KeptViews";
 import { Bar, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
-import { inList } from "../quantity";
+import { inList, quantity } from "../quantity";
 import { wordsOf } from "../search";
 import { shown } from "../table";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
@@ -46,15 +46,19 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
   const data = answer.data?.id === id ? answer.data : null;
   const names = useMemo(() => [...REPORT_NAMES, ...(data?.filters ?? []).map((f) => f.id)], [data]);
 
-  /** Another report begins with the view that the person chose for it, or as it is. */
+  /** Another report begins with the view that the person chose for it, or as it is. All that the address says of the one
+   * before goes, also what was chosen in it before its filters were read. */
   const last = useRef("");
+  const { search } = useLocation();
+  const there = useRef(search);
+  useLayoutEffect(() => void (there.current = search), [search]);
   const choose = async (next: string) => {
     last.current = next;
     const kept = await opensWith(viewsOf(next));
     if (last.current !== next) return; // pressed on while it was asked for
     if (kept) beginWith(viewsOf(next), kept);
     const stay = months === plan.defaultMonths ? null : String(months);
-    set({ ...addressOf(names), ...(kept ? addressOf(Object.keys(kept.state.at), kept.state) : { months: stay }), report: next });
+    set({ ...addressOf([...new URLSearchParams(there.current).keys()]), ...(kept ? addressOf(Object.keys(kept.state.at), kept.state) : { months: stay }), report: next });
   };
   const first = heads?.[0]?.id;
   const begin = useEffectEvent(() => { if (!asked && first) void choose(first); });
@@ -192,7 +196,7 @@ function rowsOf(of: Report, text: string, chosen: { f: ReportFilter; value: stri
   // One order has to have both: a group with a SEC item of another one is nobody.
   const who = chosen.filter(({ f }) => f.asks);
   const asks = of.asks.map((a) => who.every(({ f, value }) => ((f.id === "sec" ? a.sec : a.group) || NONE) === value));
-  const left = of.rows.filter((r) => own.every(({ i, value }) => String(r.cells[i]) === value) && (!who.length || r.asks.some((i) => asks[i])) && fits(...said.map((i) => String(r.cells[i] ?? ""))));
+  const left = of.rows.filter((r) => own.every(({ i, value }) => String(r.cells[i]) === value) && (!who.length || r.asks.some((i) => asks[i])) && fits(...said.map((i) => String(r.cells[i] ?? "")), ...of.columns.map((c) => underOf(r, c))));
   const turn = of.groups.find((g) => g.id === group)?.turn;
   if (!turn) return left;
   const place = new Map(turn.map((name, i) => [name, i]));
@@ -202,6 +206,11 @@ function rowsOf(of: Report, text: string, chosen: { f: ReportFilter; value: stri
 
 // ------------------------------------------------------------------ the columns
 
+/** What a row says in small letters under a cell, such as why an order has no material lines. */
+const underOf = (r: ReportRow, { id, under }: ReportColumn) => {
+  const said = under && r.under?.[id];
+  return said == null ? "" : under!.says.replace("{}", typeof said === "number" ? quantity(said) : said);
+};
 const DAY = /^\d{4}-\d\d-\d\d$/;
 function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow>[] {
   return of.columns.map((c, i): Column<ReportRow> => ({
@@ -210,7 +219,11 @@ function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow
     kind: c.kind,
     // A word in place of a day, “as soon as possible”, comes before every day: a space does.
     value: (r) => { const v = r.cells[i] ?? null; return c.kind === "date" && typeof v === "string" && v && !DAY.test(v) ? ` ${v}` : v; },
-    cell: (r) => <Say of={r.cells[i] ?? null} column={c} format={format} strong={i === 0} />,
+    cell: (r) => {
+      const said = <Say of={r.cells[i] ?? null} column={c} format={format} strong={i === 0} />;
+      const more = underOf(r, c);
+      return more ? <span className="nx-two">{said}<small className="hd-note" title={c.under!.means}>{more}</small></span> : said;
+    },
     width: phone && i === 0 ? Math.min(c.width, 130) : c.width,
     pinned: i === 0,
     hidden: c.hidden,

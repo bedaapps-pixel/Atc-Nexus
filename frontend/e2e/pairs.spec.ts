@@ -36,6 +36,7 @@ for (const { name, of } of SCREENS)
           [`/data/twice?made=twice&${FIRST}`, "How do you know it is one need?"],
           [`/data/twice?made=confirm&${FIRST}`, "Put these quantities in"],
           [`/data/twice?made=twice,reads&${FIRST}`, "What stands in both"],
+          [`/data/twice?made=confirm,reads&${FIRST}`, "In the plan before, this was taken off"],
           ["/data?made=twice", "The plan in use"],
         ] as const) {
           await page.goto(path);
@@ -46,6 +47,18 @@ for (const { name, of } of SCREENS)
           expect(await cut(page)).toEqual([]);
         }
       });
+
+    test("what still counts in both after a part was taken off is named", async ({ page }) => {
+      await page.goto(`/data/twice?made=twice&${FIRST}`);
+      await panel(page).getByRole("button", { name: "Put in 6 KG: RM-01" }).click();
+      await proof(page).fill("Both are on the sales order");
+      await panel(page).getByRole("button", { name: "Approve and work out again" }).click();
+      await expect(panel(page).getByText("5 KG of RM-02 still counts in both.")).toBeVisible();
+      await still(page);
+      await readable(page);
+      await inside(page);
+      expect(await cut(page)).toEqual([]);
+    });
 
     test("what is taken off stands whole on every page, also in wide letters", async ({ page }) => {
       test.setTimeout(120_000);

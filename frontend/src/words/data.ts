@@ -39,6 +39,10 @@ export const PANEL = {
   failUndo: "It could not be worked out, so it is still taken off and every figure stayed. Undo it again.",
   both: "Both count in full.",
   off: "Taken off",
+  /** Of a pair of which something was taken off, by what is left in both. */
+  once: "are one need, and it counts once.",
+  inPart: "are one need in part, and that part counts once.",
+  still: (what: string[]) => `${what.join(", ")} still ${what.length === 1 ? "counts" : "count"} in both.`,
   offMeans: (keep: string) => `${keep} still asks for it.`,
   undone: "Nothing is decided now. The plan is being worked out without what was taken off.",
   /** For whoever only reads. */
@@ -69,6 +73,8 @@ export const PANEL = {
   before: "In the plan before, this was taken off:",
   beforeCounts: "In the new files it counts in full again until somebody confirms it.",
   putBefore: "Put these quantities in",
+  /** In place of the button. */
+  beforeLess: "So much of it cannot be taken off any more.",
   readers: "Whoever may publish a plan decides about it.",
 };
 export const LOOK = {

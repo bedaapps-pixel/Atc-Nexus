@@ -54,6 +54,23 @@ for (const { name, of } of [...SCREENS, { name: "1920", of: { viewport: { width:
     });
 
 test.describe("on a desk of 1440", () => {
+  test("another report begins without the filters of the one before, also when that was not read yet", async ({ page }) => {
+    let go = () => {};
+    const wait = new Promise<void>((r) => (go = r));
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      Object.defineProperty(window, "fetch", { configurable: true, get: () => real, set: (made: typeof fetch) => Object.defineProperty(window, "fetch", { value: async (...a: Parameters<typeof fetch>) => {
+        if (String(a[0]).includes("/api/reports/late?")) await (window as unknown as { held: () => Promise<void> }).held();
+        return made(...a);
+      } }) });
+    });
+    await page.exposeFunction("held", () => wait);
+    await page.goto("/reports?report=late&origin=Local&by=category");
+    await page.getByRole("tab", { name: /Readiness of orders/ }).click();
+    await drawn(page, "Readiness of orders");
+    go();
+    expect(new URL(page.url()).search).toBe("?report=readiness");
+  });
   test("every column of a report stands in sight beside the narrow menu, also beside a scroll bar of Windows", async ({ page }) => {
     await page.setViewportSize({ width: 1440 - BAR, height: 900 });
     for (const [id, title] of REPORTS) {

@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { to } from "../addresses";
 import { forget, showing } from "../api/call";
+import type { PairDetail } from "../api/pairs";
 import { App } from "../App";
 import { pretend, type Scene } from "../made/server";
 import { exactly } from "../quantity";
@@ -19,6 +20,17 @@ const serve = (...scenes: Scene[]) => {
     asked.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined, written: (init?.headers as Record<string, string> | undefined)?.["Nexus-Written"] });
     return answer(url, init);
   }));
+};
+/** The pair as the server would say it of another plan, or a moment later. */
+const pairIs = (more: (p: PairDetail) => Partial<PairDetail>, after = 0) => {
+  const server = globalThis.fetch;
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const said = await server(url, init);
+    if (!/^\/api\/pairs\/\d/.test(url)) return said;
+    if (after) await new Promise((r) => setTimeout(r, after));
+    const p = (await said.json()) as PairDetail;
+    return new Response(JSON.stringify({ ...p, ...more(p) }), { status: said.status });
+  });
 };
 const open = (at: string) => {
   const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: [at] });
@@ -38,6 +50,11 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 const posted = (url: string) => asked.filter((a) => a.url === url && a.body);
 const rows = async () => [...(await screen.findByRole("table", { name: PAIRS.title })).querySelectorAll("tbody tr")].map((r) => r.textContent!);
 const panel = () => screen.findByRole("complementary");
+/** The panel once it says this: it stands there before the pair was read. */
+const panelSays = async (what: string) => {
+  await waitFor(async () => expect((await panel()).textContent).toContain(what));
+  return panel();
+};
 const boxOf = async (code: string) => within(await panel()).findByRole("textbox", { name: new RegExp(`^Take ${code} off`) }) as Promise<HTMLInputElement>;
 const proof = async () => within(await panel()).findByRole("textbox", { name: new RegExp(`^${PANEL.proof.slice(0, -1)}`) });
 const main = async (name: string) => within(await panel()).findByRole("button", { name });
@@ -222,7 +239,7 @@ describe("taking off", () => {
     serve("confirm");
     open(FIRST);
     expect((await rows())[0]).toContain(DECIDED.again.label);
-    expect((await panel()).textContent).toContain("6 KG of RM-01, 5 KG of RM-02, by Pat, 3 Dec 2026: “Both are written on the sales order, read by Sam”");
+    await panelSays("6 KG of RM-01 off P/PCON/00002, 5 KG of RM-02 off P/PCON/00002, by Pat, 3 Dec 2026: “Both are written on the sales order, read by Sam”");
     expect((await boxOf("RM-01")).value).toBe("");
     await userEvent.click(await main(PANEL.putBefore));
     expect([(await boxOf("RM-01")).value, (await boxOf("RM-02")).value]).toEqual(["6", "5"]);
@@ -234,6 +251,8 @@ describe("taking off", () => {
     open(FIRST);
     const there = await panel();
     expect(await within(there).findByText(PANEL.readers)).toBeTruthy();
+    expect(there.textContent).toContain("6 KG of RM-01 off P/PCON/00002, 5 KG of RM-02 off P/PCON/00002, by Pat, 3 Dec 2026: “Both are written on the sales order, read by Sam”");
+    expect(within(there).queryByRole("button", { name: PANEL.putBefore })).toBeNull();
     expect(within(there).getByRole("table").textContent).toMatch(/RM-01.*106.*RM-02.*55/);
     expect(within(there).queryByRole("textbox")).toBeNull();
     expect(within(there).getAllByRole("button").length).toBe(1); // that closes it
@@ -242,8 +261,51 @@ describe("taking off", () => {
   it("has nothing to decide where the two have no material in common", async () => {
     serve("twice");
     open("/data/twice?open=P/MO/00006%7CP/PCON/00007");
-    expect((await panel()).textContent).toContain(PANEL.none);
-    expect(within(await panel()).queryByRole("textbox")).toBeNull();
+    pairIs(() => ({}), 80); // the panel is there first, and says that it reads
+    expect(within(await panelSays(PANEL.none)).queryByRole("textbox")).toBeNull();
+  });
+  it("says what was taken off before also where so much cannot be taken off any more, or it lay on other lines", async () => {
+    serve("confirm");
+    // Of the server: it offers 5 on another line, and 3 were taken off.
+    pairIs((p) => ({ before: { ...p.before!, off: [{ ...p.before!.off[0]!, qty: 3 }], put: { side: "reservation", off: [{ keep: 2, reduce: 4, qty: 3 }] } } }));
+    open(FIRST);
+    await panelSays("3 KG of RM-01 off P/PCON/00002, by Pat");
+    await userEvent.click(await main(PANEL.putBefore));
+    expect([(await boxOf("RM-01")).value, (await boxOf("RM-02")).value]).toEqual(["3", ""]);
+    cleanup();
+    forget();
+    serve("confirm");
+    pairIs((p) => ({ before: { ...p.before!, put: null } }));
+    open(FIRST);
+    const there = await panelSays(PANEL.beforeLess);
+    expect(there.textContent).toContain("6 KG of RM-01 off P/PCON/00002");
+    expect(within(there).queryByRole("button", { name: PANEL.putBefore })).toBeNull();
+  });
+  it("names what still counts in both when only a part was taken off", async () => {
+    serve("twice");
+    open(FIRST);
+    await approve();
+    expect((await panelSays(PANEL.once)).textContent).not.toContain("in both.");
+    cleanup();
+    forget();
+    showing(1);
+    serve("twice");
+    open(FIRST);
+    await userEvent.type(await boxOf("RM-01"), "4");
+    await userEvent.type(await proof(), "x");
+    await userEvent.click(await main(PANEL.button.ready));
+    expect((await panelSays(PANEL.inPart)).textContent).toContain("2 KG of RM-01, 5 KG of RM-02 still count in both.");
+    expect((await panel()).textContent).not.toContain(PANEL.once);
+  });
+  it("takes no proof in which nothing can be seen", async () => {
+    serve("twice");
+    open(FIRST);
+    await putIn();
+    fireEvent.change(await proof(), { target: { value: "\u200b\u3164 ." } });
+    await userEvent.click(await main(PANEL.button.proof));
+    expect(screen.getByText(PANEL.proofMissing)).toBeTruthy();
+    fireEvent.change(await proof(), { target: { value: "بريد" } });
+    await main(PANEL.button.ready);
   });
 });
 

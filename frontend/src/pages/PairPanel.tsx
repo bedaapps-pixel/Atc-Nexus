@@ -68,11 +68,12 @@ export function PairPanel({ two, plan, mayPublish, onStop, onDecided, onClose }:
         <div ref={now} tabIndex={-1} className="nx-lines">
           <p>
             {names}{" "}
-            {p.decision === "off" ? (due ? "are one need." : "are one need, and it counts once.")
+            {p.decision === "off" ? (p.still.length ? PANEL.inPart : PANEL.once)
               : p.decision === "both" ? <>are two real needs. {PANEL.both}</>
               : !p.same ? <>stand on one sales line. {PANEL.none}</>
               : <>{PANEL.mayBe[0]} <b>{PANEL.mayBe[1]}</b>.</>}
           </p>
+          {p.still.length > 0 && <p><b>{PANEL.still(p.still.map(amount))}</b></p>}
           {p.decision !== "look" && p.at && <p className="hd-note">Decided by {p.by}, {format.date(p.at)}</p>}
         </div>
         {due && <Notice tone="info">{p.decision === "off" ? PANEL.due : PANEL.undone}</Notice>}
@@ -91,7 +92,10 @@ export function PairPanel({ two, plan, mayPublish, onStop, onDecided, onClose }:
               onBoth={() => decide(() => both(of), DONE.both)}
             />
           ) : (
-            <Section title={PANEL.sideBySide} level={3} note={PANEL.readers}><Beside p={p} couples={p.reduces.reservation} side="reservation" /></Section>
+            <>
+              {p.before && <Before of={p.before} />}
+              <Section title={PANEL.sideBySide} level={3} note={PANEL.readers}><Beside p={p} couples={p.reduces.reservation} side="reservation" /></Section>
+            </>
           )
         )}
         {p.decision !== "look" && !due && mayPublish && <span><Button busy={busy} disabled={!free} onClick={() => void takeBack()}>{p.decision === "off" ? PANEL.undo : PANEL.again}</Button></span>}
@@ -123,7 +127,22 @@ function Taken({ p }: { p: PairDetail }) {
   );
 }
 
+/** What was taken off in the plan before. Whoever may take it off again finds the way to that beside it. */
+const Before = ({ of, children }: { of: NonNullable<PairDetail["before"]>; children?: ReactNode }) => {
+  const { format } = useHadi();
+  return (
+    <Notice tone="warning">
+      {PANEL.before} {of.off.map((o) => `${amount(o)} off ${o.order}`).join(", ")}, by {of.by}, {format.date(of.at)}: “{of.proof}”. {PANEL.beforeCounts}
+      {children}
+    </Notice>
+  );
+};
+const amount = (of: { qty: number; uom: string; code: string }) => `${quantity(of.qty)} ${of.uom} of ${of.code}`;
+
 // ------------------------------------------------------------------ what to take off
+
+/** As the server reads a proof: at least one letter or figure that can be seen. Some letters of Korean only fill a place. */
+const saysSomething = (text: string) => /[\p{L}\p{N}]/u.test(text.replace(/[\u115f\u1160\u3164\uffa0]/g, ""));
 
 /** The last part of a number of Odoo: there is no room for all of it over a figure. */
 const short = (ref: string) => ref.split("/").at(-1)!;
@@ -168,7 +187,6 @@ interface TakeProps {
   onBoth: () => void;
 }
 function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
-  const { format } = useHadi();
   const id = useId();
   const [side, setSide] = useState<Side>("reservation");
   const [typed, setTyped] = useState<ReadonlyMap<string, number | null>>(new Map());
@@ -178,6 +196,7 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
   const [missing, setMissing] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const box = useRef<HTMLInputElement>(null);
+  const proven = saysSomething(proof);
   const couples = p.reduces[side];
   const refs = refsOf(p, side);
 
@@ -199,7 +218,7 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
   const looked = useAnswer(asked && `${revision} ${asked}`, () => look(revision, p.pair, JSON.parse(asked) as Off[]), onStop);
   // Only what was worked out of these very quantities is approved.
   const sees = !!key && key === asked && !looked.busy && !looked.old && !looked.error && !!looked.data;
-  const says = !fine ? PANEL.button.qty : !proof.trim() ? PANEL.button.proof : !sees && !looked.error ? PANEL.button.look : PANEL.button.ready;
+  const says = !fine ? PANEL.button.qty : !proven ? PANEL.button.proof : !sees && !looked.error ? PANEL.button.look : PANEL.button.ready;
 
   const put = (of: Off[]) => {
     setTyped((before) => new Map([...before, ...of.map((o) => [keyOf(o), o.qty] as const)]));
@@ -212,20 +231,21 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
     const unread = form.current!.querySelector<HTMLElement>("[data-unread]");
     const first = (unread && (unread.matches("input") ? unread : unread.querySelector<HTMLElement>("input"))) ?? (fine ? null : boxes[Math.max(0, couples.filter((c) => c.most > 0).findIndex(wrong))]);
     if (first) return first.focus();
-    if (!proof.trim()) {
+    if (!proven) {
       setMissing(true);
       return box.current?.focus();
     }
     if (sees && !busy) onApprove(off, proof.trim());
   };
-  const before = p.before && couplesOf(p, p.before.off);
+  const { before } = p;
   return (
     <form ref={form} className="nx-gap" onSubmit={send}>
-      {before && p.before && (
-        <Notice tone="warning">
-          {PANEL.before} {before.those.map((o) => `${quantity(o.qty)} ${o.uom} of ${o.code}`).join(", ")}, by {p.before.by}, {format.date(p.before.at)}: “{p.before.proof}”. {PANEL.beforeCounts}
-          <span className="nx-under nx-before"><Button onClick={() => { setSide(before.side); setTyped(new Map()); put(before.those.map(({ keep, reduce, qty }) => ({ keep, reduce, qty }))); }}>{PANEL.putBefore}</Button></span>
-        </Notice>
+      {before && (
+        <Before of={before}>
+          {before.put ? (
+            <span className="nx-under nx-before"><Button onClick={() => { setSide(before.put!.side); setTyped(new Map()); put(before.put!.off); }}>{PANEL.putBefore}</Button></span>
+          ) : ` ${PANEL.beforeLess}`}
+        </Before>
       )}
       <Section title={PANEL.take} level={3}>
         <div className="nx-gap">
@@ -263,7 +283,7 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
         />
         </div>
       </Section>
-      <Field label={PANEL.proof} hint={PANEL.proofHint} error={missing && !proof.trim() ? PANEL.proofMissing : undefined}>
+      <Field label={PANEL.proof} hint={PANEL.proofHint} error={missing && !proven ? PANEL.proofMissing : undefined}>
         <TextInput ref={box} value={proof} maxLength={PROOF_MOST} placeholder={PANEL.example} onChange={(e) => setProof(e.target.value)} autoComplete="off" />
       </Field>
       {asked && key && (
@@ -283,15 +303,6 @@ function Take({ p, revision, busy, onStop, onApprove, onBoth }: TakeProps) {
       </span>
     </form>
   );
-}
-/** What was approved in the plan before, by its materials of today. The rows are those of this plan already (D020). */
-function couplesOf(p: PairDetail, off: Off[]): { side: Side; those: (Couple & Off)[] } | null {
-  for (const side of ["reservation", "order"] as const) {
-    const by = new Map(p.reduces[side].map((c) => [keyOf(c), c]));
-    const those = off.flatMap((o) => ((c) => (c ? [{ ...c, ...o }] : []))(by.get(keyOf(o))));
-    if (those.length === off.length) return { side, those };
-  }
-  return null;
 }
 
 // ------------------------------------------------------------------ what would change

@@ -55,23 +55,33 @@ export interface Off {
   reduce: number;
   qty: number;
 }
-/** What was taken off. */
-export interface TakenOff {
+interface Proven {
+  proof: string;
+  by: string;
+  at: string;
+}
+interface Taken {
   qty: number;
   /** The order it was taken off, and the one that still asks for it. */
   order: string;
   keep: string;
-  proof: string;
-  by: string;
-  at: string;
+}
+/** What was taken off. */
+export type TakenOff = Taken & Proven;
+interface OfMaterial {
+  code: string;
+  uom: string;
+  name: string;
 }
 export interface PairDetail extends PairRow {
   starts: Record<Side, string | null>;
   /** What could be taken off, by which of the two is reduced. */
   reduces: Record<Side, Couple[]>;
-  off: (TakenOff & { code: string; uom: string; name: string })[];
-  /** With `again`: what was approved for the plan before. */
-  before: { off: Off[]; proof: string; by: string; at: string } | null;
+  off: (TakenOff & OfMaterial)[];
+  /** Once something is taken off: of each material that both still ask for, how much counts in both all the same. */
+  still: (OfMaterial & { qty: number })[];
+  /** With `again`: what was approved for the plan before. `put`: what to put in for the same. None: so much of it cannot be taken off any more. */
+  before: (Proven & { off: (Taken & OfMaterial)[]; put: { side: Side; off: Off[] } | null }) | null;
 }
 /** Over the months of the look. None: not known. */
 export interface Figures {

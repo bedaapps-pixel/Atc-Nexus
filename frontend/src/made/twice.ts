@@ -100,6 +100,9 @@ export class Twice {
     if (what === "undo") return this.put({ ...p, ...by, decision: "look", work: "due", look: false });
     const proof = String(body.proof);
     const [recorded] = due.pair;
-    return this.put({ ...recorded!, ...by, off: recorded!.off.map((o) => ({ ...o, proof, by: by.by })) });
+    // The figures of every page are those with both taken off. The panel says what was really asked for.
+    const taken = (code: string) => off!.reduce((sum, o) => sum + (p.reduces.reservation.some((c) => c.code === code && c.keep === o.keep) || p.reduces.order.some((c) => c.code === code && c.keep === o.keep) ? o.qty : 0), 0);
+    const still = p.reduces.reservation.flatMap(({ code, uom, name, most }) => (most > taken(code) ? [{ code, uom, name, qty: most - taken(code) }] : []));
+    return this.put({ ...recorded!, ...by, still, off: recorded!.off.flatMap((o) => (taken(o.code) ? [{ ...o, qty: taken(o.code), proof, by: by.by }] : [])) });
   }
 }
