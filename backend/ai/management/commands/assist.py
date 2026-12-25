@@ -4,16 +4,18 @@ Nexus goes on (compose.yaml)."""
 
 import logging
 import signal
+import sys
 import threading
 import time
 from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, close_old_connections, connection, transaction
 from django.utils import timezone
 
+from ahead import reading
 from ai import provider, regular
 from ai.asker import answer
 from ai.models import KEPT_FOR, Ask, Paper, Setting, Talk
@@ -45,6 +47,7 @@ def clean_up() -> None:
     Ask.objects.filter(at__lt=now - KEPT_FOR).delete()
     Talk.objects.filter(at__lt=now - KEPT_FOR, asks=None).delete()
     Paper.objects.filter(at__lt=now - KEPT_FOR).delete()
+    reading.clean_up()
 
 
 class Assistant:
@@ -72,6 +75,8 @@ class Assistant:
             try:
                 if ask := take():
                     answer(ask, of)
+                    continue
+                if reading.one(of):
                     continue
             except DatabaseError:
                 log.warning("the database did not answer as it should, trying again")
@@ -117,10 +122,24 @@ class Assistant:
 class Command(BaseCommand):
     help = "Answers questions to the assistant until it is stopped"
 
+    def add_arguments(self, parser):
+        parser.add_argument("--try-key", action="store_true", help="only try the key that comes in, for nothing")
+
     def handle(self, *args, **options):
+        if options["try_key"]:
+            return self.try_key(sys.stdin.readline().strip())
         key, model = provider.key(), provider.chosen_model()
         assistant = Assistant((lambda: provider.Claude(key, model)) if key else None)
         for s in (signal.SIGTERM, signal.SIGINT):
             signal.signal(s, lambda *_: assistant.stop.set())
         log.info("the assistant is here, %s", f"with {model}" if key else "without a key")
         assistant.run()
+
+    def try_key(self, key: str) -> None:
+        """For scripts/server/ai-key.sh. The key comes in by the input, and is never said again."""
+        try:
+            provider.Claude(key, model := provider.chosen_model()).tried()
+        except provider.Away as e:
+            said = {"away": "The provider did not answer. Try again in a while."}
+            raise CommandError(said.get(e.why, "The provider does not take this key.")) from None
+        self.stdout.write(f"The provider takes this key, with {model}.")

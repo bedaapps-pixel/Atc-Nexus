@@ -32,6 +32,8 @@ PLAN = "plan"  # `did`, `cutoff`, `tasks`, `things`, `more`
 # From Nexus itself, to whoever asked for it (ai/regular.py).
 PAPER = "paper"  # a report that was asked for is there: `title`, `paper`, `files`, `rows`, `cutoff`
 ALERT = "alert"  # what somebody waits to hear of: `title`, `new`, `all`, `names`, `table`, `cutoff`
+# After a version is taken back there may be some that only the later one knew: they are not counted and not shown.
+KINDS = (GIVEN, HANDED, TAKEN, SAID, DONE, RIGHTS, PLAN, PAPER, ALERT)
 
 
 def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
@@ -59,7 +61,7 @@ def short(words: str) -> str:
 def unread(user: User) -> dict[str, int | None]:
     """For the question of every minute. `newest`: by it a page knows that they are others, though as many. An index of
     the unread alone holds both, so what was read long ago costs nothing."""
-    return Notice.objects.filter(to=user, seen_at=None).aggregate(unread=Count("pk"), newest=Max("pk"))
+    return Notice.objects.filter(to=user, seen_at=None, kind__in=KINDS).aggregate(unread=Count("pk"), newest=Max("pk"))
 
 
 def clean_up() -> None:
