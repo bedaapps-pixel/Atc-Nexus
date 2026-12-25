@@ -8,10 +8,15 @@ import type { Faults } from "../api/faults";
 import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Data } from "../api/data";
+import type { Likely } from "../api/likely";
+import type { Morning } from "../api/morning";
 import type { Notices } from "../api/notices";
+import type { Odd } from "../api/odd";
 import type { Overview } from "../api/overview";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
+import type { Effect, Promises, Reply } from "../api/reply";
 import type { Packed, Reports } from "../api/reports";
+import type { Rescue } from "../api/rescue";
 import type { Rules } from "../api/rules";
 import type { TaskDetail, TaskRow, Tasks } from "../api/tasks";
 
@@ -161,4 +166,15 @@ export interface AiAnswers {
   changed: Refused;
   day: Opening;
   off: Opening;
+}
+export interface AheadAnswers {
+  /** Without a plan before, and with one. */
+  morning: { first: Morning; then: Morning };
+  reply: { read: Reply; effect: Effect; kept: Reply & { count: number } };
+  promises: Promises;
+  /** By the name of the order. */
+  rescue: Record<string, Rescue>;
+  likely: Likely;
+  /** Before and after one of them was called right. */
+  odd: { found: Odd; right: Odd };
 }
