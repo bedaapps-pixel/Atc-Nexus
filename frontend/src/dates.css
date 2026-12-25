@@ -340,6 +340,7 @@
 }
 .nx-dates .nx-far {
   gap: 5px;
+  padding: 0 4px;
   inline-size: 100%;
   block-size: 100%;
   background: none;

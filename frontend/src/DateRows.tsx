@@ -59,7 +59,7 @@ export interface DateRowsProps<R> {
   /** A line over all rows, as a share of the dates. */
   now?: number;
   /** What stands in a row. The same function as long as nothing in the rows changes, or each scroll draws all of them anew. */
-  draw: (r: R) => { name: ReactNode; /** The whole row in words. */ says: string; dates: ReactNode; before?: ReactNode; after?: ReactNode; none?: ReactNode };
+  draw: (r: R) => { name: ReactNode; /** What more there is to say of the row, for whoever hears it. */ says?: string; dates: ReactNode; before?: ReactNode; after?: ReactNode; none?: ReactNode };
   /** What is said of a mark, `data-mark`, or of the row where nothing is marked. */
   tell: (r: R, mark: string) => ReactNode;
   onOpen: (r: R, mark: string) => void;
@@ -223,7 +223,7 @@ const Row = memo(function Row({ r, i, top, stop, open, leads, before, after, non
   const it = draw(r);
   return (
     <div role="row" aria-rowindex={i + 2} aria-selected={open} data-row={i} data-leads={leads} className="nx-dates-row" style={{ insetBlockStart: top }}>
-      <div role="rowheader" className="nx-dates-name"><button type="button" data-stop tabIndex={stop ? 0 : -1} aria-label={it.says}>{it.name}</button></div>
+      <div role="rowheader" className="nx-dates-name"><button type="button" data-stop tabIndex={stop ? 0 : -1} >{it.name}{it.says && <span className="hd-sr">. {it.says}</span>}</button></div>
       {before && <div role="gridcell" className="nx-dates-side">{it.before}</div>}
       <div role={cells ? "presentation" : "gridcell"} className="nx-dates-axis">{it.dates}</div>
       {after && <div role="gridcell" className="nx-dates-side">{it.after}</div>}

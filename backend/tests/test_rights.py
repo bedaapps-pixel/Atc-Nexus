@@ -47,6 +47,7 @@ ADDRESSES = {
     ("POST", "/api/materials.xlsx"): (SIGNED_IN, "export"),
     ("GET", "/api/materials/idle"): (SIGNED_IN, "read"),
     ("GET", "/api/materials/7"): (SIGNED_IN, "read"),
+    ("GET", "/api/materials/7/near"): (SIGNED_IN, "read"),
     ("GET", "/api/shortages"): (SIGNED_IN, "read"),
     ("POST", "/api/shortages.xlsx"): (SIGNED_IN, "export"),
     ("POST", "/api/plan.xlsx"): (SIGNED_IN, "export"),

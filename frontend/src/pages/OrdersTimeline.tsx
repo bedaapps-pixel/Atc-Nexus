@@ -90,13 +90,13 @@ export function OrdersTimeline({ revision, cutoff, months, near: kept, rows, ope
       before: s.before && <Far of={s.before} where="before" format={format} />,
       after: s.after && <Far of={s.after} where="after" format={format} />,
       none: undated(r.held).map(({ kind, many }) => (
-        <button key={kind} type="button" data-stop data-mark={`none ${kind}`} data-look={UNDATED[kind].look} tabIndex={-1} className="nx-undated" aria-label={`${many} ${UNDATED[kind].says}`}>
-          <b>{many}</b><span>{UNDATED[kind].short}</span>
+        <button key={kind} type="button" data-stop data-mark={`none ${kind}`} data-look={UNDATED[kind].look} tabIndex={-1} className="nx-undated">
+          <b>{many}</b><span>{UNDATED[kind].short}</span><i className="hd-sr">: {UNDATED[kind].says}</i>
         </button>
       )),
     };
   }, [strip, format]);
-  const side = phone ? 60 : 82;
+  const side = phone ? 68 : 82;
   return (
     <>
       {failed && <p className="nx-dates-fault" role="alert">{TIMELINE.unread} {failed} <Button onClick={again}>{TIMELINE.again}</Button></p>}
@@ -125,8 +125,8 @@ function partOf(mark: string, s: Strip): string | undefined {
 
 const Name = ({ r }: { r: OrderRow }) => (
   <>
-    <strong className="nx-one">{r.sec || r.ref}</strong>
-    <small className="nx-one">{r.sec ? r.ref : NO_SEC}<span className="nx-dates-state"> · {STATE[r.status].label}</span></small>
+    <strong className="nx-one">{r.sec || r.ref}</strong><span className="hd-sr">, </span>
+    <small className="nx-one">{r.sec ? r.ref : NO_SEC}<span className="nx-dates-state" aria-hidden> · {STATE[r.status].label}</span></small>
   </>
 );
 /** What lies before the days in sight, or after them: the Start before all else. */
@@ -149,7 +149,7 @@ function Drawn({ r, s: { runs, bar, start, dots }, format }: { r: OrderRow; s: S
       {start !== null && <i className="nx-begin" style={{ insetInlineStart: share(start) }} />}
       {dots.map((d, i) => (
         <button key={i} type="button" data-stop data-mark={`dot ${i}`} data-late={d.late || undefined} tabIndex={-1} className="nx-comes" style={{ insetInlineStart: share(d.at) }} aria-label={d.marks.map((m) => lineOf(m, format)).join("; ")}>
-          {d.marks.length > 1 && <span>{d.marks.length}</span>}
+          {d.marks.length > 1 && <span aria-hidden>{d.marks.length}</span>}
         </button>
       ))}
     </>
@@ -158,10 +158,10 @@ function Drawn({ r, s: { runs, bar, start, dots }, format }: { r: OrderRow; s: S
 
 /** “12 Jan: CW-0250, 250 KG”. */
 const lineOf = (m: Mark, format: Format) => `${m.day ? `${format.dateShort(m.day)}: ` : ""}${m.code || m.name}${m.qty === null ? "" : `, ${quantity(m.qty)} ${m.uom}`}`;
-/** The row for whoever hears it. */
+/** The rest of a row, for whoever hears it. */
 const inWords = (r: OrderRow, format: Format) =>
   [
-    r.sec ? `${r.sec}, ${r.ref}` : r.ref, STATE[r.status].label, r.start ? `${TIMELINE.start} ${format.date(r.start)}` : TIMELINE.noStart,
+    STATE[r.status].label, r.start ? `${TIMELINE.start} ${format.date(r.start)}` : TIMELINE.noStart,
     r.ready && r.status !== "ready" && TIMELINE.can(format.date(r.ready)), !!r.lateDays && `${format.count(r.lateDays, DAYS)} late`,
     ...undated(r.held).map(({ kind, many }) => `${many} ${UNDATED[kind].says}`),
   ].filter(Boolean).join(". ");

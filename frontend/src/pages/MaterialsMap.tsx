@@ -65,11 +65,10 @@ export function MaterialsMap({ revision, by: whole, months, periods: all, near: 
     const f = figures(r);
     const of = levels(r);
     return {
-      name: <><strong className="nx-one">{r.code}</strong><small className="nx-one">{r.conditions.includes("excluded") ? `${CONDITION.excluded.label}, ${r.name}` : r.name}</small></>,
-      says: `${r.code}, ${r.name}`,
+      name: <><strong className="nx-one">{r.code}</strong><span className="hd-sr">, </span><small className="nx-one">{r.conditions.includes("excluded") ? `${CONDITION.excluded.label}, ${r.name}` : r.name}</small></>,
       dates: periods.map((t, i) => (
         <span key={keyIn(t)} role="gridcell" className="nx-square" data-month={t.first.endsWith("-01") && t.last !== null || undefined} style={over(axis.cuts[i]!)}>
-          <button type="button" data-stop data-mark={i} data-level={of[i]} tabIndex={-1} aria-label={`${named(t, by, format, true)}: ${f ? inWords(f, i, r.uom) : "—"}`}>
+          <button type="button" data-stop data-mark={i} data-level={of[i]} tabIndex={-1} aria-label={`${many ? "" : `${inList(f?.balances[i])}. `}${named(t, by, format, true)}: ${f ? inWords(f, i, r.uom) : "—"}`}>
             {!many && <span>{inList(f?.balances[i])}</span>}
             {!!f?.incoming[i] && <i />}
           </button>

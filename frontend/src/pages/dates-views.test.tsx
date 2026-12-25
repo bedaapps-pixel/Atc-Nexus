@@ -20,8 +20,8 @@ const open = (at: string) => {
   render(<RouterProvider router={router} />);
   return router;
 };
-const names = (grid: HTMLElement) => within(grid).getAllByRole("rowheader").map((r) => r.querySelector("button")!.getAttribute("aria-label")!);
-const rowOf = (grid: HTMLElement, name: string) => within(grid).getByRole("button", { name: new RegExp(`^${name}, `) }).closest<HTMLElement>('[role="row"]')!;
+const names = (grid: HTMLElement) => within(grid).getAllByRole("rowheader").map((r) => r.textContent!);
+const rowOf = (grid: HTMLElement, name: string) => within(grid).getByRole("button", { name: new RegExp(`^${name},`) }).closest<HTMLElement>('[role="row"]')!;
 /** Every row is drawn: jsdom has no height of its own. */
 beforeEach(() => {
   vi.unstubAllGlobals();
