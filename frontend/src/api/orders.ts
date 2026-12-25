@@ -1,6 +1,6 @@
 /** What MO Readiness and the panel of an order ask for (T053, T054, T057; p12, p18). */
-import { asked, type Months } from "../range";
-import { ApiError, download, forget, get, once, query, read, send } from "./call";
+import { asked, REACH, type Months } from "../range";
+import { ApiError, download, forget, get, once, query, read, readBefore, send } from "./call";
 
 /** The five states of page 12 in their order, the most severe first, and `none`: no material lines. */
 export type State = "data" | "short" | "late" | "covered" | "ready" | "none";
@@ -205,7 +205,21 @@ export interface OrderDetail {
 /** Others write reasons too, so it is asked for again after two minutes. */
 const FRESH = 120_000;
 
-export const orders = (revision: number, months: Months) => once<Orders>(`/api/orders?${query({ revision, ...asked(months) })}`, revision, FRESH);
+const listOf = (revision: number, months: Months) => `/api/orders?${query({ revision, ...asked(months) })}`;
+export const orders = (revision: number, months: Months) => once<Orders>(listOf(revision, months), revision, FRESH);
+/**
+ * One order as the list has it, for a press on its number: from a list that this window has read, else by itself, since
+ * the list of a whole plant takes many seconds on a slow line. Null: it is not open, or starts after all the months.
+ */
+export async function orderRow(ref: string, revision: number, months: Months): Promise<OrderRow | null> {
+  const read = [months, REACH].map((m) => readBefore<Orders>(listOf(revision, m))).filter((list) => !!list);
+  const there = (list: Orders) => list.rows.find((r) => r.ref === ref);
+  for (const list of read) {
+    const row = there(await list);
+    if (row) return row;
+  }
+  return there(await once<Orders>(`/api/orders?${query({ revision, months: REACH, ref })}`, revision, FRESH)) ?? null;
+}
 /** The orders that ask for one code, also through a part. Only this filter asks the server: an order has many components. */
 export const ordersWith = (material: string, revision: number, months: Months) =>
   once<Orders>(`/api/orders?${query({ revision, ...asked(months), material })}`, revision, FRESH);

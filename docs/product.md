@@ -92,6 +92,7 @@ On 24 December 2026, 18:52 in Riyadh, the owner said: “رجّع الاتنين
 | P055 | Find the number a colleague was told when Nexus failed, with what failed and how often | Super Admin | R065 | No figure of the plant, no name and nothing typed stands in it | proposed |
 | P056 | Look up how the common tasks are done, and how Nexus is looked after | Everyone; the second part a Super Admin | none | Somebody new does three tasks with the guide alone | proposed |
 | P057 | Have one's photo, position and department at one's account | Everyone, each their own | none | A photo is small, and only who is signed in sees it | proposed |
+| P058 | Do what is needed for an order, a material or a supplier from where the pointer is, go through several pages by one press, and choose what stands there | Everyone, each their own | none | It gives nothing that has no other way and no right, and writes nothing by itself | proposed |
 
 Tasks: T110 to T115 (P051), T116 to T127 (P052 to P057). They came out of T104 and T105. Every line of pages 19, 21 and 22, and what is left out and why: `piece-4-book.md`. P054 said “Everyone” for who did what; p21 gives it to the Super Admin alone, and so does the plan. What happened to a task everyone sees, in the task.
 

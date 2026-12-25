@@ -23,6 +23,8 @@ export interface TasksProps extends Omit<PageProps, "active" | "onChange"> {
   /** Something was done here: the frame asks at once. */
   onTold: () => void;
 }
+/** For the action ring: what the task is about. */
+const leads = ({ about }: TaskRow) => (about ? to.about(about) : undefined);
 const time = (at: string | null | undefined) => (at ? Date.parse(at) : 0);
 
 /** So many hundreds of them, one after the other. */
@@ -119,6 +121,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
               columns={columnsOf(format, tab.id === "done", open !== null)}
               rows={rows}
               rowKey={(t) => String(t.id)}
+              leads={leads}
               noun={TASK_ROWS}
               plain
               phone="cards"

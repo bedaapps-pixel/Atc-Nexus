@@ -7,6 +7,7 @@ import { keyOf, shortages, shortagesExcel, type ShortageRow, type ToDo } from ".
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, List, Named, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
+import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
@@ -57,10 +58,12 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   ];
   const kept = useKept({ page: "shortages", view: { get, set }, table: list, columns, absent, onStop });
 
+  const show = (m: string | null) => set({ months: m });
+  useOffer("months", { at: months, show });
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
-      <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
+      <Period months={months} plan={plan} onChange={show} />
       <Pick label="Category" all="All categories" value={category} of={all.map((r) => r.category)} onChange={(v) => set({ category: v })} />
       <Pick label="Product group" all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} onChange={(v) => set({ group: v, sec: secsOf(v).includes(sec) ? sec : null })} />
       <Pick label="SEC item" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} onChange={(v) => set({ sec: v })} />
@@ -114,6 +117,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             columns={columns}
             rows={rows}
             rowKey={keyOf}
+            leads={to.short}
             noun={MATERIALS}
             onOpen={(r) => void go(to.short(r, months))}
             note={

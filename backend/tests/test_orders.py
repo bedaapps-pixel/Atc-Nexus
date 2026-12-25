@@ -371,6 +371,17 @@ def test_p18_the_search_by_component_finds_the_orders_that_ask_for_it_also_throu
     assert ask(c, "material=")["rows"] == list(everything.values())
 
 
+def test_t117_one_order_alone_says_what_it_says_in_the_list():
+    c = person()
+    publish(c, fixture(**panel()))
+    everything = listed(c)
+    assert everything
+    for ref, row in everything.items():
+        assert ask(c, "ref=" + ref.replace("/", "%2F"))["rows"] == [row]
+    assert ask(c, "ref=P%2FMO")["rows"] == []  # the whole number, not a part of it
+    assert ask(c, "ref=")["rows"] == list(everything.values())
+
+
 def test_p18_a_component_without_a_category_is_found_too_and_one_that_asks_for_zero_is_not():
     lines = [
         order_row("P/MO/1", day(5), 3, code="U", category=None),
