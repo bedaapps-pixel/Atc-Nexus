@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Maximize2, MessagesSquare, Minimize2, Sparkles, Square, SquarePen, X } from "lucide-react";
 import { Button, IconButton, Notice, Segmented, useHadi, useMedia } from "hadi-ui";
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useLocation } from "react-router";
 import { partsOf, placeOf, question } from "./ai";
 import type { Asked } from "./api/ai";
@@ -24,7 +25,6 @@ const NEAR = 60;
 /** The assistant beside the page, or over all of it (docs/ai.md). It is loaded when it is opened for the first time. `over`: also beside the page it lies over it, as on a phone. */
 export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; revision: number | undefined; over: boolean; onStop: (e: ApiError) => void }) {
   const { t, format } = useHadi();
-  const id = useId();
   const { pathname, search, hash } = useLocation();
   // What was pointed at counts until another page, or something else on it, is open.
   const pointed = asking.pointed?.at === pathname + search ? asking.pointed : null;
@@ -74,15 +74,17 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
   const some = asks.length > 0 || !!sending;
   const next = !shared && last?.state === "done" && !asking.busy && !sending && !asking.closed ? (last.answer?.next ?? []) : [];
   const title = shared ? shared.ask.question : asks.length ? talk!.title : AI.name;
-  const list = <Talks asking={asking} open={place.kind && place.id ? { of: { kind: place.kind, id: place.id }, label: label! } : null} onShown={() => { setListed(false); box.current?.focus(); }} onStop={onStop} />;
-  const begins = () => { asking.begin(); setListed(false); box.current?.focus(); };
+  /** What is hidden takes no focus, so the box has to be there first. */
+  const toChat = () => { flushSync(() => setListed(false)); box.current?.focus(); };
+  const list = <Talks asking={asking} open={place.kind && place.id ? { of: { kind: place.kind, id: place.id }, label: label! } : null} onShown={toChat} onStop={onStop} />;
+  const begins = () => { asking.begin(); toChat(); };
   const fresh = <Button icon={<SquarePen />} onClick={begins}>{TALKS.fresh}</Button>;
   const inside = listed && !full;
   const again = (x: Pick<Asked, "key">) => (asking.closed || asking.busy ? undefined : () => asking.again(x.key, sees));
   const keys = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || e.defaultPrevented) return;
     if (full) asking.onFull(false);
-    else if (listed) setListed(false);
+    else if (listed) toChat();
     else asking.onOpen(false);
   };
   // A link to where one already is changes no address, and would seem to do nothing.
@@ -90,7 +92,7 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
   return (
     <>
     {!full && <AssistantGrip />}
-    <aside ref={panel} className="hd-assistant nx-chat" data-full={full || undefined} aria-labelledby={id} onKeyDown={keys} onClick={follows}>
+    <aside ref={panel} className="hd-assistant nx-chat" data-full={full || undefined} aria-label={AI.name} onKeyDown={keys} onClick={follows}>
       {full && (
         <section className="nx-chat-side" aria-label={TALKS.title}>
           <header className="hd-assistant-head"><h2 className="hd-title-2 hd-grow hd-clip">{TALKS.title}</h2>{fresh}</header>
@@ -100,13 +102,13 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
       <div className="nx-chat-main">
         <header className="hd-assistant-head">
           {(full || !some || inside) && <Sparkles aria-hidden />}
-          <h2 id={id} className="hd-title-2 hd-grow hd-clip" dir="auto" title={title}>{inside ? TALKS.title : title}</h2>
+          <h2 className="hd-title-2 hd-grow hd-clip" dir="auto" title={title}>{inside ? TALKS.title : title}</h2>
           {inside ? fresh : <>
             {!full && <Button className="nx-chat-list" variant="quiet" icon={<MessagesSquare />} onClick={() => setListed(true)}>{TALKS.open}</Button>}
-            {some && !full && <IconButton label={TALKS.fresh} icon={<SquarePen />} onClick={begins} />}
+            {some && !full && !shared && <IconButton label={TALKS.fresh} icon={<SquarePen />} onClick={begins} />}
           </>}
           {!small && <IconButton className="nx-chat-full" label={full ? TALKS.beside : TALKS.full} icon={full ? <Minimize2 /> : <Maximize2 />} onClick={() => asking.onFull(!full)} />}
-          <IconButton label={inside ? TALKS.back : t.close} icon={<X />} onClick={() => (inside ? setListed(false) : asking.onOpen(false))} />
+          <IconButton label={inside ? TALKS.back : t.close} icon={<X />} onClick={() => (inside ? toChat() : asking.onOpen(false))} />
         </header>
         {inside && list}
         <div className="nx-chat-talk" hidden={inside}>
