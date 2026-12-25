@@ -26,7 +26,21 @@ from .excel import chosen, handed, materials_book, words_of
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, Material, SignInTry, Site, SourceFile, User
 from .periods import view_of
-from .web import Stop, active, address, body, call, counted_as, let_try, may_try, months_of, note, same_plan, whole, with_steps
+from .web import (
+    Stop,
+    active,
+    address,
+    body,
+    call,
+    counted_as,
+    let_try,
+    may_try,
+    months_of,
+    note,
+    same_plan,
+    whole,
+    with_steps,
+)
 
 FINDINGS_SHOWN = 5000
 COMPARE = (

@@ -112,6 +112,8 @@ test("material, the orders that wait, one order, its supplier, and back three ti
 
   await wait.click();
   await expect(page).toHaveURL(/\/orders\?/);
+  // The address changes first: until the page of the orders is there, the list and the panel of the materials still stand.
+  await expect(panel(page)).toHaveCount(0);
   await expect(page.locator(".nx-list tbody th").first()).toBeVisible();
   expect(new URL(page.url()).searchParams.get("months")).toBe("9");
   const orders = await stands();

@@ -69,7 +69,7 @@ def plant() -> Size:
     rest = ("", middle, middle, long, "", middle, long, "", middle, longest)
     usual = (("KG", 400, 30), ("PC", 90, 5), ("M", 120_000, 900), ("Drum-of-metres of 500, made up", 14, 0.35))
     materials = [
-        (f"Y-{i:04d}", f"Counted in millions, {i} mm", "PC", 900_000, 60_000)
+        (f"Y-{i:04d}", f"Counted in millions, {i} mm", "PC", 900_000, 80_000)
         if i % 50 == 6
         else (f"Z-{i:04d}", f"Weighed by the ton, {i} mm", "KG", 300_000, 20_000)
         if i % 50 == 32
