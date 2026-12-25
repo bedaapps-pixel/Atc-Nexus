@@ -47,9 +47,10 @@ def letting_go(request, n: int):
         "revision": site.revision,
         "order": _change(a.order, secs),
         "holds": [
-            {"code": p.code, "uom": p.uom, "name": p.name, "qty": number(qty), "excluded": p.excluded}
+            {"code": p.code, "uom": p.uom, "name": p.name, "qty": number(qty)}
             for key, qty in a.holds.items()
             for p in [_pool(a.pools, key)]
+            if not p.excluded
         ],
         "starts": [_change(c, secs) for c in a.starts],
         "others": in_turn([*a.others, *a.same_step], secs),
@@ -65,7 +66,7 @@ def handing_over(request, n: int, giver: int):
     of = sheet(site.active)
     _there(of, n, giver)
     code, _, uom = request.GET.get("material", "").rpartition("|")
-    if not Material.objects.filter(batch=site.active, code=code, uom=uom).exists():
+    if not Material.shown.filter(batch=site.active, code=code, uom=uom).exists():
         raise Stop(404, "gone", "This material is not in the plan.")
     a, qty = _moved(of, giver, n, (code, uom), _quantity(request.GET.get("qty", "")))
     secs = secs_of(site.active)

@@ -23,7 +23,7 @@ from engine.model import Status
 from engine.months import gap_at_start
 from engine.rules import plain, rank
 
-from ..excel import CONDITIONS, TWICE, UNCONFIRMED, UNKNOWN, Column, Condition, Sheet, known
+from ..excel import TWICE, UNCONFIRMED, UNKNOWN, Column, Sheet, known
 from ..lists_excel import NO_GROUP, NO_SEC, NOT_NAMED, STATE, WHY
 from ..models import Batch, Finding, Material, Need, Receipt, Take, Wait
 from ..order import DIFFER, MISSING
@@ -74,7 +74,6 @@ class What:
     name: str
     category: str
     fault: str = ""
-    excluded: bool = False
     lacks: str = ""
 
 
@@ -150,8 +149,6 @@ def _of_itself(m: What) -> str | None:
     """What a material says of each of its lines, before what one of them says."""
     if m.lacks:
         return m.lacks
-    if m.excluded:
-        return CONDITIONS[Condition.EXCLUDED]
     return REASONS[m.fault] if m.fault else None
 
 
@@ -170,9 +167,7 @@ class Lines:
         orders = sorted((Of(*x) for x in fields), key=lambda o: (o.start, rank(o.ref) or (0, 0), o.ref))  # R004
         self.orders = {o.n: o for o in orders}
         self.no_start = there.filter(start=None).count()
-        fields = Material.objects.filter(batch=self.batch).values_list(
-            "n", "code", "uom", "name", "category", "fault", "excluded"
-        )
+        fields = Material.shown.filter(batch=self.batch).values_list("n", "code", "uom", "name", "category", "fault")
         self.materials = {x[0]: What(*x) for x in fields}
         self.unread = self._unread()
 
@@ -181,14 +176,14 @@ class Lines:
         (`order._lines`): the row of each, its order, and the number of what is known of it among the materials."""
         at = {o.ref: o.n for o in self.orders.values()}
         rows: dict[int, list[Finding]] = defaultdict(list)
-        for f in Finding.objects.filter(batch=self.batch, kind__in=UNREAD).order_by("n"):
+        for f in Finding.shown.filter(batch=self.batch, kind__in=UNREAD).order_by("n"):
             if f.ref in at:
                 rows[f.row].append(f)
         out = []
         for i, (row, lacks) in enumerate(rows.items(), start=1):
             first = lacks[0]
             said = f"It lacks its {' and its '.join(MISSING[f.kind] for f in lacks)}"
-            self.materials[-i] = What(-i, first.code, "", first.detail, "", excluded=first.excluded, lacks=said)
+            self.materials[-i] = What(-i, first.code, "", first.detail, "", lacks=said)
             out.append((row, at[first.ref], -i))
         return out
 
@@ -401,6 +396,8 @@ def _whole(batch_id: int, written: int, months: int, skip: int) -> Whole:
     """The rows of a plan stay as they are until it is `written` again, so what was counted of them stays good."""
     lines = Lines(Source(Batch.objects.get(pk=batch_id), months, skip), Ask())
     needs = Need.objects.filter(batch=batch_id, order_n__in=lines.orders)
+    left_out = Material.objects.filter(batch=batch_id, excluded=True).values_list("n", flat=True)
+    needs = needs.exclude(material_n__in=list(left_out))
     states = Counter({Status.DATA.value: len(lines.unread)} if lines.unread else {})
     orders, materials = {x[1] for x in lines.unread}, {x[2] for x in lines.unread}
     for order, status, count in needs.values_list("order_n", "status").annotate(count=Count("*")):

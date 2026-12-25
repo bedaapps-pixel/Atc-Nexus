@@ -12,17 +12,17 @@ from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 
-from engine.hands import free_without
+from engine.hands import without
 from engine.rules import DEFAULT_MONTHS
 
 from . import jobs
 from .excel import Column, about, handed, known, workbook
 from .hands import sheet
-from .models import Batch, Excluded, Finding, Idle, Material, Order, Site, User, Wait
-from .orders import UNREAD, cause
+from .models import Batch, Excluded, Finding, Idle, Material, Need, Order, Part, Site, User, Wait
+from .orders import UNREAD, above, cause
 from .search import typed, wanted
 from .steps import in_period
-from .store import Line, lines
+from .store import Line, every_line
 from .web import (
     LIST_MOST,
     OTHER_PLAN,
@@ -69,7 +69,7 @@ def the_list(site: Site) -> dict[str, Any]:
                 "at": x.at,
                 "there": there,
                 "n": line and line.n,
-                "orders": line.would_hold if line else 0,
+                "orders": line.waiting if line else 0,
             }
         )
     return {
@@ -86,7 +86,7 @@ def _known(plan: Batch | None) -> tuple[dict[Key, Line], dict[Key, str]]:
     if plan is None:
         return {}, {}
     idle = Idle.objects.filter(batch=plan).order_by("n").values_list("code", "uom", "name")
-    return {(x.code, x.uom): x for x in lines(plan.pk, DEFAULT_MONTHS)}, {(c, u): name for c, u, name in idle if c}
+    return {(x.code, x.uom): x for x in every_line(plan.pk, DEFAULT_MONTHS)}, {(c, u): name for c, u, name in idle if c}
 
 
 def _names(asked: Mapping[Key, Line]) -> dict[Key, str]:
@@ -124,7 +124,7 @@ def found(plan: Batch, there: Collection[Key], text: str, category: str) -> dict
     asked, idle = _known(plan)
     begins, fits = typed(text), wanted(text)
     rows = [
-        {"code": x.code, "uom": x.uom, "name": x.name, "category": x.category, "orders": x.would_hold}
+        {"code": x.code, "uom": x.uom, "name": x.name, "category": x.category, "orders": x.waiting}
         for x in asked.values()
         if (not category or x.category == category) and fits(x.code, x.name, x.category)
     ]
@@ -144,27 +144,37 @@ def found(plan: Batch, there: Collection[Key], text: str, category: str) -> dict
 # ------------------------------------------------------------------ before it is saved
 
 
-def freed(plan: Batch, chosen: Collection[Key]) -> dict[str, int]:
-    """Of the orders of the first months: how many wait for one of these materials now, and how many of them nothing
-    would hold any more without them. By the same waits as every page (`waits_of`), from the kept rows."""
+def freed(plan: Batch, chosen: Collection[Key]) -> dict[str, Any]:
+    """What becomes of the orders of the first months without these materials. `held`: how many wait for one of them
+    now. `freed`: how many of those nothing would hold any more. `moved`: every order that would stand in another state,
+    in their turn, with its state now and then; also one that only counts on a delivery of them today. From the kept
+    rows, by the calculation itself (`engine.hands.without`)."""
     codes = {code for code, _ in chosen}
     asked = Material.objects.filter(batch=plan, code__in=codes).values_list("n", "code", "uom")
     materials = {n for n, *key in asked if tuple(key) in chosen}
     # An unread line is found by its code alone. When that counts in another unit too, it may be of the other one, and
     # its order is not promised.
     readable_then = _readable_then(plan, codes - {code for n, code, _ in asked if n not in materials})
-    inside = set(in_period(plan, DEFAULT_MONTHS).exclude(held=0).values_list("n", flat=True))
-    waiting, held = set(), set()
-    waits = Wait.objects.filter(batch=plan).values_list("order_n", "via_n", "key", "material_n")
-    for order, via, key, material in waits:
-        why = cause(key)
-        if material in materials or (why == "line_unread" and via in readable_then):
-            waiting.add(order)
-        elif why != "start":  # a part that starts too late holds its order only while its materials are not certain
-            held.add(order)
-    waiting &= inside
-    free = free_without(sheet(plan), waiting - held, chosen, readable_then)
-    return {"held": len(waiting), "freed": len(free)}
+    ask = set(Need.objects.filter(batch=plan, material_n__in=materials).values_list("order_n", flat=True))
+    ask = above(ask | readable_then, Part.objects.filter(batch=plan).values_list("parent_n", "child_n"))
+    inside = dict(in_period(plan, DEFAULT_MONTHS).filter(n__in=ask).values_list("n", "sec"))
+    waits = Wait.objects.filter(batch=plan, order_n__in=inside).values_list("order_n", "via_n", "key", "material_n")
+    waiting = {
+        order
+        for order, via, key, material in waits
+        if material in materials or (cause(key) == "line_unread" and via in readable_then)
+    }
+    changes = without(sheet(plan), inside, chosen, readable_then)
+    return {
+        "held": len(waiting),
+        "freed": sum(1 for c in changes if c.order.row in waiting and not c.after.waits),
+        "moved": [
+            {"n": c.order.row, "ref": c.order.ref, "sec": inside[c.order.row], "start": c.order.start,
+             "before": c.before.status, "after": c.after.status}
+            for c in changes
+            if c.before.status != c.after.status
+        ],
+    }  # fmt: skip
 
 
 def _readable_then(plan: Batch, codes: Collection[str]) -> set[int]:

@@ -18,7 +18,7 @@ from planning.steps import LATE
 from planning.store import lines
 from planning.web import DEFAULT_MONTHS
 
-from . import notices
+from . import left_out, notices
 from .models import Task, Turn
 
 About = Task.About
@@ -37,7 +37,7 @@ def _materials(batch: Batch, keys: Collection[str]) -> States:
     wanted = {*keys}
     out = {
         key: "idle"
-        for c, u in Idle.objects.filter(batch=batch).values_list("code", "uom")
+        for c, u in Idle.shown.filter(batch=batch).values_list("code", "uom")
         if (key := f"{c}|{u}") in wanted
     }
     for x in lines(batch.pk, DEFAULT_MONTHS):
@@ -49,7 +49,7 @@ def _materials(batch: Batch, keys: Collection[str]) -> States:
 
 def _suppliers(batch: Batch, keys: Collection[str]) -> States:
     """Whether something of it is late."""
-    rows, names = Receipt.objects.filter(batch=batch), defaultdict(set)
+    rows, names = Receipt.shown.filter(batch=batch), defaultdict(set)
     for key in keys:
         kind, _, name = key.partition(":")
         names[kind].add(name)
@@ -59,7 +59,7 @@ def _suppliers(batch: Batch, keys: Collection[str]) -> States:
             continue
         of = rows.filter(**{f"{column}__in": names[kind]})
         out |= {f"{kind}:{name}": "on_time" for name in of.values_list(column, flat=True).distinct()}
-        late = of.filter(LATE, excluded=False)
+        late = of.filter(LATE)
         out |= {f"{kind}:{name}": "late" for name in late.values_list(column, flat=True).distinct()}
     return out
 
@@ -70,7 +70,7 @@ def _deliveries(batch: Batch, keys: Collection[str]) -> States:
     for key in keys:
         ref, code, uom = key.rsplit("|", 2)
         which |= Q(ref=ref, code=code, uom=uom)
-    rows = Receipt.objects.filter(which, batch=batch).order_by("-scheduled", "-n")
+    rows = Receipt.shown.filter(which, batch=batch).order_by("-scheduled", "-n")
     return {f"{r.ref}|{r.code}|{r.uom}": "late" if r.overdue else f"day {r.scheduled}" for r in rows}
 
 
@@ -82,6 +82,7 @@ STATES: dict[str, Callable[[Batch, Collection[str]], States]] = {
 def tell(by: User, did: str, before: Batch | None, after: Batch, at: datetime) -> None:
     """`did`: `published` or `used_again`. A report is the same in every plan, so nobody hears of one."""
     turns = Turn.objects.filter(until=None, task__about_kind__in=STATES).exclude(person=by)
+    turns = turns.exclude(task__in=left_out.tasks())
     rows = [*turns.select_related("task", "person").order_by("since", "pk")]
     if before is None or not rows:
         return

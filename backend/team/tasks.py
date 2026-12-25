@@ -19,7 +19,7 @@ from django.utils import timezone
 from planning.models import User
 from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
 
-from . import notices, says
+from . import left_out, notices, says
 from .accounts import key_of, photos, version_of
 from .models import Task, TaskLine, Turn
 from .rights import may
@@ -71,8 +71,10 @@ def _row(turn: Turn, me: User, everyone: bool, now: datetime, pictures: Mapping[
 
 
 def _turns(**which: Any) -> QuerySet[Turn]:
-    """The last of each task. One without an end is the last of its task anyway, so nothing more is asked of it."""
+    """The last of each task. One without an end is the last of its task anyway, so nothing more is asked of it.
+    None that speaks of an excluded material."""
     rows = Turn.objects.filter(until=None) if which == {"until": None} else last_turns().filter(**which)
+    rows = rows.exclude(task__in=left_out.tasks())
     return rows.select_related("person", "task__by", "task__done_by")
 
 

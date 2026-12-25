@@ -158,7 +158,8 @@ def _below(n: int, children: Mapping[int, Iterable[int]]) -> list[int]:
 
 def _lines(x: Read) -> list[dict[str, Any]]:
     """First what holds the order, in turn (p18). Then the rest: the order's own, then those of its parts orders, each
-    in the order of the file. Two equal lines of one order are two lines (A13)."""
+    in the order of the file. Two equal lines of one order are two lines (A13). None of an excluded material: only how
+    many of them there are is said, at the order (`leftOut`, R043)."""
     holds: dict[int, tuple[int, int, int]] = {}
     for w in x.waits:
         if w.need_n:
@@ -171,6 +172,8 @@ def _lines(x: Read) -> list[dict[str, Any]]:
     out: list[tuple[tuple, dict[str, Any]]] = []
     for need in x.needs:
         m = x.materials[need.material_n]
+        if m.excluded:
+            continue
         why = to_check.get(need.n)
         # Nothing was given out for a material with a fault: that is not known, and not zero.
         known = (lambda q: None) if m.fault else number
@@ -188,9 +191,8 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             "missing": known(need.uncovered),
             "last": need.last_usable,
             # Nobody can say when all of it is there, so the order has no day either (p12).
-            "noDay": not m.excluded and bool(why or need.from_overdue > 0 or need.uncovered > 0),
+            "noDay": bool(why or need.from_overdue > 0 or need.uncovered > 0),
             "holds": need.n in holds,
-            "excluded": m.excluded,
             "check": _check_material(x, why, m) if why else None,
         }
         if need.n in off:
@@ -198,7 +200,8 @@ def _lines(x: Read) -> list[dict[str, Any]]:
         out.append(((holds.get(need.n, LAST), place[need.order_n], need.n), line))
     for row, lacks in x.unread.items():
         o = at[lacks[0].ref]
-        excluded = lacks[0].excluded or o not in unread  # it holds nothing, whatever it lacks (R042)
+        if lacks[0].excluded or o not in unread:
+            continue  # it holds nothing, whatever it lacks: its material is excluded (R042)
         line = {
             "row": row,
             "code": lacks[0].code,
@@ -206,12 +209,11 @@ def _lines(x: Read) -> list[dict[str, Any]]:
             "uom": "",
             "via": _via(x, lacks[0].ref),
             **dict.fromkeys(("need", "stock", "overdue", "dated", "late", "missing", "last")),
-            "noDay": not excluded,
-            "holds": not excluded,
-            "excluded": excluded,
+            "noDay": True,
+            "holds": True,
             "check": _check_unread(lacks),
         }
-        out.append(((LAST if excluded else unread[o], place[o], row), line))
+        out.append(((unread[o], place[o], row), line))
     return [line for _, line in sorted(out, key=lambda pair: pair[0])]
 
 

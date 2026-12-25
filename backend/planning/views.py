@@ -171,7 +171,7 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
         "until": b.ready_at + PREVIEW_LASTS if b.state == Batch.State.READY else None,
         "inUse": b.pk == site.active_id,
         "problems": b.problems,
-        "summary": b.summary,
+        "summary": store.shown_summary(b),
     }
 
 
@@ -211,7 +211,7 @@ def data(request):
         **(_judged(site, site.active) if site.active else {"written": 0, "judging": "ready"}),
         "judgedWith": site.active.judged if site.active else 0,
         "excluded": Material.objects.filter(batch=site.active_id, excluded=True).count(),
-        **({"takenOff": off} if site.active and (off := deductions.counted(site.active).count()) else {}),
+        **({"takenOff": off} if site.active and (off := len(deductions.told(site.active))) else {}),
         "published": [
             _batch(b, site)
             for b in batches.filter(state=Batch.State.PUBLISHED, pk__in=kept_plans(site.active_id)).order_by(
@@ -487,10 +487,10 @@ def findings(request):
         of = batch.pk
     else:
         of = active(request.GET.get("revision")).active_id
-    rows = Finding.objects.filter(batch=of, kind=request.GET.get("kind", "")).order_by("n")
+    rows = Finding.shown.filter(batch=of, kind=request.GET.get("kind", "")).order_by("n")
     return {
         "total": rows.count(),
-        "rows": list(rows.values("n", "role", "row", "ref", "code", "detail", "excluded")[:FINDINGS_SHOWN]),
+        "rows": list(rows.values("n", "role", "row", "ref", "code", "detail")[:FINDINGS_SHOWN]),
     }
 
 

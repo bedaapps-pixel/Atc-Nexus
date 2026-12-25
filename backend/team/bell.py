@@ -11,20 +11,23 @@ from django.utils import timezone
 from planning.models import User
 from planning.web import UNREADABLE, Stop, body, call, whole
 
+from . import left_out
 from .accounts import ROLE_WORDS, ROLES, photos
 from .models import Notice
-from .notices import unread
+from .notices import theirs, unread
 from .rights import RIGHT_WORDS
 
 PAGE = 100
 
 
 def _row(n: Notice, people: dict[int, User], pictures: dict[int, int | None]) -> dict[str, Any]:
-    of = {k: v for k, v in n.detail.items() if k != "by"}
-    if "to" in of:
-        of["to"] = people[of["to"]].shown
-    if "role" in of:
-        of = {"role": ROLE_WORDS[ROLES.index(of["role"])], "given": [RIGHT_WORDS[r] for r in of["given"]]}
+    says = {k: v for k, v in n.detail.items() if k != "by"}
+    if "to" in says:
+        says["to"] = people[says["to"]].shown
+    if "role" in says:
+        says = {"role": ROLE_WORDS[ROLES.index(says["role"])], "given": [RIGHT_WORDS[r] for r in says["given"]]}
+    if "things" in says:
+        says["things"] = left_out.unnamed(says["things"])
     by = people[n.detail["by"]]
     return {
         "id": n.pk,
@@ -33,14 +36,14 @@ def _row(n: Notice, people: dict[int, User], pictures: dict[int, int | None]) ->
         "read": n.seen_at is not None,
         "by": {"id": by.pk, "fullName": by.shown, "photo": pictures.get(by.pk)},
         "task": n.task and {"id": n.task.pk, "title": n.task.title},
-        "of": of,
+        "of": says,
     }
 
 
 @call("GET", right="read")
 def listed(request: HttpRequest) -> dict[str, Any]:
     """`next` is sent back as `before` for those that follow."""
-    rows = Notice.objects.filter(to=request.user).select_related("task").order_by("-pk")
+    rows = theirs(request.user).select_related("task").order_by("-pk")
     if before := request.GET.get("before"):
         rows = rows.filter(pk__lt=whole(before, "before", 1, 2**63 - 1))
     some = [*rows[: PAGE + 1]]

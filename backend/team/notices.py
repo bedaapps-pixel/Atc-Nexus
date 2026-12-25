@@ -11,11 +11,12 @@ from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from django.db.models import Count, Max
+from django.db.models import Count, Max, QuerySet
 from django.utils import timezone
 
 from planning.models import User
 
+from . import left_out
 from .models import Notice, Task
 
 KEPT_FOR = timedelta(days=90)
@@ -51,7 +52,12 @@ def short(words: str) -> str:
 def unread(user: User) -> dict[str, int | None]:
     """For the question of every minute. `newest`: by it a page knows that they are others, though as many. An index of
     the unread alone holds both, so what was read long ago costs nothing."""
-    return Notice.objects.filter(to=user, seen_at=None).aggregate(unread=Count("pk"), newest=Max("pk"))
+    return theirs(user).filter(seen_at=None).aggregate(unread=Count("pk"), newest=Max("pk"))
+
+
+def theirs(user: User) -> QuerySet[Notice]:
+    """Those of a person, without the ones about a task that speaks of an excluded material."""
+    return Notice.objects.filter(to=user).exclude(task__in=left_out.tasks())
 
 
 def clean_up() -> None:

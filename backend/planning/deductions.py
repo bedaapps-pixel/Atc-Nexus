@@ -59,19 +59,20 @@ class Told(NamedTuple):
 
 
 def told(batch: Batch | int, some: QuerySet[Deduction] | None = None) -> list[Told]:
-    """`some` of the deductions of the plan, or those that are in its figures."""
+    """`some` of the deductions of the plan, or those that are in its figures. None of an excluded material (R042)."""
     rows = list((counted(batch) if some is None else some).select_related("by"))
     if not rows:
         return []
     named = {n for x in rows for n in (x.keep_n, x.reduce_n)}
     needs = {n.n: n for n in Need.objects.filter(batch=batch, n__in=named).only("material_n", "order_n")}
-    materials = Material.objects.filter(batch=batch, n__in={n.material_n for n in needs.values()})
+    materials = Material.shown.filter(batch=batch, n__in={n.material_n for n in needs.values()})
     materials = {m.n: m for m in materials.only("code", "uom")}
     refs = dict(Order.objects.filter(batch=batch, n__in={n.order_n for n in needs.values()}).values_list("n", "ref"))
     out = []
     for x in rows:
         keep, less = needs[x.keep_n], needs[x.reduce_n]
-        m = materials[less.material_n]
+        if (m := materials.get(less.material_n)) is None:
+            continue
         out.append(
             Told(
                 x.pair_id, x.reduce_n, m.code, m.uom, x.qty, less.order_n, refs[less.order_n], keep.order_n,
@@ -179,7 +180,7 @@ def rows_of(lines: Iterable[tuple[Need, Material]]) -> list[Row]:
 
 
 def as_in_the_files(batch: Batch, orders: Collection[int]) -> dict[int, list[tuple[Need, Material]]]:
-    """By order, every line of it that asks for a material, in the order of the file."""
+    """By order, every line of it that asks for a material, in the order of the file; also of an excluded one."""
     needs = list(Need.objects.filter(batch=batch, order_n__in=orders).order_by("n"))
     materials = Material.objects.filter(batch=batch, n__in={n.material_n for n in needs}).defer("months")
     by_n = {m.n: m for m in materials}
