@@ -41,6 +41,7 @@ export const SHOWS = {
   notSent: (who: string) => (who ? `For ${who}. Nexus does not send it.` : "Nexus does not send it."),
   copy: "Copy the message",
   copied: "The message is copied.",
+  step: { supplier: "Open the message", order: "Open what is wrong", purchase: "Open the request", hold: "Open the material", verify: "Open the totals", rescue: "Rescue plan" },
   act: {
     report: { is: "Report by itself", press: "Send it to me" },
     alert: { is: "Alert", press: "Tell me" },

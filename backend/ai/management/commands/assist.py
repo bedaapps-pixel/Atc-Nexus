@@ -74,8 +74,6 @@ class Assistant:
             try:
                 if one():
                     continue
-                if reading.one(of):
-                    continue
             except DatabaseError:
                 log.warning("the database did not answer as it should, trying again")
                 close_old_connections()
@@ -92,7 +90,8 @@ class Assistant:
         def one() -> bool:
             if ask := take():
                 answer(ask, of)
-            return ask is not None
+                return True
+            return reading.one(of)
 
         self.goes_on(one, 1)
 

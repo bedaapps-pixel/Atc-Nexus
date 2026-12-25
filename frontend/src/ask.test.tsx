@@ -5,9 +5,10 @@ import { createFormat } from "hadi-ui";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { beneath, filled, placeOf, sourceOf } from "./ai";
-import type { Answered, Put, Regular } from "./api/ai";
+import type { Answered, Asked, Put, Regular } from "./api/ai";
 import { forget } from "./api/call";
 import { App } from "./App";
+import { Beneath } from "./AskShows";
 import { aiAnswers } from "./made/ai";
 import { pretend, type Scene } from "./made/server";
 import { AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
@@ -46,7 +47,7 @@ describe("an answer", () => {
     expect(said).not.toContain("[[");
   });
   it("keeps a link in bold words a link", () => {
-    expect(filled(english!, format)).toContain("**Buy **[PB-0030](/materials?view=all&open=PB-0030%7CKG)** first**");
+    expect(filled(english!, format)).toContain("**First step: ask **[Norrvik Steel](/procurement?open=supplier%3ANorrvik+Steel)** for a new day of **[BL-0010]");
   });
   it("in Arabic holds every figure and name together, from left to right", () => {
     expect(filled(arabic!, format)).toContain("ناقص منه \u2066595 KG\u2069");
@@ -89,7 +90,7 @@ describe("the panel", () => {
     expect(side.getByText(FIRST.order![0]!)).toBeTruthy();
     expect(side.queryByText(/can be wrong/i)).toBeNull();
     await say("Why does it wait?");
-    expect(await side.findByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 })).toBeTruthy();
+    expect((await side.findAllByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 })).length).toBeGreaterThan(0);
     const [sent] = posted("/api/ai/ask");
     expect(sent).toMatchObject({ question: "Why does it wait?", place: { page: "orders", kind: "order", id: "P/MO/26013" } });
     await say("And then?");
@@ -220,6 +221,31 @@ describe("what stands under an answer", () => {
     await userEvent.click(side.getByRole("button", { name: SHOWS.copy }));
     expect(await navigator.clipboard.readText()).toMatch(/^Dear Norrvik Steel,/);
   }, 20_000);
+  describe("the first step", () => {
+    it("has its message and the rescue plan one press away", async () => {
+      const { side, router } = await asks("Why does it wait?");
+      const step = within(await side.findByRole("group", { name: "Call Norrvik Steel" }, long));
+      await userEvent.click(step.getByRole("button", { name: SHOWS.step.supplier }));
+      await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/procurement?open=supplier%3ANorrvik+Steel"));
+      await userEvent.click(step.getByRole("button", { name: SHOWS.step.rescue }));
+      await waitFor(() => expect(router.state.location.search).toBe("?view=all&open=P%2FMO%2F26013&part=rescue"));
+    }, 20_000);
+    const under = (open: unknown, rescue = "") => {
+      const answer = { text: "[[n1]]", places: { n1: { what: "step", title: "Do it", open, rescue } }, about: [] } as unknown as Answered;
+      const { container } = render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <Beneath of={{ key: "k", did: {} } as Asked} all={beneath(answer)} onPress={vi.fn()} /> }])} />);
+      return within(container).queryAllByRole("button").map((b) => b.textContent);
+    };
+    it.each([
+      [{ kind: "material", key: "PB-1|KG", do: "purchase" }, [SHOWS.step.purchase]],
+      [{ kind: "material", key: "PB-1|KG", do: "verify" }, [SHOWS.step.verify]],
+      [{ kind: "order", key: "MO/1" }, [SHOWS.step.order]],
+      [null, []],
+    ])("opens what belongs to %o", (what, buttons) => expect(under(what)).toEqual(buttons));
+    it("leaves the rescue plan out where that is not switched on yet", () => {
+      vi.stubEnv("VITE_ON", "procurement,orders");
+      expect(under({ kind: "supplier", key: "supplier:A" }, "MO/1")).toEqual([SHOWS.step.supplier]);
+    });
+  });
 });
 
 describe("what comes to me by itself", () => {
