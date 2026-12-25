@@ -10,7 +10,7 @@ import { forget } from "./api/call";
 import { App } from "./App";
 import { aiAnswers } from "./made/ai";
 import { pretend, type Scene } from "./made/server";
-import { AI, AI_SETTINGS, AI_STATE, FIRST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
+import { AI, AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
 import { saysOfNotice } from "./words/notices";
 
 const format = createFormat("en-GB", "latn");
@@ -60,6 +60,7 @@ describe("an answer", () => {
     [{ kind: "month", value: "2027-01-01", unit: "", of: "" }, "January 2027"],
     [{ kind: "date", value: null, unit: "", of: "" }, AI.notKnown],
     [{ kind: "person", label: "Omar" }, "Omar"],
+    [{ kind: "report", label: "متابعة 7" }, "[متابعة 7](/reports/mine)"],
     [{ kind: "sec", label: "A[1]|*b*" }, "[A(1)/b](/orders?view=all&q=A%5B1%5D%7C*b*)"],
     [{ kind: "material", label: "X-1" }, "[X-1](/materials?view=all&q=X-1)"],
   ])("puts in %o", (put, said) => expect(filled({ text: "[[ a1 ]]", places: { a1: put } }, format)).toBe(said));
@@ -242,12 +243,28 @@ describe("what comes to me by itself", () => {
     const box = within(await screen.findByRole("dialog"));
     for (const day of ["Friday", "Saturday"]) await userEvent.click(box.getByRole("checkbox", { name: day }));
     await userEvent.click(box.getByRole("button", { name: WHEN.save }));
-    await waitFor(() => expect(posted(`/api/ai/regulars/${report.id}`)).toEqual([{ version: 1, days: [0, 1, 2, 3, 6], hour: "07:00" }]));
+    await waitFor(() => expect(posted(`/api/ai/regulars/${report.id}`)).toEqual([{ version: 1, days: [0, 1, 2, 3, 6], hour: "07:00", asked: false }]));
     await userEvent.click(await page.findByRole("button", { name: MINE.remove(report.title) }));
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: MINE.removeIt }));
     await waitFor(() => expect(posted(`/api/ai/regulars/${report.id}`)[1]).toEqual({ version: 2, remove: true }));
     await waitFor(() => expect(page.queryByRole("button", { name: MINE.remove(report.title) })).toBeNull());
   });
+  it("is made now, and kept to be made only when somebody asks", async () => {
+    const page = await at();
+    await userEvent.click(await page.findByRole("button", { name: MINE.now(report.title) }));
+    await waitFor(() => expect(posted(`/api/ai/regulars/${report.id}`)).toEqual([{ version: 1, now: true }]));
+    expect(await page.findByText(MINE.made)).toBeTruthy();
+    expect(page.getByRole("button", { name: MINE.now(report.title) }).hasAttribute("disabled")).toBe(true);
+    // It looks again by itself until the file is there.
+    expect(await page.findByText(LAST.sent.says, undefined, { timeout: 8_000 })).toBeTruthy();
+    await userEvent.click(page.getByRole("button", { name: MINE.time(report.title) }));
+    const box = within(await screen.findByRole("dialog"));
+    await userEvent.click(box.getByRole("radio", { name: WHEN.asked }));
+    await userEvent.click(box.getByRole("button", { name: WHEN.save }));
+    await waitFor(() => expect(posted(`/api/ai/regulars/${report.id}`)[1]).toEqual({ version: 1, days: [], hour: null, asked: true }));
+    expect(await page.findByText(MINE.asked)).toBeTruthy();
+    expect(page.queryByRole("switch", { name: MINE.turn(report.title) })).toBeNull();
+  }, 20_000);
   it("says that it was changed in another window, and when nothing can come", async () => {
     const page = await at("another");
     await userEvent.click(await page.findByRole("switch", { name: MINE.turn(report.title) }));

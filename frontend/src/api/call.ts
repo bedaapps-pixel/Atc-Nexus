@@ -70,9 +70,14 @@ export async function send(url: string, body: FormData | Blob | object): Promise
 }
 
 /** Asks for a file and hands it to the person under the name the server gave it. `null`: one that is made already, so nothing is sent. */
+/** A name outside of plain English, such as an Arabic one, comes in the second form. */
+export function nameOf(disposition: string): string | undefined {
+  const wide = /filename\*=utf-8''([^;]+)/i.exec(disposition)?.[1];
+  return wide ? decodeURIComponent(wide) : /filename="([^"]+)"/.exec(disposition)?.[1];
+}
 export async function download(url: string, body: object | null, otherwise: string): Promise<void> {
   const r = await (body ? send(url, body) : call(url));
-  const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? otherwise;
+  const name = nameOf(r.headers.get("Content-Disposition") ?? "") ?? otherwise;
   const href = URL.createObjectURL(await r.blob());
   const a = Object.assign(document.createElement("a"), { href, download: name });
   a.click();

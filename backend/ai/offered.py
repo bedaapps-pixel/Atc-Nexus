@@ -5,42 +5,17 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from . import tools
-from .makes import DAYS, make_report, open_page, propose_alert, propose_report, propose_task, write_message
+from . import reports, tools
+from .makes import open_page, propose_alert, propose_task, write_message
 from .query import Refused
 from .regular import COMPARES
 from .tables import TABLES
-from .tools import CHARTS, Desk, a_list, a_text, a_tool, an_object
+from .tools import Desk, a_list, a_text, a_tool, an_object
 from .what_if import KINDS, what_if
-
-_PARTS = a_list(
-    "One to eight. Each becomes a table, and a chart when it says so",
-    an_object(
-        title=a_text("A few words in English, without figures"),
-        set=a_text("The set, such as d1. Ask it without a limit unless one is wanted: the file has all its rows"),
-        chart=a_text("How it is drawn", enum=["none", *CHARTS]),
-        labels=a_text("Of a chart: the column along the axis. Else empty"),
-        values=a_list("Of a chart: one to four columns of numbers in one unit. Else empty"),
-    ),
-)
-_FILES = a_list("excel, pdf or both. Excel when the person does not say",
-                {"type": "string", "enum": ["excel", "pdf"]})  # fmt: skip
 
 TOOLS = [
     *tools.TOOLS,
-    a_tool("make_report", "Makes a clean Excel or PDF file now, for the person to take. First ask the sets that belong "
-           "in it with ask_table; the file has all their rows, with real names.",
-           title=a_text("A few words in English"),
-           files=_FILES,
-           words=a_text("Two to five sentences in English that stand on the first page: what matters most, with "
-                        "figures as symbols. No lists"),
-           parts=_PARTS),
-    a_tool("propose_report", "Lays before the person a report that Nexus makes by itself, on some days at an hour or "
-           "after every new plan, and puts in their notices. Its figures are those of the day it is made.",
-           title=a_text("A few words in English"),
-           files=_FILES, parts=_PARTS,
-           days=a_list("Which days. Empty: after every new plan", {"type": "string", "enum": ["every_day", *DAYS]}),
-           hour=a_text("In Riyadh, as 07:00. Empty with no days")),
+    *reports.TOOLS,
     a_tool("propose_alert", "Lays before the person an alert: after every new plan Nexus looks at the rows of a set, "
            "and tells them of those that were not there before. For what is new or worse since the last files, use a "
            "set of changed_orders or changed_materials.",
@@ -77,14 +52,15 @@ TOOLS = [
                quantity=a_text("Of new_delivery, as the person said it, such as 500. Else empty")))),
 ]  # fmt: skip
 
-DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = tools.DO | {
-    "make_report": make_report, "propose_report": propose_report, "propose_alert": propose_alert,
-    "propose_task": propose_task, "open_page": open_page, "write_message": write_message, "what_if": what_if,
+DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = tools.DO | reports.DO | {
+    "propose_alert": propose_alert, "propose_task": propose_task, "open_page": open_page,
+    "write_message": write_message, "what_if": what_if,
 }  # fmt: skip
 
 _MEANWHILE = {
     "find": "Looking for it", "look_at": "Looking at it", "work_out": "Working it out", "draw": "Drawing a chart",
-    "make_report": "Making the file", "write_message": "Writing the message", "open_page": "Finding the page",
+    "make_report": "Making the report", "make_again": "Making the report", "my_reports": "Looking at the reports",
+    "write_message": "Writing the message", "open_page": "Finding the page",
     "what_if": "Working the plan out once more", "propose_report": "Setting up the report",
     "propose_alert": "Setting up the alert", "propose_task": "Writing the task",
 }  # fmt: skip

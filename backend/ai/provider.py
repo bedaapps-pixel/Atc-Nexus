@@ -16,7 +16,7 @@ from .money import PRICES, Used
 
 MODEL = "claude-sonnet-5-6"
 EFFORT = "medium"
-TOKENS_MOST = 8000  # of one answer, its thinking in it
+TOKENS_MOST = 12_000  # of one answer, its thinking in it
 WAIT_MOST = 120.0  # seconds
 TRIES = 3
 

@@ -30,6 +30,8 @@ function pageOf(x: Extract<Put, { label: string }>): string | null {
       return to.procurement({ q: x.label });
     case "sec":
       return to.orders({ view: "all", q: x.label });
+    case "report":
+      return to.mine();
     case "person":
       return null;
   }

@@ -22,6 +22,7 @@ from planning.search import typed
 from planning.web import Stop
 
 from .changes import NoneBefore
+from .looks import rank
 from .tables import NAMELESS, TABLES, Field, Row, Table
 
 ROWS_MOST = 5000  # in a file or a chart; the provider reads far fewer
@@ -64,6 +65,7 @@ class Found:
     rows: list[list[Any]]  # those that were asked for, in their order
     total: int  # how many there are without the limit
     query: Query
+    fits: int  # rows of the table that it is made of
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,22 +111,30 @@ def run(query: Query, source: Source) -> Found:
     if table is None:
         raise Refused(f"There is no table “{query.table}”. There are: {', '.join(TABLES)}.")
     tests = [_test(table, *x) for x in query.where]
-    seen: dict[str, set[str]] = {f: set() for f, op, _ in query.where if op in ("is", "contains")}
-    rows, any_row = [], False
     try:
-        there = [*table.rows(source)]
+        rows = [x for x in table.rows(source) if all(test(x) for test in tests)]
     except NoneBefore as e:
         raise Refused(str(e)) from None
-    for x in there:
-        any_row = True
-        for f, said in seen.items():
-            if len(said) <= CHOICES_MOST and isinstance(value := table.by_id[f].of(x), str):
-                said.add(value)
-        if all(test(x) for test in tests):
-            rows.append(x)
-    if any_row and not rows:
-        _say_choices(table, query, seen)
     return _together(query, table, rows) if query.by or query.measures else _listed(query, table, rows)
+
+
+def called_otherwise(query: Query, source: Source) -> None:
+    """Of a question that nothing fits: perhaps since the word is another one in Nexus. A set-up that was kept is not
+    asked this: there a state that nothing is in today is simply 0."""
+    table = TABLES[query.table]
+    names = {
+        name for name, op, _ in query.where if op == "is" and (f := table.by_id[name]).kind == "text" and not f.hides
+    }
+    seen: dict[str, set[str]] = {name: set() for name in names}
+    for x in table.rows(source) if names else ():
+        for name, said in seen.items():
+            if len(said) <= CHOICES_MOST and isinstance(value := table.by_id[name].of(x), str):
+                said.add(value)
+    for name, op, values in query.where:
+        if op == "is" and 0 < len(seen.get(name, ())) <= CHOICES_MOST:
+            there = {typed(x): table.by_id[name].sent(x) for x in seen[name]}
+            if not any(typed(v) in there for v in values):
+                raise Refused(f"No “{name}” is called that. There are: {'; '.join(sorted(there.values()))}.")
 
 
 def field_of(table: Table, name: str) -> Field:
@@ -195,16 +205,6 @@ def _value(f: Field, said: str) -> Any:
         raise Refused(f"“{f.id}” is compared with {how[f.kind]}, not with “{said}”.") from None
 
 
-def _say_choices(table: Table, query: Query, seen: Mapping[str, set[str]]) -> None:
-    """Nothing fits: perhaps since the word is another one in Nexus."""
-    for name, op, values in query.where:
-        f = table.by_id[name]
-        if op == "is" and f.kind == "text" and not f.hides and len(seen[name]) <= CHOICES_MOST:
-            there = {typed(x): f.sent(x) for x in seen[name]}
-            if not any(typed(v) in there for v in values):
-                raise Refused(f"No “{name}” is called that. There are: {'; '.join(sorted(there.values()))}.")
-
-
 # ------------------------------------------------------------------ the rows as they are
 
 
@@ -215,19 +215,20 @@ def _listed(query: Query, table: Table, rows: list[Row]) -> Found:
     columns = [Out(f.id, f.head, f.kind, f, unit=f.counts or "") for f in fields]
     if query.sort:
         f = field_of(table, query.sort)
-        rows = _in_order(rows, f.of, query.down)
+        rows = in_order(rows, f.of, query.down)
     total = len(rows)
     out = [[f.of(x) for f in fields] for x in rows[: query.limit or ROWS_MOST]]
-    return Found(table, columns, out, total, query)
+    return Found(table, columns, out, total, query, total)
 
 
-def _in_order[T](rows: Iterable[T], of: Callable[[T], Any], down: bool) -> list[T]:
-    """Those whose value nobody knows, or that have none, come after the others, whichever way it goes."""
+def in_order[T](rows: Iterable[T], of: Callable[[T], Any], down: bool) -> list[T]:
+    """Those whose value nobody knows, or that have none, come after the others, whichever way it goes. A word in a
+    column of days (“as soon as possible”, “Before Dec 2026”) is earlier than every day."""
     rows = [*rows]
     there = [x for x in rows if _there(of(x))]
-    kinds = {isinstance(of(x), str) for x in there}
-    key = (lambda x: str(of(x)).casefold()) if len(kinds) > 1 or kinds == {True} else of
-    return [*sorted(there, key=key, reverse=down), *(x for x in rows if not _there(of(x)))]
+    words = sorted((x for x in there if isinstance(of(x), str)), key=lambda x: of(x).casefold(), reverse=down)
+    values = sorted((x for x in there if not isinstance(of(x), str)), key=of, reverse=down)
+    return [*(values + words if down else words + values), *(x for x in rows if not _there(of(x)))]
 
 
 # ------------------------------------------------------------------ the rows put together
@@ -259,8 +260,12 @@ def _together(query: Query, table: Table, rows: list[Row]) -> Found:
         at = next((i for i, c in enumerate(columns) if c.id == query.sort), None)
         if at is None:
             raise Refused(f"The rows can be sorted by: {', '.join(c.id for c in columns)}.")
-        out = _in_order(out, lambda x: _bare(x[at]), query.down)
-    return Found(table, columns, out[: query.limit or ROWS_MOST], len(out), query)
+        out = in_order(out, lambda x: _bare(x[at]), query.down)
+    elif by and by[0].kind in ("date", "month"):  # nobody said how: as time goes, and states as they are named
+        out = in_order(out, lambda x: x[0], False)
+    elif by:
+        out.sort(key=lambda x: rank(x[0]) if isinstance(x[0], str) else 0)
+    return Found(table, columns, out[: query.limit or ROWS_MOST], len(out), query, len(rows))
 
 
 def _bare(value: Any) -> Any:
@@ -285,14 +290,23 @@ def _measured(table: Table, how: str, name: str) -> Field | None:
 
 def _column(table: Table, how: str, f: Field | None) -> Out:
     if f is None:
-        return Out("count", f"Number of {table.noun[1]}", "number", None, how)
+        return Out("count", _capital(table.noun[1]), "number", None, how)
     if how == "different":
-        return Out(f"different_{f.id}", f"Different: {f.head}", "number", None, how)
+        return Out(f"different_{f.id}", _joined("Different", f.head), "number", None, how)
     words = {"sum": "Total", "average": "Average", "min": "Lowest", "max": "Highest"}
     kind = "number" if how == "average" else f.kind
     if f.kind in ("date", "month"):
         words = {"min": "First", "max": "Last"}
-    return Out(f"{how}_{f.id}", f"{words[how]}: {f.head}", kind, f, how, unit=f.counts or "")
+    return Out(f"{how}_{f.id}", _joined(words[how], f.head), kind, f, how, unit=f.counts or "")
+
+
+def _capital(said: str) -> str:
+    return said[:1].upper() + said[1:]
+
+
+def _joined(word: str, head: str) -> str:
+    """“Highest days late”, and “Total QC Hold Qty” as it is written."""
+    return f"{word} {head[0].lower() if head[1:2].islower() else head[0]}{head[1:]}"
 
 
 def _measure(how: str, f: Field | None, rows: Sequence[Row]) -> Any:

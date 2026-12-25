@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Any
 
+from planning.excel import UNKNOWN
 from planning.lists_excel import NO_SEC, NO_SUPPLIER, NOT_NAMED, WHY
 from planning.reports import REPORTS, SHORTAGES
 from planning.reports.frame import Ask, Col, Report, Source
@@ -97,7 +98,26 @@ def _sent(c: Col) -> bool:
 def _of_report(r: Report) -> Table:
     rows = (lambda s: r.long(s, Ask()).all()) if r.long else r.rows
     fields = tuple(_field(r.id, c) for c in r.columns if _sent(c))
+    if r.id == "readiness":
+        rows, fields = _by_month(r.rows), (*fields, MONTH)
     return Table(r.id, r.one, r.page, r.noun, rows, fields, r.notes)
+
+
+MONTH = Field("month", "Month of Start", "month", lambda x: x["startMonth"],
+              "The month of the Start; those before the first month of the period stand together")  # fmt: skip
+
+
+def _by_month(rows: Callable[[Source], Iterable[Row]]) -> Callable[[Source], Iterable[Row]]:
+    """How many orders start in each month is the first thing that is drawn, and no page has it as a column."""
+
+    def of(s: Source) -> Iterable[Row]:
+        first = s.firsts[0]
+        for x in rows(s):
+            start = x["start"]
+            month = f"Before {first:%b %Y}" if start and start < first else start and start.replace(day=1)
+            yield {**x, "startMonth": month or UNKNOWN}
+
+    return of
 
 
 def _materials() -> Table:

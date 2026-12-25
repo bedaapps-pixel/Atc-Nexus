@@ -6,7 +6,7 @@ import type { KeptState } from "./views";
 /** What Nexus puts in the place of one symbol of an answer: a figure, a name, a chart, or one of `Shown`. */
 export type Put =
   | { value: number | string | null; kind: "number" | "date" | "month" | "text"; unit: string; of: string; set?: string; without?: number }
-  | { kind: "material" | "order" | "supplier" | "po" | "transfer" | "sec" | "person"; label: string; name?: string; uom?: string }
+  | { kind: "material" | "order" | "supplier" | "po" | "transfer" | "sec" | "person" | "report"; label: string; name?: string; uom?: string }
   | Drawn
   | Shown;
 export type FileKind = "excel" | "pdf";
@@ -108,13 +108,17 @@ export interface Regular {
   title: string;
   /** Its parts, or its condition, in words. */
   what: string;
-  /** 0 is Monday. None: after every new plan. */
+  /** Kept under its name, and made only when somebody asks for it. */
+  asked: boolean;
+  /** 0 is Monday. None: after every new plan, unless `asked`. */
   days: number[];
   /** “07:00”, in the time of the plant. */
   hour: string | null;
   on: boolean;
   files: FileKind[];
   next: string | null;
+  /** Its moment has come, and it is not made yet. */
+  making: boolean;
   lastAt: string | null;
   /** What came of it then: a key of `LAST` in words/ai. */
   last: "" | "sent" | "quiet" | "no_plan" | "not_allowed" | "failed";
@@ -136,7 +140,7 @@ export interface Mine {
   papers: MadePaper[];
 }
 export const mine = () => get<Mine>("/api/ai/mine");
-export type RegularChange = { on: boolean } | { days: number[]; hour: string | null } | { remove: true };
+export type RegularChange = { on: boolean } | { days: number[]; hour: string | null; asked: boolean } | { now: true } | { remove: true };
 export const changeRegular = ({ id, version }: Regular, to: RegularChange) => post<Mine>(`/api/ai/regulars/${id}`, { version, ...to });
 
 export interface AiPerson {

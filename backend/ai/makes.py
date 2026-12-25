@@ -1,4 +1,4 @@
-"""What the provider can have made, or lay before the person. A file is made at once: it is theirs alone, and changes
+"""What the provider can lay before the person. Files are made at once (`reports.py`): they are theirs alone, and change
 nothing. Everything that would change something in Nexus is a proposal: it stands under the answer, and is carried out
 only by the press of the person (`carry_out`), from what was kept here and never from what a page sends back.
 
@@ -27,13 +27,14 @@ from team.rights import may
 from . import papers, regular
 from .ledger import SYMBOL
 from .models import Ask, Regular
+from .names import ARABIC
 from .papers import number
 from .query import Query, Refused, in_words, run
 from .tables import NAMELESS, TABLES
-from .tools import Desk, chart_of, in_english, told_whole
+from .tools import Desk, in_english, set_of, told_whole
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-MESSAGE_MOST = 3000
+TITLE_MOST, MESSAGE_MOST = 90, 3000
 NO_FILES = "This person may not take files out of Nexus. A Super Admin can open that for them. Answer in words instead."
 WAITS = "{} is laid before the person. Put [[{}]] on a line of its own, and say that nothing happens until they press."
 
@@ -48,7 +49,7 @@ def filled(desk: Desk, said: str) -> str:
     places = told_whole(desk, desk.ledger.places(said))
     if any("what" in x or "series" in x for x in places.values()):
         raise Refused("A chart, a file or a proposal cannot stand inside these words.")
-    arabic = papers.ARABIC.search(said)
+    arabic = ARABIC.search(said)
 
     def put(m: Any) -> str:
         x = places[m[1]]
@@ -64,52 +65,17 @@ def filled(desk: Desk, said: str) -> str:
     return SYMBOL.sub(put, said).replace("**", "")
 
 
-def _set(desk: Desk, symbol: str) -> Query:
-    there = desk.ledger.sets.get(symbol.strip().strip("[]"))
-    if there is None or "table" not in there:
-        raise Refused(f"There is no set “{symbol}”. Ask a table first.")
-    return Query.of({k: v for k, v in there.items() if k != "revision"})
-
-
 def _title(desk: Desk, said: str) -> str:
     title = " ".join(filled(desk, in_english(said)).split())
-    if not title or len(title) > papers.TITLE_MOST:
-        raise Refused(f"A title has 1 to {papers.TITLE_MOST} letters.")
+    if not title or len(title) > TITLE_MOST:
+        raise Refused(f"A title has 1 to {TITLE_MOST} letters.")
     return title
-
-
-# ------------------------------------------------------------------ files
-
-
-def _recipe(desk: Desk, given: Mapping[str, Any]) -> dict[str, Any]:
-    if not may(desk.user, "export"):
-        raise Refused(NO_FILES)
-    parts = []
-    for x in given["parts"]:
-        query, chart = _set(desk, x["set"]), None
-        if x["chart"] != "none":
-            chart = {k: x[k] for k in ("labels", "values")} | {"title": _title(desk, x["title"]), "kind": x["chart"]}
-            chart_of(desk, query, chart)  # refused now, with the reason, and not in the file
-        parts.append({"title": _title(desk, x["title"]), "query": query.kept(), "chart": chart})
-    return papers.recipe_of(_title(desk, given["title"]), given["files"], parts)
-
-
-def make_report(desk: Desk, given: Mapping[str, Any]) -> str:
-    recipe, words = _recipe(desk, given), filled(desk, in_english(given["words"]))
-    if len(words) > papers.WORDS_MOST:
-        raise Refused(f"The words of a file have {papers.WORDS_MOST:,} letters at most.")
-    paper = papers.make(desk.site, desk.user, recipe, words, desk)
-    symbol = desk.ledger.show("f", {
-        "what": "paper", "paper": str(paper.key), "title": recipe["title"], "files": recipe["files"],
-        "rows": paper.rows, "parts": [x["title"] for x in recipe["parts"]],
-    })  # fmt: skip
-    return f"{symbol} is made. Put [[{symbol}]] on a line of its own: the person takes the file there."
 
 
 # ------------------------------------------------------------------ proposals
 
 
-def _lay(desk: Desk, act: str, title: str, says: Sequence[tuple[str, str]], give: Mapping[str, Any]) -> str:
+def lay(desk: Desk, act: str, title: str, says: Sequence[tuple[str, str]], give: Mapping[str, Any]) -> str:
     symbol = desk.ledger.show("p", {
         "what": "proposal", "act": act, "title": title, "says": [{"field": k, "after": v} for k, v in says if v],
         "give": dict(give),
@@ -117,25 +83,9 @@ def _lay(desk: Desk, act: str, title: str, says: Sequence[tuple[str, str]], give
     return WAITS.format(symbol, symbol)
 
 
-def propose_report(desk: Desk, given: Mapping[str, Any]) -> str:
-    recipe = _recipe(desk, given)
-    days, hour = _when(given)
-    says = [("Files", " and ".join({"excel": "Excel", "pdf": "PDF"}[x] for x in recipe["files"])),
-            ("In it", ", ".join(x["title"] for x in recipe["parts"])), ("When", when_in_words(days, hour)),
-            ("Arrives", "In your notices in Nexus")]  # fmt: skip
-    return _lay(desk, "report", recipe["title"], says, {"recipe": recipe, "days": days, "hour": hour})
-
-
-def _when(given: Mapping[str, Any]) -> tuple[list[int], str]:
-    days = [*range(7)] if "every_day" in given["days"] else [DAYS.index(d) for d in given["days"] if d in DAYS]
-    try:
-        days, at = regular.when_of(days, given["hour"])
-    except ValueError as e:
-        raise Refused(str(e)) from None
-    return days, f"{at:%H:%M}" if at else ""
-
-
-def when_in_words(days: Sequence[int], hour: str) -> str:
+def when_in_words(days: Sequence[int], hour: str, asked: bool = False) -> str:
+    if asked:
+        return "Only when you ask for it"
     if not days:
         return "After every new plan"
     if len(days) == 7:
@@ -144,7 +94,7 @@ def when_in_words(days: Sequence[int], hour: str) -> str:
 
 
 def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
-    query, column = _set(desk, given["set"]), given["column"]
+    query, column = set_of(desk, given["set"]), given["column"]
     recipe = {"query": query.kept(), "column": column, "op": "", "value": "", "head": ""}
     if column:
         found = desk.ask(query)
@@ -161,7 +111,7 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
     title = _title(desk, given["title"])
     says = [("Tells you of", regular.condition_in_words(recipe)), ("Looks", "After every new plan"),
             ("Tells", "Only what was not there the time before")]  # fmt: skip
-    return _lay(desk, "alert", title, says, {"recipe": recipe})
+    return lay(desk, "alert", title, says, {"recipe": recipe})
 
 
 def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
@@ -184,7 +134,7 @@ def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
     says = [("For", f"{who.shown}{' (you)' if who.pk == desk.user.pk else ''}"), ("About", label),
             ("Wanted by", papers.shown(date.fromisoformat(due), "date") if due else ""), ("Words", words)]  # fmt: skip
     give = {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due}
-    return _lay(desk, "task", title, says, give)
+    return lay(desk, "task", title, says, give)
 
 
 def _about(desk: Desk, symbol: str) -> tuple[str, str, str]:
@@ -208,7 +158,7 @@ def _about(desk: Desk, symbol: str) -> tuple[str, str, str]:
 
 def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
     """A page of Nexus with the filters of a set. What a page cannot filter by is said, and never passed over."""
-    query = _set(desk, given["set"])
+    query = set_of(desk, given["set"])
     page, at, left = _page_of(desk, query)
     table = {"sort": [], "order": [], "filters": {}, "hidden": {}, "widths": {}}
     shown = {f.id for f in TABLES[query.table].fields}
@@ -222,7 +172,7 @@ def open_page(desk: Desk, given: Mapping[str, Any]) -> str:
         said += " The page cannot filter by all of it, and the person reads what it leaves out: say that it shows more."
     if save:
         says = [("Page", TABLES[query.table].page), ("Shows", _at_in_words(at))]
-        said += " " + _lay(desk, "view", title, says, {"page": page, "state": state})
+        said += " " + lay(desk, "view", title, says, {"page": page, "state": state})
     return said
 
 
@@ -313,7 +263,7 @@ def _task(user: User, put: Mapping[str, Any], key: uuid.UUID) -> dict[str, Any]:
 def _report(user: User, put: Mapping[str, Any], key: uuid.UUID) -> dict[str, Any]:
     needs(user, "export")
     of = put["give"]
-    made = regular.make(user, key, Regular.Kind.REPORT, put["title"], of["recipe"], of["days"], of["hour"])
+    made = regular.make(user, key, Regular.Kind.REPORT, put["title"], of["recipe"], of["days"], of["hour"], of["asked"])
     return {"regular": made.pk}
 
 

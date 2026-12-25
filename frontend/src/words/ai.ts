@@ -65,7 +65,7 @@ export const SHOWS = {
 export const MINE = {
   tab: "Comes to me",
   title: "Comes to me by itself",
-  says: "Nexus puts them in your notices. Ask for a new one in Ask AI: “Send me what is missing as Excel every day at seven.”",
+  says: "Nexus puts them in your notices. Ask for a new one in Ask AI, or for a change in one: “Send me what is missing as Excel every day at seven.”",
   off: "What makes them does not run on the server at the moment, so nothing comes. A Super Admin finds the reason in Settings.",
   failed: "This could not be read",
   regulars: "Reports and alerts",
@@ -76,10 +76,14 @@ export const MINE = {
   columns: { title: "Name", kind: "Kind", what: "What it holds", when: "When", files: "Files", last: "Last time", next: "Next", on: "On", more: "Change" },
   kind: { report: "Report", alert: "Alert" },
   every: "After every new plan",
+  asked: "Only when I ask",
   daily: (hour: string) => `Every day at ${hour}`,
   on: (days: string[], hour: string) => `${days.join(", ")} at ${hour}`,
   turn: (title: string) => `${title} comes`,
   turned: (title: string, on: boolean) => (on ? `“${title}” comes again.` : `“${title}” does not come any more. It stays here.`),
+  now: (title: string) => `Make ${title} now`,
+  making: (title: string) => `“${title}” is being made. It comes into your notices.`,
+  made: "Being made",
   time: (title: string) => `Change when ${title} comes`,
   remove: (title: string) => `Remove ${title}`,
   removeAsks: (title: string) => `Remove “${title}”?`,
@@ -106,12 +110,13 @@ export const WHEN = {
   how: "When",
   plan: "After every new plan",
   days: "On days, at an hour",
+  asked: "Only when I ask, here or in Ask AI",
   which: "Days",
   hour: "Hour",
   hourHint: "In the time of the plant.",
   save: "Save",
   cancel: "Cancel",
-  saved: (title: string) => `“${title}” comes at its new time.`,
+  saved: (title: string) => `When “${title}” comes is changed.`,
 };
 
 export const AI_SETTINGS = {

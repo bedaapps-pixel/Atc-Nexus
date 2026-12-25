@@ -72,20 +72,28 @@ def when_of(days: Any, hour: Any) -> tuple[list[int], time | None]:
 # ------------------------------------------------------------------ keeping them
 
 
-def make(user: User, key: Any, kind: str, title: str, recipe: Mapping[str, Any], days: list[int], hour: Any) -> Regular:
+def make(
+    user: User, key: Any, kind: str, title: str, recipe: Mapping[str, Any], days: list[int], hour: Any,
+    asked: bool = False,
+) -> Regular:  # fmt: skip
+    """A report under a name that the person has already takes the place of that one."""
     days, at = when_of(days, hour)
     with transaction.atomic():
         User.objects.select_for_update(no_key=True).get(pk=user.pk)
         if there := Regular.objects.filter(key=key, user=user).first():
             return there
-        if Regular.objects.filter(user=user).count() >= MINE_MOST:
+        same = Regular.objects.select_for_update().filter(user=user, kind=kind, title=title)
+        before = same.first() if kind == Regular.Kind.REPORT else None
+        if before is None and Regular.objects.filter(user=user).count() >= MINE_MOST:
             raise Stop(409, "too_many", f"You have {MINE_MOST} of these, and more are not kept. Remove one first.")
         # An alert tells of what is there today only when it was not there before: today's rows are in the answer.
         site = Site.objects.select_related("active").get(pk=1)
         of = Regular(
             key=key, user=user, kind=kind, title=title, recipe=recipe, days=days, hour=at,
-            next_at=next_after(days, at, timezone.now()), revision=site.revision,
+            asked=asked, next_at=next_after(days, at, timezone.now()), revision=site.revision,
         )  # fmt: skip
+        if before:
+            of.pk, of.version, of.last_at, of.last = before.pk, before.version + 1, before.last_at, before.last
         if kind == Regular.Kind.ALERT and site.active:
             of.seen = [x for x, _ in _fitting(Desk(user, site, Ledger()), recipe)][:SEEN_MOST]
         of.save()
@@ -93,7 +101,7 @@ def make(user: User, key: Any, kind: str, title: str, recipe: Mapping[str, Any],
 
 
 def change(user: User, pk: int, version: int, **to: Any) -> None:
-    """`on`, or `days` with `hour`."""
+    """`on`, or `days` with `hour` and `asked`."""
     with transaction.atomic():
         of = _mine(user, pk, version)
         for name, value in to.items():
@@ -104,6 +112,16 @@ def change(user: User, pk: int, version: int, **to: Any) -> None:
             of.revision = Site.objects.values_list("revision", flat=True).get(pk=1)
         of.version += 1
         of.save()
+
+
+def soon(user: User, pk: int, version: int) -> None:
+    """Made at the next look of the assistant's container, whatever its days are; they go on as they were."""
+    with transaction.atomic():
+        of = _mine(user, pk, version)
+        if of.kind != Regular.Kind.REPORT or not of.on:
+            raise Stop(409, "off", "This is turned off. Turn it on first.")
+        of.next_at = timezone.now()
+        of.save(update_fields=["next_at"])
 
 
 def remove(user: User, pk: int, version: int) -> None:
@@ -124,7 +142,8 @@ def said_of(of: Regular) -> dict[str, Any]:
     out = {
         "id": of.pk, "kind": of.kind, "title": of.title, "days": of.days, "on": of.on, "version": of.version,
         "hour": of.hour and f"{of.hour:%H:%M}", "next": of.next_at if of.on else None, "lastAt": of.last_at,
-        "last": of.last,
+        "last": of.last, "asked": of.asked,
+        "making": of.on and of.next_at is not None and of.next_at <= timezone.now(),
     }  # fmt: skip
     if of.kind == Regular.Kind.REPORT:
         return out | {"files": of.recipe["files"], "what": ", ".join(x["title"] for x in of.recipe["parts"])}
@@ -190,7 +209,7 @@ def _take() -> Regular | None:
     ready = site.active is not None and standing(site.active) == "ready"
     due = Q(next_at__lte=now)
     if ready:
-        due |= Q(next_at=None) & ~Q(revision=site.revision)
+        due |= Q(next_at=None, asked=False) & ~Q(revision=site.revision)
     with transaction.atomic():
         waiting = Regular.objects.select_for_update(skip_locked=True, of=("self",)).filter(due, on=True)
         of = waiting.select_related("user").order_by("next_at", "pk").first()

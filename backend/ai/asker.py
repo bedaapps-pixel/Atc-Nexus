@@ -171,7 +171,9 @@ def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
         around.append(f"The person is on the page {page}.")
     if thing := _thing(desk, ask.place):
         around.append(f"{thing} is open there: “this” means it.")
-    return f"{' '.join(around)}\n\n{hidden(ask.question, batch, desk.ledger)}".strip()
+    said = hidden(ask.question, batch, desk.ledger)
+    desk.ledger.typed.append(said)
+    return f"{' '.join(around)}\n\n{said}".strip()
 
 
 def _thing(desk: Desk, place: Mapping[str, Any]) -> str:

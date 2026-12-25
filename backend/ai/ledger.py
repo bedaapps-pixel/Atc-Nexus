@@ -16,7 +16,8 @@ from typing import Any
 SYMBOL = re.compile(r"\[\[\s*([a-zA-Z]{1,2}\d+)(\.name)?\s*\]\]")
 LISTED = re.compile(r"^(\s*)\d{1,2}[.)]\s", re.M)  # the numbers of a list are no figures
 DIGIT = re.compile(r"\d")  # of every writing: also the Arabic ones
-KINDS = {"M": "material", "O": "order", "S": "supplier", "P": "po", "T": "transfer", "K": "sec", "U": "person"}
+KINDS = {"M": "material", "O": "order", "S": "supplier", "P": "po", "T": "transfer", "K": "sec", "U": "person",
+         "R": "report"}  # fmt: skip
 
 
 def plain(value: Any) -> str | int | float | None:
@@ -37,7 +38,8 @@ def written(value: Any) -> str:
 class Ledger:
     """`figures`: by its symbol the value, its unit, what it is of, and the set it stands in. `names`: by its symbol the
     kind and the name. `sets`: what was asked of the tables. `shown`: charts, files and proposals of the answers.
-    `texts`: what was sent with a digit in it, such as “Copper wire, 2.5 mm”, which an answer may say again."""
+    `texts`: what was sent with a digit in it, such as “Copper wire, 2.5 mm”, which an answer may say again. `typed`:
+    the words of the person, with symbols for the names: what they call a report is taken from there."""
 
     def __init__(self, kept: Mapping[str, Any] | None = None):
         kept = kept or {}
@@ -46,11 +48,12 @@ class Ledger:
         self.sets: dict[str, dict[str, Any]] = dict(kept.get("sets", {}))
         self.shown: dict[str, dict[str, Any]] = dict(kept.get("shown", {}))
         self.texts: dict[str, None] = dict.fromkeys(kept.get("texts", ()))
+        self.typed: list[str] = [*kept.get("typed", ())]
         self._by_name = {(x["kind"], x["label"]): symbol for symbol, x in self.names.items()}
 
     def kept(self) -> dict[str, Any]:
         return {"figures": self.figures, "names": self.names, "sets": self.sets, "shown": self.shown,
-                "texts": [*self.texts]}  # fmt: skip
+                "texts": [*self.texts], "typed": self.typed}  # fmt: skip
 
     # ------------------------------------------------------------- what goes out
 

@@ -16,12 +16,13 @@ from django.utils import timezone
 
 from ai.asker import answer
 from ai.management.commands.assist import take
-from ai.models import Ask, Regular, Setting, Spent
+from ai.models import Ask, Setting, Spent
 from ai.provider import Away
 from planning.models import User
 from team.models import Grant
 from tests.make import CUTOFF, line, order, receipt, stock
 from tests.test_ai import NOTHING, Made, ask, calls, is_there, says
+from tests.test_ai_makes import COUNT, KEEP, PART, REPORT
 from tests.test_answers import written
 from tests.test_buying import use
 from tests.test_rights import signed_in
@@ -85,12 +86,12 @@ Thank you."""
 def made(c):
     """Files, and what it lays before the person: with nothing done yet, and after the press."""
     short = calls("ask_table", **NOTHING | {"table": "materials", "columns": ["code", "name", "state", "shortage"]})
-    part = {"title": "What is missing", "set": "d1", "chart": "bars", "labels": "code", "values": ["orders"]}
-    count = calls("ask_table", **NOTHING | {"table": "materials", "columns": ["code", "state", "orders"]})
-    file = {"title": "Missing materials", "files": ["excel", "pdf"], "parts": [part]}
+    rows = calls("ask_table", **NOTHING | {"table": "materials", "columns": ["code", "name", "state", "orders"]})
+    part = PART | {"title": "What is missing", "front": True, "chart": "bars", "labels": "code", "values": ["orders"]}
+    of = REPORT | {"title": "Missing materials", "files": ["excel", "pdf"], "figures": [COUNT], "parts": [part],
+                   "headline": "[[k1]] materials are asked for"}  # fmt: skip
     report = ask(c, "Send me an Excel and a PDF of what is missing, and every day at seven", Made(
-        count, calls("make_report", **file, words="[[a1]] materials are asked for."),
-        calls("propose_report", **file, days=["every_day"], hour="07:00"), says(SENT)))  # fmt: skip
+        rows, calls("make_report", **of), calls("propose_report", **KEEP), says(SENT)))  # fmt: skip
     alert = ask(c, "Tell me when something new runs short", Made(
         short, calls("propose_alert", title="Something new runs short", set="d1", column="shortage", op="above", value="0"),
         says(ALERT)))  # fmt: skip
@@ -109,8 +110,9 @@ def made(c):
         r = post(c, "/api/ai/do", key=x["asks"][-1]["key"], symbol="p1", yes=x is not task)
         assert r.status_code == 200, r.json()
     out["did"] = [said(c.get(f"/api/ai/talks/{x['key']}"))["asks"][-1]["did"] for x in (report, alert, task)]
-    Regular.objects.exclude(next_at=None).update(next_at="2026-12-02T04:00:00Z")
     out["mine"] = said(c.get("/api/ai/mine"))
+    for x in out["mine"]["regulars"]:  # a day that stands still here, and goes by for whoever runs this test
+        x |= {"next": x["next"] and "2026-12-02T04:00:00Z", "making": False}
     return out
 
 

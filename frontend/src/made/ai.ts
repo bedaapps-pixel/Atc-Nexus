@@ -199,7 +199,7 @@ export const aiAnswers = {
   "mine": {
     "there": true,
     "regulars": [
-      {"id": 2, "kind": "alert", "title": "Something new runs short", "days": [], "on": true, "version": 1, "hour": null, "next": null, "lastAt": null, "last": "", "files": [], "what": "Material Explorer: Shortage of the Period above 0"},
+      {"id": 2, "kind": "alert", "title": "Something new runs short", "days": [], "on": true, "version": 1, "hour": null, "next": null, "lastAt": null, "last": "", "asked": false, "making": false, "files": [], "what": "Material Explorer: Shortage of the Period above 0"},
       {
         "id": 1,
         "kind": "report",
@@ -211,6 +211,8 @@ export const aiAnswers = {
         "next": "2026-12-02T04:00:00Z",
         "lastAt": null,
         "last": "",
+        "asked": false,
+        "making": false,
         "files": ["excel", "pdf"],
         "what": "What is missing",
       },

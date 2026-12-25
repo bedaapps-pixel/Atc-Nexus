@@ -7,7 +7,7 @@ What goes out passes through the ledger, cell by cell: a figure with its symbol,
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from functools import cached_property
@@ -22,15 +22,30 @@ from planning.reports.frame import Source
 from planning.search import typed, wanted
 
 from .ledger import Ledger, lines_of, plain
-from .looks import OF_WORD, of_field
+from .looks import OF_WORD, of_field, rank
 from .names import ARABIC, hidden
-from .query import HOWS, OPS, UNIT, Found, Out, Query, Refused, Without, in_words, run, source_of
+from .query import (
+    HOWS,
+    OPS,
+    UNIT,
+    Found,
+    Out,
+    Query,
+    Refused,
+    Without,
+    called_otherwise,
+    in_order,
+    in_words,
+    run,
+    source_of,
+)
 from .tables import IN_BRACKETS, NAMELESS, TABLES
 
 READ_MOST = 25  # rows of an answer that go out
 LOOKED_MOST = 12  # of one table, where a thing is looked at in several
 FOUND_MOST = 8  # of each kind
 POINTS_MOST = 24  # of a chart
+SERIES_MOST = 6  # of one that is split
 CHARTS = ("bars", "stacked", "line")
 
 
@@ -61,6 +76,10 @@ class Desk:
     def said(self, text: str) -> str:
         """What a file says, in which a code or a supplier can stand, too."""
         return self.ledger.text(hidden(text, self.batch, self.ledger, people=False))
+
+    def known(self, text: str) -> str:
+        """Words of a set-up that the person gave once, with a symbol for every name, people too."""
+        return hidden(text, self.batch, self.ledger)
 
     @cached_property
     def today(self) -> date:
@@ -120,7 +139,11 @@ def _cell(desk: Desk, c: Out, value: Any, unit: str, about: str, source: str) ->
 
 
 def ask_table(desk: Desk, given: Mapping[str, Any]) -> str:
-    return told(desk, desk.ask(query_of(desk, given)))
+    query = query_of(desk, given)
+    found = desk.ask(query)
+    if not found.fits:
+        called_otherwise(query, desk.source(query))
+    return told(desk, found)
 
 
 def query_of(desk: Desk, given: Mapping[str, Any]) -> Query:
@@ -361,53 +384,96 @@ def in_english(said: str) -> str:
     return said
 
 
+def set_of(desk: Desk, symbol: str) -> Query:
+    there = desk.ledger.sets.get(symbol.strip().strip("[]"))
+    if there is None or "table" not in there:
+        raise Refused(f"There is no set “{symbol}”. Ask a table first.")
+    return Query.of({k: v for k, v in there.items() if k != "revision"})
+
+
 def draw(desk: Desk, given: Mapping[str, Any]) -> str:
     """The provider says which columns; every point is put in by Nexus, from the set as it was asked for."""
-    kept = desk.ledger.sets.get(given["set"].strip().strip("[]"))
-    if kept is None:
-        raise Refused(f"There is no set “{given['set']}”.")
-    chart = chart_of(desk, Query.of({k: v for k, v in kept.items() if k != "revision"}), given)
+    chart = chart_of(desk, set_of(desk, given["set"]), given | {"title": in_english(given["title"])})
     symbol = desk.ledger.show("c", chart | {"set": given["set"].strip().strip("[]")})
     return f"{symbol} is drawn. Put [[{symbol}]] on a line of its own where it belongs."
+
+
+def in_time(found: Found, labels: str) -> Found:
+    """Time runs from left to right in a chart, however its rows are sorted."""
+    by = next((i for i, c in enumerate(found.columns) if c.id == labels and c.kind in ("date", "month")), None)
+    return found if by is None else replace(found, rows=in_order(found.rows, lambda row: row[by], down=False))
 
 
 def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, Any]:
     found = desk.ask(query)
     at = {c.id: i for i, c in enumerate(found.columns)}
-    if strange := [x for x in (given["labels"], *given["values"]) if x not in at]:
+    split = given.get("split", "")
+    if strange := [x for x in (given["labels"], *given["values"], *filter(None, [split])) if x not in at]:
         raise Refused(f"The set has no column {', '.join(strange)}. It has: {', '.join(at)}.")
     if not given["values"] or any(found.columns[at[x]].kind != "number" for x in given["values"]):
         raise Refused("Only columns of numbers can be drawn as values.")
     if not found.rows:
         raise Refused("The set is empty: there is nothing to draw.")
-    if len(found.rows) > POINTS_MOST:
-        raise Refused(f"A chart has {POINTS_MOST} points at most. Ask for fewer rows, with a limit or by groups.")
-    units = {_unit(found, row, x) for row in found.rows for x in given["values"]}
+    units = {unit_of(found, row, x) for row in found.rows for x in given["values"]}
     if len(units) > 1:
         raise Refused("One chart has one unit. Filter the set by one uom, or draw a column that is a number of rows.")
     label = found.columns[at[given["labels"]]]
-    labels = [row[at[given["labels"]]] for row in found.rows]
+    found = in_time(found, label.id)
+    if split:
+        labels, series = _split(found, at, given["labels"], given["values"], split)
+    else:
+        labels = [row[at[given["labels"]]] for row in found.rows]
+        series = [{"id": x, "name": found.columns[at[x]].head, "look": _look(found.columns[at[x]]),
+                   "values": [_point(row[at[x]]) for row in found.rows]} for x in given["values"]]  # fmt: skip
+    if len(labels) > POINTS_MOST:
+        raise Refused(f"A chart has {POINTS_MOST} points at most. Ask for fewer rows, with a limit or by groups.")
     # One series over the states of Nexus wears their colours.
     looks = [OF_WORD.get(x, "") if isinstance(x, str) else "" for x in labels]
     return {
-        "title": in_english(given["title"]),
+        "title": given["title"],
         "kind": given["kind"],
         "unit": units.pop(),
         "by": label.id,
         "labels": [plain(x) if x not in (None, UNKNOWN) else "Not known" for x in labels],
         "labelKind": label.kind,
-        "looks": looks if len(given["values"]) == 1 and all(looks) else None,
-        "series": [{"id": x, "name": found.columns[at[x]].head, "look": _look(found.columns[at[x]]),
-                    "values": [_point(row[at[x]]) for row in found.rows]} for x in given["values"]],
+        "looks": looks if len(series) == 1 and all(looks) else None,
+        "series": series,
         "about": in_words(query),
-    }  # fmt: skip
+    }
+
+
+def _split(
+    found: Found, at: Mapping[str, int], by: str, values: Sequence[str], split: str
+) -> tuple[list[Any], list[dict[str, Any]]]:
+    """One column of numbers told apart by the words of another: the orders of each month, by their state."""
+    if len(values) != 1:
+        raise Refused("With split a chart has one column of values.")
+    cells: dict[tuple[Any, Any], Any] = {}
+    for row in found.rows:
+        key = row[at[by]], row[at[split]]
+        if key in cells:
+            raise Refused(f"Group the set by {by} and {split} alone: a pair of them stands in several rows.")
+        cells[key] = row[at[values[0]]]
+    labels = [*dict.fromkeys(k for k, _ in cells)]
+    words = [*dict.fromkeys(w for _, w in cells)]
+    if len(words) > SERIES_MOST:
+        raise Refused(f"A chart is split into {SERIES_MOST} at most, and “{split}” has {len(words)}. Filter the set.")
+    words.sort(key=lambda w: rank(w) if isinstance(w, str) else 99)
+    c = found.columns[at[values[0]]]
+    none = 0 if c.how in ("count", "different", "sum") else None  # nothing there, and not: not known
+    out = []
+    for w in words:
+        name = str(plain(w)) if w not in (None, "", UNKNOWN) else "Not known"
+        out.append({"id": name, "name": name, "look": OF_WORD.get(name, ""),
+                    "values": [_point(cells.get((k, w), none)) for k in labels]})  # fmt: skip
+    return labels, out
 
 
 def _look(c: Out) -> str:
     return of_field(c.field.id) if c.field and c.field.adds and c.how != "different" else ""
 
 
-def _unit(found: Found, row: Sequence[Any], name: str) -> str:
+def unit_of(found: Found, row: Sequence[Any], name: str) -> str:
     c = next(c for c in found.columns if c.id == name)
     if c.field and c.field.adds and c.how != "different":
         return next((row[i] for i, x in enumerate(found.columns) if x.id == UNIT), "")
@@ -469,6 +535,9 @@ ASKED = {
     "from_month": a_text("The first of them, as 2027-01. Empty: the month of the files"),
 }  # fmt: skip
 
+SPLIT = ("Else empty. A column whose words become the series, such as state for the orders of each month by state: "
+         "then the set is grouped by labels and split, and values is one column")  # fmt: skip
+
 TOOLS = [
     a_tool("find", "Finds orders, materials, suppliers, purchase orders and SEC items by a part of their name or of a "
           "description, and gives their symbols. Only for what the person typed that is not a symbol yet.",
@@ -488,7 +557,8 @@ TOOLS = [
           set=a_text("The set, such as d1"), title=a_text("A few words, without figures"),
           kind=a_text("line: over months. stacked: parts of a whole", enum=[*CHARTS]),
           labels=a_text("The column whose values stand along the axis"),
-          values=a_list("One to four columns of numbers, all in one unit")),
+          values=a_list("One to four columns of numbers, all in one unit"),
+          split=a_text(SPLIT)),
 ]  # fmt: skip
 
 DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = {

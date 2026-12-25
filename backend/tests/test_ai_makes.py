@@ -5,13 +5,14 @@ the person, and no name leaves Nexus on the way."""
 import io
 import json
 import uuid
+import zipfile
 from datetime import date, datetime, time, timedelta
 
 import pytest
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from ai import regular
+from ai import papers, regular
 from ai.asker import answer
 from ai.ledger import Ledger
 from ai.management.commands.assist import clean_up, take
@@ -92,7 +93,16 @@ def kept(d: Desk, symbol: str) -> dict:
 
 
 SHORT = {"table": "materials", "columns": ["code", "state", "shortage"]}
-PART = {"title": "Materials", "set": "d1", "chart": "none", "labels": "", "values": []}
+PART = {
+    "title": "Materials", "about": "", "set": "d1", "front": False, "table": True, "columns": [], "under": "",
+    "rows": 0, "chart": "none", "labels": "", "values": [], "split": "",
+}  # fmt: skip
+REPORT = {
+    "title": "Missing", "dated": False, "files": ["excel"], "paper": "as_fits", "headline": "", "below": "",
+    "words": "", "figures": [], "decide": "", "parts": [PART],
+}  # fmt: skip
+KEEP = {"report": "f1", "keep_as": "", "when": "on_days", "days": ["every_day"], "hour": "07:00"}
+COUNT = {"set": "d1", "column": "", "label": "materials are asked for", "show": True}
 
 
 def asks(c, question, *said) -> dict:
@@ -147,14 +157,14 @@ def test_a_file_is_made_and_only_its_person_takes_it(c, two):
     x = asks(
         c, "Give me Excel and PDF of what is missing",
         calls("ask_table", **NOTHING | SHORT),
-        calls("make_report", title="What is missing", files=["excel", "pdf"], words="Of [[M1]] too little is there.",
-              parts=[chart, PART]),
+        calls("make_report", **REPORT | {"title": "What is missing", "files": ["excel", "pdf"], "figures": [COUNT],
+                                         "headline": "Of [[M1]] too little is there", "parts": [chart, PART]}),
         says("Here it is.\n\n[[f1]]"),
     )  # fmt: skip
     put = x["answer"]["places"]["f1"]
     assert (put["what"], put["files"]) == ("paper", ["excel", "pdf"])
     r = c.get(f"/api/ai/papers/{put['paper']}.xlsx")
-    assert r.status_code == 200 and "What%20is%20missing" in r["Content-Disposition"].replace(" ", "%20")
+    assert r.status_code == 200 and r["Content-Disposition"] == 'attachment; filename="What is missing.xlsx"'
     book = load_workbook(io.BytesIO(r.content))
     text = "\n".join(str(v) for s in book for row in s.iter_rows(values_only=True) for v in row)
     for there in ("RM-01", "RM-02", "What is missing", "too little is there"):
@@ -174,7 +184,7 @@ def test_a_file_is_made_and_only_its_person_takes_it(c, two):
 def test_a_file_that_nobody_asked_for_is_not_there(c, two):
     d = desk()
     rows(d, **SHORT)
-    does(d, "make_report", title="Missing", files=["excel"], words="", parts=[PART])
+    does(d, "make_report", **REPORT)
     key = Paper.objects.get().key
     assert c.get(f"/api/ai/papers/{key}.xlsx").status_code == 200
     assert c.get(f"/api/ai/papers/{key}.pdf").status_code == 404
@@ -184,9 +194,12 @@ def test_who_may_not_take_files_out_gets_none(c, two):
     reader = signed_in("omar", "assistant")
     d = desk("omar")
     rows(d, **SHORT)
-    for tool, more in (("make_report", {"words": ""}), ("propose_report", {"days": ["every_day"], "hour": "07:00"})):
-        said = refuses(d, tool, title="Missing", files=["excel"], parts=[PART], **more)
-        assert "may not take files out" in said
+    for tool, given in (
+        ("make_report", REPORT),
+        ("propose_report", KEEP),
+        ("make_again", {"report": "f1", "files": []}),
+    ):
+        assert "may not take files out" in refuses(d, tool, **given)
     assert Paper.objects.count() == 0
     assert reader.get(f"/api/ai/papers/{uuid.uuid4()}.xlsx").status_code == 403
 
@@ -194,21 +207,178 @@ def test_who_may_not_take_files_out_gets_none(c, two):
 def test_a_figure_by_hand_does_not_come_into_a_file(two):
     d = desk()
     rows(d, **SHORT)
-    given = {"title": "Missing", "files": ["pdf"], "parts": [PART]}
-    assert "by hand" in refuses(d, "make_report", words="There are 12 of them.", **given)
-    assert "by hand" in refuses(d, "make_report", words="", **given | {"title": "The worst 5"})
-    assert "no set" in refuses(d, "make_report", words="", **given | {"parts": [PART | {"set": "d9"}]})
+    assert "by hand" in refuses(d, "make_report", **REPORT | {"headline": "There are 12 of them"})
+    assert "by hand" in refuses(d, "make_report", **REPORT | {"title": "The worst 5"})
+    assert "[[k1]]" in refuses(d, "make_report", **REPORT | {"headline": "[[a1]] are missing"})
+    assert "no figure [[k2]]" in refuses(d, "make_report", **REPORT | {"headline": "[[k2]]", "figures": [COUNT]})
+    assert "no set" in refuses(d, "make_report", **REPORT | {"parts": [PART | {"set": "d9"}]})
+
+
+# ------------------------------------------------------------------ a report as the person wants it
+
+
+def book_of(d: Desk, symbol: str):
+    return load_workbook(io.BytesIO(Paper.objects.get(key=d.ledger.shown[symbol]["paper"]).excel))
+
+
+def cells(sheet) -> list:
+    return [v for row in sheet.iter_rows(values_only=True) for v in row if v is not None]
+
+
+def test_a_report_has_the_name_that_the_person_gave_it(c, two):
+    """Letter for letter, in any language and with its numbers; and what no file can be called is left out."""
+    d = desk()
+    rows(d, **SHORT)
+    d.ledger.typed.append("اعمل تقرير اسمه «متابعة الأسبوع 52» و تقرير تاني: Week 52: A/B")
+    for title, name in (("متابعة الأسبوع 52", "متابعة الأسبوع 52"), ("Week 52: A/B", "Week 52 A B")):
+        does(d, "make_report", **REPORT | {"title": title})
+        of = Paper.objects.order_by("-pk").first()
+        assert (of.title, papers.file_name(of)) == (title, name)
+    does(d, "make_report", **REPORT | {"dated": True})
+    assert papers.file_name(Paper.objects.order_by("-pk").first()) == "Missing 02 Dec 2026"
+    assert "letter for letter" in refuses(d, "make_report", **REPORT | {"title": "متابعة الشهر"})
+
+
+def test_the_parts_the_columns_and_their_order_are_those_that_were_asked_for(two):
+    d = desk()
+    rows(d, "materials", columns=["code", "name", "state", "demand", "shortage"])
+    part = PART | {"title": "By state", "columns": [{"column": "shortage", "head": "To buy"},
+                                                    {"column": "code", "head": ""}], "under": "state"}  # fmt: skip
+    does(d, "make_report", **REPORT | {"parts": [part, PART | {"title": "All of them"}]})
+    book = book_of(d, "f1")
+    assert book.sheetnames == ["Summary", "By state", "All of them"]
+    heads = [x.value for x in book["By state"][5]]
+    assert heads == ["State", "To buy", "Material Code", "UoM"]  # no quantity without its unit
+    assert {"RM-01", "RM-02"} <= {*cells(book["By state"])}
+    assert "no column" in refuses(d, "make_report", **REPORT | {"parts": [PART | {"under": "supplier"}]})
+
+
+@pytest.mark.parametrize("kind", ["bars", "lying", "line", "area", "ring", "stacked", "lying_stacked"])
+def test_every_chart_is_drawn_in_both_files(two, kind):
+    d = desk()
+    rows(d, "readiness", group_by=["month", "state"], measures=[{"how": "count", "column": ""}])
+    rows(d, "readiness", group_by=["state"], measures=[{"how": "count", "column": ""}])
+    split = kind != "ring"
+    part = PART | {"title": "Orders", "set": "d1" if split else "d2", "front": True, "chart": kind, "values": ["count"],
+                   "labels": "month" if split else "state", "split": "state" if split else ""}  # fmt: skip
+    does(d, "make_report", **REPORT | {"files": ["excel", "pdf"], "parts": [part]})
+    of = Paper.objects.get()
+    assert bytes(of.pdf).startswith(b"%PDF")
+    with zipfile.ZipFile(io.BytesIO(of.excel)) as z:
+        assert "xl/charts/chart1.xml" in z.namelist()
+    if split:  # each month a row, each state a column, and what they come to together
+        told = [*book_of(d, "f1")["Orders"].iter_rows(min_row=5, values_only=True)]
+        assert told[0][0] == "Month of Start" and told[0][-1] == "All" and "Uncovered Shortage" in told[0]
+        assert (
+            sum(row[-1] for row in told[1:] if row[0] != "Total of the rows shown")
+            == Order.objects.filter(batch=d.batch).count()
+        )
+
+
+def test_time_runs_from_left_to_right_in_a_chart(two):
+    d = desk()
+    does(d, "find", text="RM-01")
+    rows(d, "projection", columns=["month", "closing"], where=[{"column": "code", "op": "is", "values": ["M1"]}],
+         sort_by="month")  # fmt: skip
+    does(d, "draw", set="d1", title="Balance", kind="line", labels="month", values=["closing"], split="")
+    labels = d.ledger.shown["c1"]["labels"]
+    assert len(labels) == 6 and labels == sorted(labels)
+
+
+@pytest.mark.parametrize("down", [True, False])
+def test_the_figures_of_a_split_chart_stand_beside_their_own_month(c, clock, down):
+    """Sorted either way, the sheet and the chart say the same of every month."""
+    orders = [order_row(f"P/MO/1000{i}", date(2026, 12, 5) + timedelta(days=31 * m), 7, so=f"S-{i}")
+              for i, m in enumerate((0, 1, 1, 2, 2, 2, 3))]  # fmt: skip
+    publish(c, fixture(orders=orders), FIRST.isoformat())
+    d = desk()
+    rows(d, "readiness", group_by=["month", "state"], measures=[{"how": "count", "column": ""}], sort_by="month",
+         largest_first=down)  # fmt: skip
+    part = PART | {"title": "Orders", "chart": "stacked", "values": ["count"], "labels": "month", "split": "state"}
+    does(d, "make_report", **REPORT | {"parts": [part]})
+    there = [
+        r
+        for r in book_of(d, "f1")["Orders"].iter_rows(min_row=5, values_only=True)
+        if r[0] != "Total of the rows shown"
+    ]
+    months = {r[0].date(): sum(x or 0 for x in r[1:-1]) for r in there[1:]}
+    assert months == {date(2026, 12, 1): 1, date(2027, 1, 1): 2, date(2027, 2, 1): 3, date(2027, 3, 1): 1}
+    drawn = papers.make(d.site, d.user, Paper.objects.get().recipe, d)  # and once more, from what is kept
+    assert bytes(drawn.excel)[:2] == b"PK"
+
+
+def test_a_chart_that_would_mislead_is_refused(two):
+    d = desk()
+    rows(d, "materials", columns=["code", "closing"])
+    ring = PART | {"chart": "ring", "labels": "code", "values": ["closing"]}
+    assert "below 0" in refuses(d, "make_report", **REPORT | {"parts": [ring]})
+    assert "needs a chart" in refuses(d, "make_report", **REPORT | {"parts": [PART | {"front": True}]})
+
+
+def test_a_report_is_changed_by_a_sentence_and_asked_for_by_its_name(c, two):
+    d = desk()
+    rows(d, "materials", columns=["code", "shortage"], where=[{"column": "shortage", "op": "above", "values": ["0"]}])
+    d.ledger.typed.append("Call it Weekly 7")
+    does(d, "make_report", **REPORT | {"title": "Weekly 7", "figures": [COUNT], "headline": "[[k1]] are missing"})
+    assert d.ledger.faults("Weekly 7 is ready.") == [] and d.ledger.faults("All 7 are ready.")
+    # Another conversation, on another day: the name leads to the set-up, and its sets can be asked anew.
+    d = desk()
+    assert "R1 | Weekly 7 | made on" in does(d, "my_reports", report="")
+    said = does(d, "my_reports", report="R1")
+    assert "d1: table materials; where shortage above 0" in said and "headline: “[[k1]] are missing”" in said
+    again = REPORT | {"title": "Weekly 7", "figures": [COUNT], "headline": "[[k1]] are missing", "files": ["pdf"]}
+    does(d, "make_report", **again)
+    does(d, "make_again", report="R1", files=["excel"])
+    assert Paper.objects.filter(title="Weekly 7").count() == 3
+    assert "no report" in refuses(d, "make_again", report="R9", files=[])
+    # What somebody else has is not there.
+    signed_in("chief", is_superuser=True)
+    assert "Weekly" not in does(desk("chief"), "my_reports", report="")
+
+
+def test_no_name_leaves_with_a_set_up(two):
+    d = desk()
+    does(d, "find", text="RM-01")
+    rows(d, "materials", columns=["code", "shortage"], where=[{"column": "code", "op": "is", "values": ["M1"]}])
+    d.ledger.typed.append("All of M1")
+    does(d, "make_report", **REPORT | {"title": "All of [[M1]]", "headline": "What [[M1]] needs"})
+    assert Paper.objects.get().title == "All of RM-01"
+    said = does(d, "my_reports", report="f1") + does(d, "my_reports", report="")  # `does` looks for the names
+    assert "where code is M1" in said and "All of M1" in said
+
+
+def test_the_report_of_nexus_itself(c, two):
+    d = desk()
+    said = does(d, "my_reports", report="")
+    assert "R1 | Shortages and orders at risk | Nexus' own" in said
+    does(d, "make_again", report="R1", files=[])
+    of = Paper.objects.get()
+    assert bytes(of.pdf).startswith(b"%PDF")
+    text = [str(x) for x in cells(book_of(d, "f1")["Summary"])]
+    states = [*Order.objects.filter(batch=d.batch).values_list("state", flat=True)]
+    held = sum(x in ("late", "short") for x in states) or None
+    line = next(x for x in text if "cannot start on their day" in x)
+    assert line.endswith(f"of {len(states)} open orders cannot start on their day"), (line, held)
+    assert any(x.startswith("Buy ") for x in text)
+
+
+def test_a_state_that_nothing_is_in_today_is_no_fault_of_a_report(two):
+    d = desk()
+    assert "is called that" in refuses(d, "ask_table", **NOTHING | {
+        "table": "materials", "where": [{"column": "state", "op": "is", "values": ["Runs shorter"]}]})  # fmt: skip
+    of = Query("materials", where=(("state", "is", ("To check",)),))
+    assert papers.figure_of(d, {"query": of.kept(), "column": "", "label": "", "show": True}).said == "0"
 
 
 # ------------------------------------------------------------------ reports at an hour
 
 
-def scheduled(c, **more):
+def scheduled(c, name="Missing every morning", **more):
     return asks(
         c, "Send me what is missing every day at seven",
         calls("ask_table", **NOTHING | SHORT),
-        calls("propose_report", **{"title": "Missing every morning", "files": ["excel"], "parts": [PART],
-                                   "days": ["every_day"], "hour": "07:00"} | more),
+        calls("make_report", **REPORT | {"title": name}),
+        calls("propose_report", **KEEP | more),
         says("Press the button and it comes.\n\n[[p1]]"),
     )  # fmt: skip
 
@@ -227,14 +397,14 @@ def test_a_report_comes_at_its_hour_and_only_after_the_press(c, two, clock):
     of.refresh_from_db()
     assert of.last == "sent" and timezone.localtime(of.next_at).day == 4
     told = Notice.objects.get(kind="paper")
-    assert told.to == of.user and Paper.objects.get().key == uuid.UUID(told.detail["paper"])
+    assert told.to == of.user and Paper.objects.order_by("-pk").first().key == uuid.UUID(told.detail["paper"])
     post(c, "/api/sign-in", name="planner", password=PASSWORD)  # it is another day
     r = c.get("/api/notices").json()["rows"][0]
     assert (r["kind"], r["of"]["title"]) == ("paper", "Missing every morning")
 
 
 def test_a_report_after_every_new_plan(c, two):
-    presses(c, scheduled(c, days=[], hour=""))
+    presses(c, scheduled(c, when="after_every_plan", days=[], hour=""))
     assert regular.round_of() == 0  # not of the plan that is in use already
     publish(c, fixture(orders=A), SECOND.isoformat())
     assert regular.round_of() == 1 and regular.round_of() == 0
@@ -259,7 +429,7 @@ def test_a_right_that_was_taken_away_ends_the_reports(c, two, clock):
     clock(of.next_at)
     assert regular.round_of() == 1
     of.refresh_from_db()
-    assert of.last == "not_allowed" and Paper.objects.count() == 0 and Notice.objects.count() == 0
+    assert of.last == "not_allowed" and Paper.objects.count() == 1 and Notice.objects.count() == 0
 
 
 def test_a_press_after_the_right_was_taken_away_does_nothing(c, two):
@@ -284,7 +454,30 @@ def test_a_report_is_changed_turned_off_and_removed_by_its_person_alone(c, two, 
     clock(timezone.now() + timedelta(days=30))
     assert regular.round_of() == 0
     post(c, "/api/sign-in", name="planner", password=PASSWORD)
+    assert post(c, at, version=3, now=True).status_code == 409  # it is turned off
     assert post(c, at, version=3, remove=True).json()["regulars"] == []
+
+
+def test_a_report_is_kept_under_its_name_and_made_when_it_is_asked_for(c, two, clock):
+    presses(c, scheduled(c, when="only_when_asked", days=[], hour=""))
+    of = Regular.objects.get()
+    assert of.asked and regular.said_of(of)["asked"]
+    publish(c, fixture(orders=A), SECOND.isoformat())
+    assert regular.round_of() == 0  # a new plan is nothing to it
+    r = post(c, f"/api/ai/regulars/{of.pk}", version=1, now=True)
+    assert r.status_code == 200 and r.json()["regulars"][0]["making"]
+    assert regular.round_of() == 1 and regular.round_of() == 0
+    of.refresh_from_db()
+    assert of.last == "sent" and Notice.objects.filter(kind="paper").count() == 1
+    # The same name once more is the same report, changed.
+    x = scheduled(c)
+    assert ("Replaces", "The report you keep under this name") in [
+        (y["field"], y["after"]) for y in x["answer"]["places"]["p1"]["says"]]  # fmt: skip
+    presses(c, x)
+    now = Regular.objects.get()
+    assert (now.pk, now.version, now.asked, now.days) == (of.pk, of.version + 1, False, [*range(7)])
+    r = post(c, f"/api/ai/regulars/{of.pk}", version=2, days=[], hour=None, asked=True).json()["regulars"][0]
+    assert r["asked"] and r["next"] is None
 
 
 @pytest.mark.parametrize(
@@ -303,7 +496,7 @@ def test_the_next_turn(days, now, then):
 
 def test_one_that_fails_keeps_no_other_waiting(c, two, clock, monkeypatch):
     presses(c, scheduled(c))
-    presses(c, scheduled(c, title="Another"))
+    presses(c, scheduled(c, "Another"))
     make, seen = regular.papers.make, []
 
     def fails(site, user, recipe, *rest):
@@ -440,15 +633,14 @@ def test_all_that_is_made_is_in_english(two):
     """The owner, 25 December 2026. Only an answer, and a message for a supplier who reads it, may be in Arabic."""
     d, said = desk(), "النواقص"
     does(d, "ask_table", **NOTHING | {"table": "materials"})
-    part = {"title": "Short", "set": "d1", "chart": "none", "labels": "", "values": []}
-    report = {"title": "Short", "files": ["pdf"], "words": "", "parts": [part]}
     task = {"title": "Call", "words": "", "person": "me", "about": "", "due": ""}
     alert = {"title": said, "set": "d1", "column": "", "op": "anything", "value": ""}
-    chart = {"title": said, "set": "d1", "kind": "bars", "labels": "code", "values": ["demand"]}
+    chart = {"title": said, "set": "d1", "kind": "bars", "labels": "code", "values": ["demand"],
+             "split": ""}  # fmt: skip
     for name, given in (
-        ("make_report", report | {"title": said}), ("make_report", report | {"words": said}),
-        ("make_report", report | {"parts": [part | {"title": said}]}), ("draw", chart),
-        ("propose_report", report | {"title": said, "days": [], "hour": ""}), ("propose_alert", alert),
+        ("make_report", REPORT | {"title": said}), ("make_report", REPORT | {"words": said}),
+        ("make_report", REPORT | {"headline": said}), ("make_report", REPORT | {"parts": [PART | {"title": said}]}),
+        ("make_report", REPORT | {"figures": [COUNT | {"label": said}]}), ("draw", chart), ("propose_alert", alert),
         ("propose_task", task | {"title": said}), ("propose_task", task | {"words": said}),
         ("open_page", {"set": "d1", "title": said, "save": True}),
     ):  # fmt: skip
@@ -509,7 +701,7 @@ def test_every_tool_says_every_field_and_allows_no_other():
 def test_files_are_kept_as_long_as_the_questions(c, two, clock):
     d = desk()
     rows(d, **SHORT)
-    does(d, "make_report", title="Missing", files=["excel"], words="", parts=[PART])
+    does(d, "make_report", **REPORT)
     Paper.objects.update(at=timezone.now())
     clean_up()
     assert Paper.objects.count() == 1

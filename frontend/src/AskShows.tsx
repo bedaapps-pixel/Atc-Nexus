@@ -23,7 +23,7 @@ export function Beneath({ of, all, onPress }: { of: Asked; all: ReturnType<typeo
 }
 
 const labelOf = (x: Drawn, label: Drawn["labels"][number], format: Format) =>
-  label === null ? "—" : x.labelKind === "month" ? format.monthShort(String(label).length === 7 ? `${label}-01` : String(label)) : figure({ value: label, kind: x.labelKind, unit: "" }, format);
+  label === null ? "—" : x.labelKind === "month" && /^\d/.test(String(label)) ? format.monthShort(String(label).length === 7 ? `${label}-01` : String(label)) : figure({ value: label, kind: x.labelKind, unit: "" }, format);
 
 function Drawing({ of }: { of: Drawn }) {
   const { format } = useHadi();

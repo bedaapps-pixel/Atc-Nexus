@@ -3,7 +3,6 @@ answers it is another container (`management/commands/assist.py`), and only that
 
 from __future__ import annotations
 
-import re
 import uuid
 from collections.abc import Mapping
 from datetime import timedelta
@@ -26,6 +25,7 @@ from team.rights import GIVEN, RIGHTS, may, rights_of, role
 
 from . import makes, money, regular
 from .models import Ask, Paper, Regular, Setting, Spent, Talk
+from .papers import file_name
 
 QUESTION_MOST = 2000  # letters
 GOES_ON = timedelta(hours=8)  # so long the panel opens with the last conversation
@@ -204,12 +204,14 @@ def _mine_all(user: User) -> dict[str, Any]:
 
 @call("POST", right="assistant")
 def change_regular(request: HttpRequest, pk: int) -> dict[str, Any]:
-    """`on`, `days` with `hour`, or `remove`."""
+    """`on`, `days` with `hour`, `asked`, `now`, or `remove`."""
     data, user = body(request), request.user
     if type(version := data.get("version")) is not int:
         raise Stop(400, "bad_request", UNREADABLE)
     if data.get("remove") is True:
         regular.remove(user, pk, version)
+    elif data.get("now") is True:
+        regular.soon(user, pk, version)
     elif isinstance(data.get("on"), bool):
         regular.change(user, pk, version, on=data["on"])
     else:
@@ -217,7 +219,7 @@ def change_regular(request: HttpRequest, pk: int) -> dict[str, Any]:
             days, hour = regular.when_of(data.get("days"), data.get("hour"))
         except ValueError as e:
             raise Stop(400, "bad_request", str(e)) from None
-        regular.change(user, pk, version, days=days, hour=hour)
+        regular.change(user, pk, version, days=days, hour=hour, asked=data.get("asked") is True and not days)
     return _mine_all(user)
 
 
@@ -229,8 +231,7 @@ def _paper(request: HttpRequest, key: uuid.UUID, of: str, kind: str, end: str) -
     told = {"report": there.title, "revision": there.revision, "rows": there.rows, "shown": "Made by Ask AI"}
     note(request.user.username, "exported", "assistant", **told)
     response = HttpResponse(bytes(getattr(there, of)), content_type=kind)
-    bare = re.sub(r"[^\w \-]", " ", there.title).strip() or "report"
-    response["Content-Disposition"] = content_disposition_header(True, f"Nexus {bare} {there.cutoff}.{end}")
+    response["Content-Disposition"] = content_disposition_header(True, f"{file_name(there)}.{end}")
     return response
 
 

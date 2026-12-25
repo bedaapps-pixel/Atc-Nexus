@@ -94,6 +94,7 @@ class Paper(models.Model):
     key = models.UUIDField(unique=True, default=uuid.uuid4)
     user = account()
     title = models.CharField(max_length=100)
+    recipe = models.JSONField()  # its set-up (`papers.py`), so that it can be made again, changed or not
     at = models.DateTimeField(default=timezone.now, db_index=True)
     revision = models.PositiveIntegerField()
     cutoff = models.DateField()
@@ -118,6 +119,7 @@ class Regular(models.Model):
     recipe = models.JSONField()  # of a report as in `papers.py`; of an alert its query, and what has to hold of a row
     days = models.JSONField(default=list)  # 0 is Monday. None of them: after every new plan
     hour = models.TimeField(null=True)  # in Riyadh
+    asked = models.BooleanField(default=False)  # a report that is only kept: made when its person asks for it
     on = models.BooleanField(default=True)
     version = models.PositiveIntegerField(default=1)
     made_at = models.DateTimeField(default=timezone.now)

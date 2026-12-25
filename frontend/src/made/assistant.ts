@@ -70,7 +70,7 @@ export class Assistant {
     const [report, alert] = real.did;
     return one.answer?.text === real.makes.task.answer.text ? { at, task: 1 } : one.answer?.text === real.makes.alert.answer.text ? alert!.p1! : report!.p1!;
   }
-  private changeRegular(id: number, { version, remove, ...to }: Record<string, unknown>): Said {
+  private changeRegular(id: number, { version, remove, now, ...to }: Record<string, unknown>): Said {
     const of = this.mine.regulars.find((r) => r.id === id);
     if (!of) return [404, { code: "gone", message: "This is not there any more: it was removed in another window." }];
     if (this.another && !this.refused) {
@@ -78,6 +78,12 @@ export class Assistant {
       of.version += 1;
     }
     if (of.version !== version) return [409, { code: "changed", message: "This was changed in another window. Look at it as it is now." }];
+    // Asked for now: the next reading finds it made.
+    if (now) {
+      const next = this.mine;
+      this.mine = { ...next, regulars: next.regulars.map((r) => (r.id === id ? { ...r, last: "sent" as const, lastAt: "2026-12-21T06:12:00Z" } : r)) };
+      return [200, { ...next, regulars: next.regulars.map((r) => (r.id === id ? { ...r, making: true } : r)) }];
+    }
     this.mine = { ...this.mine, regulars: this.mine.regulars.flatMap((r) => (r.id !== id ? [r] : remove ? [] : [{ ...r, ...to, version: r.version + 1 }])) };
     return [200, this.mine];
   }
