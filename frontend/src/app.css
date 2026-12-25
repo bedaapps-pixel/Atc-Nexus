@@ -2972,7 +2972,7 @@ a.nx-over-bar:hover {
     --nx-turn: 360deg;
   }
 }
-:root {
+.hd-root {
   --nx-ai-colours: var(--hd-brand), #35b6a5, #5f8dff, #b07cff, #ef7fb0, #f0a848, var(--hd-brand);
 }
 .hd-assistant .hd-askbox {

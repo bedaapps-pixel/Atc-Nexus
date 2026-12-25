@@ -38,3 +38,13 @@ it("no two files give rules to one name", () => {
   expect(files.size).toBeGreaterThan(300);
   expect([...files].filter(([, of]) => of.size > 1).map(([name]) => name).sort()).toEqual(SHARED);
 });
+
+it("no rule asks for a colour that is not there", () => {
+  // The colours of the library stand on .hd-root: whatever takes one over it, on :root, is thrown away whole by the browser, without a word.
+  const ours = globSync("src/**/*.css").map((f) => readFileSync(f, "utf8")).join("\n");
+  const library = readFileSync("node_modules/hadi-ui/dist/styles.css", "utf8");
+  for (const [, rules] of ours.matchAll(/^:root \{([^}]*)\}/gm)) expect(rules).not.toContain("var(--hd-");
+  const used = new Set([...ours.matchAll(/var\((--hd-[\w-]+)\)/g)].map((m) => m[1]!));
+  expect(used.size).toBeGreaterThan(20);
+  expect([...used].filter((name) => !new RegExp(`${name}\\s*:`).test(library + ours)).sort()).toEqual([]);
+});
