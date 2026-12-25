@@ -1,4 +1,5 @@
 import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Status, useHadi, type Format } from "hadi-ui";
+import { LifeBuoy } from "lucide-react";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
@@ -11,8 +12,10 @@ import { isOn } from "../switches";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { asksIn } from "../words/buying";
 import { TAKEN } from "../words/data";
+import { RESCUE } from "../words/rescue";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
+import { RescuePanel } from "./RescuePanel";
 import { stands, type Asked } from "./ReasonDialog";
 import { TasksAbout } from "./TasksAbout";
 
@@ -21,7 +24,7 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   n: number;
   /** Another number: a reason was written meanwhile, so it is read again. */
   turn: number;
-  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. */
+  /** The part to begin at: a kind of `TODO`, or `hands`, from the address. `rescue`: its rescue plan in place of the panel. */
   part: string;
   onPart: (part: string) => void;
   /** The months of the list, which the links keep. */
@@ -49,6 +52,8 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
       </SidePanel>
     );
   const o = data.order;
+  if (part === "rescue" && isOn("rescue"))
+    return <RescuePanel n={n} revision={plan.revision} months={months} onBack={(to) => onPart(to ?? "")} onClose={onClose} onFollow={onFollow} onStop={onStop} />;
   const start = ago(format, o.start, active.cutoff);
   return (
     <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={o.product} onClose={onClose} panelKey={o.ref}>
@@ -63,7 +68,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
-        <WhatToDo data={data} months={months} format={format} />
+        <WhatToDo data={data} months={months} format={format} onRescue={() => onPart("rescue")} />
         <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
@@ -125,10 +130,10 @@ interface Shown {
   format: Format;
 }
 /** All that holds it, what holds it most first, each with whom to ask, how much and by when. */
-function WhatToDo({ data, months, format }: Shown) {
+function WhatToDo({ data, months, format, onRescue }: Shown & { onRescue: () => void }) {
   if (!data.todo.length) return null;
   return (
-    <Section title={WHAT_TO_DO} level={3}>
+    <Section title={WHAT_TO_DO} level={3} end={isOn("rescue") && <Button icon={<LifeBuoy />} onClick={onRescue}>{RESCUE.open}</Button>}>
       <ol className="hd-lines nx-lines">{data.todo.map((t, i) => <Entry key={i} t={t} months={months} format={format} />)}</ol>
     </Section>
   );
