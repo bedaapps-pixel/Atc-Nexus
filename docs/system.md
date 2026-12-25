@@ -696,6 +696,9 @@ None of them has a tie to `Batch`: a plan that is published, brought back or del
 | Notice | | After 90 days |
 | Fault | Place, kind and version | A year after it last happened |
 | Event | | Never |
+| Ring | Person | Never; “as it was at first” empties it |
+
+**The ring of a person** (`Ring`, `planning/ring.py`) is one row beside the account: which seven actions stand in the ring of a page, and up to three macros of up to six pages. It holds names and addresses of Nexus and no figure of the plan, so a new plan does not touch it. A step leads only to a page of Nexus: the server refuses any other address. A change is sent with the version it was made on, and one that is out of date is refused (409) with what stands there now; when that is the very ring that was sent, its answer was lost on the way before, and the page counts it as kept. The version before does not know the table, and nothing hangs on it.
 
 Two more tables stand by themselves: `SignInTry` (name, address or known browser, when: for the count of wrong passwords; gone after a day, or at once after the right one) and `Event` (who did what, when: never deleted). Django keeps the sessions in one more, and beside it its own: `django_migrations`, which a release reads to know whether the tables changed, and groups and rights, which Nexus does not use.
 

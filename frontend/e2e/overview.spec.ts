@@ -1,6 +1,7 @@
 /** Overview (T064, T129, p17) in a browser: how its two views stand on each screen, light and dark, by keyboard, and on the way back. */
 import { expect, type Page } from "@playwright/test";
 import { readable, SCREENS, test } from "./made";
+import { choose } from "./choose";
 
 const cards = (page: Page) => page.locator(".nx-hero, .nx-band li");
 /** The drawing too, and what stands beside it, or that there is none. */
@@ -80,19 +81,19 @@ test("a range of one's own: chosen, kept by a link and by Back", async ({ page }
   await page.goto("/overview?made=");
   await there(page);
   await page.getByRole("radio", { name: "Own range" }).click();
-  await page.getByRole("combobox", { name: "First month" }).selectOption({ label: "From Jan 2027" });
-  await page.getByRole("combobox", { name: "Last month" }).selectOption({ label: "To Mar 2027" });
+  await choose(page.getByRole("combobox", { name: "First month" }), "From Jan 2027");
+  await choose(page.getByRole("combobox", { name: "Last month" }), "To Mar 2027");
   await expect(page).toHaveURL(/from=2027-01&months=3/);
   await expect(page.getByText(/^January 2027 to March 2027\. /)).toBeVisible();
   const ready = cards(page).first();
   const n = (await ready.locator("strong").textContent())!;
   await ready.locator("a").click();
-  await expect(page.getByRole("combobox", { name: "Period" })).toHaveValue("2027-01.3");
+  await expect(page.getByRole("combobox", { name: "Period" })).toHaveAttribute("value", "2027-01.3");
   await expect(page.locator(".nx-orders tbody tr, table tbody tr").first()).toBeVisible();
   await expect(page.getByText(new RegExp(`\\b${n} (of|orders)`)).first()).toBeVisible();
   await page.goBack();
   await there(page);
-  await expect(page.getByRole("combobox", { name: "Last month" })).toHaveValue(/.+/);
+  await expect(page.getByRole("combobox", { name: "Last month" })).toHaveAttribute("value", /.+/);
   await expect(page).toHaveURL(/months=3/);
 });
 

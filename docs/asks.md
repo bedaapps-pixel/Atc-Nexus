@@ -41,6 +41,21 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A035 | A chart of the material that is pressed, as the Nexus before had it | 2026-12-25 | the joint release, `BalanceChart.tsx` |
 | A036 | More charts, where they help to decide: first page, readiness of an order, shortages by month, late deliveries | 2026-12-25 | the joint release, `OverviewView.tsx`, `OrderPanel.tsx` |
 | A037 | From the readings of A035 and A036, harmless: a long name of a supplier still wraps in the table of late deliveries; the list of a month holds the orders without a Start too, which the chart says and does not draw | 2026-12-25 | later: harmless |
+| A038 | The mark is the box that an order builds, and it moves in the menu all the time, stronger under the pointer | 2026-12-25 | #49 |
+| A039 | The sign-in page looks better, with a strong animation in three dimensions; shown to the owner first, who said yes to it | 2026-12-25 | the joint release: `Entrance.tsx`, `works.ts` |
+| A040 | The round with real containers runs only when the server or the way of releasing is touched: it ran for two lines of `index.html` | 2026-12-25 | the joint release: `touches-release.sh` |
+| A041 | From the reading of A039, harmless: after the computer took the picture back it comes again only with a reload; “Save the password” is a short button and “Sign in” a wide one, on the same page; “Show the password” of the library is 32px high on a phone | 2026-12-25 | later: harmless |
+| A042 | The lists of the filters are Nexus' own and not those of the device, and look professional | 2026-12-25 | the joint release, `Chooser.tsx` |
+| A043 | Several choices in one filter, released by itself after A042 | 2026-12-25 | the release after it |
+| A044 | From the reading of A042, harmless: a list of thousands of materials opens in 0.9 s where it took 0.6; Tab in an open list closes it and stays on its button | 2026-12-25 | later: harmless |
+| A045 | The side menu far better: no lorry, signs that do not move and do not look ready-made and all alike | 2026-12-25 | the joint release: `Models.tsx` and `menu.css` |
+| A046 | From the reading of the joint release, harmless: the ring’s own question about its places still has the list of the device; “Rounding” and “Deliveries against the stock report” in How Nexus counts each stand alone in a row at 1440; on a phone on its side “Sign in” ends 1px under the screen; a chart by weeks in the panel does not go to the week that its title names | 2026-12-25 | later: harmless |
+| A047 | Seen in the round, harmless: whoever writes a word on a task and presses “Hand over” before it is kept finds that window closed again, and presses once more | 2026-12-25 | later: harmless, `TaskPanel.tsx` |
+| A050 | A ring of actions at the pointer: pages, options, functions and macros, with suggestions first; then the whole of it, and each person's own kept at their account | 2026-12-25 | P058 |
+| A051 | Reader of the ring: a page with a very long search cannot be a step of a macro, and only the saving says so, without naming the step | 2026-12-25 | later: harmless, P058 |
+| A052 | Reader of the ring: two macros of one person may have the same name | 2026-12-25 | later: harmless, P058 |
+| A053 | Reader of the ring: a macro does not keep the order of the rows, the columns, nor what is ticked in the heads of a table; the bar says so of the last | 2026-12-25 | later: harmless, P058 |
+| A054 | Second reading of the saved ring: when the answer to “Keep it” is lost and the name or the steps are changed before the next press, or another window adds a macro meanwhile, the macro stands there twice; both are seen, and one can be deleted under Choose my ring | 2026-12-25 | later: harmless, P058 |
 | A060 | A professional first page, worked out from what Nexus knows; both drawings in one page | 2026-12-25 | P060, T129, `OverviewView.tsx` |
 | A061 | A tab on which each user builds a page of their own by asking the assistant for charts, and arranges it | 2026-12-25 | after T129: drawn first, then the owner's yes |
 | A062 | From T129: `starts` and `below` of `/api/overview` are read by nobody since the two charts of A036 gave way to the views. They stay for the pages that are open while a release goes out | 2026-12-25 | the release after T129 |

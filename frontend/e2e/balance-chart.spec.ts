@@ -72,6 +72,13 @@ test("it is on the paper too", async ({ page }) => {
   for (const mark of await chart(page).locator(".hd-legend i").all()) expect(await mark.evaluate((i) => getComputedStyle(i).printColorAdjust)).toBe("exact");
 });
 
+test("printed from a dark screen, the line above zero is dark on the paper", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/plan?open=CR-0015|KG");
+  await expect(chart(page).locator("svg")).toBeVisible();
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  expect(await chart(page).locator('.nx-plot-line[data-look="rest"]').first().evaluate((l) => getComputedStyle(l).stroke)).toBe("rgb(0, 0, 0)");
+});
 test("all weeks fill the width of a sheet with their axis, and stand on the screen again after it", async ({ page }) => {
   await page.goto("/materials?view=all&by=week&months=3&open=RM-01|KG");
   await expect(chart(page)).toBeVisible();

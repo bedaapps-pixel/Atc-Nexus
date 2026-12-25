@@ -1,11 +1,12 @@
 import { ListPlus } from "lucide-react";
-import { Button, Empty, PageBar, Person, SearchInput, Select, Status, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
+import { Button, Empty, PageBar, Person, SearchInput, Status, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { to } from "../addresses";
 import { photoOf } from "../api/accounts";
 import { tasks, type Glance, type TaskDetail, type TaskRow, type Tasks, type TaskView } from "../api/tasks";
 import { useNotices } from "../Bell";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useStep, useView } from "../hooks";
 import { Bar, List, To, Top, Views, type PageProps } from "../parts";
 import { NO_FILTERS } from "../words";
@@ -23,6 +24,8 @@ export interface TasksProps extends Omit<PageProps, "active" | "onChange"> {
   /** Something was done here: the frame asks at once. */
   onTold: () => void;
 }
+/** For the action ring: what the task is about. */
+const leads = ({ about }: TaskRow) => (about ? to.about(about) : undefined);
 const time = (at: string | null | undefined) => (at ? Date.parse(at) : 0);
 
 /** So many hundreds of them, one after the other. */
@@ -80,7 +83,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
     <>
       <SearchInput label="Search the tasks" placeholder={TASKS.search} value={view.typed} onChange={view.type} />
       {tab.id !== "mine" && (
-        <Select className="nx-pick" aria-label={TASKS.person} placeholder={TASKS.anybody} value={who ? String(who) : ""} onChange={(e) => view.set({ who: e.target.value })} options={(people ?? []).map((p) => ({ value: String(p.id), label: p.fullName }))} />
+        <Chooser label={TASKS.person} all={TASKS.anybody} value={who ? String(who) : ""} onChange={(v) => view.set({ who: v })} options={(people ?? []).map((p) => ({ value: String(p.id), label: p.fullName }))} />
       )}
     </>
   );
@@ -119,6 +122,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
               columns={columnsOf(format, tab.id === "done", open !== null)}
               rows={rows}
               rowKey={(t) => String(t.id)}
+              leads={leads}
               noun={TASK_ROWS}
               plain
               phone="cards"

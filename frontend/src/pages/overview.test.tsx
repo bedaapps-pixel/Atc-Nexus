@@ -11,6 +11,7 @@ import { answers } from "../made/answers";
 import { boardOf, weeksIn } from "../made/board";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
+import { choose } from "../test-choose";
 import { Stockroom } from "../made/stock";
 import { UNCONFIRMED } from "../words/orders";
 
@@ -128,7 +129,7 @@ describe("each figure opens exactly the rows it counts", () => {
     open(`${at}${at.includes("?") ? "&" : "?"}months=1`);
     await screen.findByRole("table", { name });
     expect(asked.some(({ url }) => /months=1(&|$)/.test(url))).toBe(true);
-    expect((screen.getByRole("combobox", { name: "Period" }) as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("1 month");
+    expect((screen.getByRole("combobox", { name: "Period" }) as HTMLButtonElement).textContent).toBe("1 month");
   });
 });
 
@@ -357,7 +358,7 @@ describe("what the page says", () => {
     await flow();
     const rest = async () => [...(await cards()).slice(2), screen.getByRole("table", { name: "Overdue suppliers" }), screen.getByRole("table", { name: "Critical materials" })].map((e) => e.outerHTML.replace(" (whole plant)", ""));
     const before = await rest();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Product group" }), "Power transformers");
+    await choose(screen.getByRole("combobox", { name: "Product group" }), "Power transformers");
     expect(router.state.location.search).toBe("?group=Power+transformers");
     const mine = plant.list(6, 7).rows.filter((r) => r.group === "Power transformers");
     const [ready, short] = await cards();
@@ -465,7 +466,7 @@ describe("in every state", () => {
   it("says that a group of the address has no order, and keeps it chosen", async () => {
     open("/overview?group=Nobody");
     expect(await screen.findByText("No order of this product group is open in these months")).toBeTruthy();
-    expect((screen.getByRole("combobox", { name: "Product group" }) as HTMLSelectElement).value).toBe("Nobody");
+    expect((screen.getByRole("combobox", { name: "Product group" }) as HTMLButtonElement).value).toBe("Nobody");
   });
   it("reads the new plan when somebody published another one", async () => {
     serve(["stale"]);

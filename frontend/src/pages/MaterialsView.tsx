@@ -1,12 +1,15 @@
-import { Button, Empty, Facts, SearchInput, Select, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { Button, Empty, Facts, SearchInput, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo, type ReactNode } from "react";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { may } from "../api/session";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
+import { inAddress } from "../range";
+import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
@@ -49,12 +52,15 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const nobody = useAnswer(`${plan.revision} ${text}`, () => idleMaterials(text, plan.revision), onStop);
   const { data, error, busy } = answer;
 
-  const found = useMemo(() => {
+  /** The rows of this view under another choice of one filter: what it would leave. */
+  const leaves = useMemo(() => {
     const fits = finder(text);
     // “Verify Supply” is about two totals that differ. What cannot be read stands in its own view, To check.
-    const asks = (r: Row) => r.actions.some((a) => a.kind === todo) && (todo !== "check" || r.disputed);
-    return (data?.rows ?? []).filter((r) => (!category || r.category === category) && (!todo || asks(r)) && fits(r));
-  }, [data, text, category, todo]);
+    const asks = (r: Row, kind: string) => r.actions.some((a) => a.kind === kind) && (kind !== "check" || r.disputed);
+    const said = (data?.rows ?? []).filter(fits);
+    return (now: { category: string; todo: string }) => said.filter((r) => (!now.category || r.category === now.category) && (!now.todo || asks(r, now.todo)));
+  }, [data, text]);
+  const found = useMemo(() => leaves({ category, todo }), [leaves, category, todo]);
   const has = (r: Row, of: Condition[]) => r.conditions.some((c) => of.includes(c));
   const rows = useMemo(() => found.filter((r) => has(r, tab.of)), [found, tab]);
   // The one of the address stands in the list also when this plan does not have it: a filter that is on is seen.
@@ -79,7 +85,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
     },
   });
 
-  const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label }));
+  const many = (now: { category: string; todo: string }) => leaves(now).filter((r) => has(r, tab.of)).length;
+  const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: many({ category, todo: value }) }));
   const words = [tab.label, todo && DO[todo as ActionKind]?.label, category && `Category ${category}`, text && `“${text}”`].filter(Boolean).join(", ");
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const unasked = open && nobody.data?.rows.find((r) => keyOf(r) === open);
@@ -88,13 +95,14 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
     excel.write(seen.length, MATERIALS, () => materialsExcel(plan.revision, months, seen.map((r) => r.n), [words, ...ticked(columns, list.state, format.monthShort)].join(", "), cut ?? {}));
   };
 
+  useOffer("months", idle ? undefined : { at: range.reach, show: (m) => set(inAddress(m)) });
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
       {!idle && (
         <>
-          <Select className="nx-pick" aria-label="Action" placeholder="All actions" value={todo} onChange={(e) => set({ do: e.target.value })} options={todos} />
-          <Select className="nx-pick" aria-label="Category" placeholder="All categories" value={category} onChange={(e) => set({ category: e.target.value })} options={categories.map((c) => ({ value: c, label: c }))} />
+          <Chooser label="Action" all="All actions" value={todo} onChange={(v) => set({ do: v })} options={todos} />
+          <Chooser label="Category" all="All categories" value={category} onChange={(v) => set({ category: v })} options={categories.map((c) => ({ value: c, label: c, count: many({ category: c, todo }) }))} />
           <Periods of={range} plan={plan} format={format} set={set} />
         </>
       )}
@@ -121,7 +129,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               ]}
             />
           }
-          shows={[words, ...ticked(columns, list.state, format.monthShort)].join(", ")}
+          shows={words}
+          ticks={ticked(columns, list.state, format.monthShort)}
           months={idle ? undefined : months}
           on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
           filters={filters}
@@ -146,6 +155,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               columns={idleColumns(phone, narrow, (r) => show(keyOf(r)))}
               rows={nobody.data?.rows ?? []}
               rowKey={keyOf}
+              leads={to.idle}
               empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
               note={nobody.data && nobody.data.total > nobody.data.rows.length ? `${IDLE.means} The first ${nobody.data.rows.length} of ${format.number(nobody.data.total)}, by code: search for the others.` : IDLE.means}
             />
@@ -160,6 +170,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               columns={columns}
               rows={rows}
               rowKey={keyOf}
+              leads={to.material}
               empty={
                 !text && !category && !todo ? (
                   <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>

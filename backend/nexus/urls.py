@@ -14,6 +14,7 @@ from planning import (
     overview,
     pairs,
     reports,
+    ring,
     rules,
     views,
 )
@@ -78,6 +79,7 @@ urlpatterns = [
     path("api/views/rename", kept.call_it),
     path("api/views/reports", kept.of_reports),
     path("api/views/delete", kept.remove),
+    path("api/ring", ring.either),
     path("api/accounts", accounts.either),
     path("api/accounts/<int:pk>", accounts.edit),
     path("api/accounts/<int:pk>/password", accounts.give_password),

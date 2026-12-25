@@ -7,6 +7,7 @@ import { forget } from "../api/call";
 import { App } from "../App";
 import { book } from "../made/book";
 import { materialAnswers } from "../made/materials";
+import { choicesOf, choose } from "../test-choose";
 
 const { list, detail, idle } = materialAnswers;
 const asked: string[] = [];
@@ -66,12 +67,48 @@ describe("the list", () => {
     expect([blind[4], blind[5], blind[6]]).toEqual(["—", "0", "—"]);
     expect(cells(await rowOf("ABSENT")).slice(2, 4)).toEqual(["—", "—"]);
   });
+  it("says beside each action and category how many materials it leaves on this view", async () => {
+    for (const view of ["?view=all", ""]) for (const name of ["Action", "Category"]) {
+      open(`/materials${view}`);
+      await screen.findByRole("table");
+      const box = () => screen.getByRole("combobox", { name });
+      await userEvent.click(box());
+      const many = screen.getAllByRole("option").slice(1).map((o) => [o.dataset.value!, Number(o.querySelector("b")!.textContent)] as const);
+      await userEvent.keyboard("{Escape}");
+      for (const [value, n] of many) {
+        await choose(box(), value);
+        await waitFor(() => expect([view, value, document.querySelectorAll(".nx-list tbody tr:has(button strong)").length]).toEqual([view, value, n]));
+      }
+      cleanup();
+    }
+  });
+  it("says of an action what it leaves in the category that is chosen", async () => {
+    const server = book();
+    const rows = list.rows.map((r, i) => (i % 2 ? { ...r, category: "Raw Material / Oil" } : r));
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => (/^\/api\/materials(\?|$)/.test(url) ? Promise.resolve(new Response(JSON.stringify({ ...list, rows, revision: 7 }))) : server(url, init))));
+    open("/materials?view=all");
+    await screen.findByRole("table");
+    const actions = async () => {
+      await userEvent.click(screen.getByRole("combobox", { name: "Action" }));
+      const many = screen.getAllByRole("option").slice(1).map((o) => [o.dataset.value!, Number(o.querySelector("b")!.textContent)] as const);
+      await userEvent.keyboard("{Escape}");
+      return many;
+    };
+    const alone = Object.fromEntries(await actions());
+    await choose(screen.getByRole("combobox", { name: "Category" }), "Raw Material / Oil");
+    const now = await actions();
+    expect(now.some(([action, n]) => n < alone[action]!)).toBe(true);
+    for (const [action, n] of now) {
+      await choose(screen.getByRole("combobox", { name: "Action" }), action);
+      await waitFor(() => expect([action, document.querySelectorAll(".nx-list tbody tr:has(button strong)").length]).toEqual([action, n]));
+    }
+  });
   it("T072: names the actions as page 14 does, and asks Verify Supply only where two totals differ", async () => {
     open("/materials?view=all");
     await rowOf("RM-01");
-    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: "Action" });
-    expect([...box.options].map((o) => o.text)).toEqual(["All actions", "Purchase required", "Expedite delivery", "Late delivery", "QC hold review", "Verify Supply"]);
-    await userEvent.selectOptions(box, "Verify Supply");
+    const box = screen.getByRole<HTMLButtonElement>("combobox", { name: "Action" });
+    expect(await choicesOf(box)).toEqual(["All actions", "Purchase required", "Expedite delivery", "Late delivery", "QC hold review", "Verify Supply"]);
+    await choose(box, "Verify Supply");
     await waitFor(() => expect(screen.queryByRole("button", { name: "RM-01" })).toBeNull());
     expect(screen.getAllByRole("row").slice(1).map((r) => r.querySelector("strong")!.textContent)).toEqual(["DIFFER"]);
     cleanup();

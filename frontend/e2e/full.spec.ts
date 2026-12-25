@@ -1,6 +1,7 @@
 /** The lists: their edges stand still while they are moved sideways, and each fills the window and comes back as it was. */
 import { expect, type Page } from "@playwright/test";
 import { inside, PHONE, readable, SCREENS, test } from "./made";
+import { choose } from "./choose";
 
 const box = (page: Page) => page.locator(".nx-list .hd-scroll");
 const full = (page: Page) => page.getByRole("button", { name: "Full screen", exact: true });
@@ -145,7 +146,7 @@ test("fills the window also while it is read anew or cannot be read, and is on p
   expect(await drawn()).toEqual(before);
   await page.emulateMedia({ media: null });
   await page.evaluate(() => (window.fetch = () => Promise.reject(new TypeError("no network"))));
-  await page.getByRole("combobox", { name: "Cut the months" }).selectOption({ label: "By week" });
+  await choose(page.getByRole("combobox", { name: "Cut the months" }), "By week");
   await expect(page.getByText("The materials could not be read")).toBeVisible();
   await expect(back(page)).toBeVisible();
   expect(await free(page)).toEqual(FILLS);

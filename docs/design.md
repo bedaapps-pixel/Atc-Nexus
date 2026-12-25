@@ -38,6 +38,10 @@ The Materials page of piece 1, as page 17 has it since T072: see also “Piece 2
 
 Upload, preview, publish; what was found in the files, and before publishing what was found in the new ones beside it; the other plans. Before publishing the day of the new files stands large, with its weekday and “9 days before today”, beside the day of the plan in use, and the button says it too: “Publish the plan of Wed 16 Dec 2026”. An earlier day than the one in use is refused, with the way out; a preview whose day became the earlier one says so and has no button to publish. After going back to an earlier plan the page says when the plan that was left has another classification. A count stands at Data in the menu while an upload waits. Dropping an upload and using an earlier plan ask first.
 
+## Before the menu
+
+Signing in and the first password stand over a line that builds a transformer: on a desk the way in takes the far side and the picture the rest, on a phone the picture stands above. It is one page, light or dark as the rest. The picture comes by itself after the form can be used; without it the mark stands there. Where the computer asks for less movement it is a still. The owner saw the film and the pictures and said yes on 25 December 2026.
+
 ## The words
 
 States, actions and faults are in `frontend/src/words.ts`. The sentences of the pages still stand in the pages (left over: see `hadi.md`).
@@ -62,6 +66,8 @@ He chose the look on 23 December from three, on a preview with his own figures: 
 Drawn twice on 24 December 2026, before any code, with made-up rows (239 orders, 35 materials, 9 suppliers) worked out by the real calculation. No picture shows a name or a figure of the plant. The first drawings had a step in place of the state, and three tabs under Buying. At 19:56 the owner said to follow the book in everything. The drawings below do; those in `docs/shots/plan-2/` are kept because the paper of the checks names them, and they no longer show what is built.
 
 The menu: Overview, Material Explorer, Material Plan, MO Readiness, Shortage Analysis, Procurement, Reports (piece 3), Data. The app opens on Overview. A page that is not released is not in the menu.
+
+Each entry has a sign of its own (`Models.tsx`): the transformer, a reel of copper wire, months that go down until a delivery comes, the core with its coils, crates with one missing, a crate on the hook, the rating plate, a job card, the four files, the tap changer. They are drawn from the same boxes and drums in one light, stand still, and their colours say no state. The open page is a tab that runs into the page. Data and Settings stand at the foot. Narrow, each entry is one word on one line (`SHORT`), as high as the next, and its title is the whole name. The menu holds eleven entries at 1280×720 without being moved.
 
 ## The work and the decisions
 
@@ -136,6 +142,7 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - A panel stands beside the table and covers nothing. On a phone it takes the place of the list, with the way back on top.
 - The filters stand in the bar of the table. There are two lines above the first row, on every page the same: views, then what narrows the rows and the buttons of the table.
 - The top line has at its right end the quiet line “Files of 20 Dec 2026 · plan 12”, amber with the days when the data is old (P011), and the green Export. The line is as high on every page, 48, and never two: Export stands 16 from the end and 8 from the top on all of them, whatever is beside it (p18). Where there is no room the line of the plan takes two lines first, then the views move in their own strip, with a shade at its edge and the one that is on in sight. On a phone both stand over the views, so there too they are always at one place.
+- Whatever is chosen from a list is chosen in `Chooser` (`frontend/src/Chooser.tsx`), never in the list of the device. A filter that is on is green, with a button that takes it off; from nine choices on it has a search box; beside a choice stands how many rows it leaves, with all else that is chosen above the table; on a phone it is a sheet from below. The button is as wide as its widest choice, up to its limit, so nothing beside it moves.
 - The filters take two lines at most from 1280 on, with everything chosen too. Views and Columns stay side by side. `e2e/places.spec.ts` holds all of this over every page.
 - A list that filters by product group or SEC item without changing its quantities says so in a line over the table.
 - Columns keep the width that their longest figure needs. With the menu open at 1440 Procurement, MO Readiness and Shortage Analysis show every column, and Material Explorer two fixed columns and three whole months, up to −9,999,999. What is further right comes by moving the list; no figure is cut in the middle.

@@ -1,15 +1,17 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, Combobox, DataTable, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
+import { Button, DataTable, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "react";
 import { useNavigate } from "react-router";
 import { to } from "../addresses";
 import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
+import { useOffer } from "../ring/offers";
 import { finder } from "../search";
 import { isOn } from "../switches";
 import { shown, ticked } from "../table";
@@ -41,7 +43,9 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
   const text = get("q");
   const answer = useAnswer(`${plan.revision} ${months}`, () => materials(plan.revision, months), onStop);
   const { data, error, busy, again } = answer;
-  const period = <Period months={months} plan={plan} onChange={(m) => set(inAddress(m))} />;
+  const reach = (m: string | null) => set(inAddress(m));
+  useOffer("months", { at: months, show: reach });
+  const period = <Period months={months} plan={plan} onChange={reach} />;
   const filters = open ? undefined : (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
@@ -121,7 +125,7 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
   const options = useMemo(() => rows.map((r) => ({ value: keyOf(r), label: `${r.code}  ${r.name}, in ${r.uom}` })), [rows]);
   const before = rows[at - 1];
   const after = rows[at + 1];
-  const choose = (key: string | null) => {
+  const choose = (key: string) => {
     const r = rows.find((x) => keyOf(x) === key);
     if (r) onOpen(r);
   };
@@ -129,7 +133,7 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
     <>
       <div className="hd-row nx-which">
         <Field label="Material" hideLabel>
-          <Combobox label="Material" value={row ? open : null} onChange={choose} placeholder="Choose a material" options={options} />
+          <Chooser form label="Material" value={row ? open : ""} says="Choose a material" onChange={choose} options={options} />
         </Field>
         {period}
         <span className="hd-row">
@@ -323,6 +327,7 @@ interface Line {
   i: number;
   month: string;
 }
+const leads = (l: Line) => to.plan(l.r);
 /** What a figure alone would hide: the two totals differ, or some line in the files cannot be read. */
 const inDoubt = (r: MaterialRow) => (r.actions.some((a) => a.kind === "check") ? DOUBT : "");
 /** What the list shows, for Export: the state of its table is its own. */
@@ -391,6 +396,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, onO
           columns={columns}
           rows={lines}
           rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
+          leads={leads}
           noun={ROWS}
           onOpen={(l) => onOpen(l.r)}
           empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}

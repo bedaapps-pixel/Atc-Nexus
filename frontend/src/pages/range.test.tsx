@@ -10,6 +10,7 @@ import { forgetViews } from "../api/views";
 import { Plant } from "../made/plant";
 import { pretend } from "../made/server";
 import { rangeOf } from "../range";
+import { choicesOf, choose } from "../test-choose";
 
 const asked: { url: string; body?: string }[] = [];
 beforeEach(() => {
@@ -30,9 +31,9 @@ const open = (at: string) => {
   render(<RouterProvider router={router} />);
   return router;
 };
-const pick = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name });
-const chosen = (name: string) => pick(name).selectedOptions[0]!.textContent;
-const labels = (name: string) => within(pick(name)).getAllByRole("option").map((o) => o.textContent);
+const pick = (name: string) => screen.getByRole<HTMLButtonElement>("combobox", { name });
+const chosen = (name: string) => pick(name).textContent;
+const labels = (name: string) => choicesOf(pick(name));
 const figure = (text: string) => Number(/\d[\d,]*/.exec(text)![0].replaceAll(",", ""));
 const plant = new Plant();
 const JANUARY = rangeOf("2027-01", 2);
@@ -43,16 +44,16 @@ describe("the choice", () => {
     await userEvent.click(await screen.findByRole("radio", { name: "Own range" }));
     expect(router.state.location.search).toBe("?months=3&from=2026-12");
     expect([chosen("First month"), chosen("Last month")]).toEqual(["From Dec 2026", "To Feb 2027"]);
-    expect(labels("First month")).toHaveLength(12);
-    await userEvent.selectOptions(pick("First month"), "From Jan 2027");
+    expect(await labels("First month")).toHaveLength(12);
+    await choose(pick("First month"), "From Jan 2027");
     // The last month stays the one that was chosen.
     expect([chosen("First month"), chosen("Last month")]).toEqual(["From Jan 2027", "To Feb 2027"]);
-    expect(labels("Last month")[0]).toBe("To Jan 2027");
-    expect(labels("Last month").at(-1)).toBe("To Nov 2027");
-    await userEvent.selectOptions(pick("First month"), "From Apr 2027");
+    expect((await labels("Last month"))[0]).toBe("To Jan 2027");
+    expect((await labels("Last month")).at(-1)).toBe("To Nov 2027");
+    await choose(pick("First month"), "From Apr 2027");
     // And it is never before the first one.
     expect([chosen("First month"), chosen("Last month")]).toEqual(["From Apr 2027", "To Apr 2027"]);
-    await userEvent.selectOptions(pick("Last month"), "To Nov 2027");
+    await choose(pick("Last month"), "To Nov 2027");
     expect(router.state.location.search).toBe("?months=8&from=2027-04");
     expect(await screen.findByText(/^April 2027 to November 2027\. Orders that start before are left out/)).toBeTruthy();
     await userEvent.click(screen.getByRole("radio", { name: "6 months" }));
@@ -129,9 +130,9 @@ describe("every link is of the range", () => {
     await screen.findByRole("table", { name });
     expect(chosen("Period")).toBe("Jan to Feb 2027");
     expect(asked.some(({ url }) => url === `${api}revision=7&from=2027-01&months=2`)).toBe(true);
-    await userEvent.selectOptions(pick("Period"), "3 months");
+    await choose(pick("Period"), "3 months");
     await waitFor(() => expect(router.state.location.search).toBe("?months=3"));
-    expect(labels("Period")).toEqual(["3 months", "6 months", "9 months", "12 months"]);
+    expect(await labels("Period")).toEqual(["3 months", "6 months", "9 months", "12 months"]);
   });
   it("a range that goes into the next year says both, and one month is said once", async () => {
     open("/orders?from=2026-12&months=2");
@@ -148,7 +149,7 @@ describe("every link is of the range", () => {
     expect(await screen.findByText("You came from Jan to Feb 2027. Material Plan always begins with the month of the files, so it shows Dec 2026 to Feb 2027: its figures and its orders are of all these months.")).toBeTruthy();
     expect(asked.some(({ url }) => url.startsWith("/api/materials?months=3&"))).toBe(true);
     await screen.findByRole("table", { name: `${m!.code} month by month` });
-    await userEvent.selectOptions(pick("Period"), "9 months");
+    await choose(pick("Period"), "9 months");
     await waitFor(() => expect(router.state.location.search).not.toContain("from="));
     expect(screen.queryByText(/^You came from/)).toBeNull();
   });
@@ -169,7 +170,7 @@ it("a kept view of MO Readiness holds the range, and one without a range takes i
   await userEvent.click(screen.getByRole("button", { name: "Keep this view" }));
   await waitFor(() => expect(JSON.parse(asked.find((a) => a.url === "/api/views" && a.body)?.body ?? "{}")).toMatchObject({ name: "January", state: { at: { months: "2027-01.2" } } }));
   await userEvent.keyboard("{Escape}");
-  await userEvent.selectOptions(pick("Period"), "9 months");
+  await choose(pick("Period"), "9 months");
   await waitFor(() => expect(router.state.location.search).toBe("?months=9"));
   await views();
   await userEvent.click(await screen.findByRole("button", { name: /^January/ }));

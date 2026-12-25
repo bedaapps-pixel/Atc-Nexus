@@ -34,6 +34,9 @@ export const UNREAD = "None of the order lines that ask for it can be read, so w
 /** In an address and in a list of choices: those that have none. */
 export const NONE = "-";
 export const GROUP = { all: "All product groups", none: "No product group" };
+/** After a press on a copy button. */
+export const COPIED = (what: string) => `${what} is copied.`;
+export const NOT_COPIED = (what: string) => `The browser did not copy ${what}. Mark it and copy it by hand.`;
 export const NO_SEC = "No SEC item";
 /** Where the filters leave nothing. */
 export const NO_FILTERS = "Take the filters off";
@@ -132,3 +135,5 @@ export const MATERIALS = { one: "material", other: "materials" };
 export const ORDERS = { one: "order", other: "orders" };
 export const DAYS = { one: "day", other: "days" };
 export const ANSWERS = { one: "answer", other: "answers" };
+/** The list over the whole window: its button, and in the ring. */
+export const FULL = { label: (on: boolean) => (on ? "Normal size" : "Full screen"), says: (on: boolean) => (on ? "Brings the rest of the page back" : "The list over the whole window") };

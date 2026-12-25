@@ -1,5 +1,7 @@
 # What was decided, when and by whom
 
+Newest seen: 0.17.7. It is a change of its own, after the second release.
+
 | Day | Decision | By |
 |---|---|---|
 | 19 December 2026 | The difference of deliveries and stock report counts in both directions, 0.001 | The owner |
@@ -25,6 +27,9 @@
 | 25 December, 10:32 UTC | The far edge of a list stands still while it is moved: no column is covered and the list is not pulled to one; a fade of one width says that there is more. Each list can fill the window and come back | The owner |
 | 25 December, 10:39 UTC | `hadi-gate` no longer holds a merge; its files stay. The five other checks of `main`, a trial in a browser and a second reader do | The owner |
 | 25 December, 10:54 UTC | What a page holds fills its whole width, on every page, from now on | The owner |
+| 25 December, 11:22 UTC | The lists to choose from are Nexus' own, by the pictures that were shown; several choices in one filter follow by themselves. `Chooser` stands on the `Popover` of `hadi-ui` until the library has a sheet for the phone, a button that takes a choice off and a short list without a search box | The owner, by a button |
+| 25 December, 11:48 UTC | The menu: small models of what stands in the factory, in the angle of the mark, chosen from three pictures (the others: flat shapes in two colours, words alone). Copper comes beside green, in these signs alone | The owner |
+| 25 December, 11:45 UTC | Small finished pieces go out together: one branch, one reader who built none of it, one full round. What fails is taken out and the rest goes; a wrong figure goes out alone at once, and large work alone | The owner |
 
 ## Piece 2
 
@@ -69,3 +74,4 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 - For Hadi from review 1: the count on a tab has no comma of the thousands; the foot of a small table says “6 rows”; a table head takes three stops of Tab; the heading of a group of columns leaves when the table is moved; Ctrl C on a cell copies its plain value and not what it shows.
 - The table's own bar and the filters in one row: proposed to Hadi, not built here.
 - A word to the owner when the backup of the night fails: with the notices, piece 4. Until then `journalctl -u nexus-backup`.
+- The action ring (`frontend/src/ring`) is Nexus' own, agreed with Hadi on 25 December: it goes into the library only when a second application asks for it. Its list for the keyboard and the phone wears the clothes of `Menu` and is not it: `Menu` opens off its own button alone, and holds no list in a list. When the library has both, this one goes.

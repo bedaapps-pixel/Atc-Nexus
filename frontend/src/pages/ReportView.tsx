@@ -1,17 +1,19 @@
 import { ChevronLeft, SlidersHorizontal } from "lucide-react";
-import { Badge, Button, Empty, Field, Link as HadiLink, Notice, Popover, SearchInput, Select, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { Badge, Button, Empty, Field, Link as HadiLink, Notice, Popover, SearchInput, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { isOpen, to } from "../addresses";
 import { longExcel, report, reportExcel, reports, type Cell, type Report, type ReportColumn, type ReportFilter, type ReportRow, type Share } from "../api/reports";
 import { ofReports } from "../api/views";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
 import { useKept, type Begins } from "../KeptViews";
 import { Bar, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
+import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { shown } from "../table";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
@@ -75,6 +77,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const headed = get("by") || usual;
   const group = headed === FLAT ? undefined : (data?.groups.find((g) => g.id === headed) ?? data?.groups.find((g) => g.id === usual));
   const chosen = (data?.filters ?? []).flatMap((f) => (get(f.id) ? [{ f, value: get(f.id) }] : []));
+  const opens = data?.opens;
+  const leads = useMemo(() => opens && ((r: ReportRow) => leadsTo({ opens }, r.opens)), [opens]);
   const columns = useMemo(() => (data ? columnsOf(data, format, phone) : []), [data, format, phone]);
   // `chosen` is made anew each time from what stands in the address: `by` says whether it is another.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +115,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
     kept.choose(kept.all.find((v) => String(v.id) === view) ?? null);
   };
   const strip = useRef<HTMLDivElement>(null);
-  const pick = useRef<HTMLSelectElement>(null);
+  const pick = useRef<HTMLButtonElement>(null);
   // What was pressed went with the report before: its place here has the focus. Back finds it by itself (`useBack`).
   const { state } = useLocation();
   const focus = useNavigationType() === "POP" ? undefined : (state as Begins | null)?.focus;
@@ -123,7 +127,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const views = (
     <>
       <HadiLink className="hd-link nx-up" href={to.reports()} aria-label={REPORTS.all}><ChevronLeft aria-hidden /><span>{REPORTS.all}</span></HadiLink>
-      <Select ref={pick} className="nx-report" aria-label={REPORTS.choose} value={whole?.id ?? ""} onChange={(e) => lead(e.target.value, "report")} options={heads?.map((r) => ({ value: r.id, label: r.name })) ?? [{ value: "", label: data?.name ?? "" }]} />
+      <Chooser ref={pick} className="nx-report" label={REPORTS.choose} value={whole?.id ?? ""} onChange={(v) => lead(v, "report")} options={heads?.map((r) => ({ value: r.id, label: r.name })) ?? [{ value: "", label: data?.name ?? "" }]} />
       {tabs && <Views ref={strip} label={REPORTS.ofIt(whole.name)} value={kept.on ? `${id} ${kept.on.id}` : id} onChange={choose} tabs={tabs} />}
     </>
   );
@@ -132,7 +136,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
 
   const choice = (f: ReportFilter) => (
     <Field key={f.id} label={f.label}>
-      <Select placeholder={f.all} value={get(f.id)} onChange={(e) => set({ [f.id]: e.target.value })} options={[...new Set([...(get(f.id) ? [get(f.id)] : []), ...valuesOf(data!, f, get)])].map((v) => ({ value: v, label: named(f, v) }))} />
+      <Chooser label={f.label} all={f.all} value={get(f.id)} onChange={(v) => set({ [f.id]: v })} options={[...new Set([...(get(f.id) ? [get(f.id)] : []), ...valuesOf(data!, f, get)])].map((v) => ({ value: v, label: named(f, v) }))} />
     </Field>
   );
   /** Another period: a month end that is not in it goes. */
@@ -141,6 +145,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
     const there = firstsOf(monthsIn((name) => to[name] ?? "", plan.defaultMonths), active.cutoff);
     set({ ...to, ...(!there.some((m) => m.slice(0, 7) === end) && { end: null }) });
   };
+  useOffer("months", { at: months, show });
   const { from, months: count } = period(months);
   const all = monthsAfter(active.cutoff);
   const nth = from ? all.findIndex((m) => m.startsWith(from)) : 0;
@@ -149,10 +154,10 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const filters = (
     <>
       <SearchInput label={REPORTS.search} placeholder={REPORTS.placeholder} value={view.typed} onChange={view.type} />
-      <Select className="nx-pick" aria-label={REPORTS.first} value={String(nth)} onChange={(e) => start(Number(e.target.value))} options={all.map((m, i) => ({ value: String(i), label: REPORTS.from(month(m)) }))} />
+      <Chooser label={REPORTS.first} value={String(nth)} onChange={(v) => start(Number(v))} options={all.map((m, i) => ({ value: String(i), label: REPORTS.from(month(m)) }))} />
       <Period months={months} plan={plan} onChange={show} />
-      {data?.ends && <Select className="nx-pick" aria-label={REPORTS.end} placeholder={REPORTS.lowest} value={end} onChange={(e) => set({ end: e.target.value })} options={firsts.map((m) => ({ value: m.slice(0, 7), label: REPORTS.endOf(month(m)) }))} />}
-      <Select className="nx-pick" aria-label={REPORTS.group} value={group?.id ?? FLAT} onChange={(e) => set({ by: e.target.value === usual ? null : e.target.value })} options={[...(data?.groups ?? []).map((g) => ({ value: g.id, label: g.label })), { value: FLAT, label: REPORTS.noGroup }]} />
+      {data?.ends && <Chooser label={REPORTS.end} all={REPORTS.lowest} value={end} onChange={(v) => set({ end: v })} options={firsts.map((m) => ({ value: m.slice(0, 7), label: REPORTS.endOf(month(m)) }))} />}
+      <Chooser label={REPORTS.group} value={group?.id ?? FLAT} onChange={(v) => set({ by: v === usual ? null : v })} options={[...(data?.groups ?? []).map((g) => ({ value: g.id, label: g.label })), { value: FLAT, label: REPORTS.noGroup }]} />
       {small ? filters_.map(choice) : (
         <Popover
           label="Filters"
@@ -221,6 +226,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             columns={columns}
             rows={rows}
             rowKey={(r) => String(r.key)}
+            leads={leads}
             noun={data?.noun}
             server={data?.long ? { total, pageSize: size } : undefined}
             expand={data?.long ? (r) => <From of={r} columns={data.columns} format={format} /> : undefined}
@@ -258,7 +264,7 @@ function From({ of, columns, format }: { of: ReportRow; columns: ReportColumn[];
 }
 
 /** Where a row leads: its material, its supplier, its order or what is to be done about its material, on the page that has it. */
-function leadsTo({ opens }: Report, key: string, months: Months): string {
+function leadsTo({ opens }: Pick<Report, "opens">, key: string, months?: Months): string {
   if (opens === "order") return to.order(key, months);
   if (opens === "supplier") return to.supplier(key, months);
   if (opens === "action") return to.procurement({ view: "material", months, open: key });

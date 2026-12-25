@@ -1,0 +1,173 @@
+/* The menu at the side: its signs (Models.tsx), its order and its foot. What it does is the library's. */
+
+/* The colours of the signs, as the light falls from the left. They are those of the thing, and say no state. */
+.hd-root {
+  --tank-top: #4fd39a; /* hadi-ok: a colour of the signs */
+  --tank-left: #1f955d; /* hadi-ok: a colour of the signs */
+  --tank-right: #0f6a40; /* hadi-ok: a colour of the signs */
+  --copper-top: #f0b48a; /* hadi-ok: a colour of the signs */
+  --copper-left: #cf7d47; /* hadi-ok: a colour of the signs */
+  --copper-right: #a3582a; /* hadi-ok: a colour of the signs */
+  --steel-top: #d5deda; /* hadi-ok: a colour of the signs */
+  --steel-left: #9fada6; /* hadi-ok: a colour of the signs */
+  --steel-right: #74837b; /* hadi-ok: a colour of the signs */
+  --white: #ffffff; /* hadi-ok: a colour of the signs */
+  --hole: #3c4a43; /* hadi-ok: a colour of the signs */
+  --rope: #3c4a43; /* hadi-ok: a colour of the signs */
+}
+.hd-root[data-theme="dark"] {
+  --tank-top: #7fe9b8; /* hadi-ok: a colour of the signs */
+  --tank-left: #2fae72; /* hadi-ok: a colour of the signs */
+  --tank-right: #1a7a4c; /* hadi-ok: a colour of the signs */
+  --steel-top: #e3ebe7; /* hadi-ok: a colour of the signs */
+  --steel-left: #a3b1aa; /* hadi-ok: a colour of the signs */
+  --steel-right: #6f7e76; /* hadi-ok: a colour of the signs */
+  --rope: #c6d2cb; /* hadi-ok: a colour of the signs */
+}
+/* As large as this wherever else they stand, such as in the search: the library gives a size to its own signs alone. */
+.nx-model {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  overflow: visible;
+}
+.nx-model-none {
+  fill: none;
+  stroke: var(--copper-left);
+  stroke-width: 1.5;
+  stroke-dasharray: 2.4 2;
+}
+
+/* ---- The entries: every one as high as the next, and the files and settings at the foot ---- */
+.hd-side-list a > .nx-model {
+  inline-size: 32px;
+  block-size: 32px;
+}
+.hd-side-list a:has(> .nx-model) {
+  gap: 12px;
+  min-block-size: 46px;
+}
+.hd-root .hd-side-list ul + ul {
+  margin-block-start: 6px;
+  padding: 0;
+  border: 0;
+}
+.hd-root .hd-shell > .hd-side {
+  gap: 0;
+  inline-size: 236px;
+  padding: 10px 0 8px 10px;
+  border: 0;
+  box-shadow: inset -1px 0 var(--hd-border);
+}
+.hd-side > :is(.hd-side-top, .hd-side-foot) {
+  margin-inline-end: 10px;
+}
+.hd-side > .hd-side-top {
+  min-block-size: 52px;
+}
+.hd-side > .hd-side-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.hd-root .hd-side > .hd-side-list ul:last-child {
+  margin-block-start: auto;
+  padding-block: 8px;
+}
+/* The menu ends where an entry does: the ring of the focus is drawn inside it, whole. */
+.hd-root .hd-side > .hd-side-list a:focus-visible {
+  outline-offset: -2px;
+}
+/* The open page is a tab that runs into the page: over the line between them. */
+.hd-root .hd-side > .hd-side-list a {
+  margin-inline-end: 1px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.hd-root .hd-shell > .hd-side .hd-side-list a[aria-current] {
+  margin-inline-end: 0;
+  box-shadow: -1px 0 var(--hd-border), 0 -1px var(--hd-border), 0 1px var(--hd-border);
+  color: var(--hd-text);
+}
+
+/* ---- Narrow: the sign over one word ---- */
+.hd-root .hd-shell > .hd-side[data-narrow] {
+  inline-size: 88px;
+  padding-inline: 6px 0;
+}
+.hd-side[data-narrow] > :is(.hd-side-top, .hd-side-foot) {
+  justify-content: center;
+  inline-size: 100%;
+  margin-inline-end: 0;
+}
+.hd-side[data-narrow] .hd-side-list a:has(> .nx-model) {
+  gap: 1px;
+  min-block-size: 58px;
+  font-size: 12px;
+}
+
+/* ---- The foot: who is signed in, and the bell ---- */
+.nx-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 4px 6px;
+}
+/* Who is signed in, and under it the ring and the bell side by side: three lines would take the room of an entry. */
+.hd-side[data-narrow] .nx-foot {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+}
+.hd-side[data-narrow] .nx-foot > :first-child {
+  margin-inline: 20%;
+}
+.nx-who {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  background: var(--hd-text);
+  color: var(--hd-bg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.nx-who::before {
+  content: attr(data-letters);
+}
+
+/* ---- The drawer of a phone: rows of a finger's height, and round at both ends ---- */
+.hd-drawer-menu .hd-side-top {
+  margin-block-end: var(--hd-space-2);
+}
+
+/* ---- A lower screen: every entry in sight, eleven of them at 720 ---- */
+@media (max-height: 899px) {
+  .hd-root .hd-shell > .hd-side {
+    padding-block: 4px;
+  }
+  .hd-side > .hd-side-top {
+    min-block-size: 42px;
+  }
+  .hd-side-list a > .nx-model {
+    inline-size: 26px;
+    block-size: 26px;
+  }
+  .hd-side:not([data-narrow]) .hd-side-list a:has(> .nx-model) {
+    min-block-size: 40px;
+  }
+  .hd-side[data-narrow] .hd-side-list a:has(> .nx-model) {
+    gap: 0;
+    min-block-size: 45px;
+    font-size: 11px;
+  }
+  .hd-root .hd-side > .hd-side-list ul:last-child {
+    padding-block: 2px;
+  }
+  .hd-side > .hd-side-foot {
+    gap: 0;
+    padding-block-start: 2px;
+  }
+}

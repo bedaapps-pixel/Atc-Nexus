@@ -7,6 +7,7 @@ import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
 import type { Reason, There } from "../api/orders";
 import type { Packed } from "../api/reports";
+import type { Ring } from "../api/ring";
 import type { Right } from "../api/session";
 import { answers } from "./answers";
 import { boardOf, weekOf, weeksIn } from "./board";
@@ -87,6 +88,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();
+  let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;
   let revision = 7;
   let lists = 0;
@@ -128,6 +130,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
     if (path === "/api/findings") return [200, { total: 0, rows: [] }];
 
+    if (path === "/api/ring") {
+      const { places, macros, version } = body as Partial<Ring>;
+      if (version === undefined) return [200, ring];
+      if (version !== ring.version) return say(409, "changed", "Your ring was changed in another window, so nothing was saved. You see it as it is now.", { ring });
+      return [200, (ring = { places: places!, macros: macros!, version: version + 1 })];
+    }
     if (path.startsWith("/api/views")) return shelf.answer(path, ask.get("page"), body);
 
     if (path.startsWith("/api/excluded") && !path.endsWith(".xlsx")) {
@@ -171,7 +179,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (is("never")) return refuse("steps_never");
     if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again.");
     if (path === "/api/materials/idle") return [200, { revision, ...stock.idle(ask.get("q") ?? "") }];
-    if (path === "/api/orders") return [200, plant.list(months, revision, ask.get("material") ?? "")];
+    if (path === "/api/orders") return [200, ((list) => (ask.has("ref") ? { ...list, rows: list.rows.filter((r) => r.ref === ask.get("ref")) } : list))(plant.list(months, revision, ask.get("material") ?? ""))];
     if (/^\/api\/orders\/\d+$/.test(path)) return ((o) => (o ? [200, o] : refuse("goneOrder")))(plant.one(n, revision)) as [number, unknown];
     const letGo = /^\/api\/orders\/(\d+)\/let-go$/.exec(path);
     if (letGo) return ((a) => (a ? [200, a] : refuse("goneOrder")))(hands.letGo(Number(letGo[1]), revision)) as [number, unknown];

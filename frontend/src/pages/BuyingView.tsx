@@ -1,16 +1,18 @@
 import { SlidersHorizontal } from "lucide-react";
-import { Badge, Button, Combobox, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, Select, SidePanel, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
+import { Badge, Button, Empty, Failed, Field, Loading, Popover, SearchInput, Segmented, SidePanel, ZoomControl, fold, useHadi, useMedia, useToast, useZoom, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
 import { may } from "../api/session";
 import { nameOf } from "../board";
+import { Chooser } from "../Chooser";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
+import { useOffer } from "../ring/offers";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
 import { useEdge } from "../edge";
@@ -71,23 +73,25 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
 
   const more = [
     <Field key="supplier" label="Supplier">
-      <Combobox label="Supplier" placeholder="All suppliers" value={who || null} onChange={(v) => view.set({ supplier: v })} options={withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) })))} />
+      <Chooser label="Supplier" all="All suppliers" value={who} onChange={(v) => view.set({ supplier: v })} options={withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) })))} />
     </Field>,
     <Field key="origin" label="Purchase type">
-      <Select placeholder="All types" value={origin ?? ""} onChange={(e) => view.set({ origin: e.target.value })} options={(Object.keys(ORIGIN) as Origin[]).map((value) => ({ value, label: ORIGIN[value].label }))} />
+      <Chooser label="Purchase type" all="All types" value={origin ?? ""} onChange={(v) => view.set({ origin: v })} options={(Object.keys(ORIGIN) as Origin[]).map((value) => ({ value, label: ORIGIN[value].label }))} />
     </Field>,
     <Field key="country" label="Country">
-      <Select placeholder="All countries" value={country} onChange={(e) => view.set({ country: e.target.value })} options={withChosen(country, countriesOf(data?.calls ?? [], country))} />
+      <Chooser label="Country" all="All countries" value={country} onChange={(v) => view.set({ country: v })} options={withChosen(country, countriesOf(data?.calls ?? [], country))} />
     </Field>,
     <Field key="material" label="Material">
-      <Combobox label="Material" placeholder="All materials" value={material || null} onChange={(v) => view.set({ material: v })} options={withChosen(material, materialsOf(data?.materials ?? []))} />
+      <Chooser label="Material" all="All materials" value={material} onChange={(v) => view.set({ material: v })} options={withChosen(material, materialsOf(data?.materials ?? []))} />
     </Field>,
   ];
   const chosen = [who, origin, country, material].filter(Boolean).length;
+  const show = (m: string | null) => view.set(inAddress(m));
+  useOffer("months", { at: months, show });
   const filters = (
     <>
       <SearchInput label="Search the actions" placeholder="Supplier, PO, material" value={view.typed} onChange={view.type} />
-      <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
+      <Period months={months} plan={plan} onChange={show} />
       {small ? (
         more
       ) : (
@@ -110,7 +114,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   );
   const choose = (a: string) => view.set({ action: a === "all" ? null : a });
   const actions = small ? (
-    <Select aria-label="Action" value={action ?? "all"} onChange={(e) => choose(e.target.value)} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", label: `${a ? ACTIONS[a].label : "All"}${data ? ` (${count(a)})` : ""}` }))} />
+    <Chooser label="Action" value={action ?? "all"} onChange={choose} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", label: a ? ACTIONS[a].label : "All", tone: a && ACTIONS[a].tone, count: data ? count(a) : undefined }))} />
   ) : (
     // The number stands after the words, and the words are the darker of the two.
     <Segmented label="Action" value={action ?? "all"} onChange={choose} options={[undefined, ...DO].map((a) => ({ value: a ?? "all", icon: <span>{a ? ACTIONS[a].label : "All"} </span>, label: data ? format.number(count(a)) : "…" }))} />

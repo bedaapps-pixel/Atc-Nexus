@@ -26,3 +26,14 @@ for (const width of [1440, 1920, 2560])
       await inside(page);
     }
   });
+
+test("a long list of files does not stretch what stands beside it", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 945 });
+  await page.goto("/data?made=");
+  const check = page.getByRole("button", { name: "Check the files" });
+  await expect(check).toBeVisible();
+  const high = (await check.boundingBox())!.height;
+  await page.locator('input[type="file"]').setInputFiles(["a", "b", "c", "d", "e"].map((n) => ({ name: `${n}.xlsx`, mimeType: "application/octet-stream", buffer: Buffer.from("made up") })));
+  await expect(page.getByText("e.xlsx")).toBeVisible();
+  expect((await check.boundingBox())!.height).toBe(high);
+});

@@ -1,11 +1,13 @@
-import { Button, Checkbox, Combobox, Empty, Field, Popover, SearchInput, Select, SidePanel, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
+import { Button, Checkbox, Empty, Popover, SearchInput, SidePanel, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { OF_MATERIAL } from "../addresses";
+import { OF_MATERIAL, to } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
+import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
@@ -45,6 +47,8 @@ function startsIn(which: string, cutoff: string): (r: OrderRow) => boolean {
 /** Its Start has passed, everything is there, and nobody said why it did not start. */
 const wantsReason = (r: OrderRow) => r.status === "ready" && !!r.passed;
 
+const leads = (r: OrderRow) => to.order(r.ref);
+
 /** Whether what was typed stands in the row itself. What it asks for is looked for by the server. */
 const saysOf = (text: string) => {
   const fits = wordsOf(text);
@@ -78,21 +82,28 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const using = asks.old ? null : asks.data;
 
   const all = useMemo(() => data?.rows ?? [], [data]);
-  /** All that is chosen but what holds it, whose choices are counted from these. */
-  const near = useMemo(() => {
+  /** All that is chosen but `out`: the choices of a filter are counted from what the others leave. */
+  const but = useMemo(() => {
     const says = saysOf(text);
     const asked = new Set(using?.rows.map((r) => r.n));
     const starts = start ? startsIn(start, cutoff) : () => true;
-    return all.filter(
-      (r) => (says(r) || asked.has(r.n)) && starts(r) && (!group || r.group === (group === NONE ? "" : group)) && (!odoo || r.state === odoo) && (!unconfirmed || r.unconfirmed),
-    );
-  }, [all, text, using, start, cutoff, group, odoo, unconfirmed]);
-  const found = useMemo(() => {
     const by = held ? heldBy(held, kind) : () => true;
-    const answers = held && !held.startsWith(OF_MATERIAL) && !held.startsWith(CAUSE);
-    return near.filter((r) => by(r) && (!alone || (answers ? r.alone === held : !!r.alone)));
-  }, [near, held, kind, alone]);
-  const inTab = (r: OrderRow) => tab.id === "all" || r.status === tab.id;
+    return (out?: "start" | "group" | "odoo" | "held") => all.filter(
+      (r) =>
+        (says(r) || asked.has(r.n)) &&
+        (out === "start" || starts(r)) &&
+        (out === "group" || !group || (r.group || NONE) === group) &&
+        (out === "odoo" || !odoo || r.state === odoo) &&
+        (!unconfirmed || r.unconfirmed) &&
+        (out === "held" || (by(r) && (!alone || aloneIn(r, held)))),
+    );
+  }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone]);
+  const found = useMemo(() => but(), [but]);
+  /** What each choice of a filter would leave on this view. */
+  const near = useMemo(() => {
+    const seen = (out: "start" | "group" | "odoo" | "held") => but(out).filter((r) => tab.id === "all" || r.status === tab.id);
+    return { start: seen("start"), group: seen("group"), odoo: seen("odoo"), held: seen("held") };
+  }, [but, tab]);
   const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
   /** Rows that say nothing of what was typed: they are here for a component. */
   const through = useMemo(() => {
@@ -121,11 +132,11 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   // On a phone the list has one column, and what a view says of the others stays as it is.
   const kept = useKept({ page: "orders", view: keptIn(view, plan.defaultMonths), table: list, columns: phone ? null : columns, absent, first: cutoff, onStop });
 
-  const sets = (name: string) => (e: { target: { value: string } }) => view.set({ [name]: e.target.value });
+  const sets = (name: string) => (value: string) => view.set({ [name]: value });
   const more = (
     <>
-      <Select className="nx-pick" aria-label="Product group" placeholder={GROUP.all} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NONE), group).map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))} />
-      <Select className="nx-pick" aria-label="State in Odoo" placeholder={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s }))} />
+      <Chooser label="Product group" all={GROUP.all} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NONE), group).map((g) => ({ value: g, label: g === NONE ? GROUP.none : g, count: near.group.filter((r) => (r.group || NONE) === g).length }))} />
+      <Chooser label="State in Odoo" all={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s, count: near.odoo.filter((r) => r.state === s).length }))} />
       <Checkbox label={ALONE.label} hint={ALONE.means} checked={alone} onChange={(e) => view.set({ alone: e.target.checked ? "1" : null })} />
     </>
   );
@@ -135,22 +146,14 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
       {UNCONFIRMED_SHORT} <b>{waitForDate === null ? "" : format.number(waitForDate)}</b>
     </Button>
   );
+  const show = (m: string | null) => view.set(inAddress(m));
+  useOffer("months", { at: months, show });
   const filters = (
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
-      <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
-      <Select className="nx-pick nx-start" aria-label="Start" placeholder={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format)} />
-      <span className="nx-held" data-on={!!held || undefined}>
-        <Field label="What holds it" hideLabel>
-          <Combobox
-            label="What holds it"
-            value={held ? valueOf(held, kind) : ""}
-            // Pressed once more, the one that is on goes off.
-            onChange={(v) => view.set({ held: v || null, kind: null })}
-            options={heldChoices(near.filter(inTab), all, held, kind)}
-          />
-        </Field>
-      </span>
+      <Period months={months} plan={plan} onChange={show} />
+      <Chooser className="nx-start" label="Start" all={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format).map((o) => ({ ...o, count: near.start.filter(startsIn(o.value, cutoff)).length }))} />
+      <Chooser className="nx-held" label="What holds it" all={FILTER.held} value={held ? valueOf(held, kind) : ""} onChange={(v) => view.set({ held: v || null, kind: null })} options={heldChoices(alone, near.held, all, held, kind)} />
       {small ? more : (
         <Popover label="More filters" trigger={<Button icon={<SlidersHorizontal />}>Filters{inMore > 0 && <b className="hd-pagebar-on">{inMore}</b>}</Button>}>
           <div className="hd-pagebar-sheet">{more}</div>
@@ -171,11 +174,15 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const now = known ? shown(rows, columns, list.state).rows : [];
     excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), shows));
   };
+  const reread = () => {
+    setWritten((n) => n + 1);
+    answer.again();
+  };
+  useOffer("reread", reread);
   const afterWriting = () => {
     asking?.done();
     setAsking(null);
-    setWritten((n) => n + 1);
-    answer.again();
+    reread();
   };
   return (
     <>
@@ -230,6 +237,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             columns={columns}
             rows={rows}
             rowKey={(r) => r.ref}
+            leads={leads}
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
@@ -287,8 +295,10 @@ function nameOf(rows: OrderRow[], key: string, kind: string): string {
   const by = key.startsWith("buy:") ? "buy" : (kind as Kind | "");
   return by ? `${name}: ${(TODO[by]?.label ?? by).toLowerCase()}` : name;
 }
+/** Whether one thing alone holds it, and that is `key` where somebody answers for the key. */
+const aloneIn = (r: OrderRow, key: string) => (key && !key.startsWith(OF_MATERIAL) && !key.startsWith(CAUSE) ? r.alone === key : !!r.alone);
 /** Suppliers, materials and faults, by how many of `rows` each holds. `all` has the names, also of what holds none of them. */
-function heldChoices(rows: OrderRow[], all: OrderRow[], on: string, kind: string): Option[] {
+function heldChoices(alone: boolean, rows: OrderRow[], all: OrderRow[], on: string, kind: string): Option[] {
   const by = new Map<string, { label: string; count: number }>();
   for (const r of rows) {
     const here = new Map<string, () => string>();
@@ -298,6 +308,7 @@ function heldChoices(rows: OrderRow[], all: OrderRow[], on: string, kind: string
       else if (h.kind !== "buy") here.set(h.key, () => h.supplier || `${HELD.unnamed}, ${h.key.slice(h.key.indexOf(":") + 1)}`);
     }
     for (const [value, label] of here) {
+      if (alone && !aloneIn(r, value)) continue;
       const there = by.get(value);
       if (there) there.count++;
       else by.set(value, { label: label(), count: 1 });
@@ -305,8 +316,8 @@ function heldChoices(rows: OrderRow[], all: OrderRow[], on: string, kind: string
   }
   const out: Option[] = [...by].map(([value, o]) => ({ value, ...o })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   const now = on && valueOf(on, kind);
-  if (now && !by.has(now)) out.unshift({ value: now, label: nameOf(all, on, kind), count: rows.filter(heldBy(on, kind)).length });
-  return [{ value: "", label: FILTER.held }, ...out];
+  if (now && !by.has(now)) out.unshift({ value: now, label: nameOf(all, on, kind), count: rows.filter(heldBy(on, kind)).filter((r) => !alone || aloneIn(r, on)).length });
+  return out;
 }
 
 // ------------------------------------------------------------------ the row
