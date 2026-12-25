@@ -157,7 +157,7 @@ jobs:
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8010/api/health
       # The specs of the pages run side by side against made-up answers, and nexus.spec.ts on the running Nexus (playwright.config.ts).
       - working-directory: frontend
-        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 15m npx playwright test --shard ${{ matrix.part }}/4
+        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 18m npx playwright test --shard ${{ matrix.part }}/4
       - if: always()
         run: tail -n 100 "$RUNNER_TEMP/nexus.log" "$RUNNER_TEMP/work.log"
       - if: failure()

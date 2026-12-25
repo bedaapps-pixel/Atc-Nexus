@@ -578,7 +578,7 @@ def test_every_check_plays_what_it_is_there_for():
             f"{pages}{samples} timeout 6m npx playwright test --project nexus #",
             *(f"      - run: ./scripts/try-{s}.sh\n" for s in ("worker", "backup", "limits")),
         ],
-        "every-page": [f"{pages}{samples} timeout 15m npx playwright test --shard ${{{{ matrix.part }}}}/4\n"],
+        "every-page": [f"{pages}{samples} timeout 18m npx playwright test --shard ${{{{ matrix.part }}}}/4\n"],
         "release": [
             "      - run: ./scripts/together.sh ./scripts/try-release.sh "
             "'pip install -r backend/requirements-dev.txt; ./scripts/try-back.sh'\n"
