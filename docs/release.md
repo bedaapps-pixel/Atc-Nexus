@@ -23,6 +23,30 @@ A release may be cut off anywhere, by a restart or a full disk. A note stands in
 
 Nothing reaches into the server: it asks, with a key that can only read this one repository. The plan spoke of a key that starts the release from outside; this does the same without a door.
 
+## The release that brings the team: who may do what, before and after
+
+No account is new, none is changed, and each can do afterwards what it could before (R057). Whoever looks after the server takes two lists and holds one against the other. They hold names, so they stay on the server or with the owner's papers and never come into this repository.
+
+Before the merge, in the folder Nexus stands in:
+
+```
+docker compose exec -T db psql -U nexus -d nexus -c "select id, username, is_superuser, is_active, md5(password) as password from planning_user order by id"
+```
+
+When the site answers with the new version:
+
+```
+docker compose exec -T db psql -U nexus -d nexus -c "select u.id, username, case when is_superuser then 'Super Admin' when engineer then 'Engineer' else 'Viewer' end as role, is_active, md5(password) as password, string_agg(\"right\", ', ') as given from planning_user u left join team_grant g on g.user_id = u.id group by u.id order by u.id"
+```
+
+- The same lines, with the same number, name, `is_active` and password. (A password that somebody changed in between is another one.)
+- `is_superuser` `t` is Super Admin now, `f` is Viewer. Nobody is an Engineer.
+- Every Viewer of before has `export` under `given`, a closed one too. A Viewer without it was made by the version before during the half minute of the release: see 3 above.
+
+What is new for everybody who may sign in: Tasks, notices, one's own account and the guide. Only a Super Admin sees Accounts, Activity and Errors.
+
+**Going back a version** keeps the tasks, the rights and the photos; the version before does not show them. An Engineer reads there, as a Viewer does, and everybody takes Excel files, for it knows no right to them. An account that it makes has no `export` when the new version is back: the same way as in 3 gives it.
+
 ## The gates before a merge
 
 From the day `.github/hadi-gate.mjs` (Hadi 0.16.0) is on `main`, every change to the code belongs to a piece of work in `docs/line/`, and the check `hadi-gate` says on its pull request what is still missing: a station that is open, a task that was not reviewed, code that changed after its review, or a yes of the owner for one of the five things that wait for it. Papers alone (`docs/`, `.md`) pass without a piece, except an agreed rule in `system.md` that changed. How each step is told: `gates.md` of Hadi's skill, and the first lines of the file itself.

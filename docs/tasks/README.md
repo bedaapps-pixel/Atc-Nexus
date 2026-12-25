@@ -158,23 +158,23 @@ Planned on 24 December 2026; the owner said yes to the plan and its four points 
 
 | Task | What it is | After | Release | Specification | State |
 |---|---|---|---|---|---|
-| [T110](T110-one-frame-for-eight-reports.md) | One frame for eight reports, from the server | T089 | own, the eight reports (T115) | C5, C46; p19, p20 | planned |
-| [T111](T111-report-requirements.md) | Requirements: every need, and where it comes from | T110 | own, the eight reports (T115) | C1, C4, C5; p13, p19, p23 (source row) | planned |
-| [T112](T112-report-projection.md) | Projection: a material, a month, a row | T110 | own, the eight reports (T115) | C5, C19, C20, C24; p11, p19, p20 | planned |
-| [T113](T113-reports-for-purchasing.md) | Procurement meeting, Expedite delivery, QC hold impact, Verify supply | T110, T055 | own, the eight reports (T115) | C21 to C27, C36, C43, A28 to A32, A46, A50, A52; p14, p19 | planned |
-| [T114](T114-reports-page.md) | The Reports page: eight, one opened, views kept | T110, T088, T090 | own, the eight reports (T115) | p3, p18 (visual contract), p19; I10 | planned |
+| [T110](T110-one-frame-for-eight-reports.md) | One frame for eight reports, from the server | T089 | own, the eight reports (T115) | C5, C46; p19, p20 | built, to be read |
+| [T111](T111-report-requirements.md) | Requirements: every need, and where it comes from | T110 | own, the eight reports (T115) | C1, C4, C5; p13, p19, p23 (source row) | built, to be read |
+| [T112](T112-report-projection.md) | Projection: a material, a month, a row | T110 | own, the eight reports (T115) | C5, C19, C20, C24; p11, p19, p20 | built, to be read |
+| [T113](T113-reports-for-purchasing.md) | Procurement meeting, Expedite delivery, QC hold impact, Verify supply | T110, T055 | own, the eight reports (T115) | C21 to C27, C36, C43, A28 to A32, A46, A50, A52; p14, p19 | built, to be read |
+| [T114](T114-reports-page.md) | The Reports page: eight, one opened, views kept | T110, T088, T090 | own, the eight reports (T115) | p3, p18 (visual contract), p19; I10 | built, to be read |
 | [T115](T115-release-eight-reports.md) | The eight reports held against their pages, and released | T111, T112, T113, T114, T096 | own, the eight reports (T115) | C5, C46; p19, p20; the lines of the tasks it holds | planned |
-| [T116](T116-tables-of-the-team.md) | The tables of the team | T082 | none | p5, p21, p22, p23 (identity and tasks); I07 | planned |
-| [T117](T117-rights-in-one-place.md) | Rights in one place, and every address looks | T116 | own, the team (T127) | p21 (matrix, server-side authorization); I08 | planned |
-| [T118](T118-accounts-from-the-server.md) | Accounts: made, changed, closed, from the server | T117 | own, the team (T127) | p21 (accounts, profile, last administrator, sessions, rate controls); I08 | planned |
-| [T119](T119-accounts-page.md) | Settings: Accounts, who may do what, and my account | T118, T084 | own, the team (T127) | p18 (visual contract), p21, p22 (Settings boundaries) | planned |
-| [T120](T120-activity.md) | Activity: who did what, with its result | T117 | own, the team (T127) | p21 (record, view activity history), p22 (audit changes); I07 | planned |
-| [T121](T121-tasks-from-the-server.md) | Tasks: given, handed over, completed, from the server | T116, T117 | own, the team (T127) | p5, p22 (every row of its table, clock test); I07 | planned |
-| [T122](T122-tasks-page.md) | The Tasks page | T121 | own, the team (T127) | p18 (visual contract), p22 (My Tasks, Team Tasks, Completed, detail) | planned |
+| [T116](T116-tables-of-the-team.md) | The tables of the team | T082 | none | p5, p21, p22, p23 (identity and tasks); I07 | built, to be read |
+| [T117](T117-rights-in-one-place.md) | Rights in one place, and every address looks | T116 | own, the team (T127) | p21 (matrix, server-side authorization); I08 | built, to be read |
+| [T118](T118-accounts-from-the-server.md) | Accounts: made, changed, closed, from the server | T117 | own, the team (T127) | p21 (accounts, profile, last administrator, sessions, rate controls); I08 | built, to be read |
+| [T119](T119-accounts-page.md) | Settings: Accounts, who may do what, and my account | T118, T084 | own, the team (T127) | p18 (visual contract), p21, p22 (Settings boundaries) | built, to be read |
+| [T120](T120-activity.md) | Activity: who did what, with its result | T117 | own, the team (T127) | p21 (record, view activity history), p22 (audit changes); I07 | built, to be read |
+| [T121](T121-tasks-from-the-server.md) | Tasks: given, handed over, completed, from the server | T116, T117 | own, the team (T127) | p5, p22 (every row of its table, clock test); I07 | built, to be read |
+| [T122](T122-tasks-page.md) | The Tasks page | T121 | own, the team (T127) | p18 (visual contract), p22 (My Tasks, Team Tasks, Completed, detail) | built, to be read |
 | [T123](T123-task-from-a-panel.md) | A task from an order, a material, a supplier, a delivery, a report | T122, T114 | own, the team (T127) | p13, p18 (one panel), p22 | planned |
-| [T124](T124-notices.md) | Notices: the bell and the list | T121, T118 | own, the team (T127) | p22 (visible refresh notice); the longer document (notices inside the application only) | planned |
-| [T125](T125-errors-that-happened.md) | Errors that happened | T116 | own, the team (T127) | p21 (no credentials in logs); the longer document (page of errors) | planned |
-| [T126](T126-guides.md) | Guides, for whoever uses it and whoever runs it | T119, T122, T124 | own, the team (T127) | p24 (setup, backup, restore, rollback); the longer document (guides) | planned |
+| [T124](T124-notices.md) | Notices: the bell and the list | T121, T118 | own, the team (T127) | p22 (visible refresh notice); the longer document (notices inside the application only) | built, to be read |
+| [T125](T125-errors-that-happened.md) | Errors that happened | T116 | own, the team (T127) | p21 (no credentials in logs); the longer document (page of errors) | built, to be read |
+| [T126](T126-guides.md) | Guides, for whoever uses it and whoever runs it | T119, T122, T124 | own, the team (T127) | p24 (setup, backup, restore, rollback); the longer document (guides) | built, to be read |
 | [T127](T127-release-the-team.md) | The team as a whole, held against pages 21 and 22, and released | T118, T119, T120, T122, T123, T124, T125, T126, T096 | own, the team (T127) | I07, I08; p21, p22, p24 | planned |
 
 ## What can be built side by side

@@ -28,5 +28,12 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+25 December 2026, together with T127 in one release.
+
+- **Every report is its page:** `backend/tests/test_reports_whole.py`. `test_t115_every_report_is_its_page` takes six made-up plans, materials left out in all of them and needs taken off in four, and holds the eight reports and the two views of the meeting against their pages for 1, 6 and 12 months; and with each filter by product group, country and supplier: the rows are those that the page has for it, and in the file each keeps its figures (I05). `…_at_the_size_of_the_plant` does the figures again over a year on a plan of the plant's size, with materials left out, needs taken off, and stock reports that say another total. What holds one report against its page is the code of the tests of T089 and T110 to T113, used here and not written again.
+- **Repaired on the way:** Procurement meeting and Expedite delivery were 7 px wider than a desk of 1440 with a scroll bar, since two columns of days had become wider, and the last column was out of sight.
+- **The version before opens again**, and its page on this server: see T127. An open page of the version before shows all eight reports with their files but for Requirements: of that it shows the first part, and its file is refused, until the page is loaded again.
+
+**Not done here:** no file was opened in real Excel by a person (p20), and QC hold impact and Verify supply wait for a person to accept them, each by itself (p19). The time of each file at the size of the plant was not measured for this paper: the machine carried several other trials. The tests hold Requirements under 30 seconds and the three of T089 under 5. So the state stays as it is.
 
 ## Review

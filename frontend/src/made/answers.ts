@@ -3440,7 +3440,7 @@ export const answers = {
       "grouped": true,
       "columns": [
         {"id": "code", "head": "Material", "kind": "text", "width": 124, "means": "", "hidden": false, "sorts": true},
-        {"id": "name", "head": "Description", "kind": "text", "width": 122, "means": "", "hidden": false, "sorts": true},
+        {"id": "name", "head": "Description", "kind": "text", "width": 114, "means": "", "hidden": false, "sorts": true},
         {"id": "action", "head": "Action", "kind": "text", "width": 112, "means": "", "hidden": false, "sorts": true},
         {"id": "supplier", "head": "Supplier", "kind": "text", "width": 126, "means": "", "hidden": false, "sorts": true},
         {"id": "origin", "head": "Local or import", "kind": "text", "width": 76, "means": "", "hidden": false, "sorts": true},
@@ -3680,7 +3680,7 @@ export const answers = {
         {"id": "transfer", "head": "Transfer", "kind": "text", "width": 110, "means": "", "hidden": false, "sorts": true},
         {"id": "row", "head": "Row", "kind": "number", "width": 64, "means": "Its row in the file of the transfers", "hidden": true, "sorts": true},
         {"id": "code", "head": "Material", "kind": "text", "width": 124, "means": "", "hidden": false, "sorts": true},
-        {"id": "name", "head": "Description", "kind": "text", "width": 118, "means": "", "hidden": false, "sorts": true},
+        {"id": "name", "head": "Description", "kind": "text", "width": 110, "means": "", "hidden": false, "sorts": true},
         {"id": "open", "head": "Open", "kind": "number", "width": 76, "means": "The whole line of the delivery that has not arrived", "hidden": false, "sorts": true},
         {"id": "qty", "head": "To bring forward", "kind": "number", "width": 90, "means": "The part of it that comes after the Start of its order", "hidden": false, "sorts": true},
         {"id": "uom", "head": "Unit", "kind": "text", "width": 72, "means": "", "hidden": false, "sorts": true},

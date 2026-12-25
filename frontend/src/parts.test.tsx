@@ -333,7 +333,7 @@ describe("which plan a page shows (T103)", () => {
       const answer = fetch;
       vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
         const r = await answer(url.replace("revision=8", "revision=7"), init);
-        return /api\/(data|revision)$/.test(url) ? Response.json({ ...(await r.json()), revision: 8 }) : r;
+        return /api\/(data|revision)(\?team=1)?$/.test(url) ? Response.json({ ...(await r.json()), revision: 8 }) : r;
       });
       await vi.advanceTimersByTimeAsync(61_000);
       await waitFor(() => expect(line()?.textContent).toMatch(/plan 8$/));
