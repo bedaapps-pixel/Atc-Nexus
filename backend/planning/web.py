@@ -59,6 +59,15 @@ def readable(text: str) -> bool:
     return "\0" not in text and not any("\ud800" <= c <= "\udfff" for c in text)
 
 
+BETWEEN = "\x1f"  # no cell of a file can hold it, so it stands in no name
+CHOSEN_MOST = 4000  # letters of one filter: the page stops before (`ROOM` in frontend/src/several.ts)
+
+
+def several(said: str) -> list[str]:
+    """What is chosen in one filter: one thing, or several with `BETWEEN` between them."""
+    return [x for x in said.split(BETWEEN) if x]
+
+
 def needs(user: User, right: str) -> None:
     """Asked at every request, and never remembered (R054)."""
     if not may(user, right):

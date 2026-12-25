@@ -200,14 +200,14 @@ class Lines:
         """`what` of the lines that are asked for, each with its order and its material beside it. `only`: of these."""
         orders, materials = list(self.orders.values()), list(self.materials.values())
         where, given = [], {"batch": self.batch.pk, "cutoff": self.batch.cutoff}
-        for name, value in self.ask.chosen.items():
+        for name, values in self.ask.chosen.items():
             if name in OF_ORDER:
-                orders = [o for o in orders if OF_ORDER[name](o) == value]
+                orders = [o for o in orders if OF_ORDER[name](o) in values]
             elif name in OF_MATERIAL:
-                materials = [m for m in materials if OF_MATERIAL[name](m) == value]
+                materials = [m for m in materials if OF_MATERIAL[name](m) in values]
             else:
-                where.append("line.status = %(state)s")
-                given["state"] = next((s.value for s, said in STATE.items() if said == value), "")
+                where.append("line.status = ANY(%(state)s::text[])")
+                given["state"] = [s.value for s, said in STATE.items() if said in values]
         for i, word in enumerate(fold(self.ask.text).split()):
             where.append(self._word(f"w{i}", word, given))
         if only is not None:
@@ -306,10 +306,10 @@ class Lines:
 
     @property
     def choices(self) -> dict[str, list[str]]:
-        """Of what the lines of these months are. A SEC item is one of the product group that is chosen."""
-        group = self.ask.chosen.get("group")
+        """Of what the lines of these months are. A SEC item is one of a product group that is chosen."""
+        groups = self.ask.chosen.get("group")
         orders = [self.orders[n] for n in self._whole.orders]
-        inside = [o for o in orders if group is None or OF_ORDER["group"](o) == group]
+        inside = [o for o in orders if groups is None or OF_ORDER["group"](o) in groups]
         materials = [self.materials[n] for n in self._whole.materials]
         return {
             "state": [said for s, said in STATE.items() if s in self._whole.states],

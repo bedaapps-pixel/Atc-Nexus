@@ -82,6 +82,21 @@ describe("the list", () => {
       cleanup();
     }
   });
+  it("takes several of one filter: any of them, and Verify Supply only where two totals differ", async () => {
+    open("/materials?view=all");
+    await screen.findByRole("table");
+    const box = (name: string) => screen.getByRole<HTMLButtonElement>("combobox", { name });
+    const codes = () => screen.getAllByRole("row").slice(1).flatMap((r) => r.querySelector("strong")?.textContent ?? []);
+    const seen: string[][] = [];
+    for (const some of [["Verify Supply"], ["QC hold review"], ["Verify Supply", "QC hold review"]]) {
+      await choose(box("Action"), ...some);
+      await waitFor(() => expect(box("Action").value.length).toBeGreaterThan(0));
+      seen.push(codes());
+    }
+    expect(seen[0]!.length && seen[1]!.length).toBeTruthy();
+    expect([...seen[2]!].sort()).toEqual([...new Set([...seen[0]!, ...seen[1]!])].sort());
+    expect(box("Action").textContent).toBe("2 actions");
+  });
   it("T072: names the actions as page 14 does, and asks Verify Supply only where two totals differ", async () => {
     open("/materials?view=all");
     await rowOf("RM-01");

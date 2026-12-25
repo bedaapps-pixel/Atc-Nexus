@@ -8,6 +8,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { moment } from "../moment";
 import { Bar, Excel, List, Record, useExcel } from "../parts";
+import { either, partsOf } from "../several";
 import { NO_FILTERS } from "../words";
 import { ACTIVITY, LINES, shownIn } from "../words/activity";
 import { SettingsTabs } from "./SettingsTabs";
@@ -36,12 +37,12 @@ export function ActivityView({ user, onStop }: { user: User; onStop: (e: ApiErro
   const people = data?.people ?? [];
   const kinds = data?.kinds ?? [];
   const days = from || to ? `${format.date(from)} to ${format.date(to)}` : undefined;
-  const shown = shownIn(people.find((p) => p.name === who)?.fullName, kinds.find((k) => k.kind === kind)?.words, days, q);
+  const shown = shownIn(either(partsOf(who).map((name) => people.find((p) => p.name === name)?.fullName ?? name)), either(partsOf(kind).map((of) => kinds.find((k) => k.kind === of)?.words ?? of)), days, q);
   const filters = (
     <>
       <SearchInput label="Search the activity" placeholder={ACTIVITY.search} value={view.typed} onChange={view.type} />
-      <Chooser label={ACTIVITY.columns.who} all={ACTIVITY.everybody} value={who} onChange={(v) => ask({ who: v })} options={people.map((p) => ({ value: p.name, label: p.fullName }))} />
-      <Chooser label={ACTIVITY.columns.did} all={ACTIVITY.everything} value={kind} onChange={(v) => ask({ kind: v })} options={kinds.map((k) => ({ value: k.kind, label: k.words }))} />
+      <Chooser label={ACTIVITY.columns.who} several="people" all={ACTIVITY.everybody} value={who} onChange={(v) => ask({ who: v })} options={people.map((p) => ({ value: p.name, label: p.fullName }))} />
+      <Chooser label={ACTIVITY.columns.did} several="kinds" all={ACTIVITY.everything} value={kind} onChange={(v) => ask({ kind: v })} options={kinds.map((k) => ({ value: k.kind, label: k.words }))} />
       <div className="nx-days">
         <DateRange label={ACTIVITY.days} value={from && to ? { from, to } : null} onChange={(range) => ask({ from: range?.from ?? null, to: range?.to ?? null })} />
       </div>

@@ -17,7 +17,19 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from planning.models import User
-from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
+from planning.web import (
+    CHOSEN_MOST,
+    UNREADABLE,
+    Stop,
+    body,
+    call,
+    note,
+    one_address,
+    readable,
+    several,
+    speaks_of,
+    whole,
+)
 
 from . import notices, says
 from .accounts import key_of, photos, version_of
@@ -335,14 +347,15 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     """Open ones: whoever has had one the longest first. Completed ones: the newest first. `next` is sent back as
     `before` for those that follow."""
     me, view, text = request.user, request.GET.get("view", "mine"), request.GET.get("q", "")
-    if view not in VIEWS or len(text) > SAID_MOST:
+    who = request.GET.get("who", "")
+    if view not in VIEWS or len(text) > SAID_MOST or len(who) > CHOSEN_MOST:
         raise Stop(400, "bad_request", UNREADABLE)
     everyone, now, pictures = may(me, "tasks_all"), timezone.now(), photos()
     opened, done = _turns(until=None), _turns(until__isnull=False)
     views = {"mine": opened.filter(person=me), "team": opened, "done": done}
     rows = _fits(views[view], text)
-    if who := request.GET.get("who"):
-        rows = rows.filter(person=whole(who, "who", 1, 2**31 - 1))
+    if people := several(who):
+        rows = rows.filter(person__in=[whole(x, "who", 1, 2**31 - 1) for x in people])
     total = rows.count()
     by, further = ("task__done_at", "lt") if view == "done" else ("since", "gt")
     if before := request.GET.get("before"):

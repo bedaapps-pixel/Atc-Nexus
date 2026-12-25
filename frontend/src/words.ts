@@ -33,7 +33,7 @@ export const UNREAD = "None of the order lines that ask for it can be read, so w
 
 /** In an address and in a list of choices: those that have none. */
 export const NONE = "-";
-export const GROUP = { all: "All product groups", none: "No product group" };
+export const GROUP = { all: "All product groups", several: "product groups", none: "No product group" };
 export const NO_SEC = "No SEC item";
 /** Where the filters leave nothing. */
 export const NO_FILTERS = "Take the filters off";
