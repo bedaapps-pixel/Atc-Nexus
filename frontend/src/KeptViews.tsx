@@ -7,9 +7,9 @@ import { ApiError } from "./api/call";
 import { person } from "./api/session";
 import { deleteView, keepView, noteViews, openWith, views as read, viewsKnown, type KeptState, type KeptView } from "./api/views";
 import { baseAt, noteBase, openTable, useAct, wasHere, type Base, type Table } from "./hooks";
-import { addressOf, fitted, PAGES, same, stateOf, tableOf } from "./kept";
+import { addressOf, fitted, PAGES, same, stateOf, tableOf, type Fits } from "./kept";
 import { spanOf } from "./parts";
-import { REACH, rangeOf } from "./range";
+import { countOf, isMonth, REACH, rangeOf } from "./range";
 import { KEPT } from "./words/kept";
 
 type Head = { id: string; header: string };
@@ -77,7 +77,13 @@ async function bring(page: string, { name, at, table }: Before, columns: Head[])
 interface Waits {
   names: string[];
   why: string;
+  /** Those that nobody can read: they are refused each time. */
+  damaged: string[];
 }
+/** The next one would hear the same: there is no answer, no room, or nobody is signed in. Anything else is said of one view alone. */
+const FOR_ALL = ["offline", "too_many", "sign_in", "new_password", "not_allowed", "wait"];
+/** Refused for what stands in it. What is no list breaks before it is sent. */
+const isDamaged = (e: unknown) => !(e instanceof ApiError) || ["bad_request", "name", "too_large"].includes(e.code);
 /**
  * Views that this browser kept before the server did. Each person who signs in here gets a copy of their own, once. The
  * browser's own stay as they are: the version before reads them, and what does not arrive can come the next time.
@@ -89,20 +95,24 @@ async function takeOver(page: string, columns: Head[] | null): Promise<Waits | n
   const all = inBrowser(page);
   // What cannot be remembered would come again after it was deleted.
   if (!all.length || !note([])) return null;
-  const left: Waits = { names: [], why: "" };
+  const left: Waits = { names: [], why: "", damaged: [] };
+  let ends = false;
   for (const v of all) {
-    // Full, or no answer: the next one would hear the same.
-    if (left.why || person() !== who) left.names.push(v.name);
+    if (ends || person() !== who) left.names.push(v.name);
     else if (inBrowser(page).some((x) => x.mark === v.mark)) // another window may have been faster
       try {
         await bring(page, v, columns);
         note([v.mark]);
       } catch (e) {
-        left.names.push(v.name);
-        left.why = e instanceof ApiError ? e.message : KEPT.unread;
+        if (isDamaged(e)) left.damaged.push(v.name);
+        else {
+          left.names.push(v.name);
+          left.why = (e as ApiError).message;
+          ends = FOR_ALL.includes((e as ApiError).code);
+        }
       }
   }
-  return left.names.length ? left : null;
+  return left.names.length + left.damaged.length ? left : null;
 }
 /** One after the other in this window. */
 let turn: Promise<unknown> = Promise.resolve();
@@ -287,10 +297,14 @@ export function useKept({ page, names = PAGES[page]!, view, table, columns = NO_
       </Popover>
     </span>
   );
-  const month = (m: string) => spanOf(rangeOf(m, 1), format);
+  /** Such as “Oct to Dec 2026”. What is no month, or no number of months, is not said back. */
+  const asksFor = ({ from, months }: NonNullable<Fits["past"]>) => {
+    if (!isMonth(from) || (months !== undefined && !countOf(String(months)))) return KEPT.noPeriod;
+    return months ? spanOf(rangeOf(from, months), format) : KEPT.from(spanOf(rangeOf(from, 1), format));
+  };
   const says = on && fits && [
     fits.gone.length + fits.unnamed > 0 && KEPT.gone(on.name, fits.gone, fits.unnamed),
-    fits.past && KEPT.past(on.name, fits.past.months ? spanOf(rangeOf(fits.past.from, fits.past.months), format) : KEPT.from(month(fits.past.from)), spanOf(rangeOf(first!, REACH), format)),
+    fits.past && KEPT.past(on.name, asksFor(fits.past), spanOf(rangeOf(first!, REACH), format)),
     lacks.length > 0 && KEPT.absent(on.name, lacks),
   ].filter(Boolean);
   const lost = !!fits && (fits.gone.length + fits.unnamed > 0 || !!fits.past);
@@ -368,7 +382,7 @@ function Inside({ all, on, changed, moved, busy, fault, waits, onLeave, choose, 
       <p className="hd-note">{all.length ? KEPT.means : `${KEPT.none} ${KEPT.means}`}</p>
       {fault && <Notice tone="danger">{fault}</Notice>}
       {moved}
-      {waits && <Notice tone="warning" action={<Button onClick={onLeave}>{KEPT.leaveOut}</Button>}>{KEPT.waiting(waits.names, waits.why)}</Notice>}
+      {waits && <Notice tone="warning" action={<Button onClick={onLeave}>{KEPT.leaveOut}</Button>}>{[waits.names.length > 0 && KEPT.waiting(waits.names, waits.why), waits.damaged.length > 0 && KEPT.damaged(waits.damaged)].filter(Boolean).join(" ")}</Notice>}
       {all.length > 5 && <p className="hd-note">{KEPT.many(format.number(all.length))}</p>}
       {all.length > 0 && (
         <ul>

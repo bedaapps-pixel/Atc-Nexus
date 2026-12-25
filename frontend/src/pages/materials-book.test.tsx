@@ -49,8 +49,15 @@ describe("the list", () => {
   });
   it("breaks its line before the day that a material is needed by, and never inside it", async () => {
     open("/materials?view=all");
-    const day = within(await rowOf("RM-01")).getByText("9 Oct 2026");
+    const day = within(await rowOf("RM-01")).getByText("needed 9 Oct 2026");
     expect([...day.classList]).toContain("nx-day"); // app.css: one line
+  });
+  it("says the year of that day only where it lies before the plan: from there on each month is there once", async () => {
+    open("/materials?view=all");
+    await rowOf("RM-01");
+    const days = [...document.querySelectorAll<HTMLElement>(".nx-needs > .nx-day")].map((d) => [d.textContent!.replace("needed ", ""), d.title]);
+    expect(days.filter(([, whole]) => new Date(whole!) >= new Date("1 Dec 2026")).length).toBeGreaterThan(2);
+    for (const [said, whole] of days) expect(said).toBe(new Date(whole!) >= new Date("1 Dec 2026") ? whole!.replace(/ \d{4}$/, "") : whole);
   });
   it("T072: shows 0 for nothing and a dash for what is not known (A40)", async () => {
     open("/materials?view=all");

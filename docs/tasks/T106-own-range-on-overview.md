@@ -43,6 +43,7 @@ None.
 - On MO Readiness and Procurement the range stands in Period as “Jan to Mar 2027”; another choice there takes it off. A kept view holds it in the place of its months, so nothing of the kept views on the server is changed. When a later plan does not have the range any more, the view opens without it and says so (T088).
 - Material Explorer takes any number of months from 1 to 12 now, since a link may bring 4 or 5.
 - Not here: Shortage Analysis, Material Plan and Reports begin with the month of the files. Overview has no link to Shortage Analysis or to Reports.
+- MO Readiness and Procurement say a range that the plan does not have as Overview does, with the same sentence and the same way back; before, they said that the orders could not be read, with a “Try again” that could not help.
 
 Ran: 200 made-up plans over a year, each with a range drawn at random, every figure against the lists of the same range; 60 plans whose ranges add up to the whole. On about 9,000 orders, 1440, 1280 and 390, light and dark: nothing is cut, and Ready Now and Late delivery are the numbers of their lists.
 

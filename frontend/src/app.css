@@ -51,11 +51,72 @@ body {
 }
 .hd-fillpage .hd-toolbar {
   row-gap: 4px;
+  padding-block: 4px 8px;
 }
-/* The views of a page move in their own strip where they have no room, and not the page: seven with their numbers do not fit at 1280 beside an open menu. */
+/* At a desk the line over a page is one, and as high on every page: Export stands at the same place on all of them
+   (p18), whatever is beside it. Where there is no room, the line of the plan takes two lines of small letters first,
+   and then the views move in their own strip. */
+@media (min-width: 901px) {
+  .hd-fillpage > .hd-pagebar {
+    flex-wrap: nowrap;
+    align-items: start;
+    padding-block: 4px 3px;
+  }
+  .hd-fillpage > .hd-pagebar > * {
+    min-block-size: 41px;
+  }
+  .hd-pagebar > .hd-pagebar-views {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+  }
+  .hd-pagebar > .hd-pagebar-actions {
+    flex: 0 1000 auto;
+    flex-wrap: nowrap;
+    min-inline-size: min-content;
+  }
+  .hd-pagebar-actions > .nx-plan {
+    white-space: normal;
+    text-align: end;
+  }
+  .hd-pagebar-actions > .nx-plan[data-more] {
+    min-inline-size: 200px;
+  }
+  .hd-pagebar-actions > .nx-excel {
+    flex: none;
+    align-self: start;
+    margin-block-start: 4px;
+  }
+}
+/* On a small screen it stands over the views, so there too it is always at one place. */
+@media (max-width: 900px) {
+  .hd-pagebar > .hd-pagebar-actions {
+    order: -1;
+    flex-wrap: nowrap;
+    inline-size: 100%;
+    justify-content: space-between;
+  }
+  .hd-pagebar-actions > .nx-excel {
+    align-self: start;
+  }
+}
+/* One piece of the line of the plan stays on one line. */
+.nx-bit {
+  white-space: nowrap;
+}
+/* The views of a page move in their own strip where they have no room, and not the page. */
 .nx-views {
   min-inline-size: 0;
   max-inline-size: 100%;
+}
+.nx-views .hd-tabs {
+  scrollbar-width: none;
+  /* A shade at the edge behind which there is more. The two covers move with the views and hide it at the end. */
+  background:
+    linear-gradient(to right, var(--hd-surface) 40%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--hd-surface) 40%, transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--hd-text) 14%, transparent), transparent) left / 18px 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--hd-text) 14%, transparent), transparent) right / 18px 100% no-repeat scroll,
+    var(--hd-surface);
 }
 /* A number on a view takes the room of four figures, also before it is there: late, it moves nothing. */
 .nx-views [role="tab"] b,
@@ -67,6 +128,21 @@ body {
 }
 .nx-views[data-late] [role="tab"]:not(:has(b))::after {
   content: "";
+}
+/* Seven views, those of MO Readiness, stand closer where the menu is open. */
+@container (max-width: 1280px) {
+  .nx-views .hd-tabs:has(> :nth-child(7)) {
+    gap: 0;
+  }
+  .nx-views .hd-tabs:has(> :nth-child(7)) > * {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .nx-views .hd-tabs:has(> :nth-child(7)) > * > b,
+  .nx-views[data-late] .hd-tabs:has(> :nth-child(7)) > :not(:has(b))::after {
+    min-inline-size: 3em;
+    padding-inline: 2px;
+  }
 }
 /* A text to be sent, as it is sent. */
 .nx-copy {
@@ -279,7 +355,8 @@ body {
     max-inline-size: 140px;
   }
   .hd-toolbar:has(> .nx-held) .hd-search {
-    inline-size: 242px;
+    flex: 1 1 200px;
+    max-inline-size: 242px;
   }
 }
 /* How many wait for a date: late, the number moves nothing. */
@@ -866,17 +943,34 @@ a.nx-over-bar:hover {
 .nx-both > .hd-btn {
   margin-inline-start: -4px;
 }
-/* The button goes under a code that is as long as its column. */
+/* The button stands beside a code of two lines too, and takes no line of its own: the height is for the rows. */
 .nx-both {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   column-gap: 2px;
 }
 .nx-both > .hd-open {
+  flex: 0 1 auto;
   min-block-size: 24px;
-  max-inline-size: 100%;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+.nx-both > .hd-btn {
+  flex: none;
+}
+/* As high as a finger or a mouse needs it, and the two lines of the row are as close as in the others. */
+.nx-name .hd-btn {
+  margin-block: -2px;
+}
+/* What a row needs first is whole, and the unit before it is cut: its column, and its title, have all of it. */
+.nx-needs {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+}
+.nx-needs > .nx-one {
+  flex: 1 1 2.4em;
+  max-inline-size: max-content;
 }
 .nx-tight .nx-two {
   grid-template-columns: minmax(0, 1fr);
@@ -1168,6 +1262,21 @@ a.nx-over-bar:hover {
     white-space: normal;
   }
 }
+/* The foot of a list is as high as its buttons. What it says takes a second line beside them, and not one of its own. */
+@media (min-width: 901px) {
+  .hd-root .hd-fillpage .nx-list .hd-table-foot {
+    flex-wrap: nowrap;
+    min-block-size: 38px;
+    padding-block: 1px;
+    line-height: 1.4;
+  }
+  .hd-fillpage .nx-list .hd-table-foot > * {
+    flex: none;
+  }
+  .hd-fillpage .nx-list .hd-table-foot > :first-child:not(:last-child, .hd-end, .hd-zoom) {
+    flex: 0 1 auto;
+  }
+}
 
 /* ------ Kept views and Reports (T088, T090) ------ */
 /* One button for the views of the person, which the server keeps. It stands where the table has its own, which are of this browser alone. */
@@ -1186,6 +1295,15 @@ a.nx-over-bar:hover {
 }
 .hd-toolbar:has(> .nx-kept .hd-btn-quiet) > .hd-end {
   margin-inline-start: 0;
+}
+/* Columns stands beside it, also where the filters leave room on their line for one of the two: it asks for the room of both. */
+@media (min-width: 901px) {
+  .hd-toolbar:has(> .hd-end) > .nx-kept:has(.hd-btn-quiet) {
+    margin-inline-end: 113px;
+  }
+  .hd-toolbar:has(> .nx-kept .hd-btn-quiet) > .hd-end {
+    margin-inline-start: -113px;
+  }
 }
 .nx-views-kept {
   grid-template-columns: minmax(0, 1fr);

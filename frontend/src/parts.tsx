@@ -1,19 +1,20 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
 import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
-import { asked, countOf, lastOf, type Months } from "./range";
+import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
 import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
+import { OUTSIDE } from "./words/periods";
 
 /** What the frame gives to a page. It is opened only when there is a plan. */
 export interface PageProps {
@@ -84,10 +85,9 @@ export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Bat
   const days = daysBetween(active.cutoff, plan.today);
   const old = days > plan.staleAfter;
   return (
-    <span className="hd-age nx-plan" data-tone={old ? "warning" : undefined}>
-      Files of <b>{format.date(active.cutoff)}</b> · plan <b>{plan.revision}</b>
-      {old && ` · ${format.count(days, DAYS)} old`}
-      {old && mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}
+    <span className="hd-age nx-plan" data-tone={old ? "warning" : undefined} data-more={old || plan.excluded > 0 || !!plan.takenOff || plan.judging !== "ready" || undefined}>
+      <span className="nx-bit">Files of <b>{format.date(active.cutoff)}</b> ·</span> <span className="nx-bit">plan <b>{plan.revision}</b></span>
+      {old && <>{" "}<span className="nx-bit">· {format.count(days, DAYS)} old{mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}</span></>}
       <LeftOut plan={plan} />
       <TakenOnce plan={plan} />
     </span>
@@ -99,7 +99,7 @@ function LeftOut({ plan: { excluded, judging } }: { plan: Data }) {
   const { format } = useHadi();
   return (
     <>
-      {excluded > 0 && <> · <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={CONDITION.excluded.means}>{EXCLUDED.many(format.number(excluded))}</span></To></>}
+      {excluded > 0 && <>{" "}<span className="nx-bit">· <To href={to.settings()} or={EXCLUDED.many(format.number(excluded))}><span title={CONDITION.excluded.means}>{EXCLUDED.many(format.number(excluded))}</span></To></span></>}
       {(judging === "pending" || judging === "never") && <> · <span title={EXCLUDED[judging].means}>{EXCLUDED[judging].says}</span></>}
     </>
   );
@@ -110,7 +110,7 @@ function TakenOnce({ plan: { takenOff = 0, judging } }: { plan: Data }) {
   const many = TAKEN.many(format.number(takenOff));
   return (
     <>
-      {takenOff > 0 && <> · <To href={to.twice()} or={many}><span title={TAKEN.manyMeans}>{many}</span></To></>}
+      {takenOff > 0 && <>{" "}<span className="nx-bit">· <To href={to.twice()} or={many}><span title={TAKEN.manyMeans}>{many}</span></To></span></>}
       {judging === "due" && <> · <span title={TAKEN.due.means}>{TAKEN.due.says}</span></>}
     </>
   );
@@ -132,11 +132,30 @@ export function ExcludedStory({ code, of }: { code: string; /** Left out: only t
 }
 
 /** The views of a page with their numbers. `null`: not known yet. Its room is kept, so that nothing moves when it comes. */
-export const Views = ({ tabs, ref, ...rest }: { ref?: Ref<HTMLDivElement>; label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) => (
-  <div ref={ref} className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined}>
-    <Tabs {...rest} tabs={tabs.map((t) => ({ ...t, count: t.count ?? undefined }))} />
-  </div>
-);
+export function Views({ tabs, ref, ...rest }: { ref?: Ref<HTMLDivElement>; label: string; value: string; onChange: (view: string) => void; tabs: (Omit<Tab, "count"> & { count?: number | null })[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => box.current!);
+  // Where they have no room for all, the one that is on is moved into sight, whichever link led to it.
+  useEffect(() => {
+    const strip = box.current?.querySelector<HTMLElement>("[role=tablist]");
+    if (!strip) return;
+    const place = () => {
+      const [all, on] = [strip, strip.querySelector("[aria-selected=true]")].map((e) => e?.getBoundingClientRect());
+      if (all && on) strip.scrollLeft += Math.min(0, on.left - all.left - EDGE) + Math.max(0, on.right - all.right + EDGE);
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(strip);
+    return () => watch.disconnect();
+  }, [rest.value]);
+  return (
+    <div ref={box} className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined}>
+      <Tabs {...rest} tabs={tabs.map((t) => ({ ...t, count: t.count ?? undefined }))} />
+    </div>
+  );
+}
+/** The shade that says that there is more. */
+const EDGE = 18;
 
 /** The same where each view is a page of its own. The chosen tab is another one then, and takes the focus of the one that was pressed. */
 export function Ways({ tabs, ...rest }: { label: string; value: string; tabs: { value: string; label: string; href: string; count?: number | null }[] }) {
@@ -157,7 +176,7 @@ export const monthsOf = (there: string, plan: Data) => countOf(there) ?? plan.de
 /** “Jan to Mar 2027” */
 export function spanOf(months: Months, format: Format): string {
   const { from = "", months: count } = asked(months);
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(from)) return "Other months";
+  if (!isMonth(from)) return "Other months";
   const [first, last] = [`${from}-01`, lastOf(`${from}-01`, count)];
   const [year, then] = [first.slice(0, 4), last.slice(0, 4)];
   return first === last ? `${format.monthShort(first)} ${year}` : `${format.monthShort(first)}${year === then ? "" : ` ${year}`} to ${format.monthShort(last)} ${then}`;
@@ -175,6 +194,12 @@ export function Period<Of extends Months>({ months, plan, onChange }: { months: 
       options={[...(typeof months === "number" ? [] : [{ value: months as string, label: spanOf(months, format) }]), ...counts.map((m) => ({ value: String(m), label: m === 1 ? "1 month" : `${m} months` }))]}
     />
   );
+}
+
+/** In place of what a page would show: the address asks for months that this plan does not have, and trying again brings none. Null: that is not what is wrong. */
+export function outside(months: Months, plan: Data, active: Batch, { error, busy }: Pick<Answered<unknown>, "error" | "busy">, set: (change: Record<string, string | null>) => void): ReactNode {
+  if (busy || error?.code !== "bad_request" || isWithin(months, active.cutoff)) return null;
+  return <Empty title={OUTSIDE.says} action={<Button onClick={() => set(inAddress(null))}>{OUTSIDE.back(plan.defaultMonths)}</Button>}>{error.message}</Empty>;
 }
 
 interface ExcelProps {
@@ -208,6 +233,8 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
   /** “The orders could not be read”. */
   failed: string;
   mayPublish: boolean;
+  /** From `outside`: it stands in place of the rows. */
+  instead?: ReactNode;
   /** Without Views and Columns over it, for a list that is the same for everyone. */
   plain?: boolean;
 }
@@ -215,7 +242,7 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
  * is in it. A list wider than its room shows no figure cut by the edge, and Back finds it as it was left.
  */
-export function List<T>({ list, answer, failed, mayPublish, plain, ...table }: ListProps<T>) {
+export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...table }: ListProps<T>) {
   const box = useRef<HTMLDivElement>(null);
   useWholeColumns(box);
   useSpot(box, list.spot);
@@ -233,7 +260,8 @@ export function List<T>({ list, answer, failed, mayPublish, plain, ...table }: L
         onState={list.onState}
         loading={reading && (!data || old || !!error)}
         busy={reading}
-        error={error && !reading ? { title: failed, body: error.message, onRetry: again } : undefined}
+        {...(instead && { rows: [], empty: instead, note: undefined })}
+        error={error && !reading && !instead ? { title: failed, body: error.message, onRetry: again } : undefined}
       />
     </div>
   );

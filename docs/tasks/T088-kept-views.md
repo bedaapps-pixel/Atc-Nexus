@@ -47,7 +47,7 @@ On 25 December 2026: `planning/kept.py`; `KeptViews.tsx`, `kept.ts`, `words/kept
 - What does not arrive (no answer, a fault, the version before, 30 views already) is said in the box with the words of the server, and is tried again each time the box is opened; “Leave them out” ends that. A browser that can remember nothing takes nothing over. Two windows at once: the second meets the same view under the same name, and counts it as there.
 - Columns that are gone are left out quietly while taking over. Elsewhere one is named only when its heading is known; otherwise “a column that is not there any more”.
 - Two windows with one view: “changed” and “Keep the changes” compare with the view as this window chose it. Did another window change it, the box says so before anything is kept, with “Show it as it is now”, “Keep what you see in its place” and a new name. That a view opens the page is no change of it.
-- The step in the history of the browser holds which view is on, what it held, and how its table stands: Back and a reload find the name, the sort and “Keep the changes”, also after a reload elsewhere. It is read only for the person who was signed in.
+- The step in the history of the browser holds which view is on, what it held, and how its table stands: Back and a reload find the name, the sort and “Keep the changes”, also after a reload elsewhere. It is read only for the person who was signed in. (As written here first it did not hold after a reload: see “Repaired before the release”.)
 - While a view is on, its columns are lent to the table; the person's own are not written over, and come back with “Without a view”, on every opening without one, and for a new view that starts from them. When the view in use is deleted the page stays as it is seen, so that it can be kept under another name.
 - The list stands by name with 2 before 10, says how many there are, shows a shade where there is more, and begins at the one in use. The focus stays in it after deleting. A name that is cut is read whole on hover and by a screen reader. Beside the house stands “Open with it” or “Opens the page”.
 - A view with a range that the plan in use does not have (T106) opens without its period, and the page says which one it was and which months the plan has.
@@ -56,5 +56,13 @@ On 25 December 2026: `planning/kept.py`; `KeptViews.tsx`, `kept.ts`, `words/kept
 Run on 25 December for the repairs: `kept.test.tsx` (62), all page tests (730), `test_kept.py` and `test_server.py`, the browser specs of the six pages; the box on about 4,800 orders at 1440, 1280 and 390, light and dark, with 30 views.
 
 Run before: `test_kept.py`, `kept.test.tsx` (34), `e2e/reports.spec.ts`. “Another computer” is a second session in the test.
+
+### Repaired before the release, 25 December 2026
+
+- **What was changed beside a view was gone after a reload.** Its state was written into the step of the history when the page went (`pagehide`), and Chromium takes no new state for a step by then: a hidden column, a sort and a width were lost, and nothing said so. The page test had not shown it, since jsdom takes it. Now it is written right after each change, with half a second between two of them while a width is pulled (Safari refuses more than a hundred in half a minute), and at once before a press that may lead to another page. Left: whoever changes something twice and goes Back with the button of the browser within that half second finds the first of the two after a later reload.
+- **One damaged view of the browser held up all after it.** Those that cannot be read, by the page or by the server, are passed over and named; “Leave them out” ends the note. Only what the next one would hear too (no answer, no room, not signed in) ends the round.
+- A period in a view that is no month, or no number of months, is called “a period that cannot be read”.
+
+Run: `kept.test.tsx` (67), `e2e/reports.spec.ts` with two new tests in Chromium: a hidden column and a sort over “Data, reload, Back” and over a reload; sixty moves of a width write less than twelve states.
 
 ## Review

@@ -116,13 +116,30 @@ function recall(key: string): Step | undefined {
   const there = inHistory()?.viewed;
   return steps.get(key) ?? (there?.key === key && there.who === person() ? there : undefined);
 }
-/** Written into the step of the browser too, unless it is another one by now. */
+/** Safari takes a hundred of them in half a minute, and the address needs its own too. */
+const APART = 500;
+/** The step whose newest state is not in the history yet, when it was written there last, and the clock until it may be again. */
+const waits = { key: null as string | null, last: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined };
+/**
+ * Written into the step of the browser too, right after what was changed: when the page goes, Chromium takes it no more.
+ * A width that is pulled changes at every move, so between two of them there is a pause.
+ */
 function engrave(key: string): void {
-  if ((inHistory()?.key ?? "default") !== key) return;
+  clearTimeout(waits.timer);
+  waits.key = key;
+  waits.timer = setTimeout(engraveNow, Math.max(0, waits.last + APART - Date.now()));
+}
+/** At once, before a press that may lead away from the step. */
+function engraveNow(): void {
+  const { key } = waits;
+  clearTimeout(waits.timer);
+  waits.key = null;
+  if (key === null || !steps.has(key) || (inHistory()?.key ?? "default") !== key) return;
+  waits.last = Date.now();
   try {
     window.history.replaceState({ ...inHistory(), viewed: { ...steps.get(key), key, who: person() } }, "");
   } catch {
-    // The browser takes no more of them for a moment: a reload then finds the page without the view.
+    engrave(key); // the browser takes no more of them for a moment
   }
 }
 /** Which view is on at this step. */
@@ -172,7 +189,9 @@ export function useTable(name: string, plan: number, before?: Pick<TableState, "
     if (opening?.table === name) opening = null;
   }, [name]);
   useEffect(() => {
-    if (now.lent && now.name === name) write(steps, key, { ...recall(key), now: { plan: now.plan, table: now.table } });
+    if (!now.lent || now.name !== name) return;
+    write(steps, key, { ...recall(key), now: { plan: now.plan, table: now.table } });
+    engrave(key);
   }, [key, name, now]);
   return {
     state: now.table,
@@ -421,12 +440,11 @@ export function useBack(): void {
   const { key } = useLocation();
   const how = useNavigationType();
   const last = useRef(key);
-  // Written there at the last moment, and not with every width that is pulled: a browser refuses too many.
+  // A link is pressed sooner than the pause between two of them is over.
   useEffect(() => {
-    const leave = () => { if (steps.get(key)?.base) engrave(key); };
-    window.addEventListener("pagehide", leave);
-    return () => window.removeEventListener("pagehide", leave);
-  }, [key]);
+    window.addEventListener("click", engraveNow, { capture: true });
+    return () => window.removeEventListener("click", engraveNow, { capture: true });
+  }, []);
   useLayoutEffect(() => {
     const before = how === "POP" ? left.get(key) : undefined; // a step that is new has a key of its own
     // A choice on a page is the same step under another key.

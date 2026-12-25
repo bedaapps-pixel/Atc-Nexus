@@ -386,12 +386,14 @@ test("holds as many materials as a plant has, with long codes and names, on ever
   await page.mouse.wheel(0, 200_000);
   await page.waitForTimeout(400);
   await picture(page, "17-many-foot-1920");
-  // A row half under the heads counts as one that is too small to press, so it is moved whole into sight first.
+  // A row half under the heads counts as one that is too small to press, so it is moved whole into sight first; one that
+  // lies under them, with a head over a part of its button, counts so too, and is out of the look.
   await table.evaluate((t) => {
     // The cells of the head stay in sight, not their row.
     const heads = t.querySelector("thead tr:last-child th")!.getBoundingClientRect().bottom;
     const half = [...t.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect()).find((r) => r.top < heads && r.bottom > heads);
     if (half) t.parentElement!.scrollTop -= heads - half.top;
+    for (const r of t.querySelectorAll<HTMLElement>("tbody tr")) if (r.getBoundingClientRect().top < heads - 1) r.style.visibility = "hidden";
   });
   await readable(page, "many");
   await page.mouse.wheel(0, -200_000);

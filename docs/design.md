@@ -108,7 +108,8 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 
 - A panel stands beside the table and covers nothing. On a phone it takes the place of the list, with the way back on top.
 - The filters stand in the bar of the table. There are two lines above the first row, on every page the same: views, then what narrows the rows and the buttons of the table.
-- The top line has at its right end the quiet line “Files of 20 Dec 2026 · plan 12”, amber with the days when the data is old (P011), and the green Export. On a phone both stand under the filters.
+- The top line has at its right end the quiet line “Files of 20 Dec 2026 · plan 12”, amber with the days when the data is old (P011), and the green Export. The line is as high on every page, 48, and never two: Export stands 16 from the end and 8 from the top on all of them, whatever is beside it (p18). Where there is no room the line of the plan takes two lines first, then the views move in their own strip, with a shade at its edge and the one that is on in sight. On a phone both stand over the views, so there too they are always at one place.
+- The filters take two lines at most from 1280 on, with everything chosen too. Views and Columns stay side by side. `e2e/places.spec.ts` holds all of this over every page.
 - A list that filters by product group or SEC item without changing its quantities says so in a line over the table.
 - Columns keep the width that their longest figure needs. With the menu open at 1440 Procurement, MO Readiness and Shortage Analysis show every column, and Material Explorer two fixed columns and three whole months, up to −9,999,999. What is further right comes by moving the list; no figure is cut in the middle.
 
@@ -126,6 +127,8 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 | Shortage Analysis, with a product group chosen | `docs/shots/plan-2-book/09-shortage-analysis.png` |
 
 Measured on the drawings: whole rows in sight at 1440×900: 15 on MO Readiness, 12 in Procurement, 13 in Material Explorer, 9 in Shortage Analysis; at 1280×720: 9, 8, 9 and 7. No page moves sideways at 1440, 1280, 1024 or 390.
+
+Measured on the pages on 25 December 2026, in letters as wide as those of Windows, on a plan of the plant's size with codes and units longer than usual, the menu open: Material Explorer shows 10 whole rows at 1280×720, 14 at 1440×900 and 15 at 1890×930 (before: 5, 9 and 10); asked are 7 and 13. A row is 48 high: the description over its unit and the day it is needed, with the code beside them. The height came from the line over the page (48 for 55 or 89), the filters (44 for 52), the foot (38 for 78: what it says stands beside its buttons) and from rows in which the copy button of a long code no longer takes a line of its own; letters and what a finger presses are as they were. Two things pay for it: the code is 22 wider, and a unit that is long is cut in the row and whole in its title. The day says its year only before the plan. A code on three lines makes a row of 68, and a list of nothing but those shows 11 at 1890×930.
 
 The pictures leave out: what if material changed hands (T065; it stands in the panel as in `docs/shots/plan-2/04-order-panel.png`), the range of one's own (T080), Reports (piece 3).
 

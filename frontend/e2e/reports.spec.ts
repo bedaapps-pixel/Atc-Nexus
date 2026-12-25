@@ -208,6 +208,54 @@ test("a reload and Back find the view with its name, its sort and what was chang
   await again();
 });
 
+test("a column that was hidden and a sort beside a kept view are there after a reload, and after one on another page and Back", async ({ page }) => {
+  await page.goto("/orders");
+  await drawn(page, "MO Readiness: All");
+  await keep(page, "Call");
+  const product = page.getByRole("columnheader", { name: /^Product/ });
+  const late = page.getByRole("columnheader", { name: /^Days late/ });
+  const stands = async () => {
+    await drawn(page, "MO Readiness: All");
+    await expect(product).toHaveCount(0);
+    await expect(late).toHaveAttribute("aria-sort", "ascending");
+  };
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("checkbox", { name: "Product" }).click();
+  await expect(product).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // As fast as somebody presses: right after the change before, and away right after this one.
+  await late.getByRole("button", { name: "Days late", exact: true }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Data" }).click();
+  await expect(page).toHaveURL(/\/data$/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Check the files" })).toBeVisible();
+  await page.goBack();
+  await stands();
+  await page.reload();
+  await stands();
+});
+test("a width that is pulled is written into the step a few times, and not at every move", async ({ page }) => {
+  await page.goto("/orders");
+  await drawn(page, "MO Readiness: All");
+  await keep(page, "Call");
+  await page.evaluate(() => {
+    const [own, at] = [history.replaceState.bind(history), window as unknown as { said: number }];
+    at.said = 0;
+    history.replaceState = (...of) => { at.said++; own(...of); };
+  });
+  const grip = (await page.getByRole("columnheader", { name: /^Product/ }).locator(".hd-grip").boundingBox())!;
+  const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+  const began = Date.now();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 60; i++) await page.mouse.move(x + i, y);
+  await page.mouse.up();
+  const wide = () => page.evaluate(() => (history.state as { viewed?: { now?: { table: { widths: Record<string, number> } } } }).viewed?.now?.table.widths.product ?? 0);
+  await expect.poll(wide).toBeGreaterThan(220);
+  // Two in a second, and one for each press: as many as Safari takes, however long it is pulled.
+  expect(await page.evaluate(() => (window as unknown as { said: number }).said)).toBeLessThanOrEqual((Date.now() - began) / 500 + 3);
+});
+
 test("by keyboard: a view is kept, chosen and left", async ({ page }) => {
   await page.goto("/reports?report=buy");
   await drawn(page, "To buy");

@@ -17,6 +17,8 @@ export function asked(months: Months): { from?: string; months: number } {
   return { from: months.slice(0, at), months: Number(months.slice(at + 1)) };
 }
 
+/** `2027-01`, and not a thirteenth month. */
+export const isMonth = (said: string): boolean => /^\d{4}-(0[1-9]|1[0-2])$/.test(said);
 /** A number of months that a plan can have, or none. */
 export const countOf = (said: string): number | undefined => (/^\d{1,2}$/.test(said) && Number(said) >= 1 && Number(said) <= REACH ? Number(said) : undefined);
 type Get = (name: string) => string;
@@ -39,6 +41,12 @@ export function monthsAfter(day: string): string[] {
 }
 /** The first day of its last month. */
 export const lastOf = (first: string, count: number) => monthsAfter(first)[count - 1] ?? first;
+/** Whether a plan has all of them: `cutoff` is the day of its files. */
+export function isWithin(months: Months, cutoff: string): boolean {
+  const { from, months: count } = asked(months);
+  const skip = from ? monthsAfter(cutoff).findIndex((m) => m.slice(0, 7) === from) : 0;
+  return skip >= 0 && count >= 1 && skip + count <= REACH;
+}
 /** How many months a page that always begins with that of the files has to show to reach the end of a range. */
 export function reaching(months: Months, cutoff: string): number {
   const { from, months: count } = asked(months);

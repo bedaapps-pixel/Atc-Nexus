@@ -2,6 +2,8 @@
 const and = (some: string[]) => (some.length > 1 ? `${some.slice(0, -1).join(", ")} and ${some.at(-1)}` : some[0]!);
 
 const quoted = (name: string) => `“${name}”`;
+/** Four by their names at most. */
+const some = (names: string[]) => and(names.length > 4 ? [...names.slice(0, 3).map(quoted), `${names.length - 3} more`] : names.map(quoted));
 
 export const KEPT = {
   views: "Views",
@@ -30,7 +32,9 @@ export const KEPT = {
   /** One that was in this browser alone, and whose name is taken. `nth`: from the second on with its number. */
   fromHere: (nth: number) => `, from this computer${nth > 1 ? ` ${nth}` : ""}`,
   /** Those of this browser that are not on the server. `why`: what it said. */
-  waiting: (names: string[], why: string) => `This browser kept ${and(names.length > 4 ? [...names.slice(0, 3).map(quoted), `${names.length - 3} more`] : names.map(quoted))} before, and ${names.length === 1 ? "it is" : "they are"} not in your list yet. ${why} Nothing is lost: Nexus tries again each time this list is opened.`,
+  waiting: (names: string[], why: string) => `This browser kept ${some(names)} before, and ${names.length === 1 ? "it is" : "they are"} not in your list yet. ${why} Nothing is lost: Nexus tries again each time this list is opened.`,
+  /** Those that cannot be taken over, however often it is tried. */
+  damaged: (names: string[]) => `${some(names)}, which this browser kept before, ${names.length === 1 ? "is damaged and cannot be read, so it is" : "are damaged and cannot be read, so they are"} not in your list. Set the page up again and keep it under a new name.`,
   leaveOut: "Leave them out",
   moved: (name: string) => `“${name}” was changed in another window after you chose it here. Nothing was written over it.`,
   orNew: "Or keep what you see under a new name.",
@@ -40,8 +44,8 @@ export const KEPT = {
   gone: (name: string, columns: string[], unnamed: number) =>
     `“${name}” had ${columns.length + unnamed === 1 ? "a column that is" : "columns that are"} not there any more${columns.length ? `: ${and(unnamed ? [...columns, `${unnamed} more`] : columns)}` : ""}. The rest is as you kept it.`,
   absent: (name: string, what: string[]) => `“${name}” asks for ${and(what)}, which ${what.length === 1 ? "is" : "are"} not in the plan in use. ${what.length === 1 ? "The filter stays on until you take it off." : "The filters stay on until you take them off."}`,
-  unread: "It could not be read.",
   from: (month: string) => `months from ${month} on`,
+  noPeriod: "a period that cannot be read",
   past: (name: string, range: string, reach: string) => `“${name}” asks for ${range}, and the plan in use has ${reach}. So the period of the view is left out.`,
   withoutThem: "Keep it without",
 };

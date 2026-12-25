@@ -38,7 +38,7 @@ function outOf(at: KeptState["at"], first?: string): Past | null {
   const { from, months: said = "" } = at;
   const range = from ? { from, months: countOf(said) } : isRange(said) ? asked(said) : {};
   if (!first || !range.from) return null;
-  const skip = monthsAfter(first).findIndex((m) => m.startsWith(range.from!));
+  const skip = monthsAfter(first).findIndex((m) => m.slice(0, 7) === range.from);
   return skip >= 0 && (from || skip + range.months! <= REACH) ? null : { from: range.from, months: range.months };
 }
 /** `months`: as many as were asked for, or as many as a plan opens with. */
