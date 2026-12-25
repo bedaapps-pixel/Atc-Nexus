@@ -29,3 +29,4 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A018 | Excluded materials, the order written twice, the rules to read, half-month and week, kept views | 2026-12-23 | P040 to P050 |
 | A019 | Follow-up of tasks by a team | 2026-12-19 | later: piece 4, when someone besides the owner uses it |
 | A020 | The renewal of the merge check, once, at the end | 2026-12-24 | later: on the coordinator's word |
+| A028 | The sign-in holds under many tries, and nobody can keep the owner out by them; released by itself, before the rest | 2026-12-25 | L012 |

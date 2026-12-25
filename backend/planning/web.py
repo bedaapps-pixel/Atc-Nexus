@@ -23,6 +23,8 @@ log = logging.getLogger("nexus.web")
 SIGN_IN_WINDOW = timedelta(minutes=15)
 TRIES_FOR_NAME = 5  # from one address
 TRIES_FOR_ADDRESS = 20  # then each name has one
+ACCOUNT_WINDOW = timedelta(minutes=10)
+TRIES_FOR_ACCOUNT = 10  # from everywhere together, but for browsers this person has signed in with (`door.known`)
 UNREADABLE = "The request could not be read."
 
 
@@ -122,14 +124,31 @@ def address(request: HttpRequest) -> str:
     return request.META.get("REMOTE_ADDR", "")[:45]
 
 
-def let_try(name: str, where: str) -> None:
-    """Written down before the password is looked at, so that many at once count too. The right one takes it back.
+def counted_as(name: str) -> str:
+    """The one form under which the tries for a name are counted, whoever has it and however it is written: “Ann” is
+    “ann”, and “ſ” is an “s”, as for the database. Some letters become two, so it is cut to its column again."""
+    return name.upper().lower()[:150]
 
-    Whoever has no wrong try of their own gets in, whatever others at the same address did."""
-    recent = SignInTry.objects.filter(at__gt=timezone.now() - SIGN_IN_WINDOW, address=where)
-    own = recent.filter(name=name).count()
-    if own >= TRIES_FOR_NAME or (own and recent.count() >= TRIES_FOR_ADDRESS):
+
+def may_try(name: str, where: str, *, own: bool) -> None:
+    """Whoever has no wrong try of their own gets in, whatever others at the same address did. And who guesses at one
+    name from many places waits, but not a browser this person has used before (`own`): nobody can lock them out."""
+    tries, now = SignInTry.objects, timezone.now()
+    recent = tries.filter(at__gt=now - SIGN_IN_WINDOW, address=where)
+    mine = recent.filter(name=name).count()
+    if mine >= TRIES_FOR_NAME or (mine and recent.count() >= TRIES_FOR_ADDRESS):
         raise Stop(429, "wait", "Too many tries. Wait a quarter of an hour, then try again.")
+    if not own and tries.filter(at__gt=now - ACCOUNT_WINDOW, name=name).count() >= TRIES_FOR_ACCOUNT:
+        raise Stop(
+            429,
+            "wait",
+            "Too many tries for this name. Try again later, or sign in now with a browser you have used here before.",
+        )
+
+
+def let_try(name: str, where: str, *, own: bool) -> None:
+    """Written down before the password is looked at, so that many at once count too. The right one takes it back."""
+    may_try(name, where, own=own)
     SignInTry.objects.create(name=name, address=where)
 
 

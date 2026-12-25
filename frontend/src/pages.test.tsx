@@ -672,6 +672,19 @@ describe("T038: every page in every state", () => {
     expect(await screen.findByText(/Nexus does not answer/)).toBeTruthy();
     expect(screen.queryByText(/JSON|Unexpected/)).toBeNull();
   });
+  it("says it when the proxy holds a whole network back, and what Nexus itself says when it is Nexus", async () => {
+    answers["/api/me"] = [200, { csrf: "t", user: null }];
+    open("/");
+    await userEvent.type(await screen.findByLabelText(/name/i), "ann");
+    await userEvent.type(document.querySelector('input[type="password"]')!, "x");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Too Many Requests", { status: 429 })));
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(await screen.findByText(/Too many requests came from your network/)).toBeTruthy();
+    const own = JSON.stringify({ code: "wait", message: "Too many tries for this name." });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(own, { status: 429, headers: { "Content-Type": "application/json" } })));
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(await screen.findByText(/Too many tries for this name/)).toBeTruthy();
+  });
   it("says how much of a late delivery the orders use, and asks about one that nobody needs yet", async () => {
     const late = { ...delivery, scheduled: "2029-12-20", usable: null, overdue: true, daysOverdue: 21, qty: 20 };
     answers["/api/materials/1"] = [200, { ...detail, actions: [{ kind: "confirm", qty: 12 }], receipts: [{ ...late, used: 12 }, { ...late, n: 10, po: "PO-10", used: 0, serves: 0 }] }];

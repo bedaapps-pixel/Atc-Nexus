@@ -24,7 +24,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_server.py` | Sign-in, upload, publishing, Excel, refusals, against PostgreSQL | the same |
 | `backend/tests/test_steps.py`, `test_steps_store.py` | What an order waits for; where that is kept, also for the plans that are there, with two workers and a stop in the middle | the same |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
-| `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
+| `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others: from one address, from many, and many at once | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/e2e/nexus.spec.ts` | The whole, in a browser: 1440 wide, light and dark, a phone, readable by WCAG 2.2 AA, no head of a table is cut; no figure that a test opens is cut by its cell, its panel or the edge of a list, broken over two lines, or half under the first column, also in a browser whose scroll bars take room. Not looked at: the counts on the tabs of a phone, and figures that run into each other | the job `whole` of the checks |
 | `python -m tools.sample FOLDER DATE plant` | Made-up files with as many rows as the plant's of 16 December 2026: 1,669 materials, 9,231 orders, 112,841 lines, 1,486 deliveries, about as many findings. Codes, names and units are made up and as long as the plant's or longer, and the figures have as many digits: seven at most, with two decimals on some. The mix is not the plant's: one category, one state of the orders, no line of quantity zero, and nearly all findings of one kind | in `backend`; every change is tried on them in the job `whole` |
@@ -113,6 +113,7 @@ P is the line in `product.md`.
 |---|---|---|---|
 | Sign-in | A wrong name; a wrong password | One and the same sentence for both | P10 |
 | Sign-in | Five wrong passwords for one name | “Too many tries”, a quarter of an hour | P10 |
+| Sign-in | Ten wrong passwords for one name from several places, then the right one: in a new browser, and in one that was used before | The new one waits until ten minutes after the last of them, the other comes in | P10 |
 | First sign-in | The new password equal to the old one; two that differ; a short one | Each is refused with its reason | P10 |
 | Account, in the menu | Light, Dark, As the computer | The whole page follows; it stays after a reload | P13 |
 | | The same on a phone, out of the menu at the top | Each can be pressed | P14 |

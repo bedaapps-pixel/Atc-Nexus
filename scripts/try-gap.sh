@@ -42,11 +42,12 @@ docker run -d --name nexus-gap-traefik --network "$NET" -p "127.0.0.1:$PORT:443"
   --providers.docker.exposedbydefault=false --entrypoints.http.address=:80 --entrypoints.https.address=:443 >/dev/null
 
 ./scripts/release.sh
+# Four who ask, each about ten times a second: one address may ask a hundred times (compose.traefik.yaml).
 # Who answers: the code and the version, one line for each time it was asked.
 ask() { curl -sk --noproxy '*' --max-time 10 --resolve "nexus.test:$PORT:127.0.0.1" -w ' %{errormsg} after %{time_total} s: %{http_code}\n' "https://nexus.test:$PORT/api/health" || true; }
 for _ in $(seq 1 60); do [[ $(ask) != *': 200' ]] || break; sleep 0.5; done
 touch "$AWAY/ask"
-for n in 1 2 3 4; do (while [ -e "$AWAY/ask" ]; do ask; sleep 0.03; done >"$AWAY/said-$n") & done
+for n in 1 2 3 4; do (while [ -e "$AWAY/ask" ]; do ask; sleep 0.1; done >"$AWAY/said-$n") & done
 
 # And a browser: a page, then the program it names, which only the version that made the page has.
 visit() {
