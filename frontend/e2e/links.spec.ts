@@ -115,6 +115,7 @@ test("what is pressed leads to as many rows as it says, and Back returns to the 
   await page.goto("/overview?months=3");
   const figures = page.locator("a.nx-band-n");
   await expect(figures.first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /wait for one answer/ })).toBeVisible(); // it comes by itself, and moves what stands under it
   for (let i = 0; i < (await figures.count()); i++) {
     const says = number(await figures.nth(i).locator("strong").innerText());
     const orders = (await figures.nth(i).getAttribute("href"))!.startsWith("/orders");
@@ -162,6 +163,7 @@ test("what is pressed leads to as many rows as it says, and Back returns to the 
 /** index.html asks for it before the program is there: were the two not the same question, it would be asked twice. */
 test("a page that opens asks once who is there, for the plans and for the kept views", async ({ page }) => {
   await signIn(page);
+  await page.waitForLoadState("networkidle"); // what is asked after a sign-in is no part of it
   const asked: string[] = [];
   page.on("request", (r) => asked.push(new URL(r.url()).pathname));
   await page.goto("/materials");
