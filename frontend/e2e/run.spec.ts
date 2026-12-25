@@ -128,6 +128,8 @@ test.describe("where the panel lies over the page", () => {
         await free(page, page.locator("#hd-main .hd-pagebar").first());
         await says(page, /The Excel file is in your downloads/);
         await inside(page);
+        // The hand left the page a little further down, with a button half under the strip at the top.
+        await page.getByRole("button", { name: "Kept views" }).evaluate((e) => e.scrollIntoView({ block: "center" }));
         await readable(page);
         await bar(page).getByRole("button", { name: "Back to where I was" }).click();
         await expect.poll(() => where(page)).toBe("/overview");
