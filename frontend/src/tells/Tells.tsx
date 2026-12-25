@@ -6,7 +6,7 @@ import { monthsIn } from "../range";
 import { NO_DATE } from "../words/periods";
 import { HEAD, PERIOD, SAID, from, type Meant } from "../words/tells";
 import { OVER as RING_OVER, TYPES } from "../ring/opening";
-import { named, namedIn, nameOf } from "../ring/things";
+import { addressOf, named, namedIn, nameOf } from "../ring/things";
 import { Card } from "./Card";
 import { ThingCard } from "./things";
 import { askList, askMarked, isThing, type Told } from "./told";
@@ -18,7 +18,7 @@ const [REST, NEXT, LEAVE, MOVED] = [420, 130, 180, 5];
 const OWN = `[data-state]:not(tr, table, [role=tab]), .nx-plot-frame, .hd-grip, [role=separator], ${TYPES}`;
 const OVER = `${RING_OVER}, [role=listbox], .nx-tour`;
 /** What a press does something with. */
-const PRESSED = "a, button, input, label, summary, [role=button], [role=tab], [role=slider], [data-opens]";
+const PRESSED = "a, button, input, label, summary, [role=button], [role=tab], [data-opens], .nx-week";
 const GAP = 8;
 
 interface Subject {
@@ -27,6 +27,8 @@ interface Subject {
   /** What must stay in sight: the row, or the thing itself. */
   row: HTMLElement | SVGElement;
   what: Told | Thing;
+  /** Where the name leads: its card speaks of the months of that address. */
+  address?: string;
 }
 
 const textOf = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -34,6 +36,15 @@ const textOf = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim
 const headOf = (words: string): Meant | undefined =>
   HEAD[words] ?? HEAD[words.replace(/\s(\d{1,2}(–\d{1,2})? )?[A-Z][a-z]{2}\s\d{4}$/, "")] ?? (/^\d{1,2}–\d{1,2} [A-Z][a-z]{2} \d{4}$/.test(words) ? PERIOD : words.startsWith(`${NO_DATE},`) ? HEAD[NO_DATE] : undefined);
 const cardOf = (title: string, { counts, rule, source }: Meant): Told => ({ title, counts, rule, source });
+/** The words of a name, each piece of it apart from the next: “CW-0250, Round copper wire”. What only a screen reader has is not among them. */
+function piecesOf(el: Element): string[] {
+  if (el.matches(".hd-sr, [hidden], svg")) return [];
+  const own = [...el.childNodes].map((n) => (n instanceof Text ? n.data : "")).join("").replace(/\s+/g, " ").trim();
+  return [own, ...[...el.children].flatMap(piecesOf)].filter(Boolean);
+}
+/** A hint that the page gives itself. While its card is open it is put by (`HINT`). */
+const HINT = "data-hint";
+const hintOf = (el: Element) => el.getAttribute("title") ?? el.getAttribute(HINT) ?? "";
 const meant = (words: string): Told | null => {
   const m = headOf(words);
   return m ? cardOf(words, m) : null;
@@ -63,7 +74,7 @@ export function subjectOf(el: Element | null, pathname: string): Subject | null 
     if (own) return e.matches("li") && e.clientHeight > 120 && inner instanceof HTMLElement ? { el: inner, row: inner, what: own } : { el: e, row, what: own };
     if (e.matches("a[href], [data-opens]") && !e.matches("tr")) {
       const thing = named(e, pathname);
-      if (thing && names(e, row, thing)) return { el: e, row, what: thing };
+      if (thing && names(e, row, thing)) return { el: e, row, what: thing, address: e instanceof HTMLElement ? addressOf(e) : undefined };
     }
     if (!state && e.matches(".hd-status, .hd-badge")) {
       const what = said(textOf(e));
@@ -73,11 +84,11 @@ export function subjectOf(el: Element | null, pathname: string): Subject | null 
     if (e.matches(".hd-legend li, .nx-key li")) return ofTab(e);
     if (e.matches("dt, dd")) return state ?? ofFact(e);
     if (e instanceof HTMLTableCellElement) {
-      const what = ofCell(e, el, row, pathname) ?? state;
+      const what = ofCell(e, el, row, pathname, state);
       if (what) return what;
     } else if (e.matches("li")) {
-      const thing = state ? null : thingBy(el, e, pathname);
-      if (thing) return { el: inner instanceof HTMLElement ? inner : e, row, what: thing };
+      const of = state ? null : thingBy(el, e, pathname);
+      if (of) return { el: inner instanceof HTMLElement ? inner : e, row, what: of.thing, address: of.address };
     }
   }
   return state;
@@ -95,31 +106,40 @@ function ofFact(e: HTMLElement | SVGElement): Subject | null {
   const what = name && meant(textOf(name));
   return what && { el: pair ?? e, row: pair ?? e, what };
 }
-/** The words over a cell. Looked up when somebody rests on it, so columns may move and hide as they like. */
-function over(e: HTMLTableCellElement): string {
-  const head = e.closest("table")?.tHead?.rows;
-  const cell = head?.[head.length - 1]?.cells[e.cellIndex];
-  return cell ? textOf(cell.querySelector(".hd-th-sort, .hd-clip") ?? cell) : "";
+/** The head over a cell. Looked up when somebody rests on it, so columns may move and hide as they like, and one cell may stand under several. */
+function headOver(e: HTMLTableCellElement): { words: string; means: Meant | undefined } {
+  const heads = e.closest("table")?.tHead?.rows;
+  let place = 0;
+  for (let before = e.previousElementSibling; before instanceof HTMLTableCellElement; before = before.previousElementSibling) place += before.colSpan;
+  const cell = heads?.[heads.length - 1]?.cells[place];
+  if (!cell) return { words: "", means: undefined };
+  const words = piecesOf(cell.querySelector(".hd-th-sort, .hd-clip") ?? cell).join(", ");
+  // The page knows best what its own column means: by its list, then by the hint on the head.
+  const own = askList(cell, null, words);
+  if (own && !isThing(own)) return { words, means: { source: "", ...own } };
+  const known = headOf(words);
+  const hint = hintOf(cell);
+  return { words, means: hint && hint !== words ? { source: known?.source ?? from("plan"), named: known?.named, counts: /[.!?]$/.test(hint) ? hint : `${hint}.` } : known };
 }
-/** What the page says of the cell; where it is about a name, that name; else what its column means. */
-function ofCell(e: HTMLTableCellElement, el: Element, row: Subject["row"], pathname: string): Subject | null {
-  const words = over(e);
-  if (e.closest("thead")) {
-    const what = askList(e, null, words) || meant(words);
-    return what && { el: e, row: e, what };
-  }
+/** What the page says of the cell; then the sign in it, the name that it is about, and what its column means. */
+function ofCell(e: HTMLTableCellElement, el: Element, row: Subject["row"], pathname: string, state: Subject | null): Subject | null {
+  const { words, means } = headOver(e);
+  if (e.closest("thead")) return means ? { el: e, row: e, what: cardOf(words, means) } : null;
   const first = row.querySelector<HTMLElement>("[data-row]:not(tr)");
   const key = first?.dataset.row;
   // Beside its figure a cell is empty, and there it is the same figure.
   const inside = [...e.querySelectorAll("span")].find((x) => askMarked(x));
   const own = (key !== undefined && askList(e, key, words)) || (inside && askMarked(inside)) || askMarked(row) || (row.parentElement && askMarked(row.parentElement));
   if (own) return { el: e, row, what: own };
-  const thing = (first && e.contains(first) && named(first, pathname)) || thingBy(el, row, pathname);
-  const head = e.colSpan === 1 ? headOf(words) : undefined;
-  if (thing && (!head || head.named || (first && e.contains(first)))) return { el: e, row, what: thing };
+  if (state) return state;
+  const isFirst = !!first && e.contains(first);
+  const leads = isFirst && named(first, pathname);
+  const of = leads ? { thing: leads, address: addressOf(first) } : thingBy(el, row, pathname);
+  const head = e.colSpan === 1 ? means : undefined;
+  if (of && (!head || head.named || isFirst)) return { el: e, row, what: of.thing, address: of.address };
   if (!head) return null;
   const [text = "", unit] = (e.innerText ?? e.textContent).split("\n").map((s) => s.trim()).filter(Boolean);
-  const name = textOf(row.querySelector("th strong, th .hd-link, th .hd-open, th") ?? row.firstElementChild ?? row);
+  const name = piecesOf(row.querySelector("th strong, th .hd-link, th .hd-open, th") ?? row.firstElementChild ?? row).join(", ");
   return { el: e, row, what: { ...cardOf(words, head), of: name, value: e.dataset.kind && text && text.length < 16 ? { text, unit: unit && unit.length < 16 ? unit : undefined } : undefined } };
 }
 
@@ -142,8 +162,13 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
   // Another page or another choice in it: what the card spoke of is gone.
   const on = last?.here === here ? last : null;
   const card = useRef<HTMLDivElement>(null);
-  // The period of the page, so that a name says what the row under it says.
-  const reach = monthsIn((name) => new URLSearchParams(search).get(name) ?? "", months);
+  /** The period of the page; of a name the one of its link, since a page can look further for some of its rows. */
+  const reach = (address?: string) => {
+    const asked = new URLSearchParams(address?.includes("?") ? address.slice(address.indexOf("?")) : search);
+    return monthsIn((name) => asked.get(name) ?? "", months);
+  };
+  /** Puts the card where it belongs again. */
+  const placed = useRef<(() => void) | null>(null);
 
   const find = useEffectEvent((el: Element | null) => (document.querySelector(OVER) ? null : subjectOf(el, pathname)));
   const show = useEffectEvent((next: Subject | null, keys = false) => {
@@ -151,7 +176,6 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
   });
   const open = useEffectEvent(() => !!on);
   const byKeys = useEffectEvent(() => !!on?.keys);
-  const inCard = (el: EventTarget | null) => el instanceof Node && !!card.current?.contains(el);
 
   useEffect(() => {
     let rest: ReturnType<typeof setTimeout> | undefined;
@@ -176,7 +200,6 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || e.buttons) return;
-      if (inCard(e.target)) return still();
       if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < MOVED) return;
       last = { x: e.clientX, y: e.clientY };
       later(e.target instanceof Element ? e.target : null);
@@ -185,8 +208,8 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
     /** The touch that shuts the card does nothing else: what lies there was covered, or not meant. */
     let shuts = false;
     const down = (e: PointerEvent) => {
-      shuts = e.pointerType === "touch" && open() && !inCard(e.target);
-      if (!inCard(e.target)) close();
+      shuts = e.pointerType === "touch" && open();
+      close();
     };
     const through = (e: MouseEvent) => {
       if (!shuts || !(e.target instanceof Element) || !e.target.closest(PRESSED)) return;
@@ -195,28 +218,34 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       e.stopImmediatePropagation();
     };
     /** The card that a key opened goes along with the focus. */
-    const along = (e: FocusEvent) => { if (byKeys() && e.target instanceof Element && !inCard(e.target)) show(find(e.target), true); };
+    const along = (e: FocusEvent) => { if (byKeys() && e.target instanceof Element) show(find(e.target), true); };
     /** A finger on what does nothing else. */
     const tap = (e: MouseEvent) => {
-      if (!(e instanceof PointerEvent) || e.pointerType !== "touch" || !(e.target instanceof Element) || inCard(e.target)) return;
+      if (!(e instanceof PointerEvent) || e.pointerType !== "touch" || !(e.target instanceof Element)) return;
       if (e.target.closest(PRESSED) || e.defaultPrevented) return;
       show(find(e.target));
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open()) {
+      const at = document.activeElement;
+      if (["?", "؟"].includes(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey && !at?.matches(TYPES)) {
+        const found = find(at);
+        if (!found) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return show(found, true);
+      }
+      if (!open() || ["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
+      // Something came over the page meanwhile, and Escape is for that.
+      if (e.key === "Escape" && !document.querySelector(OVER)) {
         // Only the card shuts, and not the panel under it too.
         e.preventDefault();
         e.stopImmediatePropagation();
-        return close();
       }
-      const at = document.activeElement;
-      if (!["?", "؟"].includes(e.key) || e.ctrlKey || e.altKey || e.metaKey || at?.matches(TYPES)) return;
-      const found = find(at);
-      if (!found) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      show(found, true);
+      // Whoever goes on by keys takes the card along (`along`); any other key begins something else.
+      if (!byKeys() || !/^(Arrow|Page|Home|End|Tab)/.test(e.key)) close();
     };
+    /** Under the card lies another thing then. Only where the keys moved the list it goes along. */
+    const scrolled = () => (byKeys() ? placed.current?.() : close());
     const gone = new AbortController();
     const { signal } = gone;
     const how = { capture: true, signal };
@@ -226,8 +255,8 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
     addEventListener("click", tap, { signal });
     addEventListener("focusin", along, { signal });
     addEventListener("keydown", key, how);
-    // Also where the wheel moves nothing, as in a chart that it opens further: what lies under the card is another thing then.
-    addEventListener("scroll", close, how);
+    addEventListener("scroll", scrolled, how);
+    // Also where the wheel moves nothing, as in a chart that it opens further.
     addEventListener("wheel", close, { ...how, passive: true });
     document.documentElement.addEventListener("pointerleave", leave, { signal });
     return () => { still(); gone.abort(); };
@@ -255,24 +284,31 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       box.style.setProperty("--at", `${Math.min(own.width - 18, Math.max(18, middle - left))}px`);
     };
     place();
+    placed.current = place;
     const watch = new ResizeObserver(place);
     watch.observe(box);
-    // The browser's own hint of the same thing would come over the card.
-    const hints: [Element, string][] = [];
-    for (let e: Element | null = on.el; e && e !== on.row.parentElement; e = e.parentElement) if (e.hasAttribute("title")) hints.push([e, e.getAttribute("title")!]);
-    for (const e of on.el.querySelectorAll("[title]")) hints.push([e, e.getAttribute("title")!]);
-    for (const [e] of hints) e.removeAttribute("title");
+    // The browser's own hint of the same thing would come over the card: that of an element, and in a drawing its <title>.
+    const put = (from: string, by: string) => (e: Element) => { const says = e.getAttribute(from); if (says === null) return; e.removeAttribute(from); if (!e.hasAttribute(by)) e.setAttribute(by, says); };
+    const hinted = [...on.el.querySelectorAll("[title]")];
+    for (let e: Element | null = on.el; e && e !== on.row.parentElement; e = e.parentElement) hinted.push(e);
+    hinted.forEach(put("title", HINT));
+    const drawn = [...on.el.querySelectorAll("title")].map((e) => [e, e.textContent] as const);
+    for (const [e] of drawn) e.textContent = "";
     mark(on.el, true);
     return () => {
       watch.disconnect();
-      for (const [e, title] of hints) if (!e.hasAttribute("title")) e.setAttribute("title", title);
+      placed.current = null;
+      hinted.forEach(put(HINT, "title"));
+      for (const [e, says] of drawn) if (!e.textContent) e.textContent = says;
       mark(on.el, false);
     };
   }, [on]);
 
-  return (
-    <div className="nx-tell" ref={card} role={on?.keys ? "status" : "tooltip"} hidden={!on}>
-      {on && (isThing(on.what) ? <ThingCard key={on.what.key} thing={on.what} revision={revision} months={reach} cutoff={cutoff} onStop={onStop} /> : <Card told={on.what} />)}
+  const drawn = on && (
+    <div className="nx-tell" ref={card} role={on.keys ? undefined : "tooltip"}>
+      {isThing(on.what) ? <ThingCard key={on.what.key} thing={on.what} revision={revision} months={reach(on.address)} cutoff={cutoff} onStop={onStop} /> : <Card told={on.what} />}
     </div>
   );
+  // Whoever asks by the keyboard hears it: the region is there before the words come.
+  return <><div role="status">{on?.keys && drawn}</div>{!on?.keys && drawn}</>;
 }

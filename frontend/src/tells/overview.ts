@@ -30,7 +30,7 @@ export function ofWeek(name: string, n: { due: number; able: number; parts: { pa
   const lack = Math.max(0, n.due - n.able);
   return {
     sign: "plan", title: name, value: { text: format.number(lack), unit: "lack material", tone: lack ? "danger" : "success" },
-    counts: `By the end of this ${by} ${format.count(n.due, ORDERS)} ${n.due === 1 ? "is" : "are"} due, and ${format.number(n.able)} can start.`,
+    counts: `By its end ${format.count(n.due, ORDERS)} ${n.due === 1 ? "is" : "are"} due, and ${format.number(n.able)} can start.`,
     shares: n.parts.some((p) => p.n) ? [{ label: "Orders that start in it", of: byPart(n.parts) }] : undefined,
     facts: [{ label: "Deliveries that can be used in it", value: format.number(n.deliveries), tone: "info" }, { label: "Materials below zero at its end", value: format.number(n.below), tone: n.below ? "danger" : undefined }],
     source: from("orders", "stock", "receipts"), press: `Press to see the ${by}`,

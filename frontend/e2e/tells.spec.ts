@@ -38,9 +38,9 @@ const PLACES: [string, string, RegExp][] = [
   ["/shortages", "tbody tr:nth-child(2) td[data-kind=number]:nth-last-child(4)", /./],
   ["/overview", ".nx-band li:nth-child(2)", /Press to see which/],
   ["/overview?view=weeks", ".nx-lane-of .nx-lane-n", /^Due, and able to start/],
-  ["/reports/projection", "tbody tr:nth-child(1) td[data-kind=number]", /The same figure as on Material Explorer/],
+  ["/reports/projection", "tbody tr:nth-child(1) td[data-kind=number]", /Its figures are those of Material Explorer/],
   ["/materials", ".nx-plan", /^Plan \d+/],
-  ["/orders?view=all", "thead th:nth-child(6)", /^State/],
+  ["/orders?view=all", "thead th:nth-child(6) .hd-clip", /^State/],
 ];
 for (const scheme of ["light", "dark"] as const)
   test(`every kind of thing says what it is, in ${scheme}`, async ({ page }) => {
@@ -82,10 +82,15 @@ test("by keyboard: ? opens it, it goes along with the arrows, and Escape shuts o
   await page.locator("tbody tr:nth-child(2) td:nth-child(7) button").focus();
   await page.keyboard.press("Shift+?");
   await expect(card(page)).toBeVisible();
-  await expect(card(page)).toHaveAttribute("role", "status");
+  await expect(page.getByRole("status").filter({ has: card(page) })).toHaveCount(1);
   const first = await card(page).innerText();
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => card(page).innerText()).not.toBe(first);
+  // Also where the list has to move for it.
+  for (let i = 0; i < 25; i++) await page.keyboard.press("ArrowDown");
+  await expect(card(page)).toBeVisible();
+  await expect.poll(() => page.locator(".hd-table-scroll, .hd-scroll").first().evaluate((e) => [e, ...e.querySelectorAll("*")].some((x) => x.scrollTop > 0))).toBe(true);
+  await beside(page);
   await page.keyboard.press("Escape");
   await expect(card(page)).toBeHidden();
   await expect(page.locator(".hd-panel")).toBeVisible();
@@ -108,10 +113,31 @@ test("it goes with a press, with the wheel, and stays away while a list is open"
   await page.mouse.up();
 });
 
+test("what lies under it stays within reach: a press goes through, and Ctrl K takes its place", async ({ page }) => {
+  await page.goto("/materials?view=all");
+  await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");
+  const own = (await card(page).boundingBox())!;
+  const under = page.locator("tbody tr:nth-child(6) td:nth-child(7) button");
+  const box = (await under.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  expect(x > own.x && x < own.x + own.width && y > own.y && y < own.y + own.height, "the card lies over that figure").toBe(true);
+  await page.mouse.move(x, y, { steps: 6 });
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator(".hd-panel")).toBeVisible();
+  await page.goto("/materials?view=all");
+  await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(card(page)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
 test("whoever does not want them turns them off, and they stay off", async ({ page }) => {
   await page.goto("/materials?view=all");
   await page.getByRole("button", { name: /^Account of/ }).click();
-  await page.getByRole("menuitem", { name: "Explain what I rest on" }).click();
+  await page.getByRole("menuitem", { name: "Explain what I point at" }).click();
   await page.reload();
   const box = (await page.locator("tbody tr:nth-child(3) td:nth-child(7)").boundingBox())!;
   await page.mouse.move(box.x + 20, box.y + 4);

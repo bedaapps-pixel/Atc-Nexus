@@ -14,9 +14,8 @@
   font-size: var(--hd-fs-table);
   line-height: 1.45;
   animation: nx-tell-in 0.14s ease-out;
-}
-.nx-tell[hidden] {
-  display: none;
+  /* It has nothing to press: whatever it hides stays within reach of the hand. */
+  pointer-events: none;
 }
 @keyframes nx-tell-in {
   from { opacity: 0; translate: 0 3px; }

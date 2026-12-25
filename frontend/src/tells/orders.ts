@@ -39,6 +39,8 @@ export function ofOrder(r: OrderRow, format: Format, cutoff: string): Told {
   };
 }
 
+/** Of the head of the states there. */
+export const ORDER_STATE: Told = { title: "State", counts: "Where the order stands with its material: the most severe thing that holds it.", source: from("plan") };
 /** Of a cell of MO Readiness. */
 export function ofOrderCell(r: OrderRow, column: string, format: Format, cutoff: string): Answer {
   const head = { sign: "order" as const, title: column, of: [r.sec, r.ref].filter(Boolean).join(", "), press: CARD.press.name };

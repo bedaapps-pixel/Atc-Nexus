@@ -245,7 +245,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
           {groups.map(({ group, weeks: cells }, r) => (
             <g key={group}>{cells.map((c, i) => c.rows.length > 0 && <rect key={i} className="nx-heat" data-step={stepOf(c.lack / c.rows.length)} x={x(i) + 1} width={step - 2} y={Y5 + r * row + (tight ? 17 : 1)} height={tight ? 20 : row - 3} rx={3} />)}</g>
           ))}
-          {weeks.map((w, i) => <rect key={w.last} className="nx-week" x={x(i)} width={step} y={18} height={foot - 14} onPointerEnter={() => setOver(i)} onClick={() => onAt(i)} ref={telling(() => ofWeek(nameWeek(w, format), { due: due[i]!, able: able[i]!, parts: parts[i]!, deliveries: come.deliveries[i]!, below: come.below[i] ?? null }, format))} />)}
+          {weeks.map((w, i) => <rect key={w.last} className="nx-week" x={x(i)} width={step} y={18} height={foot - 14} onPointerEnter={() => setOver(i)} onClick={() => onAt(i)} ref={telling(() => ofWeek(nameWeek(w, format), { due: due[i]!, able: able[i]!, parts: parts[i]!, deliveries: come.deliveries[i]!, below: come.below[i] ?? null }, format))}><title>{says(i)}</title></rect>)}
         </svg>
         {/* What has no week stays in sight where the weeks move under it. */}
         <div className="nx-hz-side" aria-hidden>

@@ -245,6 +245,7 @@ function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
                   role="button" tabIndex={0} aria-label={label} aria-pressed={open === n.id}
                   onPointerEnter={() => setOver(n.id)} onFocus={() => setOver(n.id)} onBlur={() => setOver(null)} onClick={() => onOpen(n.id)} onKeyDown={press}
                 >
+                  <title>{under ? `${name}. ${under}` : name}</title>
                   <rect className="nx-node-hit" x={left} y={n.mid - Math.max(ROOM, n.h) / 2} width={width} height={Math.max(ROOM, n.h)} rx={6} />
                   <rect className="nx-node-bar" x={n.x} y={n.y} width={BAR} height={n.h} rx={2} />
                   {green > 0 && n.column > 0 && <rect className="nx-node-bar" data-free x={n.x} y={n.y} width={BAR} height={Math.max(1, n.h * green)} rx={2} />}

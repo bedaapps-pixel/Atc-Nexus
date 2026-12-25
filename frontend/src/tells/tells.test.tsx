@@ -2,14 +2,21 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { createFormat, HadiProvider } from "hadi-ui";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Figures, MaterialRow, PeriodRow } from "../api/materials";
+import type { ActionRow, Delivery } from "../api/buying";
+import type { Figures, MaterialRow, PeriodRow, ReceiptLine } from "../api/materials";
+import type { OrderLine } from "../api/orders";
 import { materialAnswers } from "../made/materials";
 import { quantity } from "../quantity";
-import { HEAD, SAID } from "../words/tells";
+import { COLUMNS } from "../words/buying";
+import { STATE } from "../words/orders";
+import { CARD, HEAD, SAID } from "../words/tells";
 import { MONTH } from "../words/plan";
+import { ofAction } from "./buying";
 import { Card } from "./Card";
+import { ofDelivery, ofLine, ofReceipt } from "./deliveries";
 import { headOf, ofColumn, ofMonth, rowOf, wholeMonths, type Over } from "./figures";
 import { subjectOf } from "./Tells";
+import { ofMaterial } from "./things";
 import { isThing, telling, type Told } from "./told";
 
 const format = createFormat("en-GB", "latn");
@@ -83,6 +90,50 @@ describe("the sum in a card", () => {
   });
 });
 
+describe("what a card says of what is not certain", () => {
+  const row = materialAnswers.list.rows.find((r) => r.opening !== null && r.balances.every((q) => q !== null))!;
+  const says = (of: Partial<MaterialRow>) => ofMaterial({ ...row, shortFrom: null, waiting: 3, first: "2027-01-05", ...of }, materialAnswers.list.months, format).counts;
+  it("never calls a material enough that nobody can judge, or that comes too late", () => {
+    expect(says({ opening: null, conditions: ["check"] })).toMatch(/^Nobody can judge it.*3 orders are affected/);
+    expect(says({ waiting: null, conditions: ["check"] })).toMatch(/^Nobody can judge it/);
+    expect(says({ conditions: ["check"] })).toMatch(/^Not certain/);
+    expect(says({ conditions: ["wait"] })).toMatch(/not in time/);
+    expect(says({ conditions: ["risk", "wait"] })).toMatch(/only if a late delivery/);
+    expect(says({ conditions: ["short"], shortFrom: "2027-01-01" })).toMatch(/^It runs short in January 2027/);
+  });
+  it("never says in time where the share of a delivery or a line is not known", () => {
+    const delivery = { row: 1, transfer: "T1", po: "PO1", material: "RM-1", uom: "KG", name: "Copper", open: 100, due: "2027-01-05", usable: "2027-01-06", days: null, kind: "other", passed: false, needed: 40, check: null, target: null, serves: [], excluded: false } as unknown as Delivery;
+    const of = (more: Partial<Delivery>) => ofDelivery({ ...delivery, ...more }, format).counts;
+    expect(of({})).toMatch(/^It comes in time/);
+    expect(of({ needed: null })).toBe(CARD.unshared);
+    expect(of({ needed: 0 })).toMatch(/^No order needs it/);
+    expect(of({ check: { deliveries: 5, stockReport: 4 } })).toMatch(/after an order starts.*differ/);
+    const receipt = { n: 1, ref: "T1", po: "PO1", supplier: "S", scheduled: "2027-01-05", usable: "2027-01-06", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 100, uom: "KG", spare: 0, serves: 1, orders: [], used: 100, later: 0, late: 0, lateFor: null, askFor: null } as ReceiptLine;
+    const got = (more: Partial<ReceiptLine>) => ofReceipt({ ...receipt, ...more }, format).counts;
+    expect(got({})).toMatch(/in time/);
+    expect(got({ spare: null, later: null })).toBe(CARD.unshared);
+    expect(got({ usable: null, qty: 0 })).toMatch(/^Nothing of it is open/);
+    const line = { row: 1, code: "RM-1", name: "", uom: "KG", via: "", need: 8, stock: null, overdue: null, dated: null, late: null, missing: null, last: null, noDay: true, holds: true, excluded: false, check: null } as OrderLine;
+    expect(ofLine(line, format).counts).toBe(CARD.unshared);
+    expect(ofLine({ ...line, stock: 8, overdue: 0, dated: 0, late: 0, missing: 0 }, format).counts).toMatch(/in time/);
+  });
+  it("of a delivery to come earlier it does not say that the rest is not needed", () => {
+    const row = { key: "expedite:1", action: "expedite", code: "RM-1", uom: "KG", name: "Copper", qty: 40, open: 100, due: null, usable: null, target: null, first: null, passed: false } as unknown as ActionRow;
+    const words = (r: ActionRow) => ofAction(r, COLUMNS.open.label, format)!.shares![0]!.of.map((x) => x.label);
+    expect(words(row)).toEqual(["Too late for its orders", "The rest of it"]);
+    expect(words({ ...row, action: "late" })).toContain("Not needed in these months");
+  });
+  it("a state of an order means what page 12 says, under every page", () => {
+    for (const s of Object.values(STATE)) expect(SAID[s.label]!.means.replace(/\.$/, "")).toBe(s.means.replace(/\.$/, ""));
+  });
+  it("dated and late stand apart on Material Plan, as in its columns", () => {
+    const some = { ...row, dated: row.balances.map(() => 10), incoming: row.balances.map((_, i) => (i ? 10 : 14)), credit: 4 } as MaterialRow;
+    const months = materialAnswers.list.months;
+    expect(months.slice(0, 2).map((_, i) => ofMonth(some, MONTH.dated, i, months, format)!.value!.text)).toEqual(["10", "10"]);
+    expect(months.slice(0, 2).map((_, i) => ofMonth(some, MONTH.credit, i, months, format)!.value!.text)).toEqual(["4", "0"]);
+  });
+});
+
 describe("what lies under the pointer", () => {
   const page = (inside: string) => {
     document.body.innerHTML = `<main id="hd-main">${inside}</main>`;
@@ -115,6 +166,17 @@ describe("what lies under the pointer", () => {
     telling(() => ({ title: "Mine", counts: "So much." }))(document.querySelector("#a"));
     expect(under("#b")).toMatchObject({ title: "Mine" });
     expect(under("#c")).toBeUndefined();
+  });
+  it("a cell that takes the place of several does not move the heads after it", () => {
+    const under = page(`<table><thead><tr><th>Code</th><th>Scheduled</th><th>Usable from</th><th>Quantity</th></tr></thead><tbody><tr><td>x</td><td colspan="2" id="a">on hold</td><td data-kind="number" id="b">5</td></tr></tbody></table>`);
+    expect(under("#a")).toBeUndefined();
+    expect(under("#b")).toMatchObject({ title: "Quantity", value: { text: "5" } });
+  });
+  it("the hint that a page gives its head goes before the general one, and a sign before its column", () => {
+    const label = STATE.short.label;
+    const under = page(`<table><thead><tr><th>Material</th><th title="Orders wait for them">Orders</th><th>State</th></tr></thead><tbody><tr><th><strong>RM-1</strong><small>Copper</small></th><td data-kind="number" id="a">5</td><td id="c"><span class="hd-status" id="b">${label}</span></td></tr></tbody></table>`);
+    expect(under("#a")).toMatchObject({ counts: "Orders wait for them.", of: "RM-1, Copper" });
+    expect(under("#b")).toMatchObject({ title: label, counts: SAID[label]!.means });
   });
   it("nothing outside the page", () => {
     document.body.innerHTML = `<nav><span class="hd-status" id="a">${Object.keys(SAID)[0]}</span></nav><main id="hd-main"></main>`;

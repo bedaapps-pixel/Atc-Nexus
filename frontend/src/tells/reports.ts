@@ -7,7 +7,7 @@ import type { Answer, Told } from "./told";
 
 const about = (of: Report, head: string): Pick<Told, "title" | "counts" | "rule" | "source"> | null => {
   const column = of.columns.find((c) => c.head === head);
-  return column?.means ? { title: head, counts: /[.!]$/.test(column.means) ? column.means : `${column.means}.`, rule: `The same figure as on ${of.page}.`, source: from("plan") } : null;
+  return column?.means ? { title: head, counts: /[.!]$/.test(column.means) ? column.means : `${column.means}.`, rule: `Its figures are those of ${of.page.replace(/, (?=[^,]*$)/, " and ")}.`, source: from("plan") } : null;
 };
 export const ofReportHead = (of: Report | null, head: string): Answer => of && about(of, head);
 export function ofReport(of: Report, row: ReportRow, head: string): Answer {

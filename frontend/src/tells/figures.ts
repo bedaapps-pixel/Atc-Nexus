@@ -82,15 +82,15 @@ export function rowOf(m: MaterialDetail): MaterialRow & PeriodRow {
   return {
     ...m, category: "", carried: m.months[0]?.opening ?? null, missed: m.months.map((t) => t.missed ?? null),
     demand: each("demand"), incoming: each("incoming"), balances: each("closing"), hangs: each("hangs"), dated: each("dated"), fromStock: each("fromStock"), gaps: each("gap"),
-    credit: m.months.reduce((sum, t) => sum + (t.credit ?? 0), 0),
+    credit: m.months.every((t) => t.credit === null) ? null : m.months.reduce((sum, t) => sum + (t.credit ?? 0), 0),
   };
 }
 
 /** Of the list of Material Plan, whose columns part what Material Explorer has in one. */
 export function ofMonth(r: MaterialRow, column: string, at: number, months: string[], format: Format): Told | null {
-  const same: Record<string, string> = { [MONTH.demand]: "Demand", [MONTH.dated]: "Incoming", [MONTH.credit]: "Incoming", [MONTH.closing]: "Balance" };
+  const same: Record<string, string> = { [MONTH.demand]: "Demand", [MONTH.closing]: "Balance" };
   if (column in same) return ofFigure(r, same[column]!, at, wholeMonths(months), format);
-  const q = { [MONTH.older]: at === 0 ? r.older : 0, [MONTH.fromStock]: r.fromStock[at], [MONTH.gap]: r.gaps[at] }[column];
+  const q = { [MONTH.dated]: r.dated[at], [MONTH.credit]: at === 0 ? r.credit : 0, [MONTH.older]: at === 0 ? r.older : 0, [MONTH.fromStock]: r.fromStock[at], [MONTH.gap]: r.gaps[at] }[column];
   if (q == null) return null;
   return {
     sign: "plan", title: `${column}, ${format.monthShort(months[at]!)}`, of: `${r.code}, ${r.name}`, value: { text: quantity(q), unit: r.uom, tone: column === MONTH.gap && q > 0 ? "danger" : undefined }, ...HEAD[column]!,
@@ -99,6 +99,7 @@ export function ofMonth(r: MaterialRow, column: string, at: number, months: stri
   };
 }
 
+export const OF_THESE = "What the open orders of these months still need.";
 /** Of Shortage Analysis: one material over all its months. */
 export function ofShortage(r: ShortageRow, column: string, format: Format): Told | null {
   const q = { Usable: r.opening, Demand: r.demand, Receipts: r.incoming, Shortage: r.shortage, Closing: r.closing, "Affected orders": r.waiting }[column];
@@ -107,7 +108,7 @@ export function ofShortage(r: ShortageRow, column: string, format: Format): Told
   const head = { sign: "shortage" as const, title: column, of: `${r.code}, ${r.name}`, value: { text: quantity(q), unit: column === "Affected orders" ? undefined : r.uom, tone: q !== null && (column === "Shortage" ? q > 0 : q < 0) ? ("danger" as const) : undefined }, ...meant, press: CARD.press.name };
   const credit = r.credit ?? 0;
   if (column === "Receipts" && q) return { ...head, shares: [{ of: supply(q, credit) }] };
-  if (column === "Demand") return { ...head, counts: "What the open orders of these months still need." };
+  if (column === "Demand") return { ...head, counts: OF_THESE };
   if (column === "Closing" && [r.opening, r.incoming, r.demand, q].every((x) => x !== null))
     return {
       ...head, counts: q! < 0 ? "So much is missing at the end of these months." : "So much is left at the end of these months.",

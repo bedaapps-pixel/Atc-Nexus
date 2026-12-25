@@ -323,7 +323,7 @@ function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpe
             <li key={name} ref={telling(() => ofGroup(name || GROUP.none, parts, format))}>
               <button type="button" aria-pressed={open === (name || NONE)} disabled={!onOpen} onClick={() => onOpen?.(name || NONE)}>
                 <span><b>{name || GROUP.none}</b> <span>{GROUPS_OF.ready(format.number(parts.ready), format.number(all))}</span></span>
-                <span className="nx-stack" aria-hidden>{there.map((p) => parts[p] > 0 && <i key={p} data-part={p} style={{ flexGrow: parts[p] }} />)}</span>
+                <span className="nx-stack" aria-hidden>{there.map((p) => parts[p] > 0 && <i key={p} data-part={p} style={{ flexGrow: parts[p] }} title={`${PART[p].label}: ${format.number(parts[p])}`} />)}</span>
                 <span className="nx-key">{there.map((p) => parts[p] > 0 && <span key={p} data-part={p}><i aria-hidden />{PART[p].short} <b>{format.number(parts[p])}</b></span>)}</span>
               </button>
             </li>
@@ -361,7 +361,7 @@ function Suppliers({ of, plant }: { of: Overview; plant: boolean }) {
       {!count ? (
         <Empty title={OVERDUE.empty} />
       ) : (
-        <Ranked of={id} heads={[["Supplier"], [small ? "Lines" : "Late lines", "number"], ["Oldest", "number"], ["Orders", "number", OVERDUE.wait]]}>
+        <Ranked of={id} heads={[["Supplier"], small ? ["Lines", "number", OVERDUE.lines] : ["Late lines", "number"], ["Oldest", "number"], ["Orders", "number", OVERDUE.wait]]}>
           {rows.map((s) => (
             <tr key={s.key}>
               <th scope="row"><To href={to.procurement({ action: "late", months, supplier: s.key, open: s.key })} or={nameOf(s)}>{nameOf(s)}</To><small>{whence(s.origin, s.country)}</small></th>

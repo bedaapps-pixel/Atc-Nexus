@@ -3,7 +3,7 @@ import { CONDITION, LINE, ROLE, type Tone } from "../words";
 import { TO_DO } from "./actions";
 import { COLUMNS } from "./buying";
 import { STATE, TODO } from "./orders";
-import { PART } from "./overview";
+import { CRITICAL, PART } from "./overview";
 import { MONTH } from "./plan";
 import { CARRIED, NO_DATE, NO_DATE_MEANS, USABLE } from "./periods";
 import { LINE_MEANS, TODO_MEANS } from "./rules";
@@ -46,7 +46,7 @@ export const HEAD: Record<string, Meant> = {
   [CARRIED]: { counts: "The balance at the end of the month before these.", source: from("plan") },
   "Short from": { counts: "The first month that ends below zero.", source: from("plan") },
   Short: { counts: "The first month that ends below zero.", source: from("plan") },
-  "Affected orders": { counts: "The orders that miss this material or get it too late.", source: from("orders", "plan") },
+  "Affected orders": { counts: CRITICAL.means, source: from("orders", "plan") },
   [MONTH.fromStock]: { counts: "The stock that the orders of the month are given, the earliest start first.", source: from("plan") },
   [MONTH.dated]: { counts: "Deliveries that have a day.", source: from("receipts") },
   [MONTH.credit]: { counts: "Deliveries whose day has passed. The supplier has given no new one.", source: from("receipts"), rule: LATE_ONCE },
@@ -54,7 +54,7 @@ export const HEAD: Record<string, Meant> = {
   Shortage: { counts: "What the orders of each month miss at its end, added up.", source: from("plan"), rule: "Each need counts in its own month, so nothing is counted twice." },
   Quantity: { counts: "How many the order makes.", source: from("orders") },
   Start: { counts: "The day the order is planned to start.", source: from("orders"), rule: TURN },
-  State: { counts: "Where the order stands with its material: the most severe thing that holds it.", source: from("plan") },
+  State: { counts: "Where it stands now. Rest on a sign to read what that one means.", source: from("plan") },
   "What holds it": { counts: "The first thing the order waits for, and who has to answer.", source: from("plan") },
   "Can start": { counts: "The day all its material can be used.", source: from("receipts", "plan"), rule: "No day is given while something is not ordered or has no date." },
   "Days late": { counts: "Days from its Start to the day it can start.", source: from("plan") },
@@ -105,7 +105,7 @@ export const HEAD: Record<string, Meant> = {
   "In stock": { counts: "What the order has of the stock.", source: from("stock", "plan"), rule: TURN },
   Late: { counts: "What the order has of late deliveries. Nobody knows their day.", source: from("receipts", "plan") },
   Dated: { counts: "What the order has of deliveries with a day.", source: from("receipts", "plan") },
-  Missing: { counts: "What neither stock nor an open delivery covers.", source: from("plan"), rule: "It has to be bought." },
+  Missing: { counts: "What neither stock nor an open delivery covers.", source: from("plan"), rule: "Procurement says whether it has to be bought." },
   "Also waits for": { counts: "What else holds the order. One answer is not enough then.", source: from("plan") },
   Deliveries: { counts: "What the open deliveries of the material add up to.", source: from("receipts") },
   "Stock report": { counts: "What the stock report says is coming.", source: from("stock") },
@@ -174,14 +174,18 @@ const said = ({ label, tone, means }: Said & { label: string }): [string, Said] 
 export const SAID: Record<string, Said> = Object.fromEntries([
   ...Object.entries(LINE).map(([is, x]) => said({ ...x, means: LINE_MEANS[is as keyof typeof LINE] })),
   ...Object.entries(TODO).map(([kind, x]) => said({ ...x, means: TODO_MEANS[kind as keyof typeof TODO] })),
-  ...[...Object.values(CONDITION), ...[PART.confirm, PART.fix].map((p) => ({ ...p, tone: "unknown" as const })), ...Object.values(STATE), ...Object.values(TO_DO)].map(said),
+  ...[...Object.values(CONDITION), ...[PART.confirm, PART.fix].map((p) => ({ ...p, tone: "unknown" as const })), ...Object.values(TO_DO), ...Object.values(STATE)].map(said),
 ]);
 
 export const CARD = {
   files: (day: string) => `Files of ${day}`,
   loading: "Reading",
   failed: "Nexus could not read more about it.",
-  gone: "It is not in the plan in use.",
+  /** Nothing was found under the name. */
+  gone: { material: "No open order asks for it.", order: "It is not among the open orders of the plan in use.", supplier: "Nothing has to be asked of this supplier now." },
+  /** Of a material without a stock that can be read, and of what hangs on one. */
+  unknown: "Nobody can judge it: something about it in the files has to be put right first.",
+  unshared: "Which order gets how much of it is not known: something about the material in the files has to be put right first.",
   passed: "Its day has passed, and the supplier has given no new one.",
   press: { figure: "Press to see each order and delivery in it", name: "Press to open it", list: "Press to see which" },
   /** The lines of a sum. */
