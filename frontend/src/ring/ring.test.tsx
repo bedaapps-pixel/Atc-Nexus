@@ -1,5 +1,5 @@
 /** What the ring is about, what stands in it, and what is kept of it. How it opens and looks: e2e/ring.spec.ts. */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -233,6 +233,19 @@ describe("a ring of one's own", () => {
     expect(pieces()).toEqual(["My morning", "Supplier round", "Before the meeting", "Mine 1", "Mine 2", "Mine 3", "New macro", "Choose my ring"]);
     expect(isOff(screen.getByRole("menuitem", { name: "New macro. You have 3. Delete one under Choose my ring first" }))).toBe(true);
   });
+});
+
+it("stays open while its page writes down in its own address how it stands, and goes with the page", async () => {
+  serve(null);
+  const router = open("/orders");
+  await ring();
+  await act(() => router.navigate("/orders?q=MO", { replace: true }));
+  expect(screen.queryByRole("menu", { name: /actions$/ })).not.toBeNull();
+  await act(() => router.navigate("/orders?view=late"));
+  expect(screen.queryByRole("menu", { name: /actions$/ })).toBeNull();
+  await ring();
+  await act(() => router.navigate("/shortages", { replace: true }));
+  expect(screen.queryByRole("menu", { name: /actions$/ })).toBeNull();
 });
 
 it("shows more months as the page itself does: the material that is open stays open", async () => {

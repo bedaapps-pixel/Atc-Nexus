@@ -297,6 +297,12 @@ export function Follow({ marks, about: { key, label } }: { marks: Marks | null; 
   const on = marks.follows(key);
   return <span className="nx-follows"><Button className="nx-follow" icon={<Star />} aria-label={`${STAR.says(on)} ${label}`} aria-pressed={on} title={STAR.means(on)} onClick={() => marks.onStar([key], !on)}>{STAR.says(on)}</Button></span>;
 }
+/** Of the ticked rows: all of them at once. Where each has its star already it takes them off. */
+export function FollowThese({ marks, keys }: { marks: Marks | null; keys: string[] }) {
+  if (!marks || marks.busy || marks.fault || !keys.length) return null;
+  const on = keys.every(marks.follows);
+  return <Button icon={<Star />} title={STAR.these(on)} onClick={() => marks.onStar(keys, !on)}>{on ? STAR.stop : STAR.says(false)}</Button>;
+}
 /** How it stood in the plan before and how it stands now, also when only its days moved. */
 export function Changed({ marks, of }: { marks: Marks | null; of: string }) {
   const { format } = useHadi();

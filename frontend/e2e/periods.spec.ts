@@ -28,7 +28,8 @@ const largest = (page: Page) =>
     };
     Object.defineProperty(window, "fetch", { get: () => wide, set: (f: typeof fetch) => (made = f) });
   });
-const heads = (page: Page) => page.locator(".nx-list").getByRole("columnheader");
+/** Without the tick that stands before them. */
+const heads = (page: Page) => page.locator(".nx-list th[scope=col]:not(.hd-lead)");
 
 for (const letters of ["ours", "the system's"] as const)
   for (const width of [1280, 1440])

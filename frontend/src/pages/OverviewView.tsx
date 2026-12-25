@@ -1,24 +1,30 @@
-import { Badge, Button, Empty, Failed, Link, Loading, Segmented, Tooltip, useHadi, useMedia } from "hadi-ui";
+import { Badge, Button, Empty, Failed, IconButton, Link, Loading, Segmented, Tooltip, useHadi, useMedia } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
+import { MonitorPlay } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 import { isOpen, to } from "../addresses";
 import { board as readBoard, type Board } from "../api/board";
 import { overview, type Critical, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
-import { chosen as ordersOf, groupOf, nameOf, PARTS, type Part } from "../board";
-import { dims, useAnswer, useLoad, useView } from "../hooks";
+import { chosen as ordersOf, groupOf, groupsOf, nameOf, PARTS, readyOver, type Part } from "../board";
+import { dims, useAnswer, useLoad, useView, useWhileSeen } from "../hooks";
 import { Morning, useMorning } from "../Morning";
-import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
+import { Excel, outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
-import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
+import { asked, countOf, monthsAfter, monthsIn, rangeOf, spanOf, type Months } from "../range";
+import { fillScreen } from "../screen";
 import { among, partsOf } from "../several";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
-import { ACTIONS, FIRST, TO_DO } from "../words/actions";
+import { ofGroup, ofPairs, ofReady, ofShortOrders } from "../tells/overview";
+import { telling } from "../tells/told";
+import { ACTIONS, TO_DO, urgent } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
 import { BAND, CHART, COVERS, CRITICAL, GROUPS_OF, GROUP_PICK, NEEDED, OF_MATERIALS, OF_SHORT, OVERDUE, OWN, PART, span, SPANS, WAYS, WHOLE_PLANT } from "../words/overview";
+import { SCREEN } from "../words/screen";
 import { ByAnswer } from "./OverviewFlow";
 import type { Behind } from "./OverviewOrders";
 import { ByWeek } from "./OverviewWeeks";
@@ -30,6 +36,7 @@ const OF_GROUP = "group:";
 /** The first page: where the orders and materials stand, whose answer frees the most, and what each week brings (p17, T129). */
 export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const view = useView();
+  const go = useNavigate();
   const { format } = useHadi();
   const excel = useExcel(onStop);
   const small = useMedia("(max-width: 900px)");
@@ -43,6 +50,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const { data, error, busy, again, waits } = answer;
   // The figures come first; what the drawing is made of comes beside them.
   const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
+  useWhileSeen(() => { if (!drawn.busy) drawn.again(); }, drawn.data?.pending ? 30_000 : null);
   const summary = useMorning(plan.revision, onStop);
 
   const inGroup = among(group);
@@ -78,7 +86,10 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
       // Without an order nothing in it takes the keyboard, so the page itself does: it is longer than a phone.
       <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={dims(answer) || dims(drawn) || undefined}>
         <Morning of={summary} />
-        <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
+        <div className="nx-first">
+          <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof reach !== "number")}</p>
+          {isOn("excel") && <Excel onWrite={write} busy={excel.busy} />}
+        </div>
         {given && !weeks ? (
           <ByAnswer {...given}>{band}</ByAnswer>
         ) : (
@@ -126,13 +137,15 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
                 all={GROUP.all}
                 options={groups.map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))}
               />
+              {isOn("screen") && typeof months === "number" && !small && (
+                <IconButton variant="quiet" icon={<MonitorPlay />} label={SCREEN.button} title={SCREEN.opens} onClick={() => { fillScreen(); void go(to.screen({ months: months === plan.defaultMonths ? undefined : months, group: group || undefined })); }} />
+              )}
             </>
           }
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
           months={months}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
         />
       }
@@ -142,10 +155,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
 }
 
 /** The months of the figures, for the pages they open: the numbers of these, or the same range where it begins later. */
-const lengths = ({ cutoff, months }: Overview): Record<"orders" | "materials", Months> => {
-  const of = (all: string[]) => (all[0]!.slice(0, 7) > cutoff.slice(0, 7) ? rangeOf(all[0]!, all.length) : all.length);
-  return { orders: of(months.orders), materials: of(months.materials) };
-};
+const lengths = ({ cutoff, months }: Overview): Record<"orders" | "materials", Months> => ({ orders: spanOf(months.orders, cutoff), materials: spanOf(months.materials, cutoff) });
 
 /** The first and the last month of a range of one's own (p17), out of those the plan has. */
 function Own({ of, cutoff, onChange }: { of: Months; cutoff: string; onChange: (from: string, count: number) => void }) {
@@ -183,6 +193,12 @@ const Way = ({ href, className, words, children }: { href: string | null; classN
 
 type Rows = Overview["readiness"];
 const total = (rows: Rows) => rows.reduce((sum, x) => sum + x.orders, 0);
+/** How many of them stand where: the states of page 12, with Data Issue in two. */
+function byPart(rows: Rows): Record<Part, number> {
+  const of = (state: State) => total(rows.filter((x) => x.state === state));
+  const waits = rows.reduce((sum, x) => sum + x.unconfirmed, 0);
+  return { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
+}
 
 /** What page 17 asks for, in one line: the one large figure, then the others. `freed`: what the ticked answers would add to it. */
 function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; board: Board | null; group: string; freed: number }) {
@@ -191,14 +207,13 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   const { pairs } = of;
   const at = { months: months.orders, group: group || undefined };
   const [ready, short] = (["ready", "short"] as const).map((state) => total(rows.filter((x) => x.state === state)));
-  const inGroup = among(group);
-  const plans = (board?.plans ?? []).map((p) => ({ day: p.cutoff, n: Object.entries(p.ready).reduce((sum, [g, n]) => (inGroup(g || NONE) ? sum + n : sum), 0) }));
+  const plans = readyOver(board, group);
   const before = plans.at(-2);
   const than = before && ready! - before.n;
   const plant = group ? ` (${WHOLE_PLANT})` : "";
   const materials = (["purchase", "late", "expedite", "hold"] as const).map((id) => ({
     id,
-    part: ({ purchase: "short", late: "late", expedite: "covered", hold: "none" } as const)[id],
+    part: ACTIONS[id].part,
     name: ACTIONS[id].label,
     n: pairs[id],
     says: `${OF_MATERIALS[id][pairs[id] === 1 ? "one" : "other"]}${id === "late" && pairs.late ? `, ${NEEDED(format.number(of.needed), of.unsure ? format.number(of.unsure) : "")}` : ""}${plant}`,
@@ -207,7 +222,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   return (
     <section className="nx-band" aria-label={BAND.label}>
       <div className="nx-hero">
-        <div>
+        <div ref={telling(() => ofReady(byPart(rows), plans, format))}>
           <h2>{STATE.ready.label}</h2>
           <p><Way href={ready ? to.orders({ ...at, view: "ready" }) : null} className="nx-band-n"><strong>{format.number(ready)}</strong><span className="hd-sr"> {STATE.ready.label}</span></Way> <span>{BAND.of(format.count(total(rows), ORDERS))}</span></p>
           <p className="hd-note" aria-live="polite">
@@ -218,7 +233,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
       </div>
       <ul>
         {[{ id: "short", part: "short" as Part, name: STATE.short.label, n: short!, says: OF_SHORT(short === 1), href: to.orders({ ...at, view: "short" }) }, ...materials].map((c) => (
-          <li key={c.id} data-part={c.part}>
+          <li key={c.id} data-part={c.part} ref={telling(() => (c.id === "short" ? ofShortOrders(short!, total(rows), format) : ofPairs(c.id as keyof typeof OF_MATERIALS, c.n, of, format)))}>
             <h2><i aria-hidden />{c.name}</h2>
             <Way href={c.n ? c.href : null} className="nx-band-n"><strong>{format.number(c.n)}</strong><span className="hd-sr"> {c.name}</span></Way>
             <span className="hd-note">{c.says}</span>
@@ -308,13 +323,7 @@ function Readiness({ of, group, count }: { of: Overview; group: string; count: n
 function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpen: ((group: string) => void) | null }) {
   const id = useId();
   const { format } = useHadi();
-  const groups = [...new Set(rows.map((x) => x.group))].map((name) => {
-    const mine = rows.filter((x) => x.group === name);
-    const of = (state: State) => total(mine.filter((x) => x.state === state));
-    const waits = mine.reduce((sum, x) => sum + x.unconfirmed, 0);
-    const parts: Record<Part, number> = { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
-    return { name, all: total(mine), parts };
-  });
+  const groups = groupsOf(rows);
   const there = PARTS.filter((p) => groups.some((g) => g.parts[p]));
   return (
     <Box id={id} className="nx-groups-of" title={GROUPS_OF.label} note={GROUPS_OF.order}>
@@ -323,7 +332,7 @@ function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpe
       ) : (
         <ul className="nx-group-bars" data-few={groups.length <= 4 || undefined}>
           {groups.map(({ name, all, parts }) => (
-            <li key={name}>
+            <li key={name} ref={telling(() => ofGroup(name || GROUP.none, parts, format))}>
               <button type="button" aria-pressed={open === (name || NONE)} disabled={!onOpen} onClick={() => onOpen?.(name || NONE)}>
                 <span><b>{name || GROUP.none}</b> <span>{GROUPS_OF.ready(format.number(parts.ready), format.number(all))}</span></span>
                 <span className="nx-stack" aria-hidden>{there.map((p) => parts[p] > 0 && <i key={p} data-part={p} style={{ flexGrow: parts[p] }} title={`${PART[p].label}: ${format.number(parts[p])}`} />)}</span>
@@ -364,7 +373,7 @@ function Suppliers({ of, plant }: { of: Overview; plant: boolean }) {
       {!count ? (
         <Empty title={OVERDUE.empty} />
       ) : (
-        <Ranked of={id} heads={[["Supplier"], [small ? "Lines" : "Late lines", "number"], ["Oldest", "number"], ["Orders", "number", OVERDUE.wait]]}>
+        <Ranked of={id} heads={[["Supplier"], small ? ["Lines", "number", OVERDUE.lines] : ["Late lines", "number"], ["Oldest", "number"], ["Orders", "number", OVERDUE.wait]]}>
           {rows.map((s) => (
             <tr key={s.key}>
               <th scope="row"><To href={to.procurement({ action: "late", months, supplier: s.key, open: s.key })} or={nameOf(s)}>{nameOf(s)}</To><small>{whence(s.origin, s.country)}</small></th>
@@ -418,7 +427,7 @@ function Materials({ of, all, plant, onAll }: { of: Overview; all: boolean; plan
 }
 /** One action in full with its quantity, and how many more there are. */
 function ToDo({ of }: { of: Critical }) {
-  const [first, ...more] = of.actions.toSorted((a, b) => Number(a.qty === 0) - Number(b.qty === 0) || FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));
+  const [first, ...more] = urgent(of.actions);
   if (!first) return null;
   const names = more.map((a) => TO_DO[a.kind].label).join(", ");
   return (

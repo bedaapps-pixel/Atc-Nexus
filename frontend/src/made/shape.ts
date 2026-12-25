@@ -15,6 +15,7 @@ import type { Morning } from "../api/morning";
 import type { Notices } from "../api/notices";
 import type { Odd } from "../api/odd";
 import type { Overview } from "../api/overview";
+import type { MaterialPlans, Plans } from "../api/plans";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
 import type { Effect, Promises, Reply } from "../api/reply";
 import type { Packed, Reports } from "../api/reports";
@@ -48,6 +49,9 @@ export interface Answers {
   board: Board;
   weeks: Weeks;
   week: OneWeek[];
+  /** The shortages of the plans that are kept, and one material in each. */
+  earlierPlans: Plans;
+  overPlans: MaterialPlans;
   /** January by day, and three of its days. */
   days: Weeks;
   day: OneWeek[];

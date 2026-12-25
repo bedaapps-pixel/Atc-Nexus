@@ -192,6 +192,7 @@ export const OVERDUE = {
   empty: "No delivery is late",
   all: "Open every late delivery",
   /** The head of the number, and its name for a screen reader. Procurement counts beside them who only wants an earlier day. */
+  lines: "Deliveries whose day has passed. The supplier has given no new one",
   wait: "Orders wait for them",
   waitFor: (name: string) => `Orders that wait for the late lines of ${name}: `,
 };

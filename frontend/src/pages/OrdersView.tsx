@@ -12,19 +12,22 @@ import { useAnswer, useList, useView } from "../hooks";
 import { SidePanel, withSteps } from "../Panel";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
-import { Elsewhere, MarkFilter, MarksFoot, MarksLine, awaiting, awaits, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
+import { Elsewhere, FollowThese, MarkFilter, MarksFoot, MarksLine, awaiting, awaits, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Two, Views, useExcel, type PageProps } from "../parts";
-import { inList } from "../quantity";
+import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
 import { among, either, joined, partsOf } from "../several";
 import { isOn } from "../switches";
 import { shown, unticked } from "../table";
+import { Ticks, useOneTask } from "../Ticks";
+import { ORDER_STATE, ofOrderCell } from "../tells/orders";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { COMPARE_WORDS } from "../words/compare";
 import { TAKEN } from "../words/data";
 import { TIMELINE } from "../words/dates";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
+import { TICKS } from "../words/ticks";
 import { OrderPanel } from "./OrderPanel";
 import { OrdersTimeline, TimelineLegend } from "./OrdersTimeline";
 import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
@@ -197,6 +200,24 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     const now = known ? shown(rows, columns, list.state).rows : [];
     excel.write(now.length, ORDERS, () => ordersExcel(revision, months, tab.id, now.map((r) => r.n), shows));
   };
+  /** The ticked ones, in the order of the list. One that a filter in a head hides stays ticked: the bar counts it and says that it is not in sight. */
+  const inOrder = (of: OrderRow[]) => { const on = new Set(of.map((r) => r.ref)); return shown(rows, columns, { ...list.state, filters: {} }).rows.filter((r) => on.has(r.ref)); };
+  const onGive = useOneTask(ORDERS);
+  const over = (of: OrderRow[], clear: () => void) => {
+    const these = inOrder(of);
+    return (
+      <Ticks
+        sums={[{ label: "Quantity", parts: these }]}
+        onExcel={() => excel.write(these.length, ORDERS, () => ordersExcel(revision, months, tab.id, these.map((r) => r.n), TICKS.only(format.count(these.length, ORDERS), "MO Readiness")))}
+        busy={excel.busy}
+        onTask={these[0] && onGive && (() => onGive(these[0]!.ref, these.map((r) => [r.ref, r.product, r.qty !== null && `${quantity(r.qty)} ${r.uom}`, r.start && `start ${format.date(r.start)}`, STATE[r.status].label].filter(Boolean).join(", ")), clear))}
+      >
+        {these.length === 2 && <Link className="hd-btn" to={to.compare("order", these[0]!.ref, these[1]!.ref, months)}>{COMPARE_WORDS.two}</Link>}
+        <FollowThese marks={marks} keys={these.map((r) => r.ref)} />
+        {may(user, "reasons") && <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button>}
+      </Ticks>
+    );
+  };
   const reread = () => {
     setWritten((n) => n + 1);
     answer.again();
@@ -250,7 +271,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
-            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             fault={excel.fault || (asks.error && !asks.busy && !answer.error ? `The components were not searched. ${asks.error.message}` : "")}
             notice={kept.notice}
           />
@@ -259,13 +279,14 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           timeline ? (
             <DateFrame
               answer={answered} failed="The orders could not be read" instead={instead} empty={rows.length ? null : nothing} mayPublish={user.mayPublish}
-              toolbar={phone ? undefined : <><Bar>{shapes}{filters}</Bar>{kept.button}</>} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
+              toolbar={phone ? undefined : <><Bar clear={clear}>{shapes}{filters}</Bar>{kept.button}</>} excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
             >
               {data && <OrdersTimeline key={tab.id} {...{ revision, cutoff, onStop }} months={data.months} near={{ said: view.get("near"), say: (near) => view.set({ near }) }} rows={drawn} openKey={view.open} onOpen={view.show} />}
             </DateFrame>
           ) : <List
             key={tab.id}
             list={list}
+            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             answer={answered}
             failed="The orders could not be read"
             instead={instead}
@@ -278,15 +299,12 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={(r) => r.ref}
             leads={leads}
+            tells={(r, column) => ofOrderCell(r, column, format, cutoff)}
+            means={(column) => (column === "State" ? ORDER_STATE : null)}
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
-            bulk={phone ? undefined : (of, clear) => (
-              <>
-                {of.length === 2 ? <Link className="hd-btn" to={to.compare("order", of[0]!.ref, of[1]!.ref, months)}>{COMPARE_WORDS.two}</Link> : !may(user, "reasons") && <span className="hd-muted">{COMPARE_WORDS.tick}</span>}
-                {may(user, "reasons") && <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button>}
-              </>
-            )}
+            bulk={phone ? undefined : over}
             empty={nothing}
             note={<>{note} <MarksFoot marks={marks} many={(by) => but("mark").filter((r) => by(r.ref)).length} onMark={(m) => { view.set({ view: null, mark: m }); list.onState(unticked(list.state)); }} /></>}
           />
@@ -385,7 +403,7 @@ interface Drawn {
   /** Left out for whoever only reads. */
   onAsk?: (r: OrderRow) => void;
 }
-/** All of them stand in sight at 1440 with the menu open, and at 1280 with it closed. What is chosen above narrows the rows, so their heads only sort. */
+/** All of them stand in sight at 1440 and at 1280. What is chosen above narrows the rows, so their heads only sort. */
 function columnsOf({ format, cutoff, phone, marks, onAsk }: Drawn): Column<OrderRow>[] {
   const own = { filterable: false };
   const order: Column<OrderRow> = { id: "ref", header: "SEC item, order", value: (r) => [r.sec, r.ref].filter(Boolean).join(" "), pinned: true, ...own };

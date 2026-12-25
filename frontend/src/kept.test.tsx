@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyState, type Column } from "hadi-ui";
 import { forget } from "./api/call";
-import type { KeptState, KeptView } from "./api/views";
+import { forgetViews, type KeptState, type KeptView } from "./api/views";
 import { App } from "./App";
 import { addressOf, fitted, PAGES, same, stateOf, tableOf } from "./kept";
 import { pretend, type Scene } from "./made/server";
@@ -41,6 +41,11 @@ beforeEach(() => {
   asked.length = 0;
   serve();
 });
+/** The window is closed, and the next `open` is another one. */
+const closes = () => {
+  cleanup();
+  forgetViews();
+};
 const open = (at: string) => {
   const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: [at] });
   render(<RouterProvider router={router} />);
@@ -340,7 +345,7 @@ describe("the view a page opens with", () => {
     const router = open("/shortages");
     await screen.findByRole("columnheader", { name: /Shortage/ });
     expect([router.where(), heads().some((h) => h.startsWith("Closing"))]).toEqual(["/shortages", false]);
-    cleanup();
+    closes();
     await opensWith("materials", "In stock", { view: "idle" }, { hidden: { held: true } });
     open("/materials");
     await screen.findByRole("table", { name: `Material Explorer: ${IDLE.label}` });
@@ -405,13 +410,13 @@ describe("the view a page opens with", () => {
     const [sorted, where] = [(await quantity()).getAttribute("aria-sort"), router.where()];
     // Nothing says that the page goes: Chromium takes no new state for the step by then.
     await waitFor(() => expect(history.state.viewed.now.table.sort).toEqual([{ id: "qty", desc: true }]));
-    cleanup(); // nothing stays in the window
+    closes(); // nothing stays in the window
     router = open(state as unknown as string);
     await waitFor(async () => expect((await button()).textContent).toBe("Call"));
     expect([(await quantity()).getAttribute("aria-sort"), router.where()]).toEqual([sorted, where]);
     expect(await within(await box()).findByRole("button", { name: "Keep the changes in “Call”" })).toBeTruthy();
     // It is of whoever was signed in.
-    cleanup();
+    closes();
     serve("reads");
     await keep("orders", "Theirs", { months: "3" });
     open(state as unknown as string);
@@ -519,7 +524,7 @@ describe("what is not there any more", () => {
     expect(screen.queryByText(/Choose months of these/)).toBeNull();
     const [view] = (await server(`/api/views?page=${page}`).then((r) => r.json())).views as KeptView[];
     await elsewhere("/api/views/open", { page, id: view!.id, version: view!.version });
-    cleanup();
+    closes();
     history.replaceState(null, "");
     const again = open(`/${page}`);
     expect(await screen.findByText(said)).toBeTruthy();
@@ -545,7 +550,7 @@ describe("what was in this browser alone", () => {
   /** The server as it is, but for what is kept. */
   const keepingFails = (how: () => Promise<Response>) => vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => (init?.method === "POST" && url === "/api/views" ? how() : server(url, init)));
   const visit = async (at = "/orders") => {
-    cleanup();
+    closes();
     open(at);
     await screen.findByRole("table");
     await new Promise((r) => setTimeout(r, 50));

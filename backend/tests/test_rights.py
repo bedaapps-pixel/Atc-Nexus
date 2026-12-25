@@ -33,6 +33,7 @@ SIGNED_IN, PUBLISHES = "signed in", "may publish"  # the only two there were bef
 # stands in docs/tasks/T117, line by line.
 ADDRESSES = {
     ("GET", "/api/me"): (OPEN, OPEN),
+    ("GET", "/api/start"): (OPEN, OPEN),
     ("POST", "/api/sign-in"): (OPEN, OPEN),
     ("POST", "/api/sign-out"): (OPEN, OPEN),
     ("POST", "/api/password"): (SIGNED_IN, "read"),
@@ -52,6 +53,9 @@ ADDRESSES = {
     ("GET", "/api/materials/7/near"): (SIGNED_IN, "read"),
     ("GET", "/api/shortages"): (SIGNED_IN, "read"),
     ("POST", "/api/shortages.xlsx"): (SIGNED_IN, "export"),
+    ("GET", "/api/shortages/plans"): (SIGNED_IN, "read"),
+    ("GET", "/api/shortages/plans/material"): (SIGNED_IN, "read"),
+    ("POST", "/api/shortages/plans.xlsx"): (SIGNED_IN, "export"),
     ("POST", "/api/plan.xlsx"): (SIGNED_IN, "export"),
     ("GET", "/api/orders"): (SIGNED_IN, "read"),
     ("POST", "/api/orders.xlsx"): (SIGNED_IN, "export"),
@@ -70,6 +74,7 @@ ADDRESSES = {
     ("POST", "/api/notes/messages"): (PUBLISHES, "reasons"),
     ("GET", "/api/buying"): (SIGNED_IN, "read"),
     ("POST", "/api/buying.xlsx"): (SIGNED_IN, "export"),
+    ("GET", "/api/buying/call"): (SIGNED_IN, "read"),
     ("GET", "/api/buying/supplier"): (SIGNED_IN, "read"),
     ("GET", "/api/buying/material/7"): (SIGNED_IN, "read"),
     ("GET", "/api/overview"): (SIGNED_IN, "read"),

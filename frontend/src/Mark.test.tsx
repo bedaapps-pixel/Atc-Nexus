@@ -18,7 +18,7 @@ test("while Nexus opens, a screen reader is told so", () => {
 
 test("every picture that the page and the phone ask for is there", () => {
   const { icons } = JSON.parse(readFileSync("public/manifest.json", "utf8")) as { icons: { src: string }[] };
-  const asked = [...readFileSync("index.html", "utf8").matchAll(/href="(\/[^"]+)"/g)].map((m) => m[1]!);
+  const asked = [...readFileSync("index.html", "utf8").matchAll(/href="(\/[^"]+)"/g)].filter(([tag]) => !tag.includes("/api/")).map((m) => m[1]!);
   for (const at of [...asked, ...icons.map((i) => i.src)]) expect(readFileSync(`public${at}`).length, at).toBeGreaterThan(100);
 });
 

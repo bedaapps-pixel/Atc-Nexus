@@ -7,7 +7,7 @@ import type { User } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { moment } from "../moment";
-import { Bar, Clear, Excel, List, Record, useExcel } from "../parts";
+import { Bar, Clear, List, Record, useExcel } from "../parts";
 import { either, partsOf } from "../several";
 import { NO_FILTERS } from "../words";
 import { ACTIVITY, LINES, shownIn } from "../words/activity";
@@ -58,13 +58,13 @@ export function ActivityView({ user, onStop }: { user: User; onStop: (e: ApiErro
           views={<><SettingsTabs value="activity" user={user} />{small && <Clear {...clear} />}</>}
           filters={small ? filters : undefined}
           on={on}
-          actions={<Excel busy={excel.busy} onWrite={() => excel.write(data?.total ?? 0, LINES, () => activityExcel(asked, shown))} />}
         />
       }
       table={
         <Record label={ACTIVITY.title}>
           <List
             list={{ ...table, state: { ...table.state, page }, onState: (next) => (next.page === page ? table.onState(next) : turn(next.page)) }}
+            excel={{ busy: excel.busy, onWrite: () => excel.write(data?.total ?? 0, LINES, () => activityExcel(asked, shown)) }}
             answer={answer}
             failed={ACTIVITY.failed}
             mayPublish={false}

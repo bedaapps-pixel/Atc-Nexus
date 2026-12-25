@@ -6,8 +6,6 @@ export const COMPARE_WORDS = {
   /** In a panel, and over ticked rows. */
   see: "Compare it with another",
   two: "Compare the two",
-  /** Where ticked rows have no other use. */
-  tick: "Tick two to compare them",
   kinds: { order: "Orders", material: "Materials", supplier: "Suppliers" },
   first: { order: "First order", material: "First material", supplier: "First supplier" },
   second: { order: "Second order", material: "Second material", supplier: "Second supplier" },

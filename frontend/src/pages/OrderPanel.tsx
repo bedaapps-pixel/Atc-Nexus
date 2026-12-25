@@ -12,6 +12,8 @@ import { Shares } from "../order-parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";
 import { isOn } from "../switches";
+import { ofLine } from "../tells/deliveries";
+import { telling } from "../tells/told";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { asksIn } from "../words/buying";
 import { TAKEN } from "../words/data";
@@ -248,7 +250,7 @@ function Materials({ data, months, format }: Shown) {
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
           <thead><tr>{FIGURES.map((f) => <th key={f.head} scope="col" data-kind="number">{f.head}</th>)}</tr></thead>
           {lines.map((l, i) => (
-            <tbody key={i}>
+            <tbody key={i} ref={telling(() => ofLine(l, format))}>
               <tr>
                 <th scope="rowgroup" colSpan={FIGURES.length}>
                   {l.code ? <To href={to.material(l, months)}>{l.code}</To> : "No code"} <span className="nx-name">{l.name}{l.uom && `, ${l.uom}`}</span>

@@ -35,7 +35,7 @@ const BACK: Record<Kind, { name: string; href: (months: Months) => string }> = {
   supplier: { name: PAGE.procurement, href: (months) => to.procurement({ months }) },
 };
 
-/** Two orders, two materials or two suppliers on one page (T130). Each kind has an address of its own, under the page of its kind. */
+/** Two orders, two materials or two suppliers on one page (T131). Each kind has an address of its own, under the page of its kind. */
 export function CompareView({ kind, plan, active, user, onStop }: PageProps & { kind: Kind }) {
   const view = useView();
   const months = monthsIn(view.get, plan.defaultMonths);

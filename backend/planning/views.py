@@ -32,6 +32,7 @@ from . import deductions, door, jobs, steps, store
 from .excel import Column, chosen, handed, materials_book, words_of
 from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
 from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
+from .once import once
 from .periods import view_of
 from .web import (
     POLICY,
@@ -61,7 +62,7 @@ COMPARE = (
 # ------------------------------------------------------------------ the person
 
 
-def _me(request: HttpRequest) -> dict[str, Any]:
+def me_of(request: HttpRequest) -> dict[str, Any]:
     user = request.user
     rights = rights_of(user) if user.is_authenticated else []
     return {
@@ -82,7 +83,7 @@ def _me(request: HttpRequest) -> dict[str, Any]:
 
 @call("GET", open_to_all=True)
 def me(request):
-    return _me(request)
+    return me_of(request)
 
 
 @call("POST", open_to_all=True, most=4096)  # anyone may send this, so many at once must cost nothing
@@ -102,7 +103,7 @@ def sign_in(request):
         raise
     login(request, user)
     note(user.username, "signed_in")
-    response = JsonResponse(_me(request))
+    response = JsonResponse(me_of(request))
     door.remember(request, response, user)
     return response
 
@@ -126,7 +127,7 @@ def sign_out(request):
     logout(request)
     if who:
         note(who, "signed_out")
-    return _me(request)
+    return me_of(request)
 
 
 @call("POST", right="read", new_password=True, act="changed_password")
@@ -157,7 +158,7 @@ def password(request):
         user.save(update_fields=["password", "must_change"])
     update_session_auth_hash(request, user)
     note(user.username, "changed_password")
-    response = JsonResponse(_me(request))
+    response = JsonResponse(me_of(request))
     door.remember(request, response, user)
     return response
 
@@ -203,6 +204,10 @@ def _judged(site: Site, plan: Batch) -> dict[str, Any]:
 
 @call("GET", right="read")
 def data(request):
+    return data_of(request)
+
+
+def data_of(request: HttpRequest) -> dict[str, Any]:
     site = Site.objects.select_related("active").get(pk=1)
     batches = Batch.objects.select_related("published_by", "uploaded_by")
     # Whoever only reads hears of a plan when it is published.
@@ -501,6 +506,7 @@ def findings(request):
 
 
 @call("GET", right="read")
+@once()
 def materials(request):
     site = active(request.GET.get("revision"))
     months, view = months_of(request), view_of(request.GET, site.active.cutoff)
@@ -508,10 +514,12 @@ def materials(request):
         return {"revision": site.revision, "months": months_from(view.first, months)} | store.period_rows(
             site.active, view
         )
+    key = request.GET.get("key")
     return {
         "revision": site.revision,
         "months": months_from(site.active.cutoff, months),
-        "rows": store.material_rows(site.active_id, months),
+        # The card over a name asks for the row of one material, on a page that never read the whole list.
+        "rows": store.material_rows(site.active_id, months, None if key is None else (key,)),
     }
 
 
@@ -548,6 +556,7 @@ def idle_materials(request):
 
 
 @call("GET", right="read")
+@once()
 def shortages(request):
     site = active(request.GET.get("revision"))
     months = months_of(request)

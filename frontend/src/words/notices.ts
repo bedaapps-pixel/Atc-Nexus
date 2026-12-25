@@ -19,6 +19,17 @@ export const NOTICES = {
   noneMeans: "What a colleague gives you or writes to you stands here.",
 };
 
+/** What the bell opens. */
+export const BELL = {
+  label: "Notifications",
+  tasks: "My tasks",
+  every: "Open Tasks",
+  read: "Mark all as read",
+  none: "Nothing new",
+  due: (day: string, late: boolean) => (late ? `Was wanted by ${day}` : `Wanted by ${day}`),
+  waits: (days: string) => `${days} with you`,
+};
+
 const quoted = (task: Notice["task"]) => `“${task?.title ?? ""}”`;
 function nowSays(of: Changed): string {
   if (of.now === "gone") return `${of.label} is not in this plan`;

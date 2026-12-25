@@ -33,7 +33,7 @@ async function list(at: string) {
   await page.goto(at);
   await expect(table().locator("tbody td").first()).toBeVisible();
 }
-const codes = async () => (await table().locator("tbody tr > :first-child").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+const codes = async () => (await table().locator("tbody tr > th").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
 
 /** Every figure and every head in sight is whole, on one line, and the page itself is not moved sideways. */
 async function whole(where: string) {
@@ -86,7 +86,7 @@ for (const scheme of ["light", "dark"] as const)
 test("shows every column at 1440 beside the menu", async () => {
   await list("/shortages");
   await whole("1440 beside the menu");
-  const heads = page.getByRole("columnheader");
+  const heads = page.locator("th[scope=col]:not(.hd-lead)");
   expect(await heads.count()).toBe(12);
   const last = (await heads.last().boundingBox())!;
   expect(last.x + last.width).toBeLessThanOrEqual(1440);

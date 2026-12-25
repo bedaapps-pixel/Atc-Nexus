@@ -25,7 +25,8 @@ const open = (at: string) => {
   return router;
 };
 const rowOf = async (code: string) => (await screen.findByRole("button", { name: code })).closest("tr")!;
-const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((c) => c.textContent);
+/** Without the tick that stands before them. */
+const cells = (row: HTMLElement) => [...row.querySelectorAll("th:not(.hd-lead), td:not(.hd-lead)")].map((c) => c.textContent);
 const panel = () => screen.findByRole("complementary");
 const section = async (name: RegExp) => (await within(await panel()).findByRole("heading", { name })).closest("section")!;
 /** The lines of a sum: what stands on the left, and the figure. */
@@ -35,10 +36,10 @@ describe("the list", () => {
   it("T072: has the columns of page 17, each with its month", async () => {
     open("/materials?view=all");
     await rowOf("RM-01");
-    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent.replaceAll("\u00a0", " "));
+    const heads = screen.getAllByRole("columnheader").slice(1).map((h) => h.textContent.replaceAll("\u00a0", " "));
     expect(heads.slice(0, 8)).toEqual(["Code", "Description", "Marks", "On Hand", "QC Hold", "Demand Dec 2026", "Incoming Dec 2026", "Balance Dec 2026"]);
     expect(heads).toHaveLength(5 + 6 * 3);
-    const still = screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("data-pin"));
+    const still = screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("data-pin") && h.textContent);
     expect(still.map((h) => h.textContent)).toEqual(["Code", "Description"]);
   });
   it("T072: says what of the first month is older, with a legend and in words for a screen reader (C33)", async () => {

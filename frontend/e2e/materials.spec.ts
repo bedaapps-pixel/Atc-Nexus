@@ -23,7 +23,8 @@ const largest = (page: Page) =>
     };
     Object.defineProperty(window, "fetch", { get: () => wide, set: (f: typeof fetch) => (made = f) });
   });
-const heads = (page: Page) => page.getByRole("columnheader");
+/** Without the tick that stands before them. */
+const heads = (page: Page) => page.locator("th[scope=col]:not(.hd-lead)");
 for (const letters of ["ours", "the system's"] as const)
   test(`two columns stand still and three whole months are in sight on 1440 beside the menu, in letters of ${letters}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440 - BAR, height: 900 });

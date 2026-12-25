@@ -63,7 +63,7 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
   const clear = { on: (text ? 1 : 0) + ticksIn(list.state), onClear: () => { set({ q: null }); list.onState(unticked(list.state)); } };
   const filters = <SearchInput label="Search what I follow" placeholder={view === "orders" ? "Order, product, SEC item" : "Code, name, category"} value={typed} onChange={type} />;
   const shared = {
-    list, answer, failed: FOLLOWING.failed, mayPublish: user.mayPublish, label: `${FOLLOWING.title}: ${FOLLOWING.views[view]}`, toolbar: <Bar clear={clear}>{filters}</Bar>, phone: "cards" as const,
+    list, answer, excel: { onWrite: write, busy: excel.busy }, failed: FOLLOWING.failed, mayPublish: user.mayPublish, label: `${FOLLOWING.title}: ${FOLLOWING.views[view]}`, toolbar: <Bar clear={clear}>{filters}</Bar>, phone: "cards" as const,
     empty: text && data?.[view].length ? (
       <Empty title="Nothing you follow fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} />
     ) : (
@@ -92,7 +92,6 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={{ onWrite: write, busy: excel.busy }}
           fault={excel.fault}
         />
       }

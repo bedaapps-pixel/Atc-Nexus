@@ -5,7 +5,7 @@
 import { IconButton, useHadi, useToast } from "hadi-ui";
 import { useEffect, useEffectEvent, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { opened, to, type Thing } from "../addresses";
 import { buying, type Buying } from "../api/buying";
 import type { ApiError } from "../api/call";
@@ -57,13 +57,15 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
   const { revision, defaultMonths } = plan;
   const go = useNavigate();
   const here = useLocation();
+  const came = useNavigationType();
   const toast = useToast();
   const { format, theme } = useHadi();
   const address = here.pathname + here.search;
   /** It belongs to the page it was opened on. */
-  const [open, setOpen] = useState<(Opened & { page: string }) | null>(null);
+  const [open, setOpen] = useState<(Opened & { page: string; path: string }) | null>(null);
   // Back, or a link, led to another page while it was open: it is not there either when the person comes back.
-  if (open && open.page !== here.key) setOpen(null);
+  // A page that only wrote down in its own address how it stands, as it does while it opens, is the same page.
+  if (open && open.page !== here.key) setOpen(came === "REPLACE" && open.path === here.pathname ? { ...open, page: here.key } : null);
   const [ring, setRing] = useState<Ring | null>(null);
   const [run, setRun] = useState<Running | null>(null);
   const [making, setMaking] = useState(false);
@@ -86,7 +88,7 @@ export function NexusRing({ user, plan, pages, title, small, foot, onTheme, onSe
   // ------------------------------------------------------------ how it opens
   const show = (el: Element | null, at: Point, how: Partial<Pick<Opened, "held" | "keys" | "list" | "from">>) => {
     if (!ring) read(); // it could not be read when Nexus was opened
-    setOpen({ ...under(el, address), at, held: false, keys: false, list: false, from: document.activeElement, ...how, page: here.key });
+    setOpen({ ...under(el, address), at, held: false, keys: false, list: false, from: document.activeElement, ...how, page: here.key, path: here.pathname });
   };
   useOpening(
     (el) => !!under(el, address).row?.matches("tr, li, [data-opens]"),

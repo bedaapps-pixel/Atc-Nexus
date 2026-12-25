@@ -63,21 +63,21 @@ for (const { name, of } of SCREENS) {
         }
       });
 
-    test("every page names its plan in one line, in two beside the seven views of MO Readiness, whole and over nothing", async ({ page }) => {
+    test("every page names its files and its plan in two lines, whole and over nothing", async ({ page }) => {
       const pages = ["/overview", "/materials", "/plan", "/orders", "/shortages", "/procurement", "/reports", "/data", "/settings"];
       for (const made of ["", "old"])
         for (const at of pages) {
           await page.goto(`${at}${made && `?made=${made}`}`);
           const line = page.locator(".nx-plan");
-          await expect(line).toHaveText(made ? /^Files of 20 Dec 2026 · plan 7 · 9 days old( Upload)?$/ : "Files of 20 Dec 2026 · plan 7");
+          await expect(line).toHaveText(made ? /^20 Dec 2026 · 9 days old( Upload)? Odoo files · plan 7$/ : "20 Dec 2026 Odoo files · plan 7");
           await page.evaluate(() => document.fonts.ready);
           const seen = await line.evaluate((e) => {
             const [one, box] = [document.createRange(), e.getBoundingClientRect()];
-            one.selectNodeContents(e);
-            const over = [...document.querySelectorAll("[role=tab], .nx-excel")].filter((o) => { const [r, room] = [o.getBoundingClientRect(), (o.closest(".hd-tabs") ?? o).getBoundingClientRect()]; return r.left < box.right && Math.min(r.right, room.right) > box.left && r.top < box.bottom && r.bottom > box.top; });
+            one.selectNodeContents(e.querySelector(".nx-plan-says")!);
+            const over = [...document.querySelectorAll("[role=tab], .nx-corner")].filter((o) => { const [r, room] = [o.getBoundingClientRect(), (o.closest(".hd-tabs") ?? o).getBoundingClientRect()]; return r.left < box.right && Math.min(r.right, room.right) > box.left && r.top < box.bottom && r.bottom > box.top; });
             return { whole: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight, lines: new Set([...one.getClientRects()].map((r) => Math.round(r.bottom / 8))).size, over: over.map((o) => o.textContent) };
           });
-          expect({ at, ...seen }).toEqual({ at, whole: true, lines: at === "/orders" && name !== "390" ? Math.min(seen.lines, 2) : 1, over: [] });
+          expect({ at, ...seen }).toEqual({ at, whole: true, lines: 2, over: [] });
           await inside(page);
         }
       // The menu has every page in the order of page 18, whole.
@@ -96,7 +96,7 @@ for (const { name, of } of SCREENS) {
     test("a late number moves nothing", async ({ page }) => {
       await page.goto("/orders?made=slow");
       const places = () =>
-        page.locator("[role=tab], .hd-pagebar, .hd-pagebar button, .nx-excel, .nx-plan, .nx-list").evaluateAll((all) =>
+        page.locator("[role=tab], .hd-pagebar, .hd-pagebar button, .nx-corner, .nx-plan, .nx-list").evaluateAll((all) =>
           all.map((e) => { const r = e.getBoundingClientRect(); return `${e.className || e.tagName} ${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.width)}`; }),
         );
       await expect(page.getByRole("tab", { name: "Ready Now" })).toBeVisible({ timeout: 20_000 });

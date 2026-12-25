@@ -1,13 +1,15 @@
-import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
+import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, MessageSquareQuote, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
 import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, lazy, Suspense, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { COMPARE, isOpen, MOVED, to } from "./addresses";
+import { ahead, useAhead } from "./ahead";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
 import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
+import { readPlans, whoIsThere } from "./api/start";
 import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
@@ -24,20 +26,24 @@ import type { TourProps } from "./Tour";
 import { NAMES, sizeOf, storeOf, USUAL, wider, type OwnStore, type Size } from "./own";
 import { Curtain, Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Flagged, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-import { AccountsView, ActivityView, AssistantView, BuyingView, CompareView, DataView, FaultsView, FollowingView, GuideView, MapView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReplyView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
+import { AccountsView, ActivityView, AssistantView, BuyingView, CompareView, DataView, FaultsView, FollowingView, GuideView, MapView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReplyView, ReportsView, ReportView, RightsView, RulesView, ScreenView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
-import { TeamHere } from "./pages/TasksAbout";
+import { TeamFrame } from "./pages/TasksAbout";
 import { NoPlan, type PageProps } from "./parts";
 import { NexusRing } from "./ring";
 import { monthsIn } from "./range";
 import { SizeDialog } from "./SizeDialog";
 import { search as searchFor } from "./search";
+import { StorySign } from "./Story";
+import { Told } from "./story-of";
 import { isOn } from "./switches";
+import { Tells } from "./tells";
 import { AI } from "./words/ask";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE, SHORT } from "./words/menu";
+import { SCREEN } from "./words/screen";
 import { ME } from "./words/team";
 import { SIZE } from "./words/size";
 import { TOUR } from "./words/tour";
@@ -95,8 +101,13 @@ export function App() {
 /** What a fault of a page leaves as it was, and what it does not: files that were only chosen are in this window alone. */
 const SAFE = "The plan and every file that was sent are safe. Files that were chosen on Data and not sent yet have to be chosen once more.";
 
+/** Nobody stands beside a television to press a button. It begins again once Nexus answers: before that the browser would show a page of its own, and stay there. */
+function BeginsAgain() {
+  useWhileSeen(() => void me().then(() => location.reload(), () => undefined), 30_000);
+  return null;
+}
 /** A page, or the panel beside it, that did not arrive says so in its place, and the menu stays. Any other fault goes on to the fence. */
-class Arrives extends Component<{ children: ReactNode; title?: string }, { fault: unknown }> {
+class Arrives extends Component<{ children: ReactNode; title?: string; alone?: boolean }, { fault: unknown }> {
   state: { fault: unknown } = { fault: null };
   static getDerivedStateFromError = (fault: unknown) => ({ fault });
   render() {
@@ -105,6 +116,7 @@ class Arrives extends Component<{ children: ReactNode; title?: string }, { fault
     if (!(fault instanceof NotLoaded)) throw fault;
     return (
       <div className="nx-scroll">
+        {this.props.alone && <BeginsAgain />}
         <Failed title={this.props.title ?? "This page did not open"} onRetry={() => location.reload()}>Nexus does not answer, or a new version of it is there. {SAFE}</Failed>
       </div>
     );
@@ -124,6 +136,7 @@ class Fence extends Component<{ children: ReactNode }, { broken: boolean; number
     return (
       <StopPage kind="failed" actions={<Button variant="main" onClick={() => location.assign("/")}>Open Nexus again</Button>}>
         {SAFE}{number && ` ${TELL(number)}`}
+        {location.pathname === to.screen() && <BeginsAgain />}
       </StopPage>
     );
   }
@@ -147,9 +160,11 @@ function Door({ theme, onTheme, own, size, onSize, onPerson }: DoorProps) {
   };
   const [why, setWhy] = useState("");
   const { busy, fault, act } = useAct();
-  const ask = useEffectEvent(() => void act(me, setUser));
+  const ask = useEffectEvent(() => void act(() => whoIsThere((plans) => void ahead(location.href, plans)), setUser));
   useEffect(() => ask(), []);
-  useEffect(() => { if (user === null) dropStays(); }, [user]);
+  // Nexus was away for a moment, such as while a release goes out: a television would stand there until somebody comes.
+  useWhileSeen(() => void act(me, setUser), user === undefined && fault ? 30_000 : null);
+  useEffect(() => { if (user === null) { dropStays(); forgetViews(); } }, [user]);
 
   if (user === undefined)
     return fault ? (
@@ -228,7 +243,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
-  useEffect(() => () => { forgetPlaces(); forgetViews(); forgetMarks(); }, []);
+  useEffect(() => () => { forgetPlaces(); forgetMarks(); }, []);
   useStays();
   useBack();
   useLayoutEffect(() => leaveFull, [pathname]);
@@ -237,6 +252,8 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const small = useMedia("(max-width: 1023px)");
   const [password, setPassword] = useState(false);
   const [sizing, setSizing] = useState(false);
+  /** The cards over figures and names. */
+  const [explains, setExplains] = useStored("nexus.explains", true);
   const [draft, setDraft] = useState<Draft>({ files: [] });
   /** Where the button of the action ring stands in the side menu. */
   const [foot, setFoot] = useState<HTMLElement | null>(null);
@@ -245,8 +262,10 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const whoIsIt = (e: ApiError) => {
     if (["sign_in", "new_password", "not_allowed"].includes(e.code)) askWho();
   };
-  const plan = useLoad("data", () => get<Data>("/api/data"), whoIsIt);
+  const plan = useLoad("data", readPlans, whoIsIt);
   const { again } = plan;
+  useAhead(plan.data, pages.map((p) => p.href));
+  useWhileSeen(again, !plan.data && plan.error && !plan.busy ? 30_000 : null);
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
   /** Asked for from the menu. The first time it comes by itself, on the page that everybody lands on. */
@@ -329,7 +348,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   }, [upload, user, pathname, toast]);
 
   const items = pages.map(({ href, label, short, icon, group }) => ({ href, label, short, icon, group, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
-  const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : "Nexus");
+  const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : pathname === to.screen() ? SCREEN.title : "Nexus");
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
   }, [title]);
@@ -356,14 +375,22 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
     return () => window.removeEventListener("keydown", keys);
   }, [mayAsk, asks, openAsk]);
 
-  const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} />;
+  const tale = plan.data && active ? { plan: plan.data, active, user, onStop: stop } : null;
+  const bell = team && <Bell mine={may(user, "tasks")} told={told} onTold={() => void ask()} onStop={stop} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
     { value: "dark", label: "Dark", icon: <Moon /> },
     { value: "system", label: "As the computer", icon: <SunMoon /> },
   ];
-  // At a desk the menu is always narrow (the owner's wish). Whoever left it wide before finds it narrow too; the button that made it wide is gone (menu.css).
+  // At a desk the menu is always narrow (the owner's wish), and the button that made it wide is gone (menu.css). Whoever left it wide finds it narrow too: here where only the browser keeps it, in own.ts where the account does.
   useState(() => { try { localStorage.removeItem("hadi.menu.narrow"); } catch { /* where nothing is kept it is narrow */ } });
+  // The large screen has nothing around it. Before the first plan its address leads to the first page, below.
+  if (plan.data && active && pathname === to.screen() && isOpen(to.screen()))
+    return (
+      <Written value={plan.data.written}>
+        <Arrives alone><Suspense fallback={null}><ScreenView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /></Suspense></Arrives>
+      </Written>
+    );
   return (
     <FindsAgain value>
     <AppShell
@@ -378,18 +405,13 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
       panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
       foot={
-        <Account
-          bell={!small && <>
-            {mayAsk && <IconButton className="nx-foot-ask" label={AI.open} icon={<Sparkles />} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)} />}
-            {isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}
-            {bell}
-          </>}
-        ><Menu
+        <Account ring={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
             ...(own ? [{ label: SIZE.title, icon: <ALargeSmall />, onSelect: () => setSizing(true) }] : []),
             "line",
+            { label: ACCOUNT.explains, icon: <MessageSquareQuote />, keys: explains ? "✓" : undefined, onSelect: () => setExplains(!explains) },
             { label: ACCOUNT.search, icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
             ...(isOpen(to.me()) ? [{ label: ME.title, icon: <CircleUserRound />, onSelect: () => void go(to.me()) }] : []),
             ...(isOpen(to.guide()) ? [{ label: ACCOUNT.guide, icon: <BookOpen />, onSelect: () => void go(to.guide()) }] : []),
@@ -401,6 +423,13 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       }
     >
       <FindsAgain value={false}>
+      {!small && (
+        <div className="nx-corner">
+          <Written value={plan.data?.written ?? 0}><Told value={tale}><StorySign /></Told></Written>
+          {mayAsk && <Button className="nx-ask" variant="quiet" icon={<Sparkles />} title={AI.open} aria-label={AI.open} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)}><span>{AI.name}</span></Button>}
+          {bell}
+        </div>
+      )}
       <CommandPalette
         open={searching}
         onOpen={setSearching}
@@ -414,12 +443,14 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
         <MarksHere value={isOn("marks") && active ? { revision: plan.data.revision, mayWrite: may(user, "reasons"), onStop: stop } : null}>
-        <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
+        <Told value={tale}>
+        <TeamFrame team={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
         {isOn("ring") && active && (
           <Suspense>
             <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onAsk={mayAsk ? asking.about : undefined} onTask={team ? () => void ask() : undefined} onStop={stop} />
           </Suspense>
         )}
+        {active && explains && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
         <OpenAsk value={mayAsk ? (question) => {
           openAsk(true);
           if (!question) return;
@@ -450,6 +481,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
               ))}
               {mayAsk && isOpen(to.mine()) && <Route path={to.mine()} element={<MineView onStop={stop} onAsk={() => openAsk(true)} />} />}
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
+              {isOpen(to.screen()) && <Route path={to.screen()} element={<Navigate to={to.overview()} replace />} />}
               {active && isOpen("/orders/map") && <Route path="/orders/map" element={<MapView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} />} />}
               {active && Object.entries(COMPARE).map(([kind, path]) => isOpen(path) && <Route key={path} path={path} element={<CompareView kind={kind as keyof typeof COMPARE} plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />} />)}
               {active && mayAsk && isOpen("/procurement/reply") && ["/procurement/reply", "/procurement/reply/:key"].map((path) => <Route key={path} path={path} element={<ReplyView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />} />)}
@@ -471,7 +503,8 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
           </Stay>
         </Arrives>
         </OpenAsk>
-        </TeamHere>
+        </TeamFrame>
+        </Told>
         </MarksHere>
         </TakesFiles>
         </Written>

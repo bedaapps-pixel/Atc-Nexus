@@ -90,6 +90,7 @@ def asked(c, before):
     return {
         "api/revision": [("revision", {"team": 1})],
         "api/data": [("data", {})],
+        "api/start": [("start", {})],
         "api/findings": [("findings", {"kind": k}) for k in before["kinds"]]
         + [("findings", {"kind": k, "upload": before["upload"]}) for k in before["kinds"]],
         "api/materials": [("materials", {}), ("materials", {"by": "week", "months": 3})],
@@ -97,6 +98,8 @@ def asked(c, before):
         "api/materials/<int:n>": [(f"materials/{n}", {}) for n in materials],
         "api/materials/<int:n>/near": [(f"materials/{n}/near", {"by": by, "months": 1, "from": "2026-12"}) for n in materials for by in ("half", "day")],
         "api/shortages": [("shortages", {})],
+        "api/shortages/plans": [("shortages/plans", {})],
+        "api/shortages/plans/material": [("shortages/plans/material", {"code": CODE, "uom": UNIT})],
         "api/orders": [("orders", {}), ("orders", {"material": f"{CODE}|{UNIT}"})],
         "api/orders/<int:n>": [(f"orders/{n}", {}) for n in of_order],
         "api/orders/<int:n>/map": [(f"orders/{n}/map", {}) for n in of_order],
@@ -107,6 +110,7 @@ def asked(c, before):
             for a in of_order for b in of_order if a != b for code, uom in ((CODE, UNIT), ("RM-02", "KG"))
         ],
         "api/buying": [("buying", {})],
+        "api/buying/call": [("buying/call", {"key": key}) for key in before["suppliers"]],
         "api/buying/supplier": [("buying/supplier", {"key": key}) for key in before["suppliers"]],
         "api/buying/material/<int:n>": [(f"buying/material/{n}", {}) for n in materials],
         "api/overview": [("overview", {})],
@@ -197,6 +201,7 @@ def taken(c):
     calls = {
         "api/materials.xlsx": [{"rows": rows("materials")}, {"rows": rows("materials", **week)} | week],
         "api/shortages.xlsx": [{"rows": rows("shortages")}],
+        "api/shortages/plans.xlsx": [{"rows": [[x["code"], x["uom"]] for x in get(c, "shortages/plans")["rows"]]}],
         "api/plan.xlsx": [{"rows": [[n, 0] for n in rows("materials")]}],
         "api/orders.xlsx": [{"rows": rows("orders")}, {"view": "readiness"}],
         "api/buying.xlsx": [
@@ -288,6 +293,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     only_counts = {
         "api/revision",
         "api/data",
+        "api/start",
         "api/pairs",
         "api/reports",
         "api/notices",

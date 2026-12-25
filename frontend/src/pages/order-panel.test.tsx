@@ -23,6 +23,7 @@ const real = (...scenes: Scene[]) => {
   const other = pretend(...scenes);
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const { pathname } = new URL(url, "http://here");
+    if (pathname === "/api/start") return new Response("Not found", { status: 404 }); // the plans are changed below
     if (pathname === "/api/orders") return Response.json(answers.orders);
     const one = /^\/api\/orders\/(\d+)$/.exec(pathname);
     if (one) return Response.json(DETAILS.find((d) => d.order.n === Number(one[1])));

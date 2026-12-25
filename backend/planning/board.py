@@ -20,12 +20,13 @@ from engine.months import View
 from engine.rules import By, days_of
 from engine.steps import Kind
 
-from .jobs import kept_plans, plan_changes
-from .models import Batch, Material, Order, Receipt, Wait
+from .jobs import plans_in_line
+from .models import Batch, Material, Order, Receipt, Site, Wait
+from .once import once
 from .orders import rows_of
 from .periods import firsts_of, range_of
 from .periods import series as series_of
-from .steps import LATE, in_period
+from .steps import LATE, in_period, judging
 from .store import lines, number
 from .web import Stop, call, whole, with_steps
 
@@ -114,6 +115,7 @@ def _place(o: Any, spans: Sequence[Week], cutoff: date) -> tuple[int, int]:
 
 
 @call("GET", right="read")
+@once("plans")
 def board(request):
     """Every order of the period as a few numbers, the earliest Start first and those without one last, so that a page
     can count them by whatever is chosen on it. A plan has some ten thousand: their names are asked for apart."""
@@ -150,7 +152,9 @@ def board(request):
         "orders": columns,
         # The first so many: their Start is not after the day of the files.
         "passed": sum(1 for o in found if o.start and o.start <= batch.cutoff),
-        "plans": [] if skip else _plans(batch, months),
+        "plans": [] if skip else plans_ready(batch, months),
+        # Some of them are being judged again, and stand here in a moment.
+        "pending": not skip and any(judging(x, site.exclusions) == "pending" for x in plans_in_line(batch.pk)),
     }
 
 
@@ -187,18 +191,14 @@ def _waits(
     return held, faults, dates, answers
 
 
-def _plans(batch: Batch, months: int) -> list[dict[str, Any]]:
+def plans_ready(batch: Batch, months: int) -> list[dict[str, Any]]:
     """Ready Now of the plans that are kept, by product group: the one in use last, and of each as many months from
-    its own day on. Back from the one in use stands the plan over which it was published, and so on: one that was
-    taken back is not among them, also after the next was published (R069)."""
-    under = {of: d.get("before") for of, d in plan_changes().filter(what="published").values_list("target", "detail")}
-    line, at = {batch.pk}, under.get(str(batch.pk))
-    while at and at not in line:
-        line.add(at)
-        at = under.get(str(at))
-    plans = Batch.objects.filter(pk__in=line.intersection(kept_plans(batch.pk)))
-    out = []
-    for x in plans.only("cutoff", "published_at").order_by("published_at", "pk"):
+    its own day on (R069). Without those that were judged with another list of excluded materials than the one of now:
+    an order that waits for such a material alone would be ready in one plan and not in the other."""
+    exclusions, out = Site.objects.get().exclusions, []
+    for x in plans_in_line(batch.pk):
+        if judging(x, exclusions) != "ready":
+            continue
         ready = in_period(x, months).filter(status=Status.READY).values_list("group").annotate(Count("n"))
         out.append({"cutoff": x.cutoff, "ready": dict(ready)})
     return out
@@ -219,6 +219,7 @@ def named(request):
 
 
 @call("GET", right="read")
+@once()
 def weeks(request):
     """How many deliveries come in each week, and how many materials are below zero at its end. A delivery that is late
     has no week (R040). With `near` by day, and then also where each order of the board stands among the days."""
@@ -246,6 +247,7 @@ def _placed(batch: Batch, months: int, skip: int, days: Sequence[Week]) -> dict[
 
 
 @call("GET", right="read")
+@once()
 def week(request):
     """What is behind the figures of one week: `at`, counted from 0."""
     site, months, skip, every, month = _site_near(request)

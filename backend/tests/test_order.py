@@ -696,7 +696,7 @@ def test_t054_the_plans_beside_it_say_nothing_and_no_line_asks_the_database(djan
 # ------------------------------------------------------------ the map of an order
 
 
-def test_t130_the_map_is_the_answer_of_the_order_with_what_each_delivery_gives(today):
+def test_t131_the_map_is_the_answer_of_the_order_with_what_each_delivery_gives(today):
     """Page 16 again: 4 of the 20 come from the delivery of the 15th, too late for the 10th."""
     today(day(8))
     lines = [order_row("P/MO/1", day(8), 40), order_row("P/MO/2", day(10), 20), order_row("P/MO/4", day(30), 8)]
@@ -719,7 +719,7 @@ def test_t130_the_map_is_the_answer_of_the_order_with_what_each_delivery_gives(t
     assert c.get("/api/orders/9999/map").status_code == 404
 
 
-def test_t130_what_deliveries_give_adds_up_to_the_shares_of_every_component():
+def test_t131_what_deliveries_give_adds_up_to_the_shares_of_every_component():
     c = person()
     publish(c, fixture(**panel()))
     for n in Order.objects.values_list("n", flat=True):
@@ -732,7 +732,7 @@ def test_t130_what_deliveries_give_adds_up_to_the_shares_of_every_component():
                 assert (given[line["row"], True], given[line["row"], False]) == (line["overdue"], line["dated"])
 
 
-def test_t130_a_delivery_after_the_start_is_late_also_where_nobody_is_asked_for_an_earlier_day(today):
+def test_t131_a_delivery_after_the_start_is_late_also_where_nobody_is_asked_for_an_earlier_day(today):
     """The two files disagree (C43), so there is a check and no "bring it forward": it comes too late all the same."""
     today(day(8))
     c = person()
@@ -745,7 +745,7 @@ def test_t130_a_delivery_after_the_start_is_late_also_where_nobody_is_asked_for_
         assert [(g["usable"], g["late"], g["waits"]) for g in d["gives"]] == [("2026-12-16", late, False)]
 
 
-def test_t130_a_delivery_is_late_when_it_comes_after_the_start_of_any_order_above_the_part():
+def test_t131_a_delivery_is_late_when_it_comes_after_the_start_of_any_order_above_the_part():
     """The order starts on the 12th, its part on the 8th and the part of that on the 20th: steel of the 11th is too late."""
     c = person()
     files = panel()
@@ -758,7 +758,7 @@ def test_t130_a_delivery_is_late_when_it_comes_after_the_start_of_any_order_abov
         assert [(g["usable"], g["late"]) for g in d["gives"]] == [("2026-12-11", True)]
 
 
-def test_t130_the_map_says_which_order_each_part_is_made_for():
+def test_t131_the_map_says_which_order_each_part_is_made_for():
     c = person()
     publish(c, fixture(**panel()))
     n = dict(Order.objects.values_list("ref", "n"))

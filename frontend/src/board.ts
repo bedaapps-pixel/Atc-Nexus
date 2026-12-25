@@ -2,8 +2,11 @@
  * What the two views of Overview count (T129). Nothing is judged here: each order is as the server says it is, and is
  * only counted by where it stands. An order is its place in the columns of `Board`, and a list of orders their places.
  */
+import type { Thing } from "./addresses";
 import type { Board, Weeks, Who } from "./api/board";
+import { keyOf } from "./api/materials";
 import type { OrderRow, State } from "./api/orders";
+import type { Overview } from "./api/overview";
 import { among } from "./several";
 import { NONE } from "./words";
 import { HELD } from "./words/orders";
@@ -19,12 +22,29 @@ export function partOf({ states, orders }: Board, i: number): Part {
   const state = states[orders.state[i]!]!;
   return state === "data" ? (orders.unconfirmed[i] ? "confirm" : "fix") : state;
 }
+/** How many of these orders stand where. */
+export const partsOf = (b: Board, rows: number[]) => PARTS.map((part) => ({ part, n: count(rows, (i) => partOf(b, i) === part) }));
 /** The same of an order as MO Readiness lists it. */
 export const partIn = (r: Pick<OrderRow, "status" | "unconfirmed">): Part => (r.status === "data" ? (r.unconfirmed ? "confirm" : "fix") : r.status);
 export const lacks = (b: Board, i: number) => !FINE.has(partOf(b, i));
 export const setOf = ({ sets, orders }: Board, i: number) => sets[orders.waits[i]!]!;
 /** A product group as the server names it: the orders without one have a sign of their own in the address. */
 export const groupOf = (group: string) => (group === NONE ? "" : group);
+/** Ready Now in each plan that is kept, of these product groups or of all. */
+export function readyOver(b: Board | null, group: string) {
+  const inGroup = among(group);
+  return (b?.plans ?? []).map((p) => ({ day: p.cutoff, n: Object.entries(p.ready).reduce((sum, [g, n]) => (inGroup(g || NONE) ? sum + n : sum), 0) }));
+}
+/** Each product group with its orders by where they stand. */
+export function groupsOf(rows: Overview["readiness"]) {
+  return [...new Set(rows.map((x) => x.group))].map((name) => {
+    const mine = rows.filter((x) => x.group === name);
+    const of = (state?: State) => mine.reduce((sum, x) => sum + (!state || x.state === state ? x.orders : 0), 0);
+    const waits = mine.reduce((sum, x) => sum + x.unconfirmed, 0);
+    const parts: Record<Part, number> = { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
+    return { name, all: of(), parts };
+  });
+}
 /** The orders of these product groups, or all of them. */
 export function chosen(b: Board, group: string): number[] {
   const inGroup = among(group);
@@ -58,6 +78,8 @@ export function answersOf(b: Board, rows: number[]): Answer[] {
     .filter((a) => a.holds)
     .sort((x, y) => y.frees - x.frees || y.holds - x.holds || nameOf(x.who).localeCompare(nameOf(y.who)) || x.at - y.at);
 }
+/** What its name leads to. */
+export const thingOf = ({ key, material }: Who): Thing => (material ? { kind: "material", key: keyOf(material) } : { kind: "supplier", key });
 /** Where the file names no supplier, each purchase order or transfer is a call of its own: its number tells them apart. */
 export const nameOf = ({ key, supplier, material }: Pick<Who, "key" | "supplier"> & Partial<Who>) => (material ? material.code : key.startsWith("supplier:") ? supplier : `${supplier || HELD.unnamed}, ${key.slice(key.indexOf(":") + 1)}`);
 

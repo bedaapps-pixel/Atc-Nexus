@@ -9,7 +9,7 @@ import { Replies } from "./replies";
 import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
-import type { By } from "../api/materials";
+import { keyOf, type By } from "../api/materials";
 import type { Reason, There } from "../api/orders";
 import type { Packed } from "../api/reports";
 import type { Ring } from "../api/ring";
@@ -22,6 +22,7 @@ import { Hands } from "./hands";
 import { Marks } from "./marks";
 import { part } from "./parts";
 import { materialAnswers } from "./materials";
+import { materialFrom, plansFrom } from "./plans";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import type { Own } from "../own";
@@ -63,6 +64,8 @@ export const SCENES = {
   voice: "Questions to the assistant can be spoken",
   learning: "Nexus has read one plan, and no delivery has come yet",
   nocopy: "The browser refuses to copy",
+  alone: "The plan in use is the first one: there is none before it",
+  long: "A plant with thousands of orders and long names",
   first: "Whoever is signed in was never here: the tour begins",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -108,6 +111,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();
+  const large = <T,>(said: T): T =>
+    is("long") ? (JSON.parse(JSON.stringify(said), (k, v: unknown) => (k === "name" && typeof v === "string" ? `${v}, galvanised, with washer and spring ring to the drawing of the customer` : k === "orders" && typeof v === "number" ? v * 137 : v)) as T) : said;
   const own: Own = is("first") ? {} : { tour: 1 };
   let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;
@@ -129,6 +134,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const oddFiles = new OddFiles();
   const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") || is("files") ? { ...mine, mine: true } : null, published: is("noplan") ? [] : [{ ...batch, summary: { ...batch.summary, materials: MATERIALS.length - excluded } }], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
+  const who = () => ({ csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null });
+
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
     work();
@@ -141,8 +148,9 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       for (const [name, value] of Object.entries(body.own as Own)) if (value === null) delete own[name]; else own[name] = value;
       return [200, { kept: Object.keys(body.own as Own).length }];
     }
-    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
-    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
+    if (path === "/api/me") return [200, who()];
+    if (path === "/api/start") return [200, { me: who(), data: signedIn ? (twice?.answer("/api/data", ask, body, seen) ?? [200, data()])[1] : null, views: signedIn ? shelf.all() : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, who()];
     if (path.startsWith("/api/ai")) {
       if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
       return is("reads") ? refuse("not_allowed") : (assistant.answer(path, body) ?? say(404, "missing", "There is no made-up answer for this."));
@@ -208,7 +216,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
     const cut = path.startsWith("/api/materials") && !path.endsWith("/idle") ? cutOf(ask) : null;
     if (cut) return path === "/api/materials" ? [200, { ...cut.list, revision }] : ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(cut.detail.find((d) => d.n === n)) as [number, unknown];
-    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(count) }];
+    if (path === "/api/materials") return [200, { revision, months: monthsFrom(months), rows: stock.list(count).filter((r) => !ask.has("key") || keyOf(r) === ask.get("key")) }];
     if (/^\/api\/materials\/\d+$/.test(path)) return ((m) => (m ? [200, m] : say(404, "gone", "This material is not in the plan.")))(stock.detail(n, count)) as [number, unknown];
     if (path === "/api/shortages") return [200, { revision, months: monthsFrom(months), ...stock.shortages(count) }];
 
@@ -234,7 +242,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
     if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
-    if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];
+    if (path === "/api/shortages/plans") return [200, large(plansFrom(plant, stock, count, revision, is("alone")))];
+    if (path === "/api/shortages/plans/material") {
+      const found = materialFrom(plansFrom(plant, stock, count, revision, is("alone")), stock, ask.get("code") ?? "", ask.get("uom") ?? "");
+      return found ? [200, found] : say(404, "unknown", "No plan that is kept asks for this material.");
+    }
+    if (path === "/api/overview") return [200, large(plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count)))];
     if (path === "/api/overview/board") return [200, boardOf(plant, months, skip, revision)];
     if (path === "/api/overview/orders") return ((rows) => [200, { revision, rows: (ask.get("n") ?? "").split(",").flatMap((one) => rows.get(Number(one)) ?? []) }])(new Map(plant.list(12, revision).rows.map((r) => [r.n, r]))) as [number, unknown];
     if (path === "/api/overview/weeks") return [200, weeksIn(stock, months, skip, revision, ask.get("near") ?? "", plant)];
@@ -242,6 +255,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/morning") return [200, plant.morning(revision)];
     if (path === "/api/likely") return [200, likely(plant, revision, !is("learning"))];
     if (path === "/api/buying") return [200, plant.buying(months)];
+    if (path === "/api/buying/call") return [200, { calls: plant.buying(months).calls.filter((c) => c.key === ask.get("key")) }];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];
 

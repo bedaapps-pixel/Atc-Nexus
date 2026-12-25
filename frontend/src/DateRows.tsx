@@ -6,7 +6,7 @@ import type { Axis, Cell } from "./dates";
 import { useFullList } from "./full";
 import { usePaper, useRoom, useStep, Wider, type Answered } from "./hooks";
 import { useTurns, Where, type Nearer } from "./nearer";
-import { Waits } from "./parts";
+import { Excel, Waits, type ExcelProps } from "./parts";
 import { useStepped } from "./steps";
 import { SHAPES, SHOW_AS, type Shape } from "./words/dates";
 import "./dates.css";
@@ -296,7 +296,7 @@ function Tip({ of, children }: { of: DOMRect; children: ReactNode }) {
   return <div ref={box} className="hd-tip nx-dates-tip" role="presentation">{children}</div>;
 }
 /** What stands in place of the rows, as a list says it: they are read, they could not be read, there are none. `children` else. */
-export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar, legend, note, children }: {
+export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar, excel, legend, note, children }: {
   answer: Answered<unknown>;
   /** “The orders could not be read”. */
   failed: string;
@@ -305,6 +305,7 @@ export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar,
   empty: ReactNode;
   mayPublish: boolean;
   toolbar?: ReactNode;
+  excel?: ExcelProps;
   legend: ReactNode;
   note: ReactNode;
   children: ReactNode;
@@ -324,7 +325,7 @@ export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar,
     <div className="nx-list nx-dated" aria-busy={reading || undefined}>
       {(toolbar || full) && <div className="hd-toolbar">{toolbar}{full}</div>}
       {other ? <div className="nx-scroll">{other}</div> : children}
-      {!other && <div className="hd-table-foot nx-dates-foot">{legend}<p>{note}</p></div>}
+      {!other && <div className="hd-table-foot nx-dates-foot">{legend}<p>{note}</p>{excel && <Excel {...excel} />}</div>}
     </div>
   );
 }

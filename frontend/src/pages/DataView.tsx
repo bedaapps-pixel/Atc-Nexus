@@ -9,6 +9,7 @@ import { may, type User } from "../api/session";
 import { useAct, useAnswer, useLoad } from "../hooks";
 import { SidePanel } from "../Panel";
 import { PlanLine, SmallTable } from "../parts";
+import { StorySign } from "../Story";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
 import { START_WITHOUT, THEIRS, UPLOAD } from "../words/data";
@@ -152,7 +153,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
 /** The other view of Data, with how many needs somebody has to look at. */
 function Tabs({ plan, onStop }: Pick<Props, "plan" | "onStop">) {
   const answer = useAnswer(`${plan.revision} ${plan.judging}`, () => pairs(plan.revision), onStop);
-  return <PageBar label="Data: views" views={<DataTabs value="files" pairs={answer} />} />;
+  return <PageBar label="Data: views" views={<DataTabs value="files" pairs={answer} />} actions={<StorySign phone />} />;
 }
 
 function InUse({ b, plan }: { b: Batch; plan: Data }) {

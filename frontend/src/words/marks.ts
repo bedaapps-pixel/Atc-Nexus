@@ -57,6 +57,9 @@ export const STAR = {
   label: (name: string) => `Follow ${name}`,
   says: (on: boolean) => (on ? "Following" : "Follow"),
   means: (on: boolean) => (on ? "You hear in Notices when it changes in a new plan. Press to stop." : "It stands on the page Following, and you hear in Notices when it changes in a new plan."),
+  /** Of several rows at once. */
+  stop: "Stop following",
+  these: (on: boolean) => (on ? "You follow all of these. Press to take their stars off." : "They stand on the page Following, and you hear in Notices when one of them changes in a new plan."),
 };
 export const NOTES = {
   title: "Notes",

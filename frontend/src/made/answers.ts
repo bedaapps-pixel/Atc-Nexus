@@ -2893,6 +2893,7 @@ export const answers = {
     },
     "passed": 2,
     "plans": [{"cutoff": "2026-12-01", "ready": {"TX": 5}}],
+    "pending": false,
   },
   "weeks": {
     "revision": 1,
@@ -3148,6 +3149,24 @@ export const answers = {
       },
     },
   ],
+  "earlierPlans": {
+    "revision": 1,
+    "months": 6,
+    "plans": [{"cutoff": "2026-12-01", "publishedAt": "2026-12-01T06:05:00Z", "short": 4, "unknown": 6, "orders": {"short": 1, "all": 37}, "pending": false}],
+    "rows": [
+      {"code": "ABSENT", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [null], "orders": [1]},
+      {"code": "BUY", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [6], "orders": [2]},
+      {"code": "DIFFER", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [5], "orders": [1]},
+      {"code": "HELD", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [9], "orders": [1]},
+      {"code": "NO-HOLD", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [null], "orders": [1]},
+      {"code": "NO-PO", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [4], "orders": [1]},
+      {"code": "NO-QTY", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [null], "orders": [1]},
+      {"code": "RM-01", "uom": "M", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [null], "orders": [1]},
+      {"code": "TWIN", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [null], "orders": [2]},
+      {"code": "UNRANKED", "uom": "KG", "name": "Test wire", "category": "Raw Material / Wire", "shortage": [null], "orders": [1]},
+    ],
+  },
+  "overPlans": {"revision": 1, "code": "BUY", "uom": "KG", "name": "Test wire", "plans": [{"opening": 0, "demand": 6, "incoming": 0, "shortage": 6, "orders": 2}]},
   "days": {
     "revision": 1,
     "weeks": [

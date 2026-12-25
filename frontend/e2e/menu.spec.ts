@@ -33,8 +33,8 @@ test("at a desk it is always narrow: also for whoever left it wide, with nothing
   }
   await side.hover();
   expect(await width()).toBe(88);
-  // What can be pressed there: the pages, then the account, Ask AI, the ring and the bell. Neither a mouse nor Tab finds more.
-  await expect(side.getByRole("button")).toHaveCount(4);
+  // What can be pressed there: the pages, then the account and the ring. Neither a mouse nor Tab finds more.
+  await expect(side.getByRole("button")).toHaveCount(2);
   await expect(side.getByRole("button", { name: /menu (wide|narrow)/ })).toHaveCount(0);
   await side.getByRole("link").first().focus();
   const reached: string[] = [];

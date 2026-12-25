@@ -9,9 +9,11 @@ import { SidePanel } from "../Panel";
 import { Code, CopyText, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, MATERIALS, ORDERS } from "../words";
+import { ofAction } from "../tells/buying";
+import { telling } from "../tells/told";
 import { ACTIONS } from "../words/actions";
 import { TAKEN } from "../words/data";
-import { COME, COPY, SOON_AS_POSSIBLE, STILL, UNASSIGNED, source, whence } from "../words/buying";
+import { COLUMNS, COME, COPY, SOON_AS_POSSIBLE, STILL, UNASSIGNED, source, whence } from "../words/buying";
 import { OrdersThatWait, type PanelProps } from "./SupplierPanel";
 import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 
@@ -146,7 +148,7 @@ function Line({ r, onFollow }: { r: ActionRow; onFollow: (key: string) => void }
   const { format } = useHadi();
   const late = r.days !== null;
   return (
-    <li>
+    <li ref={telling(() => ofAction(r, COLUMNS.open.label, format))}>
       <span className="hd-row">
         <Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge>
         <span className="hd-end">{r.qty === null ? "" : <><b>{quantity(r.qty)}</b> of </>}{quantity(r.open)} {r.uom}</span>

@@ -32,6 +32,10 @@ const RELEASED = {
   assistant: true,
   /** The action ring over every page, and its macros. */
   ring: true,
+  /** “Earlier plans” on Shortage Analysis (T142). */
+  plans: true,
+  /** The large screen (T143). */
+  screen: true,
   /** What changed since the plan before, the stars with their page, and the notes of the team. */
   marks: true,
   /** “This morning”, above the first page. */

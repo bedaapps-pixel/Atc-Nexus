@@ -1,6 +1,6 @@
 # T141 · Material Explorer as a map of colours
 State: built. After: T106, T129, T140. Rules: R040, R042, R070. Promise: P083.
-Release: a joint one, with T130, T140 and the wheel into the time (A090).
+Release: a joint one, with T131, T140 and the wheel into the time (A146).
 
 ## What
 Each material of the list is a row, each period a column, and a square is red where the material is short. Over each period stands how many are short.

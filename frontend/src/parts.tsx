@@ -1,5 +1,5 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
-import { ChevronLeft, Copy, FunnelX } from "lucide-react";
+import { ChevronLeft, Copy, Download, FunnelX } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { use, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
@@ -8,13 +8,17 @@ import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
-import { copy, larger, TakesFiles, useAct, useSpot, useWider, Wider, type Answered, type ListState, type Begins } from "./hooks";
+import { copy, larger, TakesFiles, useAct, useAfterBar, useSpot, useWider, Wider, type Answered, type ListState, type Begins } from "./hooks";
 import { Chooser } from "./Chooser";
 import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
+import { Files } from "./Models";
 import { useOffer } from "./ring/offers";
 import { useFollow } from "./steps";
+import { StorySign } from "./Story";
+import { ofPlan } from "./tells/plan";
+import { byRow, telling, useTells, type Answer } from "./tells/told";
 import { CLEAR, COPIED, DAYS, EXCLUDED, NO_FILTERS, NO_SEC, NOT_COPIED, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { COMPARE_WORDS } from "./words/compare";
@@ -60,8 +64,6 @@ export interface TopProps {
   /** What is ticked in the heads of its table. It stands on paper, and is not in the address of the page. */
   ticks?: string[];
   months?: Months;
-  /** From `useExcel`. Left out: no button. */
-  excel?: ExcelProps;
   /** Which of its rows a sheet of paper has, where the page shows a part of them. */
   part?: string;
   /** What went wrong with something that was asked for on this page. */
@@ -99,8 +101,8 @@ export function Paper({ title, plan, active, shows, ticks = [], months, part }: 
   const says = ["Nexus", title, [shows, ...ticks].filter(Boolean).join(", "), typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`, part];
   return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} moves="still" /></p>;
 }
-/** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
-export function Top({ title, views, filters, on, clear, noTable, plan, active, mayPublish, shows, ticks, months, excel, part, fault, notice }: TopProps) {
+/** The one line over a page: its views, and which plan it shows. Beside it, in the corner, stand Ask AI and the bell (App.tsx). */
+export function Top({ title, views, filters, on, clear, noTable, plan, active, mayPublish, shows, ticks, months, part, fault, notice }: TopProps) {
   const small = useSmall();
   return (
     <>
@@ -113,7 +115,7 @@ export function Top({ title, views, filters, on, clear, noTable, plan, active, m
         actions={
           <>
             <PlanLine plan={plan} active={active} mayPublish={mayPublish} />
-            {excel && <Excel {...excel} />}
+            <StorySign phone />
           </>
         }
       />
@@ -140,17 +142,27 @@ export interface ClearProps {
 /** A page is found as it was left, so nobody may take what is left of a list for all of it: this says how many filters are on, and takes them off with one press. */
 export const Clear = ({ on, onClear }: ClearProps) => on > 0 && <Button variant="quiet" className="nx-clear" icon={<FunnelX />} title={NO_FILTERS} aria-label={`${CLEAR(on)}: ${NO_FILTERS.toLowerCase()}`} onClick={onClear}>{CLEAR(on)}</Button>;
 
-/** Which plan a page shows: “Files of 16 Dec 2026 · plan 12”. Files that are too old turn it amber, with their days and the way to newer ones (P011). */
+/** Which plan a page shows: the day of its files, and under it “Plan 12”. Files that are too old turn it amber, with their days and the way to newer ones (P011). */
 export function PlanLine({ plan, active, mayPublish }: { plan: Data; active: Batch; mayPublish: boolean }) {
   const { format } = useHadi();
   const days = daysBetween(active.cutoff, plan.today);
   const old = days > plan.staleAfter;
+  /** Then its second line has no room for what the files are. */
+  const more = plan.excluded > 0 || !!plan.takenOff || plan.judging !== "ready";
   return (
-    <span className="hd-age nx-plan" data-tone={old ? "warning" : undefined} data-more={old || plan.excluded > 0 || !!plan.takenOff || plan.judging !== "ready" || undefined}>
-      <span className="nx-bit">Files of <b>{format.date(active.cutoff)}</b> ·</span> <span className="nx-bit">plan <b>{plan.revision}</b></span>
-      {old && <>{" "}<span className="nx-bit">· {format.count(days, DAYS)} old{mayPublish && <>{" "}<Link to="/data" title="Upload new files">Upload</Link></>}</span></>}
-      <LeftOut plan={plan} />
-      <TakenOnce plan={plan} />
+    <span ref={telling(() => ofPlan(plan, active, days, old, format))} className="hd-age nx-plan" data-tone={old ? "warning" : undefined} data-more={more || undefined}>
+      <Files />
+      <span className="nx-plan-says">
+        <span>
+          {more && <span className="hd-sr">Files of </span>}<b className="nx-plan-day">{format.date(active.cutoff)}</b>
+          {old && <> <span className="nx-bit">· {format.count(days, DAYS)} old{mayPublish && <> <Link to="/data" title="Upload new files">Upload</Link></>}</span></>}
+        </span>{" "}
+        <span>
+          <span className="nx-bit">{more ? "Plan" : "Odoo files · plan"} {plan.revision}</span>
+          <LeftOut plan={plan} />
+          <TakenOnce plan={plan} />
+        </span>
+      </span>
     </span>
   );
 }
@@ -249,15 +261,15 @@ export function outside(months: Months, plan: Data, active: Batch, { error, busy
   return <Empty title={OUTSIDE.says} action={<Button onClick={() => set(inAddress(null))}>{OUTSIDE.back(plan.defaultMonths)}</Button>}>{error.message}</Empty>;
 }
 
-interface ExcelProps {
+export interface ExcelProps {
   onWrite: () => void;
   busy: boolean;
 }
-/** The green button, in one place on every page (p18). */
+/** Export, in one place on every list: in its foot, beside the number of what it writes. A page without a list has it at the end of its first line. */
 export const Excel = (props: ExcelProps) => use(TakesFiles) && <Export {...props} />;
 function Export({ onWrite, busy }: ExcelProps) {
   useOffer("excel", () => { if (!busy) onWrite(); });
-  return <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>{EXPORT}</Button>;
+  return <Button variant="quiet" className="nx-excel" icon={<Download />} busy={busy} title="An Excel file of what this page shows" onClick={onWrite}><span>{EXPORT}</span></Button>;
 }
 /** Writes a file once, however often it is pressed, and says how much is in it. */
 export function useExcel(onStop: (e: ApiError) => void) {
@@ -284,27 +296,37 @@ export interface ListProps<T> extends Omit<DataTableProps<T>, "name" | "state" |
   mayPublish: boolean;
   /** From `outside`: it stands in place of the rows. */
   instead?: ReactNode;
+  /** Writes what is shown to Excel: from `useExcel`. */
+  excel?: ExcelProps;
   /** Without Views and Columns over it, for a list that is the same for everyone. */
   plain?: boolean;
   /** The address of what a row speaks of, from `to` in addresses.ts, for the action ring. The same function each time, or the table is drawn anew. */
   leads?: (row: T) => string | undefined;
+  /** What the card over a cell says (src/tells), by the head of its column. Left out, or nothing: what the column means. */
+  tells?: (row: T, column: string) => Answer;
+  /** What a column means, by its head, where src/words/tells.ts does not know it. */
+  means?: (column: string) => Answer;
 }
 /** The rows of a table say nothing of what they are, so the first cell of each does: the column that stays, or the first one. */
-function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"]): Column<T>[] {
-  if (!leads) return columns;
+export function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"], keyOf: (row: T) => string): Column<T>[] {
   const first = columns.find((c) => c.pinned) ?? columns[0];
-  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads(r)} /></> } : c));
+  return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads?.(r)} data-row={keyOf(r)} /></> } : c));
 }
 /**
  * The table of a page, in every state: it is being read, it could not be read, the steps are not there yet, nothing
  * is in it. A list wider than its room fades at its edge (edge.ts), it can fill the window (full.tsx), and Back finds it as it was left.
  */
-export function List<T>({ list, answer, failed, mayPublish, plain, instead, leads, columns, ...table }: ListProps<T>) {
-  const drawn = useWider(useMemo(() => led(columns, leads), [columns, leads]));
+export function List<T>({ list, answer, failed, mayPublish, plain, instead, leads, tells, means, columns, excel, ...table }: ListProps<T>) {
+  const { rowKey, rows } = table;
+  // The key of a row is the same however its function was made.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const drawn = useWider(useMemo(() => led(columns, leads, rowKey), [columns, leads]));
   const by = use(Wider);
   const box = useRef<HTMLDivElement>(null);
+  useTells(box, (tells || means) && ((key, column) => (key === null ? means?.(column) : byRow(rows, rowKey, tells)(key, column))));
   useEdge(box);
   useSpot(box, list.spot);
+  useAfterBar(box);
   useFollow(box, table.openKey);
   const { data, error, busy, old, again, waits } = answer;
   const full = useFullList(!waits);
@@ -317,6 +339,7 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
         {...table}
         toolbar={table.toolbar || full ? <>{table.toolbar}{full}</> : undefined}
         columns={drawn}
+        note={excel ? <>{table.note && <span className="nx-foot-says">{table.note}</span>}<Excel {...excel} /></> : table.note}
         fill
         name={plain ? undefined : list.name}
         state={larger(list.state, by)}

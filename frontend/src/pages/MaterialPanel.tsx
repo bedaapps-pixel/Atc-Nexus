@@ -12,12 +12,15 @@ import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from 
 import { inTurn, TO_DO } from "../words/actions";
 import { asksIn, source } from "../words/buying";
 import { TAKEN } from "../words/data";
-import { LATE, NOTHING_OPEN, REASON, namesOf } from "../words/materials";
-import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
+import { LATE, NOTHING_OPEN, REASON, affected, namesOf } from "../words/materials";
+import { BY, CARRIED, NO_DATE, NO_DATE_MEANS, USABLE } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
 import { monthOf, type Months as Reach } from "../range";
 import { BalanceChart, nearOf } from "./BalanceChart";
 import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
+import { ofNeed, ofReceipt } from "../tells/deliveries";
+import { ofFigure, rowOf } from "../tells/figures";
+import { telling } from "../tells/told";
 import { MissedOn, keyIn, named, type View } from "./periods";
 
 /** A figure of the list that was pressed. */
@@ -237,7 +240,7 @@ function Story({ m }: { m: MaterialDetail }) {
   if (m.fault && m.conditions.includes("enough")) return <p>No order asks for it through the end of {format.month(m.months[m.months.length - 1]?.first)}. {FAULT[m.fault]}</p>;
   if (m.fault) return <Notice tone="unknown">{FAULT[m.fault]}</Notice>;
   if (m.waiting === null) return <Notice tone="unknown">{UNREAD}</Notice>;
-  const orders = m.waiting > 0 && ` ${format.count(m.waiting, ORDERS)} ${m.waiting === 1 ? "is" : "are"} affected${m.first ? `, the first starts ${format.date(m.first)}` : ""}.`;
+  const orders = m.waiting > 0 && ` ${affected(m.waiting, m.first, format)}`;
   const last = m.months[m.months.length - 1];
   if (m.shortFrom)
     return (
@@ -333,10 +336,12 @@ function Months({ m, as, period }: { m: MaterialDetail; as: Speak; period: Reach
   const { format } = useHadi();
   const narrow = useNarrow();
   const whole = as.by === "month";
+  /** With the card of the same figure in the list. */
+  const tells = (what: string, t: MonthLine) => telling(() => ofFigure(rowOf(m), what, m.months.indexOf(t), { periods: m.months, by: as.by, later: as.later }, format));
   const columns: Column<MonthLine>[] = [
     { id: "month", header: whole ? "Month" : "Period", value: (t) => t.first, cell: (t) => (t.last === null ? <span title={NO_DATE_MEANS}>{NO_DATE}</span> : named(t, as.by, format)), width: narrow ? 42 : whole ? 53 : 65 },
-    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => quantity(t.demand), width: narrow || !whole ? 89 : 95 },
-    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : quantity(t.incoming)), width: narrow || !whole ? 89 : 95 },
+    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => <span ref={tells("Demand", t)}>{quantity(t.demand)}</span>, width: narrow || !whole ? 89 : 95 },
+    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span ref={tells("Incoming", t)} className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : <span ref={tells("Incoming", t)}>{quantity(t.incoming)}</span>), width: narrow || !whole ? 89 : 95 },
     { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} as={as} first={t === m.months[0]} />, width: narrow ? 108 : 115 },
   ];
   return (
@@ -362,7 +367,7 @@ const missed = (t: MonthLine, format: Format) => (t.missed ? `On ${format.date(t
 const moves = (t: MonthLine) =>
   t.nextMonth
     ? `${quantity(t.nextMonth)} is due on day 25 or later, so it counts from the first of the next month.`
-    : "A delivery is usable the day after it is due. From day 25 it counts from the first of the next month.";
+    : USABLE;
 
 /** The balance, with the sum behind it. */
 function Balance({ t, as, first }: { t: MonthLine; as: Speak; first: boolean }) {
@@ -454,6 +459,7 @@ export function TakenOnce({ m, months }: { m: MaterialDetail; months: Reach }) {
 }
 
 function Deliveries({ m, period }: { m: MaterialDetail; period: Reach }) {
+  const { format } = useHadi();
   const counted = m.receipts.filter((r) => r.counted);
   const rest = m.receipts.filter((r) => !r.counted);
   const differs = !m.disputed && !m.fault && m.control !== null && Math.abs(m.control - m.received) > 0.001;
@@ -465,7 +471,7 @@ function Deliveries({ m, period }: { m: MaterialDetail; period: Reach }) {
         <Fold title="Not counted" count={rest.length}>
           <ul className="hd-lines nx-lines">
             {rest.map((r) => (
-              <li key={r.n}>
+              <li key={r.n} ref={telling(() => ofReceipt(r, format))}>
                 <span>{r.po || r.ref}, {quantity(r.qty)} {r.uom}</span>
                 <span className="hd-note">{NOT_COUNTED[r.whyNot]}. {source(r.n, r.po && r.ref)}</span>
               </li>
@@ -487,7 +493,7 @@ function Delivery({ r, code, uom, period }: { r: ReceiptLine; code: string; uom:
     r.spare ? `${quantity(r.spare)} ${uom} to spare` : "",
   ].filter(Boolean).join(", ");
   return (
-    <li>
+    <li ref={telling(() => ofReceipt(r, format))}>
       <span className="hd-row">
         <b>{ordered ? <Code>{ordered}</Code> : "No number"}</b>
         <span className="hd-end">{quantity(r.qty)} {uom}</span>
@@ -536,7 +542,7 @@ function Needs({ m, period }: { m: MaterialDetail; period: Reach }) {
       ),
       width: narrow ? 115 : 139,
     },
-    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => <span className="nx-two">{quantity(n.qty)}{!!n.off && <span className="hd-note"><Taken off={n.off} /></span>}</span>, width: narrow ? 91 : 95 },
+    { id: "qty", header: "Need", kind: "number", value: (n) => n.qty, cell: (n) => <span className="nx-two" ref={telling(() => ofNeed(n, m.code, m.uom, format))}>{quantity(n.qty)}{!!n.off && <span className="hd-note"><Taken off={n.off} /></span>}</span>, width: narrow ? 91 : 95 },
     {
       id: "status",
       header: "State",
