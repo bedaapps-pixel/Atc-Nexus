@@ -119,7 +119,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
 interface PageEntry {
   href: string;
   label: string;
-  /** Under its sign in the narrow menu: one word, so that every entry is as high as the next. */
+  /** Under its sign in the menu of a desk: one word, so that every entry is as high as the next. */
   short?: string;
   icon: ReactNode;
   /** Those of one group stand together, and the last group at the foot of the menu. */
@@ -279,8 +279,11 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     { value: "dark", label: "Dark", icon: <Moon /> },
     { value: "system", label: "As the computer", icon: <SunMoon /> },
   ];
+  // At a desk the menu is always narrow (the owner's wish). Whoever left it wide before finds it narrow too; the button that made it wide is gone (menu.css).
+  useState(() => { try { localStorage.removeItem("hadi.menu.narrow"); } catch { /* where nothing is kept it is narrow */ } });
   return (
     <AppShell
+      menu="narrow"
       brand={<span className="hd-row"><Mark size={36} /> <strong>Nexus</strong></span>}
       mark={<Mark size={36} />}
       title={title}

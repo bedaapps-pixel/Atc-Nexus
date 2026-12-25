@@ -58,6 +58,7 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A054 | Second reading of the saved ring: when the answer to “Keep it” is lost and the name or the steps are changed before the next press, or another window adds a macro meanwhile, the macro stands there twice; both are seen, and one can be deleted under Choose my ring | 2026-12-25 | later: harmless, P058 |
 | A055 | A material that is excluded is gone from all of Nexus, as if it were not there, and an order says only how many it leaves out | 2026-12-25 | P042, P043; R042, R043 |
 | A056 | The same by a sentence to the assistant: it shows what changes, and a press does it | 2026-12-25 | when the assistant and A055 are both on `main` |
+| A060 | The side menu stays narrow at a desk and does not open any more; on a phone it opens as before | 2026-12-25 | the next small release: `App.tsx`, `menu.css` |
 | A065 | After each new plan an order or a material whose state is another one has a mark, and resting on it says what it was and what it is now | 2026-12-25 | T130, P061 |
 | A066 | A star on the orders and materials that matter: a list of their own, and a notice when one of them changed | 2026-12-25 | T130, P062 |
 | A067 | A note on an order or a material, such as “called the supplier, they answer on Sunday”, that the whole team sees | 2026-12-25 | T130, P063 |

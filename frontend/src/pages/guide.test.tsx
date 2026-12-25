@@ -79,8 +79,8 @@ const ORDERS = new Plant().list(6, 7).rows;
 const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, inUse: false, ...more });
 /** Where each word is, and what has to be done to get there. */
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
-  { it: "the narrow menu", go: () => open("/overview"), press: [SHORT.orders] },
-  { it: "the menu", go: async () => { open("/overview"); await press("Make the menu wide"); }, press: Object.values(PAGE) },
+  { it: "the menu", go: () => open("/overview"), press: [SHORT.orders] },
+  { it: "the menu of a phone", go: async () => { vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} })); open("/overview"); await press("Menu"); }, press: Object.values(PAGE) },
   { it: "Overview", go: () => open("/overview"), stands: [HEADS.orders, HEADS.materials, CRITICAL.label, OVERDUE.label] },
   { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
   {

@@ -23,7 +23,7 @@ SAID = ("kind", "label", "now", "before", "start", "ready")  # of a thing; its k
 NAMED_MOST = 3  # things that a notice names; of the others it says how many
 
 
-def _things(says: Mapping[str, Any], excluded: left_out.Keys) -> dict[str, Any]:
+def _things(says: Mapping[str, Any], excluded: left_out.Unnamed) -> dict[str, Any]:
     """What it names, and of how many more it only says that they are there: without what is excluded by now. One that
     the version before wrote has the first ones alone, and how many tasks and things there were in all."""
     there = left_out.unnamed(says["things"], excluded)
@@ -36,7 +36,7 @@ def _things(says: Mapping[str, Any], excluded: left_out.Keys) -> dict[str, Any]:
 
 
 def _row(
-    n: Notice, people: dict[int, User], pictures: dict[int, int | None], excluded: left_out.Keys
+    n: Notice, people: dict[int, User], pictures: dict[int, int | None], excluded: left_out.Unnamed
 ) -> dict[str, Any]:
     says = {k: v for k, v in n.detail.items() if k != "by"}
     if "to" in says:
@@ -66,7 +66,7 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     some = [*rows[: PAGE + 1]]
     shown = some[:PAGE]
     people = User.objects.in_bulk({n.detail[k] for n in shown for k in ("by", "to") if k in n.detail})
-    pictures, excluded = photos(user__in=people), left_out.keys()
+    pictures, excluded = photos(user__in=people), left_out.now()
     return {
         "rows": [_row(n, people, pictures, excluded) for n in shown],
         "next": shown[-1].pk if len(some) > PAGE else None,

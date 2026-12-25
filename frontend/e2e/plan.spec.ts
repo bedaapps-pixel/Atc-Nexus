@@ -3,7 +3,7 @@
  * mouse, and that the way here and back keeps what was chosen. It serves the page with the answers of src/made.
  */
 import { expect, type Page } from "@playwright/test";
-import { BAR, cut, openMenu, readable, test, wider } from "./made";
+import { BAR, cut, readable, test, wider } from "./made";
 
 /** Every quantity as wide as it can be: seven figures, with two decimals where the page shows them, and below zero where that can be. */
 const largest = (page: Page) =>
@@ -39,22 +39,20 @@ for (const theme of ["light", "dark"] as const)
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: 900 });
       await largest(page);
-      for (const menu of width > 640 ? ["closed", "open"] : ["closed"])
-        for (const address of [ONE, "/plan"]) {
-          await page.goto(address);
-          await expect(page.locator(".nx-list").first()).toContainText(address === ONE ? "9,999,999.99" : "9,999,999");
-          await wider(page); // the letters of the system are wider than ours
-          if (menu === "open" && address === ONE) await openMenu(page); // and it stays open
-          await expect.poll(() => cut(page), `${address}, menu ${menu}`).toEqual([]);
-          expect(await sideways(page), `${address}, menu ${menu}`).toBeLessThanOrEqual(0);
-          // The gap and the closing balance stand side by side, in sight; the cards of a phone have no head.
-          if (address !== ONE || width > 640)
-            for (const name of ["Monthly gap", "Closing balance"]) {
-              const head = (await page.getByRole("columnheader", { name }).first().boundingBox())!;
-              expect(head.x + head.width, `${address}, ${name}, menu ${menu}`).toBeLessThanOrEqual(width + 0.5);
-            }
-          await readable(page);
-        }
+      for (const address of [ONE, "/plan"]) {
+        await page.goto(address);
+        await expect(page.locator(".nx-list").first()).toContainText(address === ONE ? "9,999,999.99" : "9,999,999");
+        await wider(page); // the letters of the system are wider than ours
+        await expect.poll(() => cut(page), address).toEqual([]);
+        expect(await sideways(page), address).toBeLessThanOrEqual(0);
+        // The gap and the closing balance stand side by side, in sight; the cards of a phone have no head.
+        if (address !== ONE || width > 640)
+          for (const name of ["Monthly gap", "Closing balance"]) {
+            const head = (await page.getByRole("columnheader", { name }).first().boundingBox())!;
+            expect(head.x + head.width, `${address}, ${name}`).toBeLessThanOrEqual(width + 0.5);
+          }
+        await readable(page);
+      }
     });
 
 test("one press leads here from Material Explorer, and back returns to the same panel", async ({ page }) => {

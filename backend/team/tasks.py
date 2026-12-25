@@ -200,7 +200,7 @@ def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due
         return there
     kind, of = about
     then = says.of(kind, of) if kind else {}
-    if kind and (not (then and then["there"]) or left_out.about(kind, of)):  # a plan is judged again after the list
+    if kind and (not (then and then["there"]) or left_out.now().has(kind, of)):  # a plan is judged again after the list
         raise Stop(404, "gone", NOT_THERE)
     with transaction.atomic():
         _not_too_many(by)
