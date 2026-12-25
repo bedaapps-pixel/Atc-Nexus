@@ -50,10 +50,14 @@ def marks(batch: Batch) -> dict[int, list[dict[str, Any]]]:
     for w in waits:
         add(w.order_n, w.kind, w.material_n, w.receipt_n, w.qty)
     for order, some in _takes(batch, starts).items():
+        # One delivery stands there once, however many lines it serves.
+        serves: dict[tuple[int, int], Any] = defaultdict(int)
         for t in some:
             known = (order, t.need_n, t.receipt_n) in said or (order, t.need_n) in checked
             if t.material_n in materials and not (known or receipts[t.receipt_n].overdue):
-                add(order, COMES, t.material_n, t.receipt_n, t.qty)
+                serves[t.material_n, t.receipt_n] += t.qty
+        for (material, receipt), qty in serves.items():
+            add(order, COMES, material, receipt, qty)
     for of in out.values():  # sorted keeps the turn of what has no day: what holds the order most comes first
         of.sort(key=lambda x: x["day"] or date.max)
     return dict(out)

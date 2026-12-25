@@ -245,3 +245,17 @@ test.describe("on a phone", () => {
       await expect(page.getByRole("complementary").or(page.getByRole("dialog")).first()).toBeVisible();
     });
 });
+
+test("a delivery after the days in sight says whether it is late, and a strip is as long as its days", async ({ page }) => {
+  await open(page, TIMELINE);
+  const strips = await grid(page).locator(".nx-span").evaluateAll((all) => all.map((e) => [e.getBoundingClientRect().width, (parseFloat((e as HTMLElement).style.inlineSize || (e as HTMLElement).style.width) / 100) * e.parentElement!.getBoundingClientRect().width] as const));
+  for (const [drawn, days] of strips) if (Number.isFinite(days)) expect(drawn).toBeLessThanOrEqual(Math.max(5, days + 1));
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Into this time" }).click();
+  const far = grid(page).locator(".nx-far:has(.nx-far-dot)");
+  await expect(far.first()).toBeVisible();
+  await expect(grid(page).locator(".nx-far-dot[data-late]").first()).toBeVisible();
+  for (const b of await far.all()) {
+    const says = (await b.getAttribute("aria-label"))!;
+    expect(await b.locator(".nx-far-dot[data-late]").count(), says).toBe(/^Comes too late|too late/i.test(says) ? 1 : 0);
+  }
+});

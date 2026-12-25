@@ -63,8 +63,8 @@ export function OrdersTimeline({ revision, cutoff, months, near: kept, rows, ope
       name: <Name r={r} />,
       says: inWords(r, format),
       dates: <Drawn r={r} s={s} format={format} />,
-      before: s.before && <Far of={s.before} where="before" format={format} />,
-      after: s.after && <Far of={s.after} where="after" format={format} />,
+      before: s.before && <Far of={s.before} where="before" dated={!!r.start} format={format} />,
+      after: s.after && <Far of={s.after} where="after" dated={!!r.start} format={format} />,
       none: undated(r.held).map(({ kind, many }) => (
         <button key={kind} type="button" data-stop data-mark={`none ${kind}`} data-look={UNDATED[kind].look} tabIndex={-1} className="nx-undated">
           <b>{many}</b><span>{UNDATED[kind].short}</span><i className="hd-sr">: {UNDATED[kind].says}</i>
@@ -78,6 +78,7 @@ export function OrdersTimeline({ revision, cutoff, months, near: kept, rows, ope
     <>
       {load.error && !load.busy && <p className="nx-dates-fault" role="alert">{TIMELINE.unread} {load.error.message} <Button onClick={load.again}>{TIMELINE.again}</Button></p>}
       {!load.data && <p className="nx-dates-unread">{TIMELINE.notYet}</p>}
+      {!load.data && load.busy && <p className="nx-dates-reading" role="status">{TIMELINE.reading}</p>}
       <DateRows
         label="Orders over dates" rows={rows} rowKey={(r) => r.ref} axis={axis} near={near} least={least} high={phone ? 52 : 46}
         sides={sides} heads={heads}
@@ -112,9 +113,9 @@ const Name = ({ r }: { r: OrderRow }) => (
   </>
 );
 /** What lies before the days in sight, or after them: the Start before all else. */
-const Far = ({ of: { start, ready, marks }, where, format }: { of: Beside; where: "before" | "after"; format: Format }) => (
-  <button type="button" data-stop data-mark={where} tabIndex={-1} className="nx-far" aria-label={[start && `${TIMELINE.start} ${format.date(start)}`, ready && TIMELINE.can(format.date(ready)), ...marks.map((m) => lineOf(m, format))].filter(Boolean).join("; ")}>
-    {start ? <><i className="nx-begin" />{format.dateShort(start)}</> : ready ? <><i className="nx-far-end" />{format.dateShort(ready)}</> : <><i className="nx-far-dot" />{marks.length > 1 ? marks.length : format.dateShort(marks[0]!.day)}</>}
+const Far = ({ of: { start, ready, marks }, where, dated, format }: { of: Beside; where: "before" | "after"; /** The order has a Start, so that a delivery can be late for it. */ dated: boolean; format: Format }) => (
+  <button type="button" data-stop data-mark={where} tabIndex={-1} className="nx-far" aria-label={[start && `${TIMELINE.start} ${format.date(start)}`, ready && TIMELINE.can(format.date(ready)), dated && marks.length > 0 && timing(marks), ...marks.map((m) => lineOf(m, format))].filter(Boolean).join("; ")}>
+    {start ? <><i className="nx-begin" />{format.dateShort(start)}</> : ready ? <><i className="nx-far-end" />{format.dateShort(ready)}</> : <><i className="nx-far-dot" data-late={marks.some((m) => m.late) || undefined} />{marks.length > 1 ? marks.length : format.dateShort(marks[0]!.day)}</>}
   </button>
 );
 function Drawn({ r, s: { runs, bar, start, dots }, format }: { r: OrderRow; s: Strip; format: Format }) {
@@ -122,7 +123,7 @@ function Drawn({ r, s: { runs, bar, start, dots }, format }: { r: OrderRow; s: S
     <>
       {runs && <i className="nx-runs" style={over(runs)} />}
       {bar && (
-        <span className="nx-strip" data-look={bar.look} data-open={bar.open || undefined} data-near={bar.at + bar.size > 0.86 || undefined} style={over(bar)}>
+        <span className="nx-span" data-look={bar.look} data-open={bar.open || undefined} data-near={bar.at + bar.size > 0.86 || undefined} style={over(bar)}>
           {r.status === "late" && !!r.lateDays && <b>+{format.count(r.lateDays, DAYS)}</b>}
         </span>
       )}

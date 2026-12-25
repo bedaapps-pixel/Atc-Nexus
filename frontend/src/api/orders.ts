@@ -187,6 +187,8 @@ export interface Named {
   ref: string;
   sec: string;
   status: State;
+  /** As in the list: inside Data Issue it waits for the new date of a late delivery. */
+  unconfirmed: boolean;
 }
 export interface OrderDetail {
   revision: number;

@@ -217,7 +217,7 @@
   block-size: 2px;
   background: var(--hd-edge);
 }
-.nx-strip {
+.nx-span {
   position: absolute;
   inset-block-start: calc(50% - 8px);
   box-sizing: border-box;
@@ -228,14 +228,14 @@
   background: color-mix(in srgb, var(--fill) 32%, var(--hd-surface));
 }
 /* Nobody knows where it ends: so it fades, and has no far edge. */
-.nx-strip[data-open],
+.nx-span[data-open],
 .nx-sign[data-mark-of="open"] {
   max-inline-size: 150px;
   border-inline-end: 0;
   background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--fill) 55%, var(--hd-surface)) 0 3px, color-mix(in srgb, var(--fill) 14%, var(--hd-surface)) 3px 8px);
   mask-image: linear-gradient(to right, black 30%, transparent);
 }
-.nx-strip > b {
+.nx-span > b {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: calc(100% + 12px);
@@ -244,7 +244,7 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.nx-strip[data-near] > b {
+.nx-span[data-near] > b {
   inset-inline: auto 14px;
   padding-inline: 4px;
   border-radius: 3px;
@@ -360,6 +360,9 @@
   block-size: 9px;
   border-radius: 50%;
   background: var(--hd-info-fill);
+}
+.nx-far-dot[data-late] {
+  background: var(--hd-warning-fill);
 }
 .nx-far-end {
   border-radius: 2px;
@@ -556,9 +559,35 @@
 .nx-dates-unread {
   display: none;
 }
+/* Said where it takes longer than a moment: a row without a delivery would look like one that waits for nothing. */
+.nx-dated {
+  position: relative;
+}
+.nx-dates-reading {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: 88px;
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin: 0 auto;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--hd-text);
+  color: var(--hd-surface);
+  animation: nx-dates-late 0s 0.7s both;
+  pointer-events: none;
+}
+@keyframes nx-dates-late {
+  from {
+    visibility: hidden;
+  }
+}
 @media (max-width: 640px) {
   .hd-table-foot.nx-dates-foot > p {
     display: none;
+  }
+  .nx-dates-legend > li {
+    white-space: normal;
   }
   .nx-dates-state,
   .nx-undated > span {
@@ -610,9 +639,12 @@
     display: block;
     margin: 0 0 8px;
   }
+  .nx-dates-reading {
+    display: none;
+  }
 }
 @media (forced-colors: active) {
-  .nx-strip,
+  .nx-span,
   .nx-comes::before,
   .nx-begin,
   .nx-sign,

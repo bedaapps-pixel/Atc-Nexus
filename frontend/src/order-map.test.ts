@@ -134,6 +134,15 @@ describe("the colour of a material", () => {
   });
 });
 
+it("asks for nothing where the need is 0 of a material with a fault, and nothing is late then", () => {
+  expect(partOfLine({ check: null, holds: false, status: "data" })).toBe("none");
+});
+it("adds up a few grams and does not lose them", () => {
+  const l = { row: 1, code: "RM-1", uom: "KG", name: "", holds: true, check: null, status: "short", need: 0.0004, stock: 0, overdue: 0, dated: 0, missing: 0.0004 } as OrderLine;
+  expect(thingsOf([l])[0]).toMatchObject({ need: 0.0004, missing: 0.0004 });
+  expect(thingsOf([{ ...l, need: 0.1 }, { ...l, need: 0.2 }])[0]!.need).toBe(0.3);
+});
+
 describe("what is joined, and what is to be done about it", () => {
   it("follows a piece to both sides and stops there", () => {
     const x = drawingOf(of("P/MO/00022"), false);

@@ -408,7 +408,7 @@
 .nx-wall-over li {
   padding-block: 6px;
 }
-.nx-wall-over .nx-wall-draw > .nx-steps {
+.nx-wall-over .nx-wall-draw > .nx-plan-steps {
   position: absolute;
   inset: 0;
 }

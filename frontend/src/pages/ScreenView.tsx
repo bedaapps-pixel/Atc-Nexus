@@ -103,7 +103,10 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
     return () => clearTimeout(timer);
   }, [turn, stands, setsUp, now.every]);
 
+  const left = useRef(false);
   const leave = () => {
+    if (left.current) return; // the end of the full screen says it once more
+    left.current = true;
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     void go(to.overview({ months: months === plan.defaultMonths ? undefined : months, group: group || undefined }));
   };
@@ -160,13 +163,13 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
             <Button icon={<X />} title={SCREEN.leaves} onClick={() => leave()}>{SCREEN.leave}</Button>
           </div>
         </header>
-        <main className="nx-wall-body" key={`${page} ${turn.n}`} data-old={reads.old || undefined}>{drawn[page] || (reads.error && !reads.busy ? <p className="nx-wall-none">{SAYS.failed}</p> : <Loading rows={8} />)}</main>
+        <main className="nx-wall-body" key={`${page} ${turn.n}`} data-old={reads.old || undefined}>{drawn[page] || (reads.error && !reads.busy ? <p className="nx-wall-none">{reads.error.code.startsWith("steps_") ? reads.error.message : SAYS.failed}</p> : <Loading rows={8} />)}</main>
         <footer>
           <ol style={{ "--every": `${now.every}s` } as CSSProperties} data-stands={stands || setsUp || undefined}>
             {pages.map((p) => (
               <li key={p}>
                 <button type="button" aria-current={p === page || undefined} onClick={() => setTurn(({ n }) => ({ page: p, n: n + 1 }))}>
-                  <span><i key={p === page ? turn.n : -1} /></span>
+                  <span><i key={p === page ? `${turn.n} ${stands || setsUp}` : ""} /></span>
                   {PAGES[p].label}
                 </button>
               </li>

@@ -7,6 +7,9 @@
   padding: var(--hd-space-2) var(--hd-gutter) var(--hd-space-2);
   border-block-end: 1px solid var(--hd-rule);
 }
+.nx-of-plans {
+  display: contents;
+}
 .nx-strip-says {
   align-self: center;
 }
@@ -35,31 +38,31 @@
   display: flex;
   margin-inline-start: auto;
 }
-.nx-steps-key {
+.nx-plan-steps-key {
   padding: 0;
 }
-.nx-steps-key [data-old] > i {
+.nx-plan-steps-key [data-old] > i {
   opacity: 0.28;
 }
-.nx-steps svg {
+.nx-plan-steps svg {
   display: block;
 }
-.nx-steps text {
+.nx-plan-steps text {
   fill: var(--hd-text);
 }
-.nx-steps text.nx-says {
+.nx-plan-steps text.nx-says {
   fill: var(--hd-muted);
   font-size: inherit;
 }
-.nx-steps text.nx-n {
+.nx-plan-steps text.nx-n {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.nx-steps .nx-axis {
+.nx-plan-steps .nx-axis {
   stroke: var(--hd-edge);
 }
 /* The middle of the thumb stands under the middle of its plan. */
-.nx-steps input {
+.nx-plan-steps input {
   --thumb: 22px;
   display: block;
   inline-size: calc(var(--step) * (var(--n) - 1) + var(--thumb));
@@ -70,21 +73,21 @@
   appearance: none;
   cursor: grab;
 }
-.nx-steps input:active {
+.nx-plan-steps input:active {
   cursor: grabbing;
 }
 /* The rail is one colour from end to end: the slider chooses a plan and measures nothing. Each browser wants its own two rules. */
-.nx-steps input::-webkit-slider-runnable-track {
+.nx-plan-steps input::-webkit-slider-runnable-track {
   block-size: 6px;
   border-radius: 3px;
   background: var(--hd-track);
 }
-.nx-steps input::-moz-range-track {
+.nx-plan-steps input::-moz-range-track {
   block-size: 6px;
   border-radius: 3px;
   background: var(--hd-track);
 }
-.nx-steps input::-webkit-slider-thumb {
+.nx-plan-steps input::-webkit-slider-thumb {
   inline-size: var(--thumb);
   block-size: var(--thumb);
   margin-block-start: -8px;
@@ -94,7 +97,7 @@
   box-shadow: 0 0 0 1px var(--hd-action);
   appearance: none;
 }
-.nx-steps input::-moz-range-thumb {
+.nx-plan-steps input::-moz-range-thumb {
   box-sizing: border-box;
   inline-size: var(--thumb);
   block-size: var(--thumb);
@@ -104,13 +107,13 @@
   box-shadow: 0 0 0 1px var(--hd-action);
 }
 /* The ring stands around the thumb: around the whole rail it would cut the days above it. */
-.nx-steps input:focus-visible {
+.nx-plan-steps input:focus-visible {
   outline: 2px solid transparent;
 }
-.nx-steps input:focus-visible::-webkit-slider-thumb {
+.nx-plan-steps input:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 1px var(--hd-action), 0 0 0 3px var(--hd-surface), 0 0 0 5px var(--hd-action);
 }
-.nx-steps input:focus-visible::-moz-range-thumb {
+.nx-plan-steps input:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 1px var(--hd-action), 0 0 0 3px var(--hd-surface), 0 0 0 5px var(--hd-action);
 }
 .nx-small-bars rect {

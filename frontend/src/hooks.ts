@@ -788,3 +788,16 @@ export function usePaper(): boolean {
   }, []);
   return paper;
 }
+
+/** Set by a press that draws the page anew with the choice in it. */
+let chosen = false;
+/** For a choice between two views of a page: the bar that it stands in is drawn anew with the other one, and the focus stays on what was pressed. */
+export function useStaysPressed(value: string) {
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!chosen) return;
+    chosen = false;
+    box.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, [value]);
+  return { box, pressed: () => void (chosen = true) };
+}

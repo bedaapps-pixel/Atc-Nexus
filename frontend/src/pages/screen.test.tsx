@@ -145,6 +145,25 @@ describe("the large screen", () => {
     expect(screen.getByText(`${one}, ${two}`)).toBeTruthy();
   });
 
+  it("goes back once when it is left out of the full screen, which says so a second time", async () => {
+    let whole: Element | null = null;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => whole });
+    document.exitFullscreen = async () => { whole = null; document.dispatchEvent(new Event("fullscreenchange")); };
+    whole = document.documentElement;
+    const router = await open();
+    const went = vi.fn();
+    router.subscribe(({ location }) => { if (location.pathname === "/overview") went(location.key); });
+    press(SCREEN.leave);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/overview"));
+    expect(new Set(went.mock.calls.flat()).size).toBe(1);
+    Reflect.deleteProperty(document, "fullscreenElement");
+  });
+  it("says that the plan is still being worked out where that is so", async () => {
+    ask = serve("pending");
+    await open();
+    expect(await screen.findByText(/working out/)).toBeTruthy();
+    expect(screen.queryByText(SAYS.failed)).toBeNull();
+  });
   it("leaves the plans out while there is only one, and can have nothing but it", async () => {
     serve("alone");
     localStorage.setItem("nexus.screen", JSON.stringify({ off: ids.filter((p) => p !== "plans") }));

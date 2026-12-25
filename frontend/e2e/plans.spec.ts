@@ -11,7 +11,7 @@ const there = async (page: Page) => {
 const strip = (page: Page) =>
   page.evaluate(() => {
     const out = [...document.querySelectorAll<HTMLElement>(".nx-strip, .nx-strip *")].filter((e) => !e.closest("svg, .hd-sr") && getComputedStyle(e).display !== "inline" && e.scrollWidth > e.clientWidth + 1).map((e) => `cut: ${e.textContent!.slice(0, 40)}`);
-    const texts = [...document.querySelectorAll(".nx-strip .nx-steps svg text")].map((t) => ({ says: t.textContent, at: t.getBoundingClientRect() }));
+    const texts = [...document.querySelectorAll(".nx-strip .nx-plan-steps svg text")].map((t) => ({ says: t.textContent, at: t.getBoundingClientRect() }));
     texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => {
       if (Math.min(a.at.right, b.at.right) - Math.max(a.at.left, b.at.left) > 0.5 && Math.min(a.at.bottom, b.at.bottom) - Math.max(a.at.top, b.at.top) > 3) out.push(`“${a.says}” over “${b.says}”`);
     }));
@@ -40,7 +40,7 @@ test("the thumb stands under its plan, by mouse and by keyboard", async ({ page 
   await page.goto("/shortages?view=plans");
   await there(page);
   const slider = page.getByRole("slider", { name: "Plan" });
-  const bars = page.locator(".nx-steps .nx-week");
+  const bars = page.locator(".nx-plan-steps .nx-week");
   const n = await bars.count();
   expect(n).toBe(10);
   await bars.nth(3).click();
@@ -49,7 +49,7 @@ test("the thumb stands under its plan, by mouse and by keyboard", async ({ page 
   await slider.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
   await expect(slider).toHaveValue("8");
-  const [lit, box] = [(await page.locator(".nx-steps .nx-now").boundingBox())!, (await slider.boundingBox())!];
+  const [lit, box] = [(await page.locator(".nx-plan-steps .nx-now").boundingBox())!, (await slider.boundingBox())!];
   // Where a browser puts the middle of the thumb: half of its width from each end.
   const thumb = await slider.evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue("--thumb")) || 20);
   const middle = box.x + thumb / 2 + (8 / (n - 1)) * (box.width - thumb);
@@ -69,4 +69,33 @@ test("Back closes a material and finds the plan that was chosen", async ({ page 
   await expect(page).not.toHaveURL(/open=/);
   await expect(page).toHaveURL(/plan=/);
   await expect(page.getByRole("slider", { name: "Plan" })).toHaveValue("8");
+});
+
+test("the strip stands whole after the other pages were opened, and is printed with its bars", async ({ page }) => {
+  await page.goto("/shortages?view=plans");
+  await there(page);
+  const high = async () => (await page.locator(".nx-strip").boundingBox())!.height;
+  const whole = await high();
+  expect(whole).toBeGreaterThan(150);
+  // From page to page without a new start: what they bring along stays.
+  const menu = page.getByRole("navigation", { name: "Menu" });
+  await menu.getByRole("link", { name: "Readiness" }).click();
+  await page.getByRole("radio", { name: "Timeline" }).click();
+  await expect(page.locator(".nx-comes").first()).toBeVisible();
+  await menu.getByRole("link", { name: "Shortages" }).click();
+  if (!page.url().includes("view=plans")) await page.getByRole("radio", { name: "Earlier plans" }).click();
+  await there(page);
+  expect(await high()).toBeCloseTo(whole, 0);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".nx-plan-steps svg")).toBeVisible();
+});
+
+test("the focus stays on the view that is chosen", async ({ page }) => {
+  await page.goto("/shortages");
+  await page.getByRole("radio", { name: "This plan" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await there(page);
+  await expect(page.getByRole("radio", { name: "Earlier plans" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("radio", { name: "This plan" })).toBeFocused();
 });

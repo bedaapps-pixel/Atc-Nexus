@@ -1,4 +1,4 @@
-import { Badge, Button, Empty, Failed, Loading, SearchInput, SidePanel, useHadi, useMedia, type Column } from "hadi-ui";
+import { Badge, Button, Empty, Failed, Loading, SearchInput, useHadi, useMedia, type Column } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import { dims, useAnswer, useList, useLoad, useView, useWhileSeen } from "../hoo
 import { Bar, List, monthsOf, Named, Period, To, Top, useExcel, Views, type PageProps } from "../parts";
 import { lasts, MOVES, moveOf, namesOf, stepsOf, type Move, type Step } from "../plans";
 import { hour } from "../moment";
+import { SidePanel, withSteps } from "../Panel";
 import { Plot } from "../Plot";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
@@ -122,7 +123,12 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
           </div>
         )
       }
-      panel={opened && data && <OverPlans key={`${data.revision} ${view.open}`} of={opened} data={data} months={months} at={at} onAt={goTo} onStop={onStop} onClose={view.close} />}
+      panel={withSteps(
+        opened && data && <OverPlans key={`${data.revision} ${view.open}`} of={opened} data={data} months={months} at={at} onAt={goTo} onStop={onStop} onClose={view.close} />,
+        view.open,
+        () => shown(rows, columns, list.state).rows.map(keyOf),
+        (key) => view.show(key),
+      )}
     />
   );
 }

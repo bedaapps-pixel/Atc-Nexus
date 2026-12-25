@@ -98,6 +98,10 @@ def _detail(x: Read, today: date) -> dict[str, Any]:
     batch, n = x.batch, x.order.n
     o, above = x.order, x.above.get(n)
     zero = asks_for_zero(batch, {n} if o.status == Status.NONE else set())
+    beside = [p.n for p in (*x.family, above) if p]
+    undated = set(
+        Wait.objects.filter(batch=batch, kind=Kind.CONFIRM, order_n__in=beside).values_list("order_n", flat=True)
+    )
     note = notes.standing(Note.Kind.REASON, [o.ref]).get(o.ref)
     return {
         "order": head(
@@ -107,14 +111,16 @@ def _detail(x: Read, today: date) -> dict[str, Any]:
         "lines": _lines(x),
         # The order itself or parts of it: what they ask for is not kept with the plan, so no line of them is there.
         "noStart": [m.ref for m in x.family if _no_start(m)],
-        "parts": [_named(p) for p in x.family[1:]],
-        "partOf": _named(above) if above else None,
+        "parts": [_named(p, undated) for p in x.family[1:]],
+        "partOf": _named(above, undated) if above else None,
         "note": notes.shown(note) if note else None,
     }
 
 
-def _named(o: Order) -> dict[str, Any]:
-    return {"n": o.n, "ref": o.ref, "sec": o.sec, "status": o.status}
+def _named(o: Order, undated: Collection[int]) -> dict[str, Any]:
+    """`undated`: those that wait for the new date of a late delivery, as the list says it (`orders.head`)."""
+    unconfirmed = o.status == Status.DATA and o.n in undated
+    return {"n": o.n, "ref": o.ref, "sec": o.sec, "status": o.status, "unconfirmed": unconfirmed}
 
 
 def _no_start(o: Order) -> bool:

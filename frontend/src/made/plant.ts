@@ -446,7 +446,7 @@ export class Plant {
     });
     // Those with one key stand together.
     const keys = [...new Set(todo.map((t) => t.key))];
-    const named = (x: Made) => ({ n: x.row.n, ref: x.row.ref, sec: x.row.sec, status: x.row.status });
+    const named = (x: Made) => ({ n: x.row.n, ref: x.row.ref, sec: x.row.sec, status: x.row.status, unconfirmed: x.row.unconfirmed });
     const below = (x: Made): Made[] => x.parts.flatMap((p) => [p, ...below(p)]);
     const parent = this.orders.find((x) => x.row.n === o.row.parentN);
     const r = o.row;
