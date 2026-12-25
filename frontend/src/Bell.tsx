@@ -46,4 +46,9 @@ export function Bell(props: Told) {
 }
 
 /** The foot of the menu. On a desk the bell stands beside the account: no page has a bar on top there. */
-export const Account = ({ bell, children }: { bell: ReactNode; children: ReactNode }) => (bell ? <div className="nx-foot">{bell}{children}</div> : children);
+export const Account = ({ bell, children }: { bell: ReactNode; children: ReactNode }) => (bell ? <div className="nx-foot">{children}{bell}</div> : children);
+/** Who is signed in, by the first letters of the first and the last name. They are drawn (menu.css) and not written: the button says the whole name. */
+export function Initials({ of }: { of: string }) {
+  const names = of.trim().split(/\s+/);
+  return <span className="nx-who" aria-hidden data-letters={[...new Set([names[0], names.at(-1)])].map((name) => [...(name ?? "")][0]).join("")} />;
+}

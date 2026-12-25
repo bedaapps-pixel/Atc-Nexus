@@ -587,7 +587,7 @@ describe("T038: every page in every state", () => {
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, ["a.xlsx", "b.xlsx", "c.xlsx"].map((n) => new File(["x"], n)));
     expect(screen.getByText("One more file is needed.")).toBeTruthy();
     await pickDay("5");
-    await userEvent.click(screen.getByRole("link", { name: "Material Explorer" }));
+    await userEvent.click(screen.getByRole("link", { name: "Explorer" }));
     await screen.findByText("RM-1");
     at({ today: "2030-01-13" });
     answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];

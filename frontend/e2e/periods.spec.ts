@@ -80,7 +80,7 @@ for (const theme of ["light", "dark"] as const)
         await expect(page).toHaveURL(/by=week/);
         if (screen.of === PHONE) return; // its menu is behind a button of its own
         // From another page Back brings the same weeks.
-        await page.getByRole("navigation").getByRole("link", { name: "MO Readiness" }).click();
+        await page.getByRole("navigation").getByRole("link", { name: "Readiness" }).click();
         await expect(page).toHaveURL(/orders/);
         await page.goBack();
         await expect(heads(page).filter({ hasText: "No date yet" })).toHaveCount(1);

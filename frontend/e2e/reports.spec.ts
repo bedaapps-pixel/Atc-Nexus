@@ -230,7 +230,7 @@ test("the page opens with the view that was chosen for it, and never over a link
   await page.keyboard.press("Escape");
   const menu = page.getByRole("navigation");
   await menu.getByRole("link", { name: "Data" }).click();
-  await menu.getByRole("link", { name: "Shortage Analysis" }).click();
+  await menu.getByRole("link", { name: "Shortages" }).click();
   await drawn(page, "Shortage Analysis");
   await expect(page).toHaveURL(/\/shortages\?action=late$/);
   await expect(views(page)).toHaveText("Late");
@@ -291,7 +291,7 @@ test("a reload and Back find the view with its name, its sort and what was chang
   await page.reload();
   await again();
   expect(await there()).toEqual({ months: "3" });
-  await page.getByRole("navigation").getByRole("link", { name: "Shortage Analysis" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Shortages" }).click();
   await drawn(page, "Shortage Analysis");
   await page.goBack();
   await again();

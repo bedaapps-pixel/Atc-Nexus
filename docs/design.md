@@ -67,6 +67,8 @@ Drawn twice on 24 December 2026, before any code, with made-up rows (239 orders,
 
 The menu: Overview, Material Explorer, Material Plan, MO Readiness, Shortage Analysis, Procurement, Reports (piece 3), Data. The app opens on Overview. A page that is not released is not in the menu.
 
+Each entry has a sign of its own (`Models.tsx`): the transformer, a reel of copper wire, months that go down until a delivery comes, the core with its coils, crates with one missing, a crate on the hook, the rating plate, a job card, the four files, the tap changer. They are drawn from the same boxes and drums in one light, stand still, and their colours say no state. The open page is a tab that runs into the page. Data and Settings stand at the foot. Narrow, each entry is one word on one line (`SHORT`), as high as the next, and its title is the whole name. The menu holds eleven entries at 1280×720 without being moved.
+
 ## The work and the decisions
 
 The planner uploads twice a week and looks every morning. The three things done most: see what can start and why it did not, ask suppliers for dates, hand over what is to be bought.

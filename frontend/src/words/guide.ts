@@ -12,7 +12,7 @@ import { DECIDED, PAIRS, PANEL, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
 import { HANDS } from "./hands";
 import { KEPT } from "./kept";
-import { ACCOUNT, EXPORT, PAGE } from "./menu";
+import { ACCOUNT, EXPORT, PAGE, SHORT } from "./menu";
 import { NOTICES } from "./notices";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
 import { CRITICAL, HEADS, OVERDUE } from "./overview";
@@ -241,7 +241,8 @@ export const EVERYONE: Topic[] = [
     id: "me",
     title: "Your account and your password",
     steps: [
-      step`The menu of your account stands at the foot of the menu. Choose there between light and dark.`,
+      step`While the menu is narrow it says each page in one word: ${w(SHORT.orders)} is ${at.orders}. The button at its foot makes it wide.`,
+      step`The menu of your account stands at the foot of the menu, under your letters. Choose there between light and dark.`,
       step`Press ${w(ACCOUNT.password)} for a new password. At least ten letters or figures.`,
       step`Press ${w(TEAM.me)} for your name, your position, your department and your photo, and to see what you may do.`,
       step`Press ${w(ACCOUNT.out)} on a computer that others use too. After eight hours Nexus asks for the password again by itself.`,
