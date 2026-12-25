@@ -8,7 +8,7 @@ import { forget } from "./api/call";
 import type { Reply, Row } from "./api/reply";
 import { App } from "./App";
 import { pretend, type Scene } from "./made/server";
-import { also, PROMISED, REPLY, TWO, UNREAD } from "./words/reply";
+import { also, DOUBT, PROMISED, REPLY, TWO, UNREAD } from "./words/reply";
 
 const KEY = "supplier:Norrvik Steel";
 let sent: { url: string; body: unknown }[] = [];
@@ -180,4 +180,13 @@ it("says in one line what else changes", () => {
   const o = { n: 1, ref: "a", sec: "", product: "", start: "", ready: "", waited: [] };
   expect(also({ revision: 1, rows: 1, gets: [{ ...o, onTime: true }, { ...o, onTime: false }], still: 1, earlier: 2, later: 0 })).toBe("1 on their planned day, 1 later. 2 more would start earlier than now. 1 more is helped by it and still waits for something else.");
   expect(also({ revision: 1, rows: 1, gets: [], still: 0, earlier: 0, later: 0 })).toBe("");
+});
+
+it("a line whose sentence names another delivery says so and is not ticked", async () => {
+  await there((r) => ({ ...r, found: r.found.map((f, i) => (i ? f : { ...f, doubt: "delivery" as const })) }));
+  expect(lines().getByText(DOUBT.delivery)).toBeTruthy();
+  const [first, second] = lines().getAllByRole<HTMLInputElement>("checkbox");
+  expect([first!.checked, second!.checked]).toEqual([false, true]);
+  await userEvent.click(first!);
+  expect(first!.checked).toBe(true);
 });

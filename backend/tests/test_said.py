@@ -119,6 +119,24 @@ def test_a_mail_that_begins_with_its_head_is_read(above):
     assert "4 January" in said and "2 January" not in said and cut
 
 
+@pytest.mark.parametrize(
+    "first",
+    ["Date: 10 January 2027", "تاريخ التسليم: 10 يناير 2027", "تم الشحن: 4 يناير 2027", "To: be shipped 4 January"],
+)
+@pytest.mark.parametrize("own_head", ["", "من: Sales\nتاريخ الإرسال: Mon\nإلى: Ann\n\n"])
+def test_a_line_that_looks_like_a_head_is_what_they_wrote(first, own_head):
+    below = "From: Ann\nSent: Mon\nTo: Sales\n\nPlease confirm 1 January 2027."
+    for older in (below, "On Mon, 1 Dec 2026 Ann wrote:\nPlease confirm 1 January 2027."):
+        said, cut = newest(f"{own_head}{first}\n\n{older}")
+        assert first in said and "Please confirm" not in said and cut
+
+
+def test_a_head_whose_line_goes_on_is_still_none_of_the_words():
+    head = "From: Sales\nSent: Monday\nTo: Ann;\n  Omar\nSubject: P1\n\n"
+    said, cut = newest(f"{head}From: Sales\nSent: Monday\n\nIt comes on 4 January.")
+    assert "4 January" in said and not cut
+
+
 def test_a_head_with_nothing_above_it_cuts_nothing_but_the_next_one_does():
     said, cut = newest(
         "From: Sales\nSent: Monday\nTo: Ann\n\nIt comes on 4 January.\n\nFrom: Ann\nSent: x\n\nBy 2 January."
@@ -263,3 +281,36 @@ def test_whoever_reads_a_file_knows_no_setting_of_nexus(monkeypatch):
     monkeypatch.setattr(letter.subprocess, "run", lambda *a, **k: seen.update(k) or real(*a, **k))
     words_of("txt", "كلام".encode("cp1256"))
     assert seen["env"] == {"PATH": "/usr/bin:/bin"}
+
+
+@pytest.mark.parametrize(
+    ("said", "qty", "uom"),
+    [
+        ("We bring 4,000 to you on 10 January.", 4000, "KG"),
+        ("We can deliver 400 no later than 10 January.", 400, "KG"),
+        ("100 sheets on 10 January", 100, "Units"),
+        ("12 drums on 10 January", 12, "Units"),
+        ("12 pieces on 10 January", 12, "Drum"),
+    ],
+)
+def test_words_that_are_no_other_unit(said, qty, uom):
+    assert not other_unit(said, Decimal(qty), uom)
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Deliveries on 10 January, 28 January and 3 February.",
+        "Half on 10 January, 30 January the balance.",
+        "10 January/28 January",
+        "10 January, 28th of January",
+    ],
+)
+def test_the_next_day_of_a_list_is_no_year(said):
+    days = days_in(said, date(2026, 12, 25))
+    assert date(2027, 1, 10) in days and len(days) > 1 and not {x for x in days if x.year == 2028}
+    assert years_behind(said, date(2027, 1, 10), date(2026, 12, 25)) == set()
+
+
+def test_two_whole_days_with_a_stroke_between_them():
+    assert {*days_in("2027-01-10/2027-01-12", date(2026, 12, 25))} == {date(2027, 1, 10), date(2027, 1, 12)}

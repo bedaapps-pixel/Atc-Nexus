@@ -82,6 +82,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+_SYMBOL = re.compile(r"(?<!\w)[PM]\d+(?!\w)")
 _MAIL = re.compile(r"[^\s<>|,;]+@[^\s<>|,;]+")
 _LINK = re.compile(r"\b(?:https?://|www\.)\S+", re.I)
 _PHONE = re.compile(
@@ -172,7 +173,8 @@ def _read(reply: Reply, of: provider.Provider) -> list[dict[str, Any]]:
             break
     if said.stop != "end_turn":
         raise ended_by(said.stop)
-    return checked(json.loads(said.text)["entries"], lines, pieces, today)
+    called = {n: (x.po and ledger.name("P", x.po), ledger.name("M", x.code, uom=x.uom)) for n, x in lines.items()}
+    return checked(json.loads(said.text)["entries"], lines, pieces, today, called)
 
 
 def _likely(there: Mapping[str, Open], pieces: Sequence[str]) -> list[Open]:
@@ -206,19 +208,30 @@ def _asked(
 
 
 def checked(
-    entries: Sequence[Mapping[str, Any]], lines: Mapping[str, Open], pieces: Sequence[str], today: date
+    entries: Sequence[Mapping[str, Any]],
+    lines: Mapping[str, Open],
+    pieces: Sequence[str],
+    today: date,
+    called: Mapping[str, tuple[str, str]],
 ) -> list[dict[str, Any]]:
-    """What a person gets to see. `doubt` says what the words do not hold: then it is empty, for the person to fill."""
+    """What a person gets to see. `doubt` says what the words do not hold: then it is empty, for the person to fill.
+    `delivery`: they name another one, so it is not ticked. `called`: the symbols of each line in the words."""
     out: list[dict[str, Any]] = []
-    left = {n: x.qty for n, x in lines.items()}
+    left, unread = {n: x.qty for n, x in lines.items()}, set()
     for e in entries:
         numbers = sorted({n for n in e["sentences"] if 1 <= n <= len(pieces)})
         if e["delivery"] not in lines or not numbers:
             continue
         x, said = lines[e["delivery"]], " ".join(pieces[n - 1] for n in numbers)
         day, either, doubt = _day(e, said, today)
-        qty = _qty(e["quantity"], said, left[e["delivery"]], x.uom)
-        if qty is None:
+        # What is left is not known either, once a part of it could not be read.
+        other = _names_another(said, *called[e["delivery"]])
+        lost = e["delivery"] in unread and _whole(e)
+        qty = None if lost else _qty(e, said, left[e["delivery"]], x.uom)
+        if other:
+            doubt = "delivery"
+        elif qty is None:
+            unread.add(e["delivery"])
             doubt = doubt or "quantity"
         else:
             left[e["delivery"]] -= qty
@@ -231,6 +244,16 @@ def checked(
         if row not in out:
             out.append(row)
     return out
+
+
+def _names_another(said: str, po: str, code: str) -> bool:
+    """Its sentences name purchase orders and not this one, or, without any, materials and not this one."""
+    there = {letter: {m[0] for m in _SYMBOL.finditer(said) if m[0][0] == letter} for letter in "PM"}
+    return po not in there["P"] if there["P"] and po else bool(there["M"]) and code not in there["M"]
+
+
+def _whole(e: Mapping[str, Any]) -> bool:
+    return e["quantity"].strip().lower() in (ALL, REST, "")
 
 
 def _day(e: Mapping[str, Any], said: str, today: date) -> tuple[date | None, list[date], str]:
@@ -251,12 +274,12 @@ def _day(e: Mapping[str, Any], said: str, today: date) -> tuple[date | None, lis
     return (None, sorted((day, there[day])), "two") if there[day] else (day, [], "")
 
 
-def _qty(asked: str, said: str, left: Decimal, uom: str) -> Decimal | None:
+def _qty(e: Mapping[str, Any], said: str, left: Decimal, uom: str) -> Decimal | None:
     """A quantity of the words. More than is open is for a person to look at: “4,000” does not mean four because only
     ten are open, and four tons are not four kilograms."""
     if left <= 0:
         return None
-    if asked.strip().lower() in (ALL, REST, ""):
+    if _whole(e):
         return left
-    most = max(numbers_in(asked) & numbers_in(said), default=Decimal(0))
+    most = max(numbers_in(e["quantity"]) & numbers_in(said), default=Decimal(0))
     return most if 0 < most <= left and not other_unit(said, most, uom) else None

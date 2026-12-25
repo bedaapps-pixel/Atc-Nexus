@@ -30,7 +30,7 @@ from team.rights import may
 
 from .letter import BYTES_MOST, KINDS, LETTERS_MOST, Unreadable, words_of
 from .models import Promise, Reply
-from .promised import Open, open_of, other_part, standing
+from .promised import Open, Standing, open_of, other_part, standing, to_come
 from .said import PIECES_MOST, newest, pieces
 
 ROWS_MOST = 500
@@ -178,14 +178,28 @@ def effect(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
 
 def _still(batch: Batch, reply: Reply, there: Mapping[str, Open], cutoff: date) -> list[tuple[Any, ...]]:
     """What was kept of it, as far as it still holds and the plan of today still waits for that."""
-    left, out = {key: of.qty for key, of in there.items()}, []
-    for p, _ in standing(batch, reply.supplier):
-        if p.set == reply.key and p.day >= cutoff:
-            qty = min(p.qty, left[p.delivery])
-            left[p.delivery] -= qty
-            if qty > 0:
-                out.append((None, there[p.delivery], qty, p.day))
+    of_it: dict[str, list[Promise]] = defaultdict(list)
+    holds = {x.promise.delivery for x in standing(batch, reply.supplier) if x.promise.set == reply.key}
+    for p in Promise.objects.filter(set=reply.key, back_at=None).order_by("pk"):
+        if p.delivery in holds:
+            of_it[p.delivery].append(p)
+    out = []
+    for key, some in of_it.items():
+        # With those that the files have already: else their line would be moved to the day of another one.
+        parts = to_come(some, there[key], cutoff)
+        of = _behind(there[key], sum(qty for p, qty in parts if p.day < cutoff))
+        out += [(None, of, qty, p.day) for p, qty in parts if p.day >= cutoff]
     return out
+
+
+def _behind(of: Open, qty: Decimal) -> Open:
+    """Without its first lines of so much: their promise was not kept, so no later one speaks of them."""
+    rows = []
+    for n, (_, _, there) in zip(of.receipts, of.lines, strict=True):
+        if there > qty:
+            rows.append(n)
+        qty -= min(qty, there)
+    return of._replace(receipts=tuple(rows))
 
 
 def _effect(batch: Batch, changes: Sequence[Change]) -> dict[str, Any]:
@@ -252,7 +266,7 @@ def promises(request: HttpRequest) -> dict[str, Any]:
     key, batch = request.GET.get("supplier", ""), active().active
     last = Reply.objects.filter(supplier=key).select_related("user", "kept_by").defer("pieces", "found").order_by("-pk")
     return {
-        "promises": [_promise(p, again) for p, again in standing(batch, key)],
+        "promises": [_promise(x) for x in standing(batch, key)],
         "replies": [
             {"key": r.key, "by": r.user.shown, "at": r.at, "state": r.state, "kept": bool(r.kept_at)}
             for r in (_stands(last[:SHOWN_REPLIES]) if may(request.user, "assistant") else ())
@@ -260,10 +274,11 @@ def promises(request: HttpRequest) -> dict[str, Any]:
     }
 
 
-def _promise(p: Promise, again: Sequence[date]) -> dict[str, Any]:
+def _promise(x: Standing) -> dict[str, Any]:
+    p = x.promise
     return {
-        "id": p.pk, "delivery": p.delivery, "uom": p.uom, "qty": number(p.qty), "day": p.day, "words": p.words,
-        "by": p.by.shown, "at": p.at, "passed": p.day < timezone.localdate(), "again": again,
+        "id": p.pk, "delivery": p.delivery, "uom": p.uom, "qty": number(x.qty), "day": p.day, "words": p.words,
+        "by": p.by.shown, "at": p.at, "passed": p.day < timezone.localdate(), "again": x.again,
     }  # fmt: skip
 
 

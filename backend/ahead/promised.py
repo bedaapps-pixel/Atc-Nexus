@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import NamedTuple
@@ -55,9 +55,14 @@ def open_of(batch: Batch, key: str) -> dict[str, Open]:
     return out
 
 
-def standing(batch: Batch, supplier: str) -> list[tuple[Promise, list[date]]]:
-    """Of each delivery what was promised last, while the files do not have that day themselves. Beside it the days that
-    stand again when it is taken back: of the reply before."""
+class Standing(NamedTuple):
+    promise: Promise
+    qty: Decimal  # of it that is still to come
+    again: list[date]  # the days that stand again when it is taken back: of the reply before
+
+
+def standing(batch: Batch, supplier: str) -> list[Standing]:
+    """Of each delivery what was promised last, while the files do not have that day themselves."""
     there = open_of(batch, supplier)
     rows = Promise.objects.filter(supplier=supplier, back_at=None).select_related("by").order_by("-pk")
     kept: dict[str, dict[uuid.UUID, list[Promise]]] = {}  # by delivery and by reply, the last one first
@@ -66,24 +71,42 @@ def standing(batch: Batch, supplier: str) -> list[tuple[Promise, list[date]]]:
             kept.setdefault(p.delivery, {}).setdefault(p.set, []).append(p)
     out = []
     for key, replies in kept.items():
-        last, *more = (_left(x, there[key]) for x in replies.values())
-        again = sorted({p.day for p in more[0]}) if more and len(next(iter(replies.values()))) == 1 else []
-        out += [(p, again) for p in last]
-    return sorted(out, key=lambda x: (x[0].day, x[0].pk))
+        last, *more = (_news(x, there[key], batch.cutoff) for x in replies.values())
+        again = sorted({p.day for p, _ in more[0]}) if more and len(next(iter(replies.values()))) == 1 else []
+        out += [Standing(p, qty, again) for p, qty in last]
+    return sorted(out, key=lambda x: (x.promise.day, x.promise.pk))
 
 
-def _left(some: Sequence[Promise], of: Open) -> list[Promise]:
-    """Those of one reply that are still to come and that the files do not say themselves. What has come since is taken
-    from the earliest."""
-    come, days, out = max(some[0].open - of.qty, Decimal(0)), defaultdict(Decimal), []
-    for p in sorted(some, key=lambda p: (p.day, p.pk)):
-        if p.qty <= come:
-            come -= p.qty
-            continue
-        come = Decimal(0)
-        days[p.day] += p.qty
-        out.append(p)
-    return [p for p in out if not _in_files(p, days[p.day], of)]
+def to_come(some: Sequence[Promise], of: Open, today: date) -> list[tuple[Promise, Decimal]]:
+    """What of one reply is still to come, the earliest first. Nobody says which part has come since: it is taken from a
+    promise whose day is here; then from one of just that quantity, unless a line of it still stands in the files;
+    then from what nobody promised; and only then from the others. So never more is promised than is open."""
+    turn = sorted(some, key=lambda p: (p.day, p.pk))
+    left = {p.pk: p.qty for p in turn}
+    come = max(turn[0].open - of.qty, Decimal(0))
+    free = max(turn[0].open - sum(left.values()), Decimal(0))
+    lines = {q for _, _, q in of.lines}
+
+    def take(those: Iterable[Promise]) -> None:
+        nonlocal come
+        for p in those:
+            part = min(come, left[p.pk])
+            left[p.pk] -= part
+            come -= part
+
+    take(p for p in turn if p.day <= today)
+    take([p for p in turn if left[p.pk] == come and p.qty not in lines][:1])
+    come -= min(come, free)
+    take(turn)
+    return [(p, left[p.pk]) for p in turn if left[p.pk]]
+
+
+def _news(some: Sequence[Promise], of: Open, today: date) -> list[tuple[Promise, Decimal]]:
+    """What is still to come of it and does not stand in the files already."""
+    there, days = to_come(some, of, today), defaultdict(Decimal)
+    for p, qty in there:
+        days[p.day] += qty
+    return [(p, qty) for p, qty in there if not _in_files(p, days[p.day], of)]
 
 
 def _in_files(p: Promise, qty: Decimal, of: Open) -> bool:

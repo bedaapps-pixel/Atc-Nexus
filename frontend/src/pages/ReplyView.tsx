@@ -122,7 +122,7 @@ interface Mine {
   qty: number | null;
   day: string | null;
 }
-const begin = (f: FoundLine): Mine => ({ on: f.day !== null && f.qty !== null, qty: f.qty, day: f.day });
+const begin = (f: FoundLine): Mine => ({ on: f.day !== null && f.qty !== null && f.doubt !== "delivery", qty: f.qty, day: f.day });
 const whole = (r: Mine): r is { on: boolean; qty: number; day: string } => r.qty !== null && r.day !== null;
 
 interface LinesProps {
@@ -176,7 +176,7 @@ function Lines({ data, revision, mayKeep, mayPublish, onStop, onKept, onOther }:
                       <td data-id="from">
                         {f.sentences.map((s) => <button key={s} type="button" className="nx-from" aria-label={REPLY.sentence(marks.indexOf(s) + 1)} onFocus={() => setHot([s])} onBlur={() => setHot([])} onClick={() => document.getElementById(`said-${s}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}>{marks.indexOf(s) + 1}</button>)}
                       </td>
-                      <td data-id="material"><b><Code>{f.code}</Code></b><small>{f.name}</small></td>
+                      <td data-id="material"><b><Code>{f.code}</Code></b><small>{f.name}</small>{!data.kept && f.doubt === "delivery" && <Status tone="warning">{DOUBT.delivery}</Status>}</td>
                       <td data-id="po">{f.po || f.transfer}</td>
                       <td data-id="qty">
                         {data.kept ? <b>{f.kept || f.qty !== null ? `${quantity(f.kept?.qty ?? f.qty)} ${f.uom}` : "—"}</b> : <NumberInput aria-label={REPLY.qtyOf(f)} value={r.qty} unit={f.uom} onChange={(qty) => change(n, { qty })} />}

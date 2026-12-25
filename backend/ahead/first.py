@@ -63,7 +63,7 @@ def _of_row(desk: Desk, x: Mapping[str, Any], kept: str) -> str:
     if do in (Do.LATE, Do.EXPEDITE):
         asks = "still" if x["still"] else "date" if do == Do.LATE else "left" if x["passed"] else "earlier"
         name = delivery_of(x["po"], x["transfer"], code, uom)
-        promised = [p.day for p, _ in standing(desk.batch, x["supplierKey"]) if p.delivery == name]
+        promised = [s.promise.day for s in standing(desk.batch, x["supplierKey"]) if s.promise.delivery == name]
         return tell.call(asks, x["supplierKey"], x["supplier"], code, uom, x["qty"] or x["open"], x["target"],
                          (x["po"], x["transfer"], x["due"], x["days"]), promised)  # fmt: skip
     if do == Do.PURCHASE:

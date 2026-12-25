@@ -9,6 +9,7 @@ import unicodedata
 from collections.abc import Iterator
 from datetime import date, timedelta
 from decimal import Decimal
+from itertools import dropwhile, takewhile
 
 PIECES_MOST = 400  # of one reply
 PIECE_MOST = 600  # letters
@@ -19,11 +20,14 @@ _OLDER = re.compile(
     r"|from:\s.+\n\s*(sent|date|to):\s|من:\s.+\n\s*(تاريخ|إلى|تم))",
     re.I | re.M,
 )
-# The head of a mail stands above its words, and is none of them.
+# The head of a mail stands above its words, and is none of them. A line such as “Date: 10 January” alone is no head: it
+# says who wrote.
+_RULE = re.compile(r"\s*(?:_{10,}|-{2,}(?:.*(?:message|mail).*)?)?\s*", re.I)
+_FROM = re.compile(r"[^\S\n]*(?:from|من)\s*:", re.I)
 _HEAD = re.compile(
-    r"^\s*(?:_{10,}|-{2,}(?:[^\n]*(?:message|mail)[^\n]*)?|(?:from|sent|date|to|cc|bcc|subject|reply-to|importance|attachments?"
-    r"|من|تاريخ[^:\n]{0,15}|تم[^:\n]{0,15}|التاريخ|إلى|نسخة|الموضوع)\s*:[^\n]*)$",
-    re.I | re.M,
+    r"\s*(?:from|sent|date|to|cc|bcc|subject|reply-to|importance|attachments?"
+    r"|من|تاريخ[^:]{0,15}|تم[^:]{0,15}|التاريخ|إلى|نسخة|الموضوع)\s*:",
+    re.I,
 )
 _MONTHS = {
     1: "january januar jan يناير كانون-الثاني",
@@ -47,15 +51,18 @@ _UNIT = (
     r"|sheets?|rolls?|coils?|drums?|sets?|stk|x|كجم|كيلو|طن|متر|لتر|قطع[ةه]?|حبة)[²³23]?(?!\w)|%)"
 )
 # “4 January 4,000 kg” and “4 January 25 pieces” name no year.
+_MONTH = rf"(?:st|nd|rd|th)?[\s./-]{{0,3}}(?:of\s+)?(?:{_NAME})(?!\w)"  # “10 January, 28 January” are two days
 _FULL = rf"(20\d\d)(?!\d|[.,]\d|\s*{_UNIT})"
-_YEAR = rf"(?:[./-](?:{_FULL}|(\d\d)(?!\d|[.,]\d|\s*{_UNIT}))|\s?['’](\d\d)(?!\d)|[,\s]{{1,3}}{_FULL})?"
+_YEAR = rf"(?:[./-](?:{_FULL}|(\d\d)(?!\d|[.,]\d|\s*{_UNIT}|{_MONTH}))|\s?['’](\d\d)(?!\d)|[,\s]{{1,3}}{_FULL})?"
 _NAMED = re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?[\s./-]{{0,3}}(?:of\s+)?({_NAME})(?!\w)\.?{_YEAR}", re.I)
 _NAMED_FIRST = re.compile(
     rf"(?<!\w)({_NAME})\.?[\s-]{{1,3}}(\d{{1,2}})(?!\d|[.,]\d{{1,3}}(?!\d)|\s*{_UNIT})(?:st|nd|rd|th)?"
     rf"(?:[,\s]{{1,3}}{_FULL})?",
     re.I,
 )
-_ISO = re.compile(r"(?<!\d)(?<!\d[/.-])(20\d\d)([-/.])(\d{1,2})\2(\d{1,2})(?!\d)")
+_ISO = re.compile(
+    r"(?<!\d)(?:(?<!\d[/.-])|(?<=20\d\d[/.-]\d\d[/.-]\d\d[/.-]))(20\d\d)([-/.])(\d{1,2})\2(\d{1,2})(?!\d)"
+)
 _FIGURES = re.compile(
     rf"(?<![\d.,/-])(\d{{1,2}})([./-])(\d{{1,2}})(?:\2(20\d\d|\d\d))?(?![\d/-]|[.,]\d)(?!\s*{_UNIT})",
     re.I,
@@ -63,18 +70,21 @@ _FIGURES = re.compile(
 # The marks of Arabic between digits: of thousands, of the whole ones, and its comma.
 _MARKS = str.maketrans("\u066c\u066b\u060c", ",.,")
 # A year that the pattern above does not take for one, since it can be a quantity: “4 Jan 28”, “4 January 2028 set”.
-_BEHIND = re.compile(rf"(?:st|nd|rd|th)?[\s,.]{{1,3}}(?:(20\d\d)(?!\d|[.,]\d)|(\d\d)(?!\d|[.,]\d|\s*{_UNIT}))", re.I)
+_BEHIND = re.compile(
+    rf"(?:st|nd|rd|th)?[\s,.]{{1,3}}(?:(20\d\d)(?!\d|[.,]\d)|(\d\d)(?!\d|[.,]\d|\s*{_UNIT}|{_MONTH}))", re.I
+)
 _YEARS = 5  # so far ahead a figure can be one
 _KINDS = {
     "kg": "kg kgs kilo kilos kilogram kilograms كجم كيلو كيلوجرام كيلوغرام",
-    "t": "t to ton tons tonne tonnes mt طن أطنان اطنان",
+    "t": "t ton tons tonne tonnes mt طن أطنان اطنان",
     "g": "g gr gram grams جرام غرام",
-    "pc": "pc pcs piece pieces ea each no nos unit units stk قطعة قطعه قطع حبة",
+    "pc": "pc pcs piece pieces ea each nos unit units stk قطعة قطعه قطع حبة",
     "m": "m mtr mtrs meter meters metre metres متر",
     "l": "l lt ltr ltrs liter liters litre litres لتر",
     "roll": "roll rolls", "sheet": "sheet sheets", "set": "set sets", "drum": "drum drums", "coil": "coil coils",
     "bag": "bag bags", "box": "box boxes", "pallet": "pallet pallets",
 }  # fmt: skip
+_COUNTED = {"pc", "roll", "sheet", "set", "drum", "coil"}  # a drum can be the piece that is counted
 _KIND = {word: kind for kind, words in _KINDS.items() for word in words.split()}
 _WORD_BEHIND = re.compile(r"\s*([^\W\d_]+)")
 _NUMBER = re.compile(r"(?<![\w.,])\d(?:[\d.,'’  ]*\d)?")
@@ -102,9 +112,22 @@ def _above(said: str) -> tuple[str, bool]:
         if mark["forwarded"]:
             below, cut = _above(said[mark.end() :])
             return f"{above}\n{below}", cut
-        if _HEAD.sub("", above).strip():
+        if _has_words(above, inside=bool(_FROM.match(mark[0]))):
             return above, True
     return said, False
+
+
+def _has_words(said: str, *, inside: bool) -> bool:
+    """Whether anything stands there but the head of a mail. `inside`: it ends where a head names who wrote, so the
+    lines right above that belong to the same head."""
+    lines = said.removesuffix("\n").split("\n")
+    while inside and lines and _HEAD.match(lines[-1]):
+        lines.pop()
+    lines = [*dropwhile(_RULE.fullmatch, lines)]
+    head = [*takewhile(str.strip, lines)]
+    if any(map(_FROM.match, head)) and _HEAD.match(head[0]):
+        lines = lines[1 + max(n for n, x in enumerate(head) if _HEAD.match(x)) :]
+    return not all(map(_RULE.fullmatch, lines))
 
 
 def pieces(said: str) -> list[str]:
@@ -185,7 +208,8 @@ def other_unit(said: str, qty: Decimal, uom: str) -> bool:
         for m in _NUMBER.finditer(said)
         if (behind := _WORD_BEHIND.match(said, m.end())) and qty in numbers_in(m[0])
     } - {None}
-    return bool(own and units and own not in units)
+    same = _COUNTED if own == "pc" else {own, "pc"} if own in _COUNTED else {own}
+    return bool(own and units and not units & same)
 
 
 def _readings(said: str) -> set[Decimal]:

@@ -70,6 +70,7 @@ export const REPLY = {
 
 /** What the words leave open, said in the line. */
 export const DOUBT = {
+  delivery: "The words name another delivery. Look before you tick it.",
   day: "The day is not clear in the words. Choose it.",
   quantity: "The quantity is not clear in the words. Type it.",
 };

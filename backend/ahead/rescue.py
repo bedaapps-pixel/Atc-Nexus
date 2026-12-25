@@ -89,8 +89,8 @@ def _promised(batch: Batch, left: Collection[Wait]) -> dict[str, list[date]]:
     """By delivery the days that its supplier promised and that the files do not have yet."""
     out: dict[str, list[date]] = defaultdict(list)
     for key in {w.key for w in left if w.receipt}:
-        for p, _ in standing(batch, key):
-            out[p.delivery].append(p.day)
+        for x in standing(batch, key):
+            out[x.promise.delivery].append(x.promise.day)
     return out
 
 

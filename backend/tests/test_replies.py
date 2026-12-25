@@ -10,8 +10,9 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
-from ahead import reading
+from ahead import reading, replies
 from ahead.models import Promise, Reply
+from ahead.promised import open_of
 from ai import money, provider
 from ai.management.commands.assist import Assistant
 from ai.models import Setting, Spent
@@ -145,7 +146,7 @@ def test_no_name_leaves_nexus(c, here):
         (entry(sentences=(1,), day=on(10)), "day", 7000, None),  # it stands in another one
         (entry(day="soon"), "day", 7000, None),
         (entry(quantity="4,500", day=on(10)), "quantity", None, on(10)),
-        (entry("D2", quantity="4,000", day=on(10)), "quantity", None, on(10)),  # more than open, so not “four”
+        (entry("D2", quantity="4,000", day=on(10)), "delivery", None, on(10)),  # not “four”, though 100 are open
         (entry(day=date(on(10).year - 1, on(10).month, on(10).day)), "", 7000, on(10)),  # the words say the year
         (entry(quantity="4,000", day=on(10), says="leaves"), "", 4000, None),
     ],
@@ -353,6 +354,85 @@ def test_a_part_that_has_come_is_promised_no_more(c, here):
     use([order("MO/2", on(40), line(4000, "CS-23"))], [stock(4000, code="CS-23")],
         [by(receipt(3000, on(-30), "CS-23"), SUPPLIER, "P02988", "IN/2")])  # fmt: skip
     assert [p["qty"] for p in c.get("/api/promises", {"supplier": KEY}).json()["promises"]] == [3000]
+
+
+def lot(qty, n, ref):
+    return by(receipt(qty, on(n), "CS-23"), SUPPLIER, "P02988", ref)
+
+
+FIRST, SECOND = (4000, 10), (3000, 30)
+
+
+@pytest.mark.parametrize(
+    ("kept", "lots", "stands"),
+    [
+        # Only the second part is promised, and the first, of which nobody said anything, has come.
+        ([SECOND], [(3000, -30, "IN/2")], [SECOND]),
+        # A part of the first promise has come: what is left of it stands, and the second whole.
+        ([FIRST, SECOND], [(500, -33, "IN/1"), (3000, -30, "IN/2")], [(500, 10), SECOND]),
+        ([(7000, 10)], [(4000, -33, "IN/1")], [(4000, 10)]),
+        # The second came first: no line of it stands in the files any more.
+        ([FIRST, SECOND], [(4000, -33, "IN/1")], [FIRST]),
+        # The same quantity came, but its line still stands there: it was a part of the other one.
+        ([FIRST, SECOND], [(1000, -33, "IN/1"), (3000, -30, "IN/2")], [(1000, 10), SECOND]),
+        # More is open than before: nothing has come.
+        ([FIRST], [(4000, -33, "IN/1"), (5000, -30, "IN/2")], [FIRST]),
+    ],
+)
+def test_what_has_come_is_taken_from_what_it_was(c, here, kept, lots, stands):
+    days = [entry(sentences=(1,), quantity=f"{q:,}", day=on(n)) for q, n in kept]
+    x = read(c, Reads(*days), "P02988: " + ", ".join(f"{q:,} kg on {said(n)}" for q, n in kept) + ".")
+    assert post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x)).status_code == 200
+    use([order("MO/2", on(40), line(4000, "CS-23"))], [stock(0, code="CS-23")], [lot(*x) for x in lots])
+    there = c.get("/api/promises", {"supplier": KEY}).json()["promises"]
+    assert [(p["qty"], p["day"]) for p in there] == [(q, str(on(n))) for q, n in stands]
+    assert post(c, f"/api/replies/{x['key']}/effect", revision=2, rows=[]).json()["rows"] == len(stands)
+
+
+def test_a_day_that_the_files_have_already_is_not_moved_to_the_other(c, here):
+    x = read(c, Reads(*GOOD))
+    post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x))
+    orders = [order("MO/1", on(20), line(3000, "CS-23")), order("MO/2", on(32), line(4000, "CS-23"))]
+    use(orders, [stock(0, code="CS-23")], [lot(4000, 10, "IN/1"), lot(3000, 35, "IN/2")])
+    r = post(c, f"/api/replies/{x['key']}/effect", revision=2, rows=[]).json()
+    assert (r["later"], r["earlier"], r["gets"]) == (0, 1, [])
+
+
+def test_a_day_that_was_not_kept_gives_its_part_to_no_later_one(c, here, monkeypatch):
+    x = read(c, Reads(*GOOD))
+    post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x))
+    lots = [lot(4000, 10, "IN/1"), lot(3000, 35, "IN/2")]
+    use([order("MO/1", on(40), line(7000, "CS-23"))], [stock(0, code="CS-23")], lots)
+    Batch.objects.update(cutoff=on(15))
+    batch, (key,) = Batch.objects.order_by("-pk")[0], {p.delivery for p in Promise.objects.all()}
+    ((_, of, qty, day),) = replies._still(batch, Reply.objects.get(), open_of(batch, KEY), batch.cutoff)
+    assert (of.key, qty, day, len(of.receipts)) == (key, 3000, on(30), 1)
+    assert Receipt.objects.get(batch=batch, n=of.receipts[0]).ref == "IN/2"
+
+
+@pytest.mark.parametrize(
+    ("words", "doubt"),
+    [
+        ("P02966 comes on {day}.", "delivery"),  # another purchase order than the one that was read
+        ("P02988 and P02966 come on {day}.", ""),
+        ("SP-10 comes on {day}.", "delivery"),  # another material, and no purchase order
+        ("P02988: SP-10 first, the rest on {day}.", ""),
+        ("All of it comes on {day}.", ""),
+    ],
+)
+def test_a_sentence_that_names_another_delivery_is_not_ticked(c, here, words, doubt):
+    (f,) = read(c, Reads(entry(sentences=(1,), day=on(10))), words.format(day=said(10)))["found"]
+    assert (f["code"], f["doubt"], f["qty"], f["day"]) == ("CS-23", doubt, 7000, str(on(10)))
+
+
+def test_the_rest_is_not_known_when_a_part_before_it_was_not_read(c, here):
+    words = f"P02988: 4 tons on {said(10)} and the rest on {said(30)}."
+    x = read(
+        c,
+        Reads(entry(sentences=(1,), quantity="4", day=on(10)), entry(sentences=(1,), quantity="rest", day=on(30))),
+        words,
+    )
+    assert [(f["qty"], f["doubt"]) for f in x["found"]] == [(None, "quantity"), (None, "quantity")]
 
 
 def test_a_reply_that_holds_no_more_helps_nobody(c, here):

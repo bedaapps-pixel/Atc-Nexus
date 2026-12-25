@@ -20,7 +20,7 @@ export interface FoundLine {
   day: string | null;
   /** The two days that figures such as 3/2 can mean. Then `day` is null, and a person says which. Else empty. */
   either: string[];
-  doubt: "" | "day" | "two" | "quantity";
+  doubt: "" | "day" | "two" | "quantity" | "delivery";
   /** As it was kept. Left out: it was not. */
   kept?: { qty: number; day: string };
 }
