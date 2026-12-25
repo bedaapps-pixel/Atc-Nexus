@@ -1671,6 +1671,17 @@ a.nx-over-bar:hover {
   justify-content: center;
   gap: 4px;
 }
+/* The button of the ring comes a moment after the page: its place is kept, so nothing beside it moves. */
+.nx-foot-ring {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+}
+/* A narrow menu has room for two of the three. */
+.hd-side[data-narrow] .nx-foot-ring {
+  flex-basis: 100%;
+}
 .nx-notices {
   display: grid;
   gap: 14px;
