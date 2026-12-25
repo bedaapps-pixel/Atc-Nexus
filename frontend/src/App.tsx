@@ -1,7 +1,7 @@
-import { BookOpen, CircleUserRound, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
+import { BookOpen, CircleUserRound, Compass, KeyRound, LogOut, Moon, Search, Sun, SunMoon } from "lucide-react";
 import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
@@ -17,6 +17,8 @@ import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
+import type { TourProps } from "./Tour";
+import { NAMES, storeOf, type OwnStore } from "./own";
 import { Curtain, Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
 import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
@@ -32,16 +34,25 @@ import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE, SHORT } from "./words/menu";
 import { ME } from "./words/team";
+import { TOUR } from "./words/tour";
+
+/** Seen once by most, so it comes when it is wanted. Without it the page is as good. */
+const Tour = lazy<ComponentType<TourProps>>(() => import("./Tour").then((m) => ({ default: m.Tour }), () => ({ default: () => null })));
+/** Another number shows it to everybody once more. */
+const THIS_TOUR = 1;
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
+  /** What the person set, once it is known who is there. The same one until somebody else signs in: it holds what is not sent yet. */
+  const [own, setOwn] = useState<{ of?: number; store: OwnStore } | null>(null);
+  const onPerson = useCallback((user: Person) => setOwn((was) => (!user?.own ? null : was && was.of === user.id ? was : { of: user.id, store: storeOf(user.own) })), []);
   return (
-    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link}>
+    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link} store={own?.store}>
       <Fence>
         <ToastProvider>
-          <Door theme={theme} onTheme={setTheme} />
+          <Door theme={theme} onTheme={setTheme} own={own?.store} onPerson={onPerson} />
         </ToastProvider>
       </Fence>
     </HadiProvider>
@@ -87,8 +98,18 @@ class Fence extends Component<{ children: ReactNode }, { broken: boolean; number
 
 type Person = User | null | undefined;
 
-function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void }) {
-  const [user, setUser] = useState<Person>(undefined);
+interface DoorProps {
+  theme: Theme;
+  onTheme: (t: Theme) => void;
+  own?: OwnStore;
+  onPerson: (user: Person) => void;
+}
+function Door({ theme, onTheme, own, onPerson }: DoorProps) {
+  const [user, put] = useState<Person>(undefined);
+  const setUser = (u: Person) => {
+    put(u);
+    onPerson(u);
+  };
   const [why, setWhy] = useState("");
   const { busy, fault, act } = useAct();
   const ask = useEffectEvent(() => void act(me, setUser));
@@ -112,7 +133,7 @@ function Door({ theme, onTheme }: { theme: Theme; onTheme: (t: Theme) => void })
       /></Entrance>
     );
   if (user.mustChange) return <Entrance><PasswordForm first brand={<Mark size={60} />} onDone={setUser} /></Entrance>;
-  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
+  return <><Curtain /><Frame user={user} theme={theme} onTheme={onTheme} own={own} onUser={(u) => { setUser(u); setWhy(""); }} onOut={() => { setUser(null); setWhy("You were signed out. A sign-in lasts eight hours, and ends when the password or the account is changed. Sign in again to go on. Files that were chosen and not sent have to be chosen once more."); }} /></>;
 }
 
 interface PageEntry {
@@ -158,11 +179,13 @@ interface FrameProps {
   user: User;
   theme: Theme;
   onTheme: (t: Theme) => void;
+  /** Left out while the version before answers: then what is set stays in this browser, and there is no tour. */
+  own?: OwnStore;
   onUser: (u: Person) => void;
   /** The server does not know this person any more. */
   onOut: () => void;
 }
-function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
+function Frame({ user, theme, onTheme, own, onUser, onOut }: FrameProps) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
@@ -185,8 +208,14 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const { again } = plan;
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
+  /** Asked for from the menu. The first time it comes by itself, on the page that everybody lands on. */
+  const [touring, setTouring] = useState(false);
+  const [toured, setToured] = useState(() => own?.read(NAMES.tour) === THIS_TOUR);
   const { revision, defaultMonths, upload, today, written, judging, judgedWith } = plan.data ?? {};
   const active = plan.data?.published.find((b) => b.inUse);
+  const tour = !!active && (touring || (!!own && !toured && pathname === to.overview()));
+  // It goes from page to page, and is on until it is ended.
+  if (tour && !touring) setTouring(true);
 
   // Someone else published, or this page was left open over the night: read the plan in use again (p5).
   const silent = useRef(false);
@@ -295,8 +324,9 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             { label: ACCOUNT.search, icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
             ...(isOpen(to.me()) ? [{ label: ME.title, icon: <CircleUserRound />, onSelect: () => void go(to.me()) }] : []),
             ...(isOpen(to.guide()) ? [{ label: ACCOUNT.guide, icon: <BookOpen />, onSelect: () => void go(to.guide()) }] : []),
+            ...(active ? [{ label: TOUR.menu, icon: <Compass />, onSelect: () => setTouring(true) }] : []),
             { label: ACCOUNT.password, icon: <KeyRound />, onSelect: () => setPassword(true) },
-            { label: ACCOUNT.out, icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
+            { label: ACCOUNT.out, icon: <LogOut />, onSelect: () => void (own?.flush() ?? Promise.resolve()).then(signOut).then(onUser, (e: Error) => toast(e.message)) },
           ]}
         /></Account>
       }
@@ -307,6 +337,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         commands={pages.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href) }))}
         find={find}
       />
+      {tour && <Suspense><Tour user={user} small={small} onDone={() => { setTouring(false); setToured(true); own?.write(NAMES.tour, THIS_TOUR); }} /></Suspense>}
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (
         <Written value={plan.data.written}>

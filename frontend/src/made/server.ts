@@ -16,6 +16,7 @@ import { part } from "./parts";
 import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
+import type { Own } from "../own";
 import { monthsAfter, rangeOf, type Months } from "../range";
 import { Team } from "./room";
 import { Stockroom } from "./stock";
@@ -46,6 +47,7 @@ export const SCENES = {
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
   mine: "My upload is worked out and waits for me to publish it",
   nocopy: "The browser refuses to copy",
+  first: "Whoever is signed in was never here: the tour begins",
 } as const;
 export type Scene = keyof typeof SCENES;
 
@@ -87,6 +89,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();
+  const own: Own = is("first") ? {} : { tour: 1 };
   let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;
   let revision = 7;
@@ -114,8 +117,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const refuse = (what: keyof typeof answers.refusals): [number, unknown] => [answers.refusals[what].status, answers.refusals[what].body];
     const count = Number(ask.get("months") ?? 6);
     const months: Months = ask.has("from") ? rangeOf(ask.get("from")!, count) : count;
-    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
-    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
+    if (path === "/api/me/own") {
+      for (const [name, value] of Object.entries(body.own as Own)) if (value === null) delete own[name]; else own[name] = value;
+      return [200, { kept: Object.keys(body.own as Own).length }];
+    }
+    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
     if (/^\/api\/(accounts|activity|faults|people|tasks|notices|me\/)/.test(path)) {
       if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again. If it happens again, tell a Super Admin this number: E-3.");
