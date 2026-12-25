@@ -131,8 +131,9 @@ def _told(r: Reply) -> dict[str, Any]:
         return f"{unnamed.of(stem)}{dot}{kind}" if dot else unnamed.of(name)
 
     return {
-        "key": r.key, "supplier": r.supplier, "by": r.user.shown, "at": r.at, "older": r.older,
-        "source": of_file(r.source), "leftOut": [of_file(x) for x in r.left_out], "pieces": unnamed.of(r.pieces),
+        "key": r.key, "supplier": r.supplier, "by": r.user.shown, "at": r.at,
+        "source": of_file(r.source), "leftOut": [of_file(x) for x in r.left_out], "older": r.older,
+        "pieces": unnamed.of(r.pieces),
         "state": r.state, "why": r.why, "found": found,
         "kept": {"by": r.kept_by.shown, "at": r.kept_at} if r.kept_at else None,
     }  # fmt: skip
