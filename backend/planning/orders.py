@@ -52,7 +52,11 @@ def order_rows(batch: Batch, months: int, material: str = "", skip: int = 0) -> 
     found = steps.in_period(batch, months, skip)
     if material:
         found = found.filter(n__in=asking(batch, material))
-    found = sorted(found, key=lambda o: (o.start or date.max, rank(o.ref) or (0, 0), o.ref))
+    return rows_of(batch, sorted(found, key=lambda o: (o.start or date.max, rank(o.ref) or (0, 0), o.ref)))
+
+
+def rows_of(batch: Batch, found: Collection[Order]) -> list[dict[str, Any]]:
+    """The rows of these orders, in the turn they come in."""
     held = _held(batch, [o.n for o in found])
     parents = dict(Part.objects.filter(batch=batch).values_list("child_n", "parent_n"))
     reasons = notes.standing(Note.Kind.REASON, Order.objects.filter(batch=batch).values("ref"))
