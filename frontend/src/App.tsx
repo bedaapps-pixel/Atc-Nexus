@@ -12,6 +12,7 @@ import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
+import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
 import { ActivityView, BuyingView, DataView, FaultsView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RulesView, SettingsView, ShortageView, TasksView } from "./pages";
@@ -251,6 +252,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     return found.map(({ href, ...hit }) => ({ ...hit, run: () => { if (href) void go(href); } }));
   };
 
+  const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
     { value: "dark", label: "Dark", icon: <Moon /> },
@@ -264,8 +266,9 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       items={items}
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
       onSearch={small ? () => setSearching(true) : undefined}
+      notifications={small && bell}
       foot={
-        <Menu
+        <Account bell={!small && bell}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<CircleUserRound />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
@@ -274,7 +277,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
             { label: "Change my password", icon: <KeyRound />, onSelect: () => setPassword(true) },
             { label: "Sign out", icon: <LogOut />, onSelect: () => void signOut().then(onUser, (e: Error) => toast(e.message)) },
           ]}
-        />
+        /></Account>
       }
     >
       <CommandPalette

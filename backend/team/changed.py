@@ -24,7 +24,7 @@ from .models import Task, Turn
 About = Task.About
 States = dict[str, str]  # by the key of the thing (`says.py`); one that is not in it is not in that plan
 GONE = "gone"
-NAMED_MOST = 3  # things that a notice names; it says how many tasks there are
+NAMED_MOST = 3  # things that a notice names; of the others it says how many
 
 
 def _orders(batch: Batch, keys: Collection[str]) -> States:
@@ -42,7 +42,8 @@ def _materials(batch: Batch, keys: Collection[str]) -> States:
     }
     for x in lines(batch.pk, DEFAULT_MONTHS):
         if (key := f"{x.code}|{x.uom}") in wanted:
-            out[key] = str(x.advice.conditions[0])
+            first = str(x.advice.conditions[0]) if x.advice.conditions else "idle"
+            out[key] = "wait" if first == "risk" else first  # the pages have one name for both
     return out
 
 
@@ -104,4 +105,5 @@ def tell(by: User, did: str, before: Batch | None, after: Batch, at: datetime) -
                 {"kind": kind, "label": label, "now": now[kind, key].split()[0]}
                 for (kind, key), label in [*things.items()][:NAMED_MOST]
             ],
+            more=max(0, len(things) - NAMED_MOST),
         )  # fmt: skip

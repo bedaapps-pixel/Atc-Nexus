@@ -35,5 +35,15 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+`backend/team/notices.py` (writes, counts, deletes), `changed.py` (what another plan says otherwise), `bell.py` (the two addresses), the index in `migrations/0004_unread_notices.py`; `frontend/src/Bell.tsx`, `pages/NoticeList.tsx`, `words/notices.ts`, `api/notices.ts`. Behind the switch `team`.
+
+- **The cases:** given, handed over, taken, written on, completed, other rights, another plan. Each is written in the transaction of what it speaks of. Somebody else completes my task: whoever had it hears of it too, and not only whoever gave it.
+- **Another plan** tells a person only when at least one of their own open tasks speaks of something that changed; the paper can also be read as one notice for everybody with each plan. The notice says how many tasks, and names up to three things.
+- **What counts as changed:** a state that the pages show, or that a thing is gone or came back. An order: its state. A material: what is said of it first. A supplier: whether something is late. A delivery: late, or another day. A report: never. No quantity counts, and none is in the notice.
+- **The calls:** `GET /api/notices?before=` gives 100 at a time. `POST /api/notices/read` takes `until`, and also `one`, for a notice that somebody opens. `/api/revision?team=1` says in `tasks` how many are `unread`, and the number of the `newest`; the page reads the list again only when one of the two is another.
+- **The bell** is that of hadi-ui, so its list is called “Notifications”; the view of Tasks is called “Notices”, as in the drawing. It counts what is unread among the newest 100.
+- A notice about rights leads nowhere until the page “My account” is there (T119).
+
+Run: `test_notices.py` (25), `bell.test.tsx` (8), `notices.spec.ts` (9) in Chromium at 1440, 1280 and 390, light and dark, WCAG 2.2 AA, by keyboard.
 
 ## Review

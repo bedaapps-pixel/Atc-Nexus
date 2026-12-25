@@ -14,14 +14,15 @@ import pytest
 from django.apps import apps
 from django.core.management.color import no_style
 from django.db import connection
+from django.test import Client
 
 from planning.models import Event, SignInTry, User
 from team import faults
-from team.models import Task
+from team.models import Notice, Task
 from tests.test_accounts import as_is, made, new, png, sign_in
 from tests.test_answers import written
 from tests.test_rights import signed_in
-from tests.test_server import fresh, post, publish  # noqa: F401
+from tests.test_server import fresh, more, post, publish  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 FILE = Path(__file__).parents[2] / "frontend/src/made/team.ts"
@@ -96,7 +97,34 @@ def asked(clock):
     faults.keep("page /plan · index-4f2a.js:1:2048", "TypeError")
     out["faults"] = said(c.get("/api/faults"))
     out["tasks"] = tasks(c, omar["id"], chief["id"], clock)
+    out["notices"] = notices(c, omar["id"], rana["id"], out["tasks"]["one"])
     return out
+
+
+def of_another(pk):
+    User.objects.filter(pk=pk).update(must_change=False)
+    c = Client(headers={"host": "localhost"})
+    c.force_login(User.objects.get(pk=pk))
+    return c
+
+
+def notices(c, omar, rana, one):
+    """What Ann finds at the bell after Omar did something, and what Rana finds: other rights."""
+    row = next(a for a in said(c.get("/api/accounts"))["accounts"] if a["id"] == rana)
+    said(post(c, f"/api/accounts/{rana}", **as_is(row, given=[])))
+    User.objects.filter(pk=omar).update(is_superuser=True, engineer=False)
+    him = of_another(omar)
+    order, count = one[0], one[1]
+    said(post(him, f"/api/tasks/{order['id']}/say", words="Shall I call them?", key=new()["key"]))
+    said(post(him, f"/api/tasks/{count['id']}/hand", version=count["version"], who=one[2]["person"]["id"]))
+    said(post(him, f"/api/tasks/{one[4]['id']}/done", version=one[4]["version"]))
+    first = said(c.get("/api/notices"))
+    said(post(c, "/api/notices/read", until=first["rows"][1]["id"]))
+    publish(him, more(9))
+    Notice.objects.filter(kind="plan").update(
+        at=datetime(2026, 12, 21, 7, 30, tzinfo=UTC)
+    )  # after what the clock was set to
+    return {"mine": said(c.get("/api/notices")), "reads": said(of_another(rana).get("/api/notices"))}
 
 
 def tasks(c, omar, ann, clock):

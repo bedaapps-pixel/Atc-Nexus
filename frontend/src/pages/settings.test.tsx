@@ -281,7 +281,7 @@ describe("the plan keeps its number when it is judged again (D018)", () => {
     let now: { written: number; judgedWith?: number } = { written: 1, judgedWith: before };
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       const r = await answer(url, init);
-      return url === "/api/data" || url === "/api/revision" ? Response.json({ ...(await r.json()), ...now }) : r;
+      return url === "/api/data" || url.startsWith("/api/revision") ? Response.json({ ...(await r.json()), ...now }) : r;
     });
     open("/settings");
     await table();

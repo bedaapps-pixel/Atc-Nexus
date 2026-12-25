@@ -16,7 +16,7 @@ from .models import Notice
 from .notices import unread
 from .rights import RIGHT_WORDS
 
-PAGE = 50
+PAGE = 100
 
 
 def _row(n: Notice, people: dict[int, User], pictures: dict[int, int | None]) -> dict[str, Any]:

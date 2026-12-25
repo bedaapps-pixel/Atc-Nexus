@@ -5,11 +5,14 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { to } from "../addresses";
 import { photoOf } from "../api/accounts";
 import { tasks, type Glance, type TaskDetail, type TaskRow, type Tasks, type TaskView } from "../api/tasks";
+import { useNotices } from "../Bell";
 import { useAnswer, useList, useStep, useView } from "../hooks";
 import { Bar, List, To, Top, Views, type PageProps } from "../parts";
 import { NO_FILTERS } from "../words";
+import { NOTICES } from "../words/notices";
 import { stateOf, TASK_ROWS, TASK_VIEWS, TASKS } from "../words/tasks";
 import { GiveTask, usePeople } from "./GiveTask";
+import { NoticeList } from "./NoticeList";
 import { TaskPanel } from "./TaskPanel";
 
 export interface TasksProps extends Omit<PageProps, "active" | "onChange"> {
@@ -39,6 +42,9 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
   const view = useView();
   const small = useMedia("(max-width: 900px)");
   const tab = TASK_VIEWS.find((v) => v.id === view.get("view")) ?? TASK_VIEWS[0]!;
+  const noticing = view.get("view") === "notices";
+  const [pages, setPages] = useState(1);
+  const found = useNotices(pages, { told: noticing ? told : undefined, onTold, onStop });
   const text = view.get("q");
   const who = Number(view.get("who")) || undefined;
   const of = `${tab.id} ${who ?? ""} ${text}`;
@@ -81,9 +87,9 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
   const views = (
     <Views
       label={TASKS.title}
-      value={tab.id}
+      value={noticing ? "notices" : tab.id}
       onChange={(v) => view.set({ view: v === "mine" ? null : v, who: null, open: null })}
-      tabs={TASK_VIEWS.map((v) => ({ value: v.id, label: v.label, count: data?.counts[v.id] ?? null }))}
+      tabs={[...TASK_VIEWS.map((v) => ({ value: v.id as string, label: v.label, count: data?.counts[v.id] ?? null })), { value: "notices", label: NOTICES.tab, count: told?.unread ?? null }]}
     />
   );
   const on = [text, who].filter(Boolean).length;
@@ -96,12 +102,12 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
         title={TASKS.title}
         strip={
           active ? (
-            <Top title={TASKS.title} views={views} filters={filters} on={on} plan={plan} active={active} mayPublish={user.mayPublish} shows={tab.label} />
+            <Top title={TASKS.title} views={views} filters={noticing ? undefined : filters} on={noticing ? 0 : on} plan={plan} active={active} mayPublish={user.mayPublish} shows={noticing ? NOTICES.tab : tab.label} />
           ) : (
-            <PageBar label={`${TASKS.title}: views and filters`} views={views} filters={small ? filters : undefined} on={on} />
+            <PageBar label={`${TASKS.title}: views and filters`} views={views} filters={small && !noticing ? filters : undefined} on={noticing ? 0 : on} />
           )
         }
-        table={
+        table={noticing ? <NoticeList of={found} onMore={() => setPages(pages + 1)} /> :
           <div className="nx-cards">
             <List
               list={list}
@@ -136,7 +142,7 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
           </div>
         }
         panel={
-          open !== null && (
+          !noticing && open !== null && (
             <TaskPanel key={open} id={open} news={`${news} ${plan.today} ${plan.revision}`} draft={drafts[open] ?? ""} onDraft={(words) => setDrafts((d) => ({ ...d, [open]: words }))} onDone={done} onClose={view.close} onStop={onStop} />
           )
         }

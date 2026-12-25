@@ -169,6 +169,7 @@ def test_t124_three_tasks_one_of_them_about_an_order_that_is_now_ready_give_one_
         "cutoff": "2026-12-01",
         "tasks": 1,
         "things": [{"kind": "order", "label": "P/MO/00002", "now": "ready"}],
+        "more": 0,
     }
     assert told(c)["rows"] == []
     # Brought back: it waits again, and that is told as well.
@@ -195,7 +196,7 @@ def test_t124_materials_suppliers_and_deliveries_and_what_is_gone():
     later = receipt_row("IN/1", day(28), 4, code="RM-02") | {"Contact": "Hexley Gauges", "Source Document": "PO-1"}
     publish(s, some_plan(receipts=[later]))
     row = told(b)["rows"][0]
-    assert row["of"]["tasks"] == 4 and row["task"] is None and len(row["of"]["things"]) == 3
+    assert (row["of"]["tasks"], len(row["of"]["things"]), row["of"]["more"], row["task"]) == (4, 3, 1, None)
     now = {(t["kind"], t["label"]): t["now"] for t in row["of"]["things"]}
     assert now[("supplier", "Hexley Gauges")] == "on_time" and ("order", "P/MO/00001") not in now
     publish(s, some_plan(receipts=[later], orders=[order_row("P/MO/00002", day(22), 5, code="RM-02", so="S-2")]))

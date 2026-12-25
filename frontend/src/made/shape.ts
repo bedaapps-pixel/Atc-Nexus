@@ -7,6 +7,7 @@ import type { Faults } from "../api/faults";
 import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
 import type { Data } from "../api/data";
+import type { Notices } from "../api/notices";
 import type { Overview } from "../api/overview";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
 import type { Packed, Reports } from "../api/reports";
@@ -141,4 +142,6 @@ export interface TeamAnswers {
   seen: Faults;
   faults: Faults;
   tasks: TaskAnswers;
+  /** What a Super Admin finds at the bell, and what a Viewer does. */
+  notices: { mine: Notices; reads: Notices };
 }
