@@ -1,0 +1,108 @@
+"""Answers the questions that wait, a few at a time. It runs in a container of its own, the only one with the key of the
+provider: when it is down, or has no key, everything else in Nexus goes on (compose.yaml)."""
+
+import logging
+import signal
+import threading
+import time
+from collections.abc import Callable
+from datetime import timedelta
+from pathlib import Path
+
+from django.core.management.base import BaseCommand
+from django.db import DatabaseError, close_old_connections, connection, transaction
+from django.utils import timezone
+
+from ai import provider
+from ai.asker import answer
+from ai.models import KEPT_FOR, Ask, Setting, Talk
+from team import faults
+
+log = logging.getLogger("nexus.ai")
+AT_ONCE = 3  # questions
+SAY_SO_EVERY, CLEAN_EVERY = 30, 600  # seconds
+LEFT_ALONE = timedelta(minutes=12)  # longer than any question can take: whoever had it is gone
+LEAVE_WITHIN = 50  # seconds that an answer still has when the container is told to stop
+ALIVE = Path("/tmp/alive")  # noqa: S108  read by the check of the container (compose.yaml)
+
+
+def take() -> Ask | None:
+    """The one that has waited longest. Two who look at once never take the same."""
+    with transaction.atomic():
+        waiting = Ask.objects.select_for_update(skip_locked=True, of=("self",)).filter(state=Ask.State.WAITING)
+        ask = waiting.select_related("talk__user").order_by("pk").first()
+        if ask:
+            ask.state, ask.began_at = Ask.State.WORKING, timezone.now()
+            ask.save(update_fields=["state", "began_at"])
+        return ask
+
+
+def clean_up() -> None:
+    now = timezone.now()
+    lost = Ask.objects.filter(state=Ask.State.WORKING, began_at__lt=now - LEFT_ALONE)
+    lost.update(state=Ask.State.FAILED, why="away", doing="", done_at=now)
+    Ask.objects.filter(at__lt=now - KEPT_FOR).delete()
+    Talk.objects.filter(at__lt=now - KEPT_FOR, asks=None).delete()
+
+
+class Assistant:
+    def __init__(self, make: Callable[[], provider.Provider] | None):
+        self.make = make  # None: there is no key, so nobody can ask
+        self.stop = threading.Event()
+        self.said = self.cleaned = float("-inf")
+
+    def say_so(self) -> None:
+        """The pages offer the assistant only while this is said."""
+        now = time.monotonic()
+        if now - self.said > SAY_SO_EVERY:
+            Setting.now()
+            Setting.objects.filter(pk=1).update(seen_at=timezone.now(), has_key=self.make is not None)
+            ALIVE.touch()
+            self.said = now
+        if now - self.cleaned > CLEAN_EVERY:
+            clean_up()
+            self.cleaned = now
+
+    def answers(self) -> None:
+        """One thread, with one question after the other."""
+        of = self.make()
+        while not self.stop.is_set():
+            try:
+                if ask := take():
+                    answer(ask, of)
+                    continue
+            except DatabaseError:
+                log.warning("the database did not answer as it should, trying again")
+                close_old_connections()
+            except Exception as e:
+                faults.caught(e, "assistant")
+                log.error("the assistant goes on after %s", type(e).__name__)
+            self.stop.wait(1)
+        connection.close()
+
+    def run(self) -> None:
+        threads = [threading.Thread(target=self.answers, daemon=True) for _ in range(AT_ONCE if self.make else 0)]
+        for t in threads:
+            t.start()
+        while not self.stop.is_set():
+            try:
+                self.say_so()
+            except DatabaseError:
+                log.warning("the database did not answer as it should, trying again")
+                close_old_connections()
+            self.stop.wait(2)
+        until = time.monotonic() + LEAVE_WITHIN
+        for t in threads:
+            t.join(max(0, until - time.monotonic()))
+
+
+class Command(BaseCommand):
+    help = "Answers questions to the assistant until it is stopped"
+
+    def handle(self, *args, **options):
+        key, model = provider.key(), provider.chosen_model()
+        assistant = Assistant((lambda: provider.Claude(key, model)) if key else None)
+        for s in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(s, lambda *_: assistant.stop.set())
+        log.info("the assistant is here, %s", f"with {model}" if key else "without a key")
+        assistant.run()

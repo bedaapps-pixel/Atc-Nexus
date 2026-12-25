@@ -113,6 +113,15 @@ ADDRESSES = {
     ("GET", "/api/faults"): (PUBLISHES, "activity"),
     ("POST", "/api/faults"): (SIGNED_IN, "read"),
     ("POST", "/api/faults/9999/seen"): (PUBLISHES, "activity"),
+    # New with the assistant.
+    ("GET", "/api/ai"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/ask"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/stop"): (PUBLISHES, "assistant"),
+    ("POST", "/api/ai/rate"): (PUBLISHES, "assistant"),
+    ("GET", "/api/ai/talks/00000000-0000-4000-8000-000000000000"): (PUBLISHES, "assistant"),
+    ("GET", "/api/ai/settings"): (PUBLISHES, "accounts"),
+    ("POST", "/api/ai/settings"): (PUBLISHES, "accounts"),
+    ("POST", "/api/ai/people/9999"): (PUBLISHES, "accounts"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
 }
@@ -154,7 +163,7 @@ def test_t117_the_table_is_the_one_of_the_paper():
     words = {"yes": YES, "if given": GIVEN, "no": NO}
     rows = re.findall(r"^\| [^|]+ \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \| [^|]+ \|$", text, re.M)
     paper = {right: tuple(words[w] for w in how) for right, *how in rows}
-    assert len(paper) == 12 and [*RIGHTS] == [*paper] == [*rights.REFUSED]
+    assert len(paper) == 13 and [*RIGHTS] == [*paper] == [*rights.REFUSED]
     assert paper == RIGHTS
 
 

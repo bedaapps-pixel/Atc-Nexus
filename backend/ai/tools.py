@@ -1,0 +1,477 @@
+"""What the provider may ask Nexus for while it answers. Each of these reads, and changes nothing: what a person has to
+decide comes back as a proposal, and only their own press carries it out.
+
+What goes out passes through the ledger, cell by cell: a figure with its symbol, a name as its symbol alone.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+from functools import cached_property
+from typing import Any
+
+from django.utils import timezone
+
+from planning.excel import UNKNOWN
+from planning.models import Idle, Material, Order, Receipt, Site, User
+from planning.order import order_detail
+from planning.reports.frame import Source
+from planning.search import typed, wanted
+
+from .ledger import Ledger, lines_of, plain
+from .names import hidden
+from .query import HOWS, OPS, UNIT, Found, Out, Query, Refused, Without, in_words, run, source_of
+from .tables import IN_BRACKETS, NAMELESS, TABLES
+
+READ_MOST = 25  # rows of an answer that go out
+LOOKED_MOST = 12  # of one table, where a thing is looked at in several
+FOUND_MOST = 8  # of each kind
+POINTS_MOST = 24  # of a chart
+CHARTS = ("bars", "stacked", "line")
+
+
+@dataclass
+class Desk:
+    """Everything one question needs: who asks, on which plan, and what was said and shown so far."""
+
+    user: User
+    site: Site
+    ledger: Ledger
+    sources: dict[tuple[int, str], Source] = field(default_factory=dict)
+
+    @property
+    def batch(self):
+        return self.site.active
+
+    def source(self, query: Query) -> Source:
+        """The rows of a page are worked out once for each period, however often they are asked for."""
+        key = query.months, query.start
+        if key not in self.sources:
+            self.sources[key] = source_of(self.site, query)
+        return self.sources[key]
+
+    def ask(self, query: Query) -> Found:
+        return run(query, self.source(query))
+
+    def said(self, text: str) -> str:
+        """What a file says, in which a code or a supplier can stand, too."""
+        return self.ledger.text(hidden(text, self.batch, self.ledger, people=False))
+
+    @cached_property
+    def today(self) -> date:
+        return timezone.localdate()
+
+
+# ------------------------------------------------------------------ a table, as it goes out
+
+
+def told(desk: Desk, found: Found, most: int = READ_MOST) -> str:
+    """The set with its symbol, then its columns, then its rows."""
+    ledger = desk.ledger
+    symbol = ledger.keep(found.query.kept() | {"revision": desk.site.revision})
+    noun = found.table.noun[1] if not found.query.by and not found.query.measures else "rows"
+    total = ledger.figure(found.total, "number", f"Number of {noun}", source=symbol)
+    said = [f"Set {symbol}: {total} {noun}" + (f", the first {most} are here" if len(found.rows) > most else "")]
+    if not found.rows:
+        return said[0]
+    unit_at = next((i for i, c in enumerate(found.columns) if c.id == UNIT), None)
+    rows = [[c.id for c in found.columns]]
+    for row in found.rows[:most]:
+        unit = row[unit_at] if unit_at is not None else ""
+        about = _about(found.columns, row)
+        rows.append([_cell(desk, c, v, unit, about, symbol) for c, v in zip(found.columns, row, strict=True)])
+    return "\n".join([*said, lines_of(rows)])
+
+
+def _about(columns: Sequence[Out], row: Sequence[Any]) -> str:
+    """What a figure is of, for whoever points at it in the answer: the names that stand in its row."""
+    said = []
+    for c, v in zip(columns, row, strict=True):
+        names = c.field and not c.how and c.id != UNIT and (c.field.hides or c.kind == "month")
+        if names and v not in (None, "", UNKNOWN):
+            said.append(plain(v))
+    return ", ".join(map(str, said))
+
+
+def _cell(desk: Desk, c: Out, value: Any, unit: str, about: str, source: str) -> str:
+    ledger, without = desk.ledger, 0
+    if isinstance(value, Without):
+        value, without = value.value, value.rows
+    if value is UNKNOWN:
+        return "not known"
+    if value is None or value == "":
+        return "-"
+    if isinstance(value, str):
+        f = c.field
+        if f and f.hides and value not in NAMELESS:
+            return ledger.name(f.hides, value, **({"uom": unit} if f.hides == "M" else {}))
+        return desk.said(f.sent(value) if f else value)
+    of = f"{c.head}{f', {about}' if about else ''}"
+    quantity = c.kind == "number" and c.field is not None and c.field.adds and c.how != "different"
+    return ledger.figure(value, c.kind, of, unit if quantity else c.unit, source, without)
+
+
+# ------------------------------------------------------------------ what can be asked
+
+
+def ask_table(desk: Desk, given: Mapping[str, Any]) -> str:
+    return told(desk, desk.ask(query_of(desk, given)))
+
+
+def query_of(desk: Desk, given: Mapping[str, Any]) -> Query:
+    table = TABLES.get(given["table"])
+    if table is None:
+        raise Refused(f"There is no table “{given['table']}”.")
+    where = []
+    for x in given["where"]:
+        f = table.by_id.get(x["column"])
+        values = [_real(desk, v) if f and f.hides else v for v in x["values"]]
+        where.append((x["column"], x["op"], tuple(values)))
+    return Query(
+        table=table.id,
+        where=tuple(where),
+        by=tuple(given["group_by"]),
+        measures=tuple((m["how"], m["column"]) for m in given["measures"]),
+        show=tuple(given["columns"]),
+        sort=given["sort_by"],
+        down=given["largest_first"],
+        limit=max(0, given["limit"]),
+        months=given["months"],
+        start=given["from_month"],
+    )
+
+
+def _real(desk: Desk, said: str) -> str:
+    """The name behind a symbol. A word in its place is what the person typed, or what the provider made up."""
+    if there := desk.ledger.named(said):
+        return there["label"]
+    if said in NAMELESS:
+        return said
+    raise Refused(f"“{said}” is no symbol that was given. Use find first, and filter by the symbol it gives.")
+
+
+def find(desk: Desk, given: Mapping[str, Any]) -> str:
+    """By a code, a reference, a supplier or words of a description, also where only a part of it was typed."""
+    text = given["text"]
+    if len(typed(text)) < 2:
+        raise Refused("Search for two letters at least.")
+    if there := desk.ledger.named(text):
+        text = there["label"]
+    fits, batch, ledger = wanted(text), desk.batch, desk.ledger
+    out = []
+
+    def some(title: str, rows: list[tuple[str, ...]]) -> None:
+        if rows:
+            many = ledger.figure(len(rows), "number", title)
+            out.append(f"{title}: {many}" + (f", the first {FOUND_MOST} are here" if len(rows) > FOUND_MOST else ""))
+            out.append(lines_of(rows[:FOUND_MOST]))
+
+    for title, table in (("Materials", Material), ("Materials in stock that no open order asks for", Idle)):
+        found = table.objects.filter(batch=batch).order_by("n").values_list("code", "name", "uom")
+        found = [x for x in found if fits(x[0], x[1])]
+        some(title, _lazy(found, lambda x: (ledger.name("M", x[0], uom=x[2], name=x[1]), _bare(desk, x), x[2])))
+    refs = Order.objects.filter(batch=batch).values_list("ref", "product")
+    some("Orders", _lazy([x for x in refs if fits(x[0], x[1])],
+                         lambda x: (ledger.name("O", x[0]), desk.said(IN_BRACKETS.sub("", x[1])))))  # fmt: skip
+    for title, letter, column in (("Suppliers", "S", "supplier"), ("Purchase orders", "P", "po"),
+                                  ("Transfers", "T", "ref")):  # fmt: skip
+        names = Receipt.objects.filter(batch=batch).values_list(column, flat=True).distinct()
+        some(title, _lazy(sorted(x for x in names if x and fits(x)), lambda x, k=letter: (ledger.name(k, x),)))
+    secs = Order.objects.filter(batch=batch).values_list("sec", flat=True).distinct()
+    some("SEC items", _lazy(sorted(x for x in secs if x and fits(x)), lambda x: (ledger.name("K", x),)))
+    return "\n".join(out) or "Nothing in the plan is called that."
+
+
+def _lazy(found: list[Any], row: Callable[[Any], tuple[str, ...]]) -> list[tuple[str, ...]]:
+    """A symbol only for what goes out, and the others counted."""
+    return [row(x) if i < FOUND_MOST else () for i, x in enumerate(found)]
+
+
+def _bare(desk: Desk, x: Sequence[str]) -> str:
+    return desk.said(x[1].replace(x[0], "").strip() or "-")
+
+
+# ------------------------------------------------------------------ one thing, with all that Nexus says of it
+
+
+def look_at(desk: Desk, given: Mapping[str, Any]) -> str:
+    there = desk.ledger.named(given["symbol"])
+    if there is None:
+        raise Refused(f"“{given['symbol']}” is no symbol that was given. Use find first.")
+    if there["kind"] == "order":
+        return _order(desk, there["label"])
+    looks = {
+        "material": (("materials", "code"), ("projection", "code"), ("meeting", "code")),
+        "supplier": (("meeting", "supplier"),),
+        "po": (("meeting", "po"),),
+        "transfer": (("meeting", "transfer"),),
+        "sec": (("readiness", "sec"),),
+    }.get(there["kind"])
+    if looks is None:
+        raise Refused("Nexus keeps nothing about that.")
+    out = []
+    for table, column in looks:
+        shown = tuple(f.id for f in TABLES[table].fields)
+        found = desk.ask(Query(table=table, where=((column, "is", (there["label"],)),), show=shown))
+        out.append(f"{TABLES[table].page}. {TABLES[table].one}.\n{told(desk, found, LOOKED_MOST)}")
+    idle = Idle.objects.filter(batch=desk.batch, code=there["label"]) if there["kind"] == "material" else ()
+    for x in idle:
+        on_hand = _figure(desk, x.on_hand, "On hand", x.uom)
+        out.append(f"In stock in {desk.ledger.text(x.uom)}, and no open order asks for it in this unit: {on_hand}")
+    return "\n\n".join(out)
+
+
+# The names that the panel of an order has for them, and what each is.
+_HIDDEN = {"code": "M", "material": "M", "ref": "O", "supplier": "S", "po": "P", "transfer": "T", "sec": "K",
+           "via": "O", "above": "O"}  # fmt: skip
+_LEFT = {"key", "row", "n", "soLine", "excluded", "parentN", "file", "note", "twiceWith", "held", "why"}
+_NOTHING = {"stock", "overdue", "dated", "late", "missing", "leftOut"}  # said only where there is some
+_PLAIN = {"days": "days", "lateDays": "days"}
+
+
+def _order(desk: Desk, ref: str) -> str:
+    n = Order.objects.filter(batch=desk.batch, ref=ref).order_by("n").values_list("n", flat=True).first()
+    detail = order_detail(desk.batch, n, desk.today) if n is not None else None
+    if detail is None:
+        raise Refused("This order is not in the plan.")
+    detail = {k: v for k, v in detail.items() if k in ("order", "todo", "lines", "noStart", "parts", "partOf")}
+    meaning = (
+        "The panel of one order. todo: what holds it and what to ask for, the most severe first (buy: nobody ordered "
+        "it; confirm: a late delivery without a new day; advance: a delivery that comes too late; check: data to be "
+        "put right in Odoo); by: the last day it may arrive. lines: its materials, with what covers each: stock, "
+        "overdue deliveries, dated deliveries, and what is missing. What is 0 or no is left out."
+    )
+    return f"{meaning}\n" + "\n".join(_said(desk, detail, "", ref))
+
+
+def _said(desk: Desk, value: Any, name: str, about: str, unit: str = "") -> list[str]:
+    """An answer of a page, line by line, with what names a thing behind its symbol."""
+    if isinstance(value, Mapping):
+        unit = value.get("uom") or unit
+        about = str(value.get("code") or value.get("material") or about)
+        flat, deep = [], []
+        for k, v in value.items():
+            if k in _LEFT or v is False or v in (None, "", [], {}) or (k in _NOTHING and v == 0):
+                if v is None and k in ("ready", "start", "need", "missing", "qty"):
+                    flat.append(f"{k}: not known")
+                continue
+            if isinstance(v, (Mapping, list)):
+                deep += [f"{k}:", *(f"  {x}" for x in _said(desk, v, k, about, unit))]
+            else:
+                flat.append(f"{k}: {_one(desk, k, v, about, unit)}")
+        return [*(["; ".join(flat)] if flat else []), *deep]
+    if isinstance(value, list):
+        out = []
+        for x in value[:READ_MOST]:
+            some = _said(desk, x, name, about, unit)
+            out += [f"- {some[0]}", *(f"  {y}" for y in some[1:])] if some else []
+        if len(value) > READ_MOST:
+            out.append(f"and {desk.ledger.figure(len(value) - READ_MOST, 'number', f'More {name}')} more")
+        return out
+    return [_one(desk, "ref" if name in ("noStart",) else name, value, about, unit)]
+
+
+def _one(desk: Desk, name: str, value: Any, about: str, unit: str) -> str:
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, str):
+        if letter := _HIDDEN.get(name):
+            return desk.ledger.name(letter, value) if value not in NAMELESS else value
+        return desk.said(IN_BRACKETS.sub("", value))
+    if isinstance(value, date):
+        return desk.ledger.figure(value, "date", f"{name}, {about}")
+    return desk.ledger.figure(value, "number", f"{name}, {about}", _PLAIN.get(name, unit))
+
+
+def _figure(desk: Desk, value: Any, of: str, unit: str) -> str:
+    return "not known" if value is None else desk.ledger.figure(value, "number", of, unit)
+
+
+# ------------------------------------------------------------------ figures out of figures
+
+
+def work_out(desk: Desk, given: Mapping[str, Any]) -> str:
+    """The provider never does a sum of its own, so it can ask for one."""
+    how, symbols = given["how"], [x.strip().strip("[]") for x in given["figures"]]
+    figures = [desk.ledger.figures.get(x) for x in symbols]
+    if missing := [x for x, f in zip(symbols, figures, strict=True) if f is None]:
+        raise Refused(f"These figures were never given: {', '.join(missing)}.")
+    kinds, units = {f["kind"] for f in figures}, {f["unit"] for f in figures}
+    if how == "days_between":
+        if len(figures) != 2 or kinds != {"date"}:
+            raise Refused("days_between takes two days.")
+        first, then = (date.fromisoformat(f["value"]) for f in figures)
+        return desk.ledger.figure((then - first).days, "number", _of(how, figures), "days")
+    if kinds != {"number"}:
+        raise Refused(f"{how} takes numbers.")
+    if len(units) > 1:
+        raise Refused(f"These are in different units ({', '.join(sorted(units))}), and are never put together.")
+    values, unit = [Decimal(str(f["value"])) for f in figures], units.pop()
+    if how == "sum":
+        return desk.ledger.figure(sum(values), "number", _of(how, figures), unit)
+    if len(values) != 2:
+        raise Refused(f"{how} takes two figures.")
+    a, b = values
+    if how == "difference":
+        return desk.ledger.figure(a - b, "number", _of(how, figures), unit)
+    if b == 0:
+        raise Refused("The second figure is 0, so there is no share of it.")
+    return desk.ledger.figure(round(a / b * 100, 1), "number", _of(how, figures), "%")
+
+
+def _of(how: str, figures: Sequence[Mapping[str, Any]]) -> str:
+    joint = {"sum": " + ", "difference": " − ", "percent": " of ", "days_between": " to "}[how]
+    return joint.join(f["of"] for f in figures)
+
+
+# ------------------------------------------------------------------ what an answer shows
+
+
+def draw(desk: Desk, given: Mapping[str, Any]) -> str:
+    """The provider says which columns; every point is put in by Nexus, from the set as it was asked for."""
+    kept = desk.ledger.sets.get(given["set"].strip().strip("[]"))
+    if kept is None:
+        raise Refused(f"There is no set “{given['set']}”.")
+    chart = chart_of(desk, Query.of({k: v for k, v in kept.items() if k != "revision"}), given)
+    symbol = desk.ledger.show("c", chart | {"set": given["set"].strip().strip("[]")})
+    return f"{symbol} is drawn. Put [[{symbol}]] on a line of its own where it belongs."
+
+
+def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, Any]:
+    found = desk.ask(query)
+    at = {c.id: i for i, c in enumerate(found.columns)}
+    if strange := [x for x in (given["labels"], *given["values"]) if x not in at]:
+        raise Refused(f"The set has no column {', '.join(strange)}. It has: {', '.join(at)}.")
+    if not given["values"] or any(found.columns[at[x]].kind != "number" for x in given["values"]):
+        raise Refused("Only columns of numbers can be drawn as values.")
+    if not found.rows:
+        raise Refused("The set is empty: there is nothing to draw.")
+    if len(found.rows) > POINTS_MOST:
+        raise Refused(f"A chart has {POINTS_MOST} points at most. Ask for fewer rows, with a limit or by groups.")
+    units = {_unit(found, row, x) for row in found.rows for x in given["values"]}
+    if len(units) > 1:
+        raise Refused("One chart has one unit. Filter the set by one uom, or draw a column that is a number of rows.")
+    label = found.columns[at[given["labels"]]]
+    return {
+        "title": given["title"],
+        "kind": given["kind"],
+        "unit": units.pop(),
+        "labels": [plain(row[at[given["labels"]]]) if row[at[given["labels"]]] not in (None, UNKNOWN) else "Not known"
+                   for row in found.rows],
+        "labelKind": label.kind,
+        "series": [{"name": found.columns[at[x]].head, "values": [_point(row[at[x]]) for row in found.rows]}
+                   for x in given["values"]],
+        "about": in_words(query),
+    }  # fmt: skip
+
+
+def _unit(found: Found, row: Sequence[Any], name: str) -> str:
+    c = next(c for c in found.columns if c.id == name)
+    if c.field and c.field.adds and c.how != "different":
+        return next((row[i] for i, x in enumerate(found.columns) if x.id == UNIT), "")
+    return c.unit
+
+
+def _point(value: Any) -> Any:
+    value = value.value if isinstance(value, Without) else value
+    return None if value is UNKNOWN else plain(value)
+
+
+# ------------------------------------------------------------------ how they are offered
+
+
+def _tool(name: str, description: str, **properties: Any) -> dict[str, Any]:
+    return {
+        "name": name,
+        "description": description,
+        "strict": True,
+        "input_schema": {
+            "type": "object", "properties": properties, "required": [*properties], "additionalProperties": False,
+        },
+    }  # fmt: skip
+
+
+def _text(description: str, **more: Any) -> dict[str, Any]:
+    return {"type": "string", "description": description, **more}
+
+
+def _list(description: str, items: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    return {"type": "array", "items": items or {"type": "string"}, "description": description}
+
+
+def _object(**properties: Any) -> dict[str, Any]:
+    return {"type": "object", "properties": properties, "required": [*properties], "additionalProperties": False}
+
+
+ASKED = {
+    "table": _text("Which table", enum=[*TABLES]),
+    "where": _list(
+        "Which rows. All of these hold. Empty: every row",
+        _object(
+            column=_text("A column of the table"),
+            op=_text("How it is compared", enum=[*OPS]),
+            values=_list("One of these. A symbol for what is hidden (M1), a day as 2026-12-31, a month as 2027-01, a "
+                         "number without its unit. Empty for known and not_known"),
+        ),
+    ),
+    "columns": _list("Which columns to show, when the rows are not grouped. Empty: the first eight"),
+    "group_by": _list("Columns whose equal values make one row. Empty: no groups"),
+    "measures": _list(
+        "What to work out for each group, or for all rows together when there is no group. Empty: the rows themselves",
+        _object(how=_text("What", enum=[*HOWS]), column=_text("Of which column. Empty for count")),
+    ),
+    "sort_by": _text("A column of what comes back. A measure is called sum_qty, max_days, count. Empty: as they are"),
+    "largest_first": {"type": "boolean", "description": "Or the smallest and earliest first"},
+    "limit": {"type": "integer", "description": "How many rows; 0: all"},
+    "months": {"type": "integer", "description": "How many months the plan is read for, 1 to 12. As on the page: 6"},
+    "from_month": _text("The first of them, as 2027-01. Empty: the month of the files"),
+}  # fmt: skip
+
+TOOLS = [
+    _tool("find", "Finds orders, materials, suppliers, purchase orders and SEC items by a part of their name or of a "
+          "description, and gives their symbols. Only for what the person typed that is not a symbol yet.",
+          text=_text("What to look for, as the person typed it")),
+    _tool("look_at", "Everything Nexus says of one thing. An order: what holds it, what to do about it and until when, "
+          "and each of its materials. A material: its stock, its months and what is to be done. A supplier, a purchase "
+          "order or a transfer: its open actions. A SEC item: its orders.",
+          symbol=_text("Such as O1, M2 or S1")),
+    _tool("ask_table", "Rows of a table, or totals of them. Nexus adds up, compares and sorts; quantities of different "
+          "units are kept apart by themselves.", **ASKED),
+    _tool("work_out", "A figure out of figures that were given. Never do a sum yourself.",
+          how=_text("percent: the first as a share of the second. difference: the first less the second",
+                    enum=["sum", "difference", "percent", "days_between"]),
+          figures=_list("Their symbols, such as a4")),
+    _tool("draw", "A chart of a set. Use it when the person asks for one, or when six figures or more follow "
+          "each other in time.",
+          set=_text("The set, such as d1"), title=_text("A few words, without figures"),
+          kind=_text("line: over months. stacked: parts of a whole", enum=[*CHARTS]),
+          labels=_text("The column whose values stand along the axis"),
+          values=_list("One to four columns of numbers, all in one unit")),
+]  # fmt: skip
+
+DO: dict[str, Callable[[Desk, Mapping[str, Any]], str]] = {
+    "find": find, "look_at": look_at, "ask_table": ask_table, "work_out": work_out, "draw": draw,
+}  # fmt: skip
+
+
+def doing(name: str, given: Mapping[str, Any]) -> str:
+    """What the person reads meanwhile."""
+    if name == "ask_table" and (table := TABLES.get(given.get("table", ""))):
+        return f"Reading {table.page.split(',')[0]}"
+    return {"find": "Looking for it", "look_at": "Looking at it", "work_out": "Working it out",
+            "draw": "Drawing a chart"}.get(name, "Working on it")  # fmt: skip
+
+
+def carried_out(desk: Desk, name: str, given: Any) -> tuple[str, bool]:
+    """What comes back, and whether it was refused. A refusal says why, so that the next question can be another one."""
+    if name not in DO or not isinstance(given, Mapping):
+        return "There is no such tool.", True
+    try:
+        return DO[name](desk, given), False
+    except Refused as e:
+        return str(e), True
+    except (KeyError, TypeError, AttributeError) as e:  # the schema is held by the provider; this is for when it fails
+        return f"This could not be read ({type(e).__name__}). Give every field as the schema has it.", True
