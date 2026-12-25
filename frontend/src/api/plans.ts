@@ -10,9 +10,8 @@ export interface KeptPlan {
   /** Materials with a shortage in it, and those of which it is not known. The lists have the same number of rows. */
   short: number;
   unknown: number;
-  /** Its orders with an uncovered shortage, and all of them, as MO Readiness had them. */
-  orders: number;
-  all: number;
+  /** Its orders with an uncovered shortage, and all of them, as MO Readiness had them. Null: what holds them is still judged with another list of excluded materials. */
+  orders: { short: number; all: number } | null;
 }
 /** A material with a shortage in one of the plans, or of which one does not know it. One figure for each plan, in their order. */
 export interface PlansRow {
@@ -32,27 +31,25 @@ export interface Plans {
   plans: KeptPlan[];
   rows: PlansRow[];
 }
-/** One material in one plan. `asked`: an open order of these months asked for it. Null everywhere when none did. */
+/** One material in one plan, over all of its months. */
 export interface PlanOf {
-  asked: boolean;
   opening: number | null;
   demand: number | null;
   incoming: number | null;
   shortage: number | null;
   orders: number | null;
-  first: string | null;
 }
 export interface MaterialPlans {
   revision: number;
   code: string;
   uom: string;
   name: string;
-  /** In the order of `Plans.plans`. */
-  plans: PlanOf[];
+  /** In the order of `Plans.plans`. Null: no open order of that plan asked for it. */
+  plans: (PlanOf | null)[];
 }
 
 export const plansOf = (revision: number, months: number) => once<Plans>(`/api/shortages/plans?${query({ revision, ...asked(months) })}`, revision);
 export const materialPlans = (revision: number, months: number, { code, uom }: { code: string; uom: string }) => once<MaterialPlans>(`/api/shortages/plans/material?${query({ revision, ...asked(months), code, uom })}`, revision);
 /** The rows as they stand on the page, each with its shortage in every plan. */
 export const plansExcel = (revision: number, months: number, rows: [code: string, uom: string][], shown: string) =>
-  download("/api/shortages/plans.xlsx", { revision, months, rows, shown }, "Nexus shortages over the plans.xlsx");
+  download("/api/shortages/plans.xlsx", { revision, months, rows, shown }, "Nexus Shortages over the Plans.xlsx");

@@ -1,6 +1,6 @@
 import { Badge, Button, daysBetween, HadiProvider, IconButton, Link, Loading, Segmented, useHadi, useStored } from "hadi-ui";
 import { ChevronLeft, ChevronRight, Maximize2, Pause, Play, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as Pressed, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { to } from "../addresses";
 import { board as readBoard, type Board } from "../api/board";
@@ -92,23 +92,28 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
     return () => clearTimeout(timer);
   }, [turn, stands, setsUp, now.every]);
 
-  const leave = useEffectEvent(() => {
+  const leave = () => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     void go(to.overview({ months: months === plan.defaultMonths ? undefined : months, group: group || undefined }));
-  });
+  };
   useAlone(leave);
   useAwake();
   const [seen, wake] = useResting(setsUp);
 
-  const key = (e: Pressed) => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest("input, [role=radiogroup]")) return;
+  const key = useEffectEvent((e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.("input, [role=radiogroup]")) return;
     if (e.key === "Escape") return setsUp ? setSetsUp(false) : leave();
-    if (e.key === " " && (e.target as HTMLElement).closest("button")) return;
+    if (e.key === " " && (e.target as HTMLElement).closest?.("button")) return;
     const does = { ArrowRight: () => step(1), PageDown: () => step(1), ArrowLeft: () => step(-1), PageUp: () => step(-1), " ": () => setStands((s) => !s) }[e.key];
     if (!does) return;
     e.preventDefault();
     does();
-  };
+  });
+  useEffect(() => {
+    const pressed = (e: KeyboardEvent) => key(e);
+    document.addEventListener("keydown", pressed);
+    return () => document.removeEventListener("keydown", pressed);
+  }, []);
   const days = daysBetween(active.cutoff, plan.today);
   const drawn: Record<PageId, ReactNode> = {
     stand: main.data && <Stand of={main.data} board={orders.data} group={group} />,
@@ -120,7 +125,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
   };
   const reads = page === "weeks" ? orders : page === "plans" ? history : main;
   return (
-    <div ref={box} className="nx-wall" data-rests={!seen || undefined} data-narrow={narrow || undefined} tabIndex={-1} onKeyDown={key} onPointerMove={wake} onPointerDown={wake} onFocus={wake}>
+    <div ref={box} className="nx-wall" data-rests={!seen || undefined} data-narrow={narrow || undefined} onPointerMove={wake} onPointerDown={wake} onFocus={wake}>
       <div className="nx-wall-page" style={{ zoom: scale, inlineSize: w / scale, blockSize: narrow ? undefined : h / scale }}>
         <header>
           <Mark size={64} moves="lives" />
@@ -165,7 +170,6 @@ function useAlone(leave: () => void) {
   const left = useEffectEvent(leave);
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute("data-wall", true);
-    document.querySelector<HTMLElement>(".nx-wall")?.focus({ preventScroll: true });
     let was = !!document.fullscreenElement;
     const turned = () => {
       if (was && !document.fullscreenElement) left();
@@ -341,14 +345,12 @@ function Weeks({ board, group, today }: { board: Board; group: string; today: st
   const between = `${line(due)}${able.map((n, i) => `L${mid(i).toFixed(1)} ${y(n).toFixed(1)}`).toReversed().join("")}Z`;
   const apart = Math.max(0, 34 - (y(able[last]!) - y(due[last]!))) / 2;
   // A name that would run into the one before it is left out.
-  let free = 0;
-  const under = weeks.flatMap((x, i) => {
-    const starts = !x.first ? !i : i === 1 || x.first.slice(0, 7) !== weeks[i - 1]?.first?.slice(0, 7);
-    if (!starts || mid(i) < free) return [];
-    const says = x.first ? format.monthShort(x.first) : SAYS.earlier;
-    free = mid(i) + says.length * 13 + 14;
-    return [{ i, says }];
-  });
+  const under = weeks.reduce<{ i: number; says: string }[]>((out, x, i) => {
+    const begins = !x.first ? !i : i === 1 || x.first.slice(0, 7) !== weeks[i - 1]?.first?.slice(0, 7);
+    const last = out.at(-1);
+    if (!begins || (last && mid(i) < mid(last.i) + last.says.length * 13 + 14)) return out;
+    return [...out, { i, says: x.first ? format.monthShort(x.first) : SAYS.earlier }];
+  }, []);
   const there = PARTS.filter((p) => rows.some((i) => board.orders.week[i]! >= 0 && partOf(board, i) === p));
   return (
     <div className="nx-wall-weeks">
@@ -399,7 +401,7 @@ type Head = [name: string, number?: boolean];
 /** A list of a few rows over the whole page. The figure that they stand in order of has a bar behind it. */
 const Table = ({ heads, foot, children }: { heads: Head[]; foot?: ReactNode; children: ReactNode }) => (
   <div className="nx-wall-list">
-    <table>
+    <table className="hd-table hd-table-auto">
       <thead><tr>{heads.map(([name, number]) => <th key={name} scope="col" data-kind={number ? "number" : undefined}>{name}</th>)}</tr></thead>
       <tbody>{children}</tbody>
     </table>

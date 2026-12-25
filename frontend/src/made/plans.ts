@@ -29,7 +29,7 @@ export function plansFrom(plant: Plant, stock: Stockroom, months: number, revisi
     const shape = (r.shortage ? SHAPES : SOLVED)[i % 5]!;
     const of = r.shortage || Math.max(1, Math.round((r.demand ?? 0) / 10));
     const shortage = r.shortage === null ? [...BEFORE.map(() => null), null] : [...shape.map((part) => (part === 1 ? of : Math.round(of * part))), r.shortage];
-    return { code: r.code, uom: r.uom, name: r.name, category: r.category, shortage, orders: shortage.map((q, at) => (at === BEFORE.length ? r.waiting : q === null ? null : q ? Math.max(1, Math.round((r.waiting || 3) * Math.min(1.4, q / of))) : 0)) };
+    return { code: r.code, uom: r.uom, name: r.name, category: r.category, shortage, orders: shortage.map((q, at) => (at === BEFORE.length ? r.waiting : q === null ? r.waiting : q ? Math.max(1, Math.round((r.waiting || 3) * Math.min(1.4, q / of))) : 0)) };
   }).concat(gone()) : [];
   const [kept, days] = [few ? 1 : BEFORE.length + 1, [...BEFORE.map(([day]) => day), CUTOFF]];
   const rows = all.map((r) => ({ ...r, shortage: r.shortage.slice(-kept), orders: r.orders.slice(-kept) })).filter((r) => r.shortage.some((q) => q !== 0));
@@ -39,7 +39,7 @@ export function plansFrom(plant: Plant, stock: Stockroom, months: number, revisi
     revision, months,
     plans: days.slice(-kept).map((cutoff, at) => {
       const [here, last] = [rows.filter((r) => r.shortage[at]).length, rows.filter((r) => r.shortage.at(-1)).length];
-      return { cutoff, publishedAt: `${cutoff}T06:05:00Z`, short: here, unknown: rows.filter((r) => r.shortage[at] === null).length, orders: Math.round((short * here) / (last || 1)), all: orders.length };
+      return { cutoff, publishedAt: `${cutoff}T06:05:00Z`, short: here, unknown: rows.filter((r) => r.shortage[at] === null).length, orders: { short: Math.round((short * here) / (last || 1)), all: orders.length } };
     }),
     rows,
   };
@@ -47,14 +47,14 @@ export function plansFrom(plant: Plant, stock: Stockroom, months: number, revisi
 export function materialFrom(plans: Plans, stock: Stockroom, code: string, uom: string): MaterialPlans | null {
   const row = plans.rows.find((r) => r.code === code && r.uom === uom);
   const now = stock.shortages(plans.months).rows.find((r) => r.code === code && r.uom === uom);
-  if (row && !now) return { revision: plans.revision, code, uom, name: row.name, plans: row.shortage.map((shortage, at) => (at > row.shortage.length - 2 ? { asked: false, opening: null, demand: null, incoming: null, shortage: null, orders: null, first: null } : { asked: true, opening: 40, demand: 40 + (shortage ?? 0), incoming: 0, shortage, orders: row.orders[at]!, first: shortage ? "2026-12-14" : null })) };
+  if (row && !now) return { revision: plans.revision, code, uom, name: row.name, plans: row.shortage.map((shortage, at) => (at > row.shortage.length - 2 ? null : { opening: 40, demand: 40 + (shortage ?? 0), incoming: 0, shortage, orders: row.orders[at]! })) };
   if (!row || !now) return null;
   return {
     revision: plans.revision, code, uom, name: row.name,
     plans: row.shortage.map((shortage, at) => {
-      if (at === row.shortage.length - 1) return { asked: true, opening: now.opening, demand: now.demand, incoming: now.incoming, shortage, orders: row.orders[at]!, first: now.first };
+      if (at === row.shortage.length - 1) return { opening: now.opening, demand: now.demand, incoming: now.incoming, shortage, orders: row.orders[at]! };
       const incoming = now.incoming === null ? null : round(now.incoming * 0.6);
-      return { asked: true, opening: now.opening, demand: now.demand === null || shortage === null ? null : round((now.opening ?? 0) + (incoming ?? 0) + shortage), incoming, shortage, orders: row.orders[at]!, first: shortage ? now.first : null };
+      return { opening: now.opening, demand: now.demand === null || shortage === null ? null : round((now.opening ?? 0) + (incoming ?? 0) + shortage), incoming, shortage, orders: row.orders[at]! };
     }),
   };
 }

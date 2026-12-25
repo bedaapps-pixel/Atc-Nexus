@@ -103,10 +103,10 @@
   background: var(--hd-action);
   box-shadow: 0 0 0 1px var(--hd-action);
 }
-.nx-steps input:focus {
-  outline: none;
-}
 /* The ring stands around the thumb: around the whole rail it would cut the days above it. */
+.nx-steps input:focus-visible {
+  outline: 2px solid transparent;
+}
 .nx-steps input:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 1px var(--hd-action), 0 0 0 3px var(--hd-surface), 0 0 0 5px var(--hd-action);
 }

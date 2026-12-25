@@ -204,7 +204,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/shortages/plans") return [200, plansFrom(plant, stock, count, revision, is("first"))];
     if (path === "/api/shortages/plans/material") {
       const found = materialFrom(plansFrom(plant, stock, count, revision, is("first")), stock, ask.get("code") ?? "", ask.get("uom") ?? "");
-      return found ? [200, found] : say(404, "missing", "None of the plans that are kept asks for this material.");
+      return found ? [200, found] : say(404, "unknown", "No plan that is kept asks for this material.");
     }
     if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];
     if (path === "/api/overview/board") return [200, boardOf(plant, months, skip, revision)];

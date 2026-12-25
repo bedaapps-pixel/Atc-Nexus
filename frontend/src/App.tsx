@@ -20,11 +20,7 @@ import { leaveFull } from "./full";
 import { look } from "./look";
 import { Curtain, Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-<<<<<<< HEAD
-import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, ScreenView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
-=======
-import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
->>>>>>> origin/main
+import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, ScreenView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";

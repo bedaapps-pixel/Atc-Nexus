@@ -68,11 +68,7 @@ export function ticksOf(low: number, high: number, least = 0): number[] {
  * writes figures in another way than our tables, and presses many periods into the width of a panel. It draws what it is
  * given and works out nothing; the same figures stand as a table, in the words of every other page.
  */
-<<<<<<< HEAD
-export function Plot({ title, labels, series, unit, onOpen, note, height: least = 190, grow, whole, sees = 0 }: Props) {
-=======
-export function Plot({ title, labels, series, unit, onOpen, names, note, height: least = 190, grow, whole }: Props) {
->>>>>>> origin/main
+export function Plot({ title, labels, series, unit, onOpen, names, note, height: least = 190, grow, whole, sees = 0 }: Props) {
   const { t } = useHadi();
   const id = useId();
   const [table, setTable] = useState(false);

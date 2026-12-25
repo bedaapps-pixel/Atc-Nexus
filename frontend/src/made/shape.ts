@@ -11,6 +11,7 @@ import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, 
 import type { Data } from "../api/data";
 import type { Notices } from "../api/notices";
 import type { Overview } from "../api/overview";
+import type { MaterialPlans, Plans } from "../api/plans";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
 import type { Packed, Reports } from "../api/reports";
 import type { Rules } from "../api/rules";
@@ -38,6 +39,9 @@ export interface Answers {
   board: Board;
   weeks: Weeks;
   week: OneWeek[];
+  /** The shortages of the plans that are kept, and one material in each. */
+  earlierPlans: Plans;
+  overPlans: MaterialPlans;
   rules: Rules;
   reports: Reports;
   /** By its id. */

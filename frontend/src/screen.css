@@ -1,6 +1,6 @@
 /* ---- The large screen ---- */
 /* It lies over the whole window, and nothing of what stands around a page is there meanwhile: not for the keyboard either. */
-[data-wall] :is(.hd-side, .hd-smallbar, .hd-bottom) {
+[data-wall] .hd-shell > :not(:has(.nx-wall)) {
   display: none;
 }
 [data-wall] .hd-shell {
@@ -13,9 +13,6 @@
   overflow: hidden;
   background: var(--hd-bg);
   color: var(--hd-text);
-}
-.nx-wall:focus {
-  outline: none;
 }
 .nx-wall[data-rests] {
   cursor: none;
@@ -260,25 +257,30 @@
   inline-size: 100%;
   border-collapse: collapse;
 }
-.nx-wall-list :is(th, td) {
+/* The table of every page, without what a page needs: it stands on the screen itself, and its rows share the height. */
+.nx-wall-list .hd-table :is(thead, tbody) :is(th, td) {
+  position: static;
+  block-size: auto;
   padding: 0 32px 0 0;
   border-block-end: 2px solid var(--hd-rule);
-  text-align: start;
+  background: none;
+  line-height: 1.25;
+  overflow-wrap: normal;
   vertical-align: middle;
 }
-.nx-wall-list :is(th, td):last-child {
+.nx-wall-list .hd-table tr > :last-child {
   padding: 0;
 }
-.nx-wall-list thead th {
+.nx-wall-list .hd-table thead th {
   block-size: 52px;
   color: var(--hd-muted);
   font-size: 24px;
   font-weight: 500;
 }
-.nx-wall-list tbody tr:last-child > * {
+.nx-wall-list .hd-table tbody tr:last-child > * {
   border: 0;
 }
-.nx-wall-list tbody th {
+.nx-wall-list .hd-table tbody th {
   inline-size: 40%;
   max-inline-size: 0;
 }
@@ -294,13 +296,13 @@
   font-size: 34px;
   font-weight: 700;
 }
-.nx-wall-list [data-kind="number"] {
+.nx-wall-list .hd-table [data-kind="number"] {
   font-size: 32px;
   font-variant-numeric: tabular-nums;
   text-align: end;
   white-space: nowrap;
 }
-.nx-wall-list thead [data-kind="number"] {
+.nx-wall-list .hd-table thead [data-kind="number"] {
   font-size: 24px;
 }
 .nx-wall-list > p {
@@ -312,7 +314,7 @@
 }
 .nx-wall-meter {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 3.2ch;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 24px;
   min-inline-size: 420px;
@@ -329,6 +331,7 @@
   background: var(--part);
 }
 .nx-wall-meter b {
+  min-inline-size: 3ch;
   font-size: 40px;
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -364,7 +367,7 @@
   flex-basis: 0;
   place-items: center;
   min-inline-size: 5px;
-  color: #fff;
+  color: var(--hd-bg);
   font-size: 28px;
   font-style: normal;
   font-weight: 700;
@@ -445,7 +448,7 @@
   display: block;
   block-size: 100%;
   background: var(--hd-action);
-  transform-origin: left;
+  transform-origin: 0 0;
   animation: nx-wall-fills var(--every) linear;
 }
 .nx-wall-page > footer ol[data-stands] i {
@@ -486,7 +489,7 @@
   border: 1px solid var(--hd-border);
   border-radius: 24px;
   background: var(--hd-surface);
-  box-shadow: 0 12px 48px rgb(0 0 0 / 0.35);
+  box-shadow: var(--m-high);
   font-size: 24px;
 }
 .nx-wall-set > header {
@@ -582,7 +585,7 @@
 .nx-wall[data-narrow] .nx-wall-list thead {
   display: none;
 }
-.nx-wall[data-narrow] .nx-wall-list tbody :is(th, td) {
+.nx-wall[data-narrow] .nx-wall-list .hd-table tbody :is(th, td) {
   inline-size: auto;
   max-inline-size: none;
   padding: 0;

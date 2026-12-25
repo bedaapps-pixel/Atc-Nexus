@@ -169,7 +169,7 @@ function Strip({ data: { plans }, steps, at: there, onAt, small }: StripProps) {
         <p className="hd-note">{STRIP.of(format.date(now.cutoff))}{at === last && `, ${STRIP.inUse}`}</p>
         <h2 id={id} aria-live={plays ? "off" : "polite"}><strong>{n(now.short)}</strong> {STRIP.short(now.short === 1)}</h2>
         <p data-tone={more > 0 ? "danger" : more < 0 ? "success" : undefined}>{!before ? STRIP.oldest : more ? STRIP.than(n(Math.abs(more)), more > 0, format.date(before.cutoff)) : STRIP.same(format.date(before.cutoff))}</p>
-        <p className="hd-note">{STRIP.orders(n(now.orders), n(now.all))}{now.unknown > 0 && `. ${STRIP.unknown(n(now.unknown), now.unknown === 1)}.`}</p>
+        <p className="hd-note">{[now.orders && STRIP.orders(n(now.orders.short), n(now.orders.all)), now.unknown > 0 && STRIP.unknown(n(now.unknown), now.unknown === 1)].filter(Boolean).map((x) => `${x}.`).join(" ")}</p>
       </div>
       <div className="nx-strip-plans">
         <header>
@@ -254,7 +254,7 @@ function OverPlans({ of, data, months, at, onAt, onStop, onClose }: PanelProps) 
               {found.plans.map((p, i) => (
                 <tr key={data.plans[i]!.publishedAt} aria-current={i === at || undefined}>
                   <th scope="row">{days[i]}</th>
-                  {p.asked ? [p.opening, p.demand, p.incoming, p.shortage, p.orders].map((q, k) => <td key={k} data-kind="number">{k === 3 ? <b data-tone={q ? "danger" : undefined}>{inList(q)}</b> : inList(q)}</td>) : <td colSpan={5} className="hd-note">{PANEL.notAsked}</td>}
+                  {p ? [p.opening, p.demand, p.incoming, p.shortage, p.orders].map((q, k) => <td key={k} data-kind="number">{k === 3 ? <b data-tone={q ? "danger" : undefined}>{inList(q)}</b> : inList(q)}</td>) : <td colSpan={5} className="hd-note">{PANEL.notAsked}</td>}
                 </tr>
               )).toReversed()}
             </tbody>
