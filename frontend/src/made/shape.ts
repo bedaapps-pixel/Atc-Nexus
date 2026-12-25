@@ -2,6 +2,7 @@
 import type { Account, Accounts, Profile, Someone, WithPassword } from "../api/accounts";
 import type { Activity } from "../api/activity";
 import type { AiSettings, Asked, Did, Mine, Opening, Talked } from "../api/ai";
+import type { Arrivals } from "../api/arrivals";
 import type { Board, OneWeek, Weeks } from "../api/board";
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
@@ -28,6 +29,8 @@ export interface Answers {
   orders: Orders;
   /** The panel of each order. */
   order: OrderDetail[];
+  /** What each waits for, by its day. */
+  arrivals: Arrivals;
   buying: Buying;
   /** By the key of the supplier. */
   supplier: Record<string, SupplierDetail>;
