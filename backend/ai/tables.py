@@ -26,6 +26,9 @@ type Row = Mapping[str, Any]
 # item.
 HIDES = {"code": "M", "ref": "O", "supplier": "S", "po": "P", "transfer": "T", "sec": "K"}
 NAMELESS = {NO_SUPPLIER, NOT_NAMED, NO_SEC, "Unassigned", *WHY.values()}  # they stand in such a column, and name nobody
+# The other columns of words. One that stands in no list here, such as one that a report gets later, may name somebody,
+# so it stays in Nexus until somebody has looked at it (`_sent`).
+OPEN = {"action", "category", "country", "ends", "exceptions", "group", "name", "origin", "product", "state", "uom"}
 NEVER = {"soLine", "row", "lines"}  # the last one holds references inside a sentence
 COUNTS = {"orders": "orders", "days": "days", "leftOut": "materials"}  # no quantities: never added up
 IN_BRACKETS = re.compile(r"\[[^\]]*\]\s*")
@@ -69,7 +72,6 @@ class Table:
     noun: tuple[str, str]
     rows: Callable[[Source], Iterable[Row]]
     fields: tuple[Field, ...]
-    notes: tuple[tuple[str, str], ...] = ()
 
     @cached_property
     def by_id(self) -> dict[str, Field]:
@@ -90,17 +92,18 @@ def _field(table: str, c: Col) -> Field:
     )
 
 
-def _sent(c: Col) -> bool:
+def _sent(table: str, c: Col) -> bool:
     """“Deliveries” are a total in one report, and in another a sentence with the numbers of the orders in it."""
-    return c.id not in NEVER and (c.id != "deliveries" or c.kind == "number")
+    known = c.kind != "text" or c.id in OPEN or c.id in HIDES or c.id in HIDES_IN.get(table, {})
+    return known and c.id not in NEVER
 
 
 def _of_report(r: Report) -> Table:
     rows = (lambda s: r.long(s, Ask()).all()) if r.long else r.rows
-    fields = tuple(_field(r.id, c) for c in r.columns if _sent(c))
+    fields = tuple(_field(r.id, c) for c in r.columns if _sent(r.id, c))
     if r.id == "readiness":
         rows, fields = _by_month(r.rows), (*fields, MONTH)
-    return Table(r.id, r.one, r.page, r.noun, rows, fields, r.notes)
+    return Table(r.id, r.one, r.page, r.noun, rows, fields)
 
 
 MONTH = Field("month", "Month of Start", "month", lambda x: x["startMonth"],
@@ -120,12 +123,17 @@ def _by_month(rows: Callable[[Source], Iterable[Row]]) -> Callable[[Source], Ite
     return of
 
 
+def _sheet(s: Source) -> list[Row]:
+    return s.sheet_of(s.lines)[1]
+
+
 def _materials() -> Table:
     """Every material that an open order asks for, with the columns of its Excel file."""
-    fields = tuple(_field("materials", c) for c in SHORTAGES.columns if c.id not in NOT_ALWAYS)
+    has = (c for c in SHORTAGES.columns if c.id not in NOT_ALWAYS and _sent("materials", c))
+    fields = tuple(_field("materials", c) for c in has)
     one = "One material in one unit that an open order asks for, whether something is wrong with it or not"
     return Table("materials", one, "Material Explorer", ("material", "materials"),
-                 lambda s: s.sheet_of(s.lines)[1], fields, SHORTAGES.notes)  # fmt: skip
+                 _sheet, fields)  # fmt: skip
 
 
 def _changed_orders() -> Table:
@@ -153,7 +161,7 @@ def _changed_materials() -> Table:
     of = lambda name: lambda x: x[name]  # noqa: E731
     return Table(
         "changed_materials", "One material whose state or shortage is another one than in the plan before",
-        "Material Explorer", ("material", "materials"), changes.materials(lambda s: s.sheet_of(s.lines)[1]),
+        "Material Explorer", ("material", "materials"), lambda s: changes.materials(s, _sheet),
         (
             Field("code", "Material Code", "text", of("code"), hides="M"),
             Field("name", "Material Description", "text", of("name")),

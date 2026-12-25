@@ -55,7 +55,7 @@ def _said(pk: int, written: int, was: tuple[int, int] | None) -> dict[str, Any]:
             "newlyShort": len(short - short_before),
         },
         "worst": _worst(batch),
-        "start": _start(answers(batch, MONTHS).values()),
+        "start": start_of(answers(batch, MONTHS).values()),
     }
 
 
@@ -80,7 +80,7 @@ def _worst(batch: Batch) -> dict[str, Any] | None:
     return {"n": x.n, "code": x.code, "uom": x.uom, "name": x.name, "orders": x.waiting, "late": days}
 
 
-def _start(found: Iterable[Answer]) -> dict[str, Any] | None:
+def start_of(found: Iterable[Answer]) -> dict[str, Any] | None:
     """The one answer that frees the most orders (R024), and among equal ones that for which the most wait. When none
     frees an order by itself it is the one for which the most wait. What is to be put right in the files is no call."""
     asked = [a for a in found if a.orders and not a.kinds & {Kind.CHECK, Kind.START}]

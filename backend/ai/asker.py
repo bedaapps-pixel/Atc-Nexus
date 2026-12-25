@@ -206,7 +206,7 @@ def _about(ledger: Ledger, symbol: str) -> dict[str, Any]:
     if "what_if" in kept:
         shown = "; ".join(kept["what_if"])
         return {"table": "what_if", "page": "What if", "shown": shown, "months": DEFAULT_MONTHS, "start": ""}
-    query = Query.of({k: v for k, v in kept.items() if k != "revision"})
+    query = Query.of(kept)
     table = TABLES[query.table]
     return {
         "table": table.id, "page": table.page, "shown": in_words(query), "months": query.months, "start": query.start,

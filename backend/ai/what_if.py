@@ -11,7 +11,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any
 
 from engine.allocate import plan
@@ -21,8 +21,9 @@ from planning import jobs
 from planning.lists_excel import STATE
 from planning.models import Batch, Order
 
+from .changes import orders_of
 from .ledger import lines_of
-from .query import Refused
+from .query import Refused, number_of
 from .tools import READ_MOST, Desk
 
 MOST = 5
@@ -65,10 +66,10 @@ def _asked(desk: Desk, x: Mapping[str, Any]) -> tuple[str, str, str, date | None
             raise Refused("A delivery cannot come before the day of the files.")
     if kind == "new_delivery":
         try:
-            quantity = Decimal(x["quantity"].replace(",", ""))
-        except InvalidOperation:
-            quantity = Decimal("NaN")
-        if not quantity.is_finite() or quantity <= 0:
+            quantity = number_of(x["quantity"])
+        except ValueError:
+            quantity = ZERO
+        if quantity <= 0:
             raise Refused("new_delivery needs a quantity above 0, as the person said it.")
     return kind, there["label"], there["kind"], day, quantity
 
@@ -79,9 +80,6 @@ def _inputs(batch: Batch) -> Inputs:
     there = Counter(Order.objects.filter(batch=batch).values_list("ref", "status", "ready"))
     if there != Counter((x.order.ref, x.status.value, x.ready) for x in base.orders):
         raise Refused("The plan in use cannot be worked out again from its files, so nothing can be tried on it.")
-    for order in read.inputs.orders:
-        for c in order.components:
-            c.off = ZERO  # what was written twice is taken off once more, and not twice
     return read.inputs
 
 
@@ -145,7 +143,7 @@ def _change(inputs: Inputs, batch: Batch, kind: str, label: str, of: str, day: A
 
 def _told(desk: Desk, words: Sequence[str], then: Plan, materials: set[str]) -> str:
     ledger = desk.ledger
-    now = {o.ref: o for o in Order.objects.filter(batch=desk.batch).order_by("-n") if o.ref}
+    now = orders_of(desk.batch)
     after: dict[str, OrderResult] = {o.order.ref: o for o in reversed(then.orders) if o.order.ref}
     source = ledger.keep({"what_if": [*words]})
     changed = [(now[ref], x) for ref, x in after.items()

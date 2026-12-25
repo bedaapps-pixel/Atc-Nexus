@@ -12,11 +12,15 @@
 
 A person never gets more through it than their own rights allow, also in a report of every morning: it is asked again each time.
 
+## The first step
+
+An answer that shows something held, late or missing ends with “First step:” and a button that opens the message, the request or the rescue plan. Nexus chooses the step (`ahead/first.py`), never the provider: of an order the first step of its rescue plan, of a material or a supplier the first of its rows on Procurement, of the whole plan the answer that “This morning” begins with. Where there is none, the line is left out.
+
 ## Figures and names
 
 - **The provider never writes a figure.** Each cell goes out as `a7=596.83` and comes back as `[[a7]]`; Nexus puts the figure in. An answer with a digit of its own is not shown: it is written again, twice at most (`ledger.py`).
 - **Totals are worked out by Nexus**, and what must not be added up is refused with the reason (`query.py`).
-- **Names stay here.** Codes, descriptions of materials, order numbers, suppliers and people go out as `M3` or `S1`, never with what they stand for. A sales line does not go out at all. What a person types is searched for the names of the plan first (`names.py`). **A name that is spelt otherwise than in the plan is not known, and goes out as it was typed.**
+- **Names stay here.** Codes, descriptions of materials, order numbers, suppliers and people go out as `M3` or `S1`, never with what they stand for. A sales line does not go out at all. What a person types is searched for the names of the plan first (`names.py`). **A name that is spelt otherwise than in the plan is not known, and goes out as it was typed.** A column, or a word of the panel of an order, that nobody has looked at yet is left out (`OPEN` in `tables.py`, `_OPEN` in `tools.py`): whoever adds one decides there whether it names somebody.
 - What does go out: the words of the question, quantities, days, units, states, and which rows belong together. Nothing says whose plant it is or who asks.
 
 Real data goes to the provider only after the factory has agreed to that in writing. Until then the key stays out of the server.

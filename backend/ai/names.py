@@ -17,13 +17,15 @@ from planning.search import typed
 from .ledger import Ledger
 from .tables import NAMELESS
 
-WORDS_MOST = 10  # of one name
+PARTS_MOST = 16  # of one name, which can hold a few of the signs that part it
 FIRST_LEAST = 4  # letters of a first word that stands for the whole name
 _ARABIC = "\u0600-\u06ff"
 ARABIC = re.compile(f"[{_ARABIC}]")
 # Arabic joins its small words to what follows, also to a code: “للRM-01”. So a word ends where the writing changes.
 _WORD = re.compile(rf"[{_ARABIC}]+|[^\s{_ARABIC}]+")
 _JOINED = ("ال", "و", "ف", "ب", "ل", "ك")
+# “supplier:Northwind” and “RM-01/RM-02” are words of a sentence, and hold names all the same.
+_PARTS = re.compile(r"[^:/=|;+&@#]+")
 _AROUND = " \t\"'“”«»()[]{}<>،,;؛:؟?!.…*`"
 
 type Name = tuple[str, str]  # the letter of its symbol, and the name as the plan has it
@@ -37,7 +39,7 @@ def _of_plan(batch_id: int, written: int) -> dict[str, Name]:
 
     def add(letter: str, names: Iterable[str]) -> None:
         for name in names:
-            key = typed(name)
+            key = _key(name)
             if _is_name(key) and name not in NAMELESS:
                 out.setdefault(key, (letter, name))
 
@@ -54,6 +56,11 @@ def _of_plan(batch_id: int, written: int) -> dict[str, Name]:
     common = {w for pair in said for w in typed(" ".join(pair)).split()}
     _first_words(out, "S", suppliers, common)
     return out
+
+
+def _key(name: str) -> str:
+    """Without the signs around it, as it is looked for: “Northwind Co.” ends like a sentence."""
+    return typed(name).strip(_AROUND)
 
 
 def _is_name(key: str) -> bool:
@@ -76,8 +83,8 @@ def _people() -> dict[str, Name]:
     out: dict[str, Name] = {}
     names = [x.shown for x in User.objects.filter(is_active=True)]
     for name in names:
-        if len(typed(name)) > 2:
-            out.setdefault(typed(name), ("U", name))
+        if len(_key(name)) > 2:
+            out.setdefault(_key(name), ("U", name))
     _first_words(out, "U", names, ())
     return out
 
@@ -94,10 +101,10 @@ def hidden(said: str, batch: Batch, ledger: Ledger, *, people: bool = True) -> s
 
 def _found(said: str, *known: dict[str, Name]) -> Iterator[tuple[int, int, Name]]:
     """The longest name at each place."""
-    words = [(m.start(), m.end()) for m in _WORD.finditer(said)]
+    words = [(m.start() + p.start(), m.start() + p.end()) for m in _WORD.finditer(said) for p in _PARTS.finditer(m[0])]
     i = 0
     while i < len(words):
-        for n in range(min(WORDS_MOST, len(words) - i), 0, -1):
+        for n in range(min(PARTS_MOST, len(words) - i), 0, -1):
             begin, end = words[i][0], words[i + n - 1][1]
             text = said[begin:end]
             inner = text.strip(_AROUND)

@@ -35,6 +35,11 @@ def written(value: Any) -> str:
     return f"{value:.6f}".rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
 
 
+def bare_symbol(said: str) -> str:
+    """The provider writes one with its brackets now and then, also where they do not belong."""
+    return said.strip().strip("[]")
+
+
 class Ledger:
     """`figures`: by its symbol the value, its unit, what it is of, and the set it stands in. `names`: by its symbol the
     kind and the name. `sets`: what was asked of the tables. `shown`: charts, files and proposals of the answers.
@@ -99,7 +104,7 @@ class Ledger:
     # ------------------------------------------------------------- what comes back
 
     def named(self, symbol: str) -> dict[str, Any] | None:
-        return self.names.get(symbol.strip().strip("[]"))
+        return self.names.get(bare_symbol(symbol))
 
     def faults(self, said: str) -> list[str]:
         """Why these words cannot be shown. Empty: they can."""
@@ -133,17 +138,6 @@ class Ledger:
         """The sets that the answer took a figure from, in the order in which they are named."""
         sets = (self.figures.get(x, {}).get("set") or self.shown.get(x, {}).get("set") for x in _symbols(said))
         return [x for x in dict.fromkeys(sets) if x]
-
-    def in_words(self, said: str) -> str:
-        """The answer as a person reads it, for the tests and for whoever copies it."""
-
-        def put(m: re.Match[str]) -> str:
-            if x := self.figures.get(m[1]):
-                return f"{written(x['value'])}{' ' + x['unit'] if x['unit'] else ''}"
-            x = self.names.get(m[1]) or self.shown.get(m[1]) or {}
-            return str(x.get("name") if m[2] and x.get("name") else x.get("label") or x.get("title") or "")
-
-        return SYMBOL.sub(put, said)
 
 
 def _symbols(said: str) -> Iterator[str]:

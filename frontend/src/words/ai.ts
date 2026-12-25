@@ -2,15 +2,6 @@
 import type { Format } from "hadi-ui";
 import type { Regular } from "../api/ai";
 
-export const AI = {
-  name: "Ask AI",
-  open: "Ask AI (Ctrl and I)",
-  first: "Ask about orders, materials and suppliers, in Arabic or English. It reads the plan in use, makes charts, Excel and PDF, and changes nothing without your press.",
-  stoppedAt: "It did not answer",
-  files: (cutoff: string) => `Files of ${cutoff}`,
-  older: (cutoff: string) => `Files of ${cutoff}, no longer the plan in use`,
-  notKnown: "not known",
-};
 /** Why a question got no answer: `Ask.why` of the server. */
 export const WHY: Record<string, string> = {
   no_plan: "There is no plan yet, so there is nothing to ask about.",
@@ -50,6 +41,7 @@ export const SHOWS = {
   notSent: (who: string) => (who ? `For ${who}. Nexus does not send it.` : "Nexus does not send it."),
   copy: "Copy the message",
   copied: "The message is copied.",
+  step: { supplier: "Open the message", order: "Open what is wrong", purchase: "Open the request", hold: "Open the material", verify: "Open the totals", rescue: "Rescue plan" },
   act: {
     report: { is: "Report by itself", press: "Send it to me" },
     alert: { is: "Alert", press: "Tell me" },

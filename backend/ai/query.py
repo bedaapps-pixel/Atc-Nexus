@@ -49,6 +49,11 @@ class Out:
     how: str = ""
     unit: str = ""  # one word for all its rows, where the unit does not stand in the row
 
+    @property
+    def quantity(self) -> bool:
+        """It is read with a unit. How many different ones there are is none, and has no field."""
+        return self.field is not None and self.field.adds
+
 
 @dataclass(frozen=True, slots=True)
 class Without:
@@ -66,6 +71,10 @@ class Found:
     total: int  # how many there are without the limit
     query: Query
     fits: int  # rows of the table that it is made of
+
+    def at(self, name: str) -> int | None:
+        """The place of a column in each row."""
+        return next((i for i, c in enumerate(self.columns) if c.id == name), None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,15 +197,23 @@ def _text(value: Any) -> str:
     return value if isinstance(value, str) else ""
 
 
+def number_of(said: str) -> Decimal:
+    """As a person writes it, with commas or without. A `ValueError`: it is none."""
+    try:
+        number = Decimal(said.replace(",", ""))
+    except InvalidOperation:
+        raise ValueError(said) from None
+    if not number.is_finite():
+        raise ValueError(said)
+    return number
+
+
 def _value(f: Field, said: str) -> Any:
     try:
         if f.kind == "number":
-            number = Decimal(said.replace(",", ""))
-            if not number.is_finite():
-                raise ValueError
-            return number
+            return number_of(said)
         return date.fromisoformat(said if len(said) > 7 else f"{said}-01")
-    except (ValueError, InvalidOperation):
+    except ValueError:
         how = {
             "number": "a number such as 250.5",
             "date": "a day such as 2026-12-31",
@@ -260,7 +277,7 @@ def _together(query: Query, table: Table, rows: list[Row]) -> Found:
         at = next((i for i, c in enumerate(columns) if c.id == query.sort), None)
         if at is None:
             raise Refused(f"The rows can be sorted by: {', '.join(c.id for c in columns)}.")
-        out = in_order(out, lambda x: _bare(x[at]), query.down)
+        out = in_order(out, lambda x: bare(x[at]), query.down)
     elif by and by[0].kind in ("date", "month"):  # nobody said how: as time goes, and states as they are named
         out = in_order(out, lambda x: x[0], False)
     elif by:
@@ -268,7 +285,8 @@ def _together(query: Query, table: Table, rows: list[Row]) -> Found:
     return Found(table, columns, out[: query.limit or ROWS_MOST], len(out), query, len(rows))
 
 
-def _bare(value: Any) -> Any:
+def bare(value: Any) -> Any:
+    """A total without the word on what is not in it."""
     return value.value if isinstance(value, Without) else value
 
 

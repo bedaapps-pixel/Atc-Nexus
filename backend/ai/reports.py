@@ -18,7 +18,7 @@ from planning.search import typed
 from team.rights import may
 
 from . import papers, regular
-from .ledger import SYMBOL
+from .ledger import SYMBOL, bare_symbol
 from .makes import DAYS, NO_FILES, filled, lay, when_in_words
 from .models import Paper, Regular
 from .names import ARABIC
@@ -179,7 +179,7 @@ def _there(desk: Desk) -> dict[str, tuple[str, Mapping[str, Any]]]:
 
 
 def _named(desk: Desk, symbol: str) -> Mapping[str, Any]:
-    symbol = symbol.strip().strip("[]")
+    symbol = bare_symbol(symbol)
     if (made := desk.ledger.shown.get(symbol)) and made.get("what") == "paper":
         if there := Paper.objects.filter(user=desk.user, key=made["paper"]).only("recipe").first():
             return there.recipe
@@ -206,7 +206,7 @@ def _told(desk: Desk, recipe: Mapping[str, Any]) -> str:
     def of(kept: Mapping[str, Any]) -> str:
         key = repr(kept)
         if key not in sets:
-            sets[key] = desk.ledger.keep({**kept} | {"revision": desk.site.revision})
+            sets[key] = desk.ledger.keep(kept)
             lines.append(f"{sets[key]}: {_asked(desk, Query.of(kept))}")
         return sets[key]
 

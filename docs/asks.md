@@ -43,3 +43,5 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A037 | The eight reports in the look of A035 | 2026-12-25 | later: a change of its own |
 | A038 | A page of one's own on the dashboard, built by words and arranged | 2026-12-25 | later: after the dashboard |
 | A039 | Seen while building A033, harmless: in Settings the views after “Errors” step aside when its number arrives | 2026-12-25 | later |
+| A040 | The answer leads to the right action: the first step, whom to ask and until when | 2026-12-25 | `ahead/first.py` chooses it, with its button under the answer; the rule in `prompt.py` |
+| A041 | From going through A033 for doubled code, harmless: `.env` is written by `release.sh` and by `ai-key.sh`, each with lines of its own; `post` stands in three files of `frontend/src/api` | 2026-12-25 | later |

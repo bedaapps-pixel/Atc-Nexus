@@ -5,7 +5,7 @@ import { photoOf } from "../api/accounts";
 import { aiSettings, setLimits, setPerson, type AiPerson, type AiSettings } from "../api/ai";
 import type { ApiError } from "../api/call";
 import type { User } from "../api/session";
-import { useAct, useLoad, useView } from "../hooks";
+import { useAct, useLoad, useTold, useView } from "../hooks";
 import { wordsOf } from "../search";
 import { AI_SETTINGS as SAYS, AI_STATE, QUESTIONS } from "../words/ai";
 import { ACCOUNT_ROWS, ROLES } from "../words/team";
@@ -17,12 +17,10 @@ export function AssistantView({ user, onStop }: { user: User; onStop: (e: ApiErr
   const toast = useToast();
   const view = useView();
   const loaded = useLoad("assistant", aiSettings, onStop);
-  /** What a change of this window was answered with, until the next reading. */
-  const [told, setTold] = useState<{ of: AiSettings | null; now: AiSettings } | null>(null);
-  const data = told && told.of === loaded.data ? told.now : loaded.data;
+  const [data, setTold] = useTold(loaded);
   const { busy, fault, act } = useAct((e) => { if (e.code === "changed") loaded.again(); onStop(e); });
   const [switched, setSwitched] = useState<number | null>(null);
-  const tell = (now: AiSettings, said: string) => { setTold({ of: loaded.data, now }); toast(said); };
+  const tell = (now: AiSettings, said: string) => { setTold(now); toast(said); };
 
   const turn = (p: AiPerson, on: boolean) => {
     setSwitched(p.id);

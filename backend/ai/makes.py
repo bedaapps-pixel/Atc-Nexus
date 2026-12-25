@@ -11,7 +11,6 @@ import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import date
-from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db import transaction
@@ -29,7 +28,7 @@ from .ledger import SYMBOL
 from .models import Ask, Regular
 from .names import ARABIC
 from .papers import number
-from .query import Query, Refused, in_words, run
+from .query import Query, Refused, in_words, number_of, run
 from .tables import NAMELESS, TABLES
 from .tools import Desk, in_english, set_of, told_whole
 
@@ -98,16 +97,16 @@ def propose_alert(desk: Desk, given: Mapping[str, Any]) -> str:
     recipe = {"query": query.kept(), "column": column, "op": "", "value": "", "head": ""}
     if column:
         found = desk.ask(query)
-        at = next((c for c in found.columns if c.id == column), None)
-        if at is None or at.kind != "number":
+        at = found.at(column)
+        if at is None or found.columns[at].kind != "number":
             raise Refused(f"“{column}” is no column of numbers of this set.")
         try:
-            edge = Decimal(given["value"].replace(",", ""))
-        except InvalidOperation:
-            edge = Decimal("NaN")
-        if given["op"] not in regular.COMPARES or not edge.is_finite():
+            edge = number_of(given["value"]) if given["op"] in regular.COMPARES else None
+        except ValueError:
+            edge = None
+        if edge is None:
             raise Refused("An alert on a column needs above or below, and a number.")
-        recipe |= {"op": given["op"], "value": str(edge), "head": at.head}
+        recipe |= {"op": given["op"], "value": str(edge), "head": found.columns[at].head}
     title = _title(desk, given["title"])
     says = [("Tells you of", regular.condition_in_words(recipe)), ("Looks", "After every new plan"),
             ("Tells", "Only what was not there the time before")]  # fmt: skip

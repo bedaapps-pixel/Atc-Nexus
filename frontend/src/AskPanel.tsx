@@ -5,7 +5,8 @@ import { beneath, filled, isOpen, placeOf, question, sourceOf } from "./ai";
 import type { Asked } from "./api/ai";
 import type { Asking } from "./ask";
 import { Beneath } from "./AskShows";
-import { AI, FIRST, OTHER_PAGES, WHY } from "./words/ai";
+import { FIRST, OTHER_PAGES, WHY } from "./words/ai";
+import { AI } from "./words/ask";
 import { PAGE } from "./words/menu";
 
 /** `revision`: of the plan in use, to say when an answer speaks of another one. */
