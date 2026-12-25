@@ -89,11 +89,13 @@ test.describe("on a computer", () => {
     await expect(clear(page)).toBeVisible();
     await goes(page, "Procurement");
     await expect(page).toHaveURL(/\/procurement/);
+    await expect(page.locator(".nx-groups")).toBeVisible(); // the address is there before the page
     await page.keyboard.press("Control+K");
     await page.getByRole("option", { name: /MO Readiness/ }).first().click();
     await expect.poll(() => at(page)).toBe(was);
     await goes(page, "Procurement");
     await expect(page).toHaveURL(/\/procurement/);
+    await expect(page.locator(".nx-groups")).toBeVisible(); // the address is there before the page
     await page.locator(".nx-foot").getByRole("button", { name: /^Actions/ }).click();
     const piece = (name: RegExp) => page.locator(".nx-ring").getByRole("menuitem", { name });
     for (const name of [/^Go to/, /^MO Readiness/]) {

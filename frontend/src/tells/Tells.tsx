@@ -275,6 +275,7 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       return on.el.isConnected && !!frame && x >= frame.left && x <= frame.right && y >= Math.max(0, frame.top) && y <= Math.min(innerHeight, frame.bottom);
     };
     const place = () => {
+      if (!on.el.isConnected) return; // read again meanwhile: the card stays where it is
       const [of, row, own] = [on.el.getBoundingClientRect(), on.row.getBoundingClientRect(), box.getBoundingClientRect()];
       const line = row.height > 120 ? of : row; // a high block is not a row
       const need = own.height + 2 * GAP;
@@ -287,7 +288,7 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       // As high as the window leaves neither: then it stands beside the figure, on the side that has room.
       const wanted = side !== "beside" ? middle - own.width / 2 : of.right + GAP <= most ? of.right + GAP : of.left - GAP - own.width;
       const left = Math.max(Math.min(edge, most), Math.min(most, wanted));
-      Object.assign(box.style, { top: `${top}px`, left: `${left}px` });
+      Object.assign(box.style, { top: `${Math.max(GAP, Math.min(top, innerHeight - own.height - GAP))}px`, left: `${left}px` });
       box.dataset.side = side;
       box.style.setProperty("--at", `${Math.min(own.width - 18, Math.max(18, middle - left))}px`);
     };
