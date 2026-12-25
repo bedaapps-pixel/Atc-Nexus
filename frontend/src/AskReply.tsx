@@ -56,22 +56,22 @@ function Said({ of, answer, revision, voice, onPress, onAgain, onRate, onShare }
   const lone = !figures.length && !pieces.length && !step && !drawn.length;
   const sign = lone ? null : signOf(answer);
   return (
-    <article className="nx-reply" dir={isArabic(answer.text) ? "rtl" : "ltr"}>
-      {says && <div className="nx-reply-says" data-lone={lone || undefined}>{sign && <Status tone={sign.tone}><span className="hd-sr">{sign.label}</span></Status>}<RichText text={says} /></div>}
+    <article className="nx-answer" dir={isArabic(answer.text) ? "rtl" : "ltr"}>
+      {says && <div className="nx-answer-says" data-lone={lone || undefined}>{sign && <Status tone={sign.tone}><span className="hd-sr">{sign.label}</span></Status>}<RichText text={says} /></div>}
       {figures.length > 0 && (
-        <dl className="nx-reply-figures">
+        <dl className="nx-answer-figures">
           {figures.map((x, i) => <div key={i}><dt>{x.label}</dt><dd><bdi>{x.value}</bdi></dd>{x.note && <dd className="hd-note"><RichText text={x.note} /></dd>}</div>)}
         </dl>
       )}
       {drawn.length + tables.length > 0 && (
-        <div className="nx-reply-shows" data-two={(drawn.length > 0 && tables.length > 0) || undefined}>
+        <div className="nx-answer-shows" data-two={(drawn.length > 0 && tables.length > 0) || undefined}>
           {drawn.length > 0 && <Beneath of={of} all={drawn} onPress={onPress} />}
           {tables.map((x, i) => <Cells key={i} of={x} />)}
         </div>
       )}
-      {words.map((x, i) => <section key={i} className="nx-reply-why">{x.head && <h3>{x.head}</h3>}<RichText text={x.words} /></section>)}
-      {(step || ways.length > 0) && <section className="nx-reply-step">{step && <><h3>{step.head}</h3><RichText text={step.words} /></>}{ways}</section>}
-      {made.length > 0 && <div className="nx-reply-made" dir="ltr"><Beneath of={of} all={made} onPress={onPress} /></div>}
+      {words.map((x, i) => <section key={i} className="nx-answer-why">{x.head && <h3>{x.head}</h3>}<RichText text={x.words} /></section>)}
+      {(step || ways.length > 0) && <section className="nx-answer-step">{step && <><h3>{step.head}</h3><RichText text={step.words} /></>}{ways}</section>}
+      {made.length > 0 && <div className="nx-answer-made" dir="ltr"><Beneath of={of} all={made} onPress={onPress} /></div>}
       <Foot of={of} answer={answer} revision={revision} voice={voice} onAgain={onAgain} onRate={onRate} onShare={onShare} />
     </article>
   );
@@ -83,7 +83,7 @@ function Cells({ of: { cells } }: { of: Extract<Piece, { cells: unknown }> }) {
   const [head = [], ...rows] = cells;
   const figures = head.map((_, i) => rows.length > 0 && rows.every((row) => !row[i] || row[i].figure));
   return (
-    <div className="hd-scroll nx-reply-table" tabIndex={0} role="region" aria-label={t.table}>
+    <div className="hd-scroll nx-answer-table" tabIndex={0} role="region" aria-label={t.table}>
       <table className="hd-table hd-table-auto">
         <thead><tr>{head.map((c, i) => <th key={i} scope="col" data-figure={figures[i] || undefined}>{c.text}</th>)}</tr></thead>
         <tbody>{rows.map((row, n) => <tr key={n}>{head.map((_, i) => <td key={i} data-figure={figures[i] || undefined}><RichText text={row[i]?.text ?? ""} /></td>)}</tr>)}</tbody>
@@ -99,14 +99,14 @@ function Foot({ of, answer, revision, voice, onAgain, onRate, onShare }: Omit<Pr
   const files = (answer.plan.revision === revision ? AI.files : AI.older)(format.date(answer.plan.cutoff));
   const from = answer.about.map(sourceOf);
   return (
-    <footer className="nx-reply-foot" dir="ltr">
+    <footer className="nx-answer-foot" dir="ltr">
       {from.length === 0 ? <span className="hd-note">{files}</span> : (
         <details>
           <summary><ChevronDown aria-hidden />{files} · {format.count(from.length, AROUND.page)}</summary>
           <ul aria-label={t.takenFrom}>{from.map((x, i) => <li key={i}>{x.href ? <Link href={x.href}>{x.label}</Link> : x.label}{x.note && <span className="hd-note"> {x.note}</span>}</li>)}</ul>
         </details>
       )}
-      <div className="nx-reply-tools">
+      <div className="nx-answer-tools">
         <IconButton label={copied ? t.copied : t.copy} icon={copied ? <Check /> : <Copy />} onClick={() => void copy(plain).then(setCopied)} />
         {voice && <ReadAloud text={plain} />}
         {onAgain && <IconButton label={t.answerAgain} icon={<RotateCcw />} onClick={onAgain} />}

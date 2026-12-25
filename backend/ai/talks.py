@@ -27,6 +27,7 @@ from .models import KEPT_FOR, Ask, Share, Talk
 from .query import Refused
 from .reply import NEXT_LETTERS, TITLE_MOST, Reply
 from .tools import Desk, told_whole
+from .unnamed import Unnamed
 
 LISTED_MOST = 200
 ABOUT_MOST = 40  # things of one conversation
@@ -137,15 +138,21 @@ def listed(request: HttpRequest) -> dict[str, Any]:
         shares = shares.filter(ask__talk__about__contains=[{"kind": kind, "id": of}])
     for word in find.split():
         shares = shares.filter(Q(ask__talk__title__icontains=word) | Q(ask__question__icontains=word))
+    unnamed = Unnamed()
     return {
-        "talks": [_row(x) for x in rows.defer("said", "ledger", "words")[:LISTED_MOST]],
+        "talks": [_row(x, unnamed) for x in rows.defer("said", "ledger", "words")[:LISTED_MOST]],
         "shared": [_shared(x) for x in shares.order_by("-pk")[:LISTED_MOST]],
     }
 
 
-def _row(x: Talk) -> dict[str, Any]:
-    return {"key": x.key, "title": x.title, "says": x.says, "at": x.last_at, "pinned": x.pinned_at is not None,
-            "open": x.open, "about": x.about}  # fmt: skip
+def _row(x: Talk, unnamed: Unnamed) -> dict[str, Any]:
+    return {"key": x.key, "title": title_of(x, unnamed), "says": unnamed.of(x.says), "at": x.last_at,
+            "pinned": x.pinned_at is not None, "open": x.open, "about": unnamed.things(x.about)}  # fmt: skip
+
+
+def title_of(x: Talk, unnamed: Unnamed) -> str:
+    """What a person typed is theirs, also when it names a material that is excluded now."""
+    return unnamed.of(x.title) if x.title_by == Talk.TitleBy.ANSWER else x.title
 
 
 def _shared(x: Share) -> dict[str, Any]:
@@ -186,11 +193,11 @@ def change(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
 # ------------------------------------------------------------------ an answer for a colleague
 
 
-def for_others(answer: Mapping[str, Any]) -> dict[str, Any]:
+def for_others(answer: Mapping[str, Any], unnamed: Unnamed) -> dict[str, Any]:
     """The answer as somebody else sees it."""
     places = {k: v for k, v in answer["places"].items() if v.get("what") not in HIDDEN}
     text = SYMBOL.sub(lambda m: m[0] if m[1] in places else "", answer["text"])
-    return {**answer, "text": text, "places": places, "next": []}
+    return unnamed.of({**answer, "text": text, "places": places, "next": []})
 
 
 def _may_get(user: User) -> list[User]:
@@ -251,7 +258,7 @@ def shared(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
     x = there.ask
     return {"by": x.talk.user.shown, "ask": {
         "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": "",
-        "answer": for_others(x.answer), "why": "", "good": None, "did": {},
+        "answer": for_others(x.answer, Unnamed(but=x.question)), "why": "", "good": None, "did": {},
     }}  # fmt: skip
 
 

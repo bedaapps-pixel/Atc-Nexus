@@ -86,26 +86,26 @@ export function AskPanel({ asking, revision, onStop }: { asking: Asking; revisio
   return (
     <>
     {!full && <AssistantGrip />}
-    <aside ref={panel} className="hd-assistant nx-ask" data-full={full || undefined} aria-labelledby={id} onKeyDown={keys}>
+    <aside ref={panel} className="hd-assistant nx-chat" data-full={full || undefined} aria-labelledby={id} onKeyDown={keys}>
       {full && (
-        <section className="nx-ask-side" aria-label={TALKS.title}>
+        <section className="nx-chat-side" aria-label={TALKS.title}>
           <header className="hd-assistant-head"><h2 className="hd-title-2 hd-grow hd-clip">{TALKS.title}</h2>{fresh}</header>
           {list}
         </section>
       )}
-      <div className="nx-ask-main">
+      <div className="nx-chat-main">
         <header className="hd-assistant-head">
           {(full || !some || inside) && <Sparkles aria-hidden />}
           <h2 id={id} className="hd-title-2 hd-grow hd-clip" dir="auto" title={title}>{inside ? TALKS.title : title}</h2>
           {inside ? fresh : <>
-            {!full && <Button className="nx-ask-list" variant="quiet" icon={<MessagesSquare />} onClick={() => setListed(true)}>{TALKS.open}</Button>}
+            {!full && <Button className="nx-chat-list" variant="quiet" icon={<MessagesSquare />} onClick={() => setListed(true)}>{TALKS.open}</Button>}
             {some && !full && <IconButton label={TALKS.fresh} icon={<SquarePen />} onClick={begins} />}
           </>}
-          {!small && <IconButton className="nx-ask-full" label={full ? TALKS.beside : TALKS.full} icon={full ? <Minimize2 /> : <Maximize2 />} onClick={() => asking.onFull(!full)} />}
+          {!small && <IconButton className="nx-chat-full" label={full ? TALKS.beside : TALKS.full} icon={full ? <Minimize2 /> : <Maximize2 />} onClick={() => asking.onFull(!full)} />}
           <IconButton label={inside ? TALKS.back : t.close} icon={<X />} onClick={() => (inside ? setListed(false) : asking.onOpen(false))} />
         </header>
         {inside && list}
-        <div className="nx-ask-talk" hidden={inside}>
+        <div className="nx-chat-talk" hidden={inside}>
           <Log turns={`${talk?.key} ${asks.length} ${last?.state} ${last?.doing} ${sending?.key} ${sending?.fault}`} of={talk?.key ?? shared?.ask.key ?? ""}>
             {asking.coming && <p className="hd-row hd-muted"><span className="hd-spin" aria-hidden /> {t.loading}</p>}
             {!some && !asking.coming && (
@@ -179,7 +179,7 @@ function Log({ turns, of, children }: { /** Changes with whatever is new. */ tur
   });
   useLayoutEffect(() => follows(), [turns, of]);
   return (
-    <div className="nx-ask-log">
+    <div className="nx-chat-log">
       <div ref={list} className="hd-assistant-list" role="log" aria-label={t.conversation} tabIndex={0} onScroll={({ currentTarget: el }) => setAway(el.scrollHeight - el.scrollTop - el.clientHeight > NEAR)}>{children}</div>
       {away && <Button className="hd-assistant-down" icon={<ArrowDown />} onClick={down}>{t.latest}</Button>}
     </div>

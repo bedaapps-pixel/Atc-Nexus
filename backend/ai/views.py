@@ -104,7 +104,7 @@ def _shown(x: Ask, unnamed: Unnamed) -> dict[str, Any] | None:
     if not x.answer:
         return x.answer
     places = {k: {n: v for n, v in p.items() if n != "give"} for k, p in x.answer["places"].items()}
-    return unnamed.of(x.answer | {"places": places})
+    return unnamed.of(x.answer | {"places": places, "next": unnamed.questions(x.answer.get("next", []))})
 
 
 @call("POST", right="assistant")

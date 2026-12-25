@@ -11,7 +11,7 @@ import pytest
 from django.utils import timezone
 
 from ahead.models import Line, Promise, Reply
-from ai.models import Ask, Regular, Talk
+from ai.models import Ask, Regular, Share, Talk
 from ai.query import Query
 from nexus.urls import urlpatterns
 from planning.models import Excluded, Material, Receipt, Site, User
@@ -35,6 +35,7 @@ NAMES_IT = {  # the list of what is excluded, what was done, and the search in t
 NOT_ABOUT_MATERIALS = {
     "api/me", "api/rules", "api/accounts", "api/people", "api/people/<int:pk>/photo", "api/faults", "api/health",
     "api/views", "api/me/profile", "api/views/reports", "api/ring", "api/ai/settings",
+    "api/ai/answers/<uuid:key>/people",
 }  # fmt: skip
 # A file that was made before is what it was on its day, like one that somebody took to their own computer.
 MADE_BEFORE = {f"api/ai/papers/<uuid:key>.{x}" for x in ("xlsx", "pdf", "pptx")}
@@ -126,7 +127,9 @@ def asked(c, before):
         "api/notices": [("notices", {})],
         "api/ai": [("ai", {})],
         "api/ai/mine": [("ai/mine", {})],
+        "api/ai/talks": [("ai/talks", q) for q in ({}, {"find": "short"}, {"kind": "material", "id": f"{CODE}|{UNIT}"})],
         "api/ai/talks/<uuid:key>": [(f"ai/talks/{before['talk']}", {})],
+        "api/ai/answers/<uuid:key>": [(f"ai/answers/{before['shared']}", {})],
         "api/morning": [("morning", {})],
         "api/likely": [("likely", {})],
         "api/orders/<int:n>/rescue": [(f"orders/{n}/rescue", {}) for n in of_order],
@@ -136,23 +139,32 @@ def asked(c, before):
     }  # fmt: skip
 
 
-def said_before(user):
-    """An answer of the assistant with its name, its description under a bar and a figure of it; an alert about it
-    alone, and what that one told."""
+def said_before(user, other):
+    """An answer of the assistant with its name, its description under a bar and a figure of it, in a conversation that
+    is called after it; the same from a colleague; an alert about it alone, and what that one told."""
     places = {
         "M1": {"kind": "material", "label": CODE, "name": NAME, "uom": UNIT},
         "a1": {"value": 5, "kind": "number", "unit": UNIT, "of": f"Shortage, {CODE}"},
         "c1": {"title": f"{CODE} and more", "labels": [NAME, "Wire"], "series": [], "kind": "bars"},
     }
-    answer = {"text": "[[M1]] lacks [[a1]]. [[c1]]", "places": places, "about": [{"shown": f"Code is {CODE}"}]}
-    talk = Talk.objects.create(user=user)
-    Ask.objects.create(talk=talk, key=uuid.uuid4(), question="What is short?", state=Ask.State.DONE, answer=answer)
+    answer = {"text": "[[M1]] lacks [[a1]]. [[c1]]", "places": places, "about": [{"shown": f"Code is {CODE}"}],
+              "next": [f"Who brings {CODE}?", "What is late?"]}  # fmt: skip
+    named = {"title": f"{CODE} is short", "title_by": Talk.TitleBy.ANSWER, "says": f"{CODE} lacks 5 {UNIT}."}
+    named |= {"about": [{"kind": "material", "id": f"{CODE}|{UNIT}"}, {"kind": "order", "id": "P/MO/00001"}]}
+    asks = [
+        Ask.objects.create(
+            talk=Talk.objects.create(user=of, **named), key=uuid.uuid4(), question="What is short?",
+            state=Ask.State.DONE, answer=answer,
+        )
+        for of in (user, other)
+    ]  # fmt: skip
+    Share.objects.create(ask=asks[1], to=user)
     query = Query("materials", where=(("code", "is", (CODE,)),)).kept()
     recipe = {"query": query, "column": "", "op": "", "value": "", "head": ""}
     Regular.objects.create(user=user, key=uuid.uuid4(), kind=Regular.Kind.ALERT, title="It is short", recipe=recipe)
     tell = {"title": "It is short", "table": "materials", "cutoff": "2026-12-01"}
     from_nexus(user, ALERT, timezone.now(), names=[CODE, "RM-02"], new=2, all=2, **tell)
-    return talk.key
+    return asks[0].talk.key, asks[1].key
 
 
 def written_before(user):
@@ -253,7 +265,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     r = post(other, "/api/tasks", **task)
     assert r.status_code == 200 and "names" not in r.json()["then"], r.json()
     given["step"] = r.json()["id"]
-    talk = said_before(User.objects.get(pk=me))
+    talk, shared = said_before(User.objects.get(pk=me), User.objects.get(username="ann"))
     reply = written_before(User.objects.get(pk=me))
     send(c, files(hold=[stock_row("RM-01", 1)], stock=in_stock(30)))  # ten times as much: that looks odd
     before = {
@@ -264,6 +276,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         "pair": pair["pair"],
         "tasks": given.values(),
         "talk": talk,
+        "shared": shared,
         "reply": reply,
         "upload": work().pk,
     }
@@ -309,6 +322,10 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     told, given_to = (x["of"] for x in get(c, "notices")["rows"])
     assert (told["names"], told["new"], told["all"]) == (["RM-02"], 1, 1) and given_to == {"due": None}
     assert SIGN in str(get(c, "excluded")).lower() and SIGN in str(get(c, "activity")).lower()
+    # A conversation keeps its place, about what else it speaks of, and asks nothing that would name it.
+    row = get(c, "ai/talks")["talks"][0]
+    assert row["title"] == "an excluded material is short" and [x["kind"] for x in row["about"]] == ["order"]
+    assert get(c, f"ai/talks/{talk}")["asks"][0]["answer"]["next"] == ["What is late?"]
     # An old window cannot change a task that is not there, nor read its notice: both come back as they were.
     kept = [*Task.objects.order_by("pk").values()], TaskLine.objects.count()
     for kind in ("material", "delivery", "step"):

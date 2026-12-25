@@ -43,6 +43,14 @@ class Unnamed:
             value = value | {"open": None}
         return {k: self.of(v) for k, v in value.items()}
 
+    def things(self, there: list[dict[str, str]]) -> list[dict[str, str]]:
+        """Orders, materials and suppliers as the pages name them, without such a material."""
+        return there if self.codes is None else [x for x in there if not self._leads_to({"key": x["id"], **x})]
+
+    def questions(self, there: list[str]) -> list[str]:
+        """What may be asked next: one that would name it is not offered."""
+        return [x for x in there if self.of(x) == x]
+
     def _leads_to(self, page: dict[str, Any]) -> bool:
         return page.get("kind") == "material" and bool(self.codes.fullmatch(page["key"].rpartition("|")[0]))
 
