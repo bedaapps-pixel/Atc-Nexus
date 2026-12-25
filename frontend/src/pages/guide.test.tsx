@@ -18,11 +18,17 @@ import { FAULTS } from "../words/faults";
 import { ADMIN, ASK, COLOURS, EVERYONE, GUIDE, TEAM, TONES, type Topic } from "../words/guide";
 import { HANDS } from "../words/hands";
 import { KEPT } from "../words/kept";
+import { HABITS, LIKELY } from "../words/likely";
 import { ACCOUNT, EXPORT, PAGE } from "../words/menu";
+import { MORNING } from "../words/morning";
+import { ODD } from "../words/odd";
 import { ASK_WHY, SAY_WHY, WHAT_TO_DO } from "../words/orders";
 import { CRITICAL, HEADS, OVERDUE } from "../words/overview";
+import { REPLY } from "../words/reply";
+import { RESCUE } from "../words/rescue";
 import { TITLE as RULES } from "../words/rules";
 import { BACK, FORM, LIST } from "../words/settings";
+import { VOICE } from "../words/voice";
 import { ROLE } from "../words";
 
 let rights: Right[] | undefined;
@@ -54,7 +60,7 @@ beforeEach(() => {
   rights = undefined;
   data = undefined;
 });
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const topics = [...EVERYONE, ...ADMIN];
 const says = [...topics.flatMap((t) => t.steps), COLOURS.more].flatMap((s) => s.says);
@@ -89,12 +95,27 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "when it comes", go: async () => { open("/reports/mine"); await press(like(ASK.time)); }, press: [ASK.asked] },
   { it: "the settings of the assistant", go: () => open("/settings/assistant"), press: [ASK.save], stands: [ASK.month, ASK.day, ASK.who] },
   { it: "Overview", go: () => open("/overview"), stands: [HEADS.orders, HEADS.materials, CRITICAL.label, OVERDUE.label] },
+  { it: "the morning", go: () => open("/overview"), stands: [MORNING.changed, MORNING.worst, MORNING.start] },
+  {
+    it: "a spoken question and its answer",
+    go: async () => {
+      vi.stubGlobal("webkitSpeechRecognition", class { start() {} stop() {} abort() {} });
+      vi.stubGlobal("speechSynthesis", Object.assign(new EventTarget(), { getVoices: () => [{ lang: "en-US", localService: true }], cancel: () => undefined }));
+      vi.spyOn(navigator, "vendor", "get").mockReturnValue("Apple Computer, Inc.");
+      open("/overview", "voice");
+      await press(like(ASK.open));
+      await userEvent.type(await screen.findByRole("textbox", { name: /question/i }), "Which suppliers hold the most orders?{Enter}");
+      await canPress(VOICE.read);
+      await press(like(VOICE.speak));
+    },
+    press: [VOICE.finish, VOICE.read],
+  },
   { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
   {
     it: "the panel of an order that waits",
     go: () => open(to.order(ORDERS.find((r) => r.status === "short")!.ref)),
     stands: [WHAT_TO_DO, HANDS.title],
-    press: [HANDS.open],
+    press: [HANDS.open, RESCUE.open],
   },
   {
     it: "an order that did not start",
@@ -105,7 +126,9 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     press: [ASK_WHY.other, SAY_WHY("…")],
   },
   { it: "Procurement", go: () => open("/procurement"), press: [VIEWS[0].label, ACTIONS.late.label, ACTIONS.purchase.label, COPY.open, COPY.request, UNASSIGNED.label], stands: [ACTIONS.verify.label] },
-  { it: "the panel of a supplier", go: async () => { open("/procurement"); await userEvent.click((await screen.findAllByRole("button", { name: like(COPY.open) }))[0]!); }, press: [COPY.message] },
+  { it: "the panel of a supplier", go: async () => { open("/procurement"); await userEvent.click((await screen.findAllByRole("button", { name: like(COPY.open) }))[0]!); }, press: [COPY.message, REPLY.open] },
+  { it: "Likely late", go: () => open(to.procurement({ view: "likely" })), press: [LIKELY.tab], stands: [LIKELY.risk, HABITS.title] },
+  { it: "new files that look odd", go: () => open("/data", "files"), press: [ODD.right], stands: [ODD.what] },
   { it: "Settings", go: () => open("/settings", "excluded"), press: [LIST.title, LIST.add, BACK.button, RULES, ACTIVITY.title, FAULTS.title] },
   {
     it: "the form that excludes",

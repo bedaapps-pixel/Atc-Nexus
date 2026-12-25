@@ -38,6 +38,8 @@ const RELEASED = {
   reply: true,
   /** “What looks odd” in new files, on Data. */
   odd: true,
+  /** “Likely late”, the third view of Procurement. */
+  likely: true,
   /** The microphone of Ask AI. A Super Admin opens it in its settings. */
   voice: true,
 };

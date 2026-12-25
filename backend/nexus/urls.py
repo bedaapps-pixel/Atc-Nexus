@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from ahead import morning, odd, replies, rescue
+from ahead import likely, morning, odd, replies, rescue
 from ai import views as ai
 from planning import (
     buying,
@@ -121,6 +121,8 @@ urlpatterns = [
     path("api/ai/voice", ai.set_voice),
     path("api/ai/people/<int:pk>", ai.switch),
     path("api/morning", morning.morning),
+    path("api/likely", likely.likely),
+    path("api/likely.xlsx", likely.likely_excel),
     path("api/health", views.health),
     re_path(r"^api/(?P<rest>.*)$", views.unknown),
     re_path(r"^.*$", views.page),
