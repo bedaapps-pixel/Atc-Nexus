@@ -344,8 +344,10 @@ def test_l012_the_server_can_let_a_new_browser_in():
     call_command("account", "ANN", "--let-in", stdout=io.StringIO())
     assert at("10.0.9.9", password=PASSWORD).status_code == 200
     assert SignInTry.objects.filter(name="omar").count() == 10
+    with pytest.raises(CommandError):
+        call_command("account", "ann", "--let-in", "--may-not-publish")
     User.objects.update(is_active=False)
-    for wrong in (("nobody", "--let-in"), ("ann", "--let-in"), ("ann", "--let-in", "--may-not-publish")):
+    for wrong in (("nobody", "--let-in"), ("ann", "--let-in")):
         with pytest.raises(CommandError):
             call_command("account", *wrong)
     assert User.objects.get(username="ann").may_publish
@@ -367,6 +369,28 @@ def test_l012_an_unusual_letter_does_not_tell_who_has_an_account(stored):
         for _ in range(5):
             assert at("10.0.0.1", name.replace("s", "ſ")).status_code == 401
         refused(at("10.0.0.1", name), "wait", 429)
+
+
+def test_l012_a_name_is_counted_in_one_form_everywhere(monkeypatch):
+    """The sign of Kelvin is a “k” for the database, and “Kim” is stored with a capital."""
+    c = person("Kim")
+    for name in ("kim", "kai"):
+        for _ in range(5):
+            assert at("10.0.0.1", name.replace("k", "\u212a")).status_code == 401
+        refused(at("10.0.0.1", name), "wait", 429)
+    away = {"X-Forwarded-For": "10.0.0.1"}
+    body = json.dumps({"old": PASSWORD, "new": "Another-good-one"})
+    refused(c.post("/api/password", body, content_type="application/json", headers=away), "wait", 429)
+
+    call_command("account", "kim", "--let-in", stdout=io.StringIO())
+    assert set(SignInTry.objects.values_list("name", flat=True)) == {"kai"}
+    at("10.0.0.1", "KIM")
+    assert at("10.0.0.1", "kIM", PASSWORD).status_code == 200  # and the right one takes the wrong one back
+    assert set(SignInTry.objects.values_list("name", flat=True)) == {"kai"}
+    at("10.0.0.1", "KIM")
+    monkeypatch.setattr("sys.stdin", io.StringIO("A-First-Word-2030\n"))
+    call_command("account", "Kim", stdout=io.StringIO())
+    assert set(SignInTry.objects.values_list("name", flat=True)) == {"kai"}
 
 
 @pytest.mark.parametrize("letter", ["ß", "ΐ", "İ", "x"])
