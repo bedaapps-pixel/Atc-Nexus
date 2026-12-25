@@ -1417,7 +1417,7 @@ a.nx-over-bar:hover {
     grid-template-columns: minmax(0, 1fr) 350px;
   }
   .nx-band {
-    grid-template-columns: 306px 1fr;
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 12px;
   }
   .nx-hero strong {
@@ -1427,7 +1427,7 @@ a.nx-over-bar:hover {
     white-space: nowrap;
   }
   .nx-trend svg {
-    inline-size: 104px;
+    inline-size: 98px;
   }
   .nx-ifs label {
     grid-template-columns: 18px minmax(0, 1fr) 40px 58px;
@@ -1471,7 +1471,7 @@ a.nx-over-bar:hover {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1250px) {
   .nx-band {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;

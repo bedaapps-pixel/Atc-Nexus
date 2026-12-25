@@ -67,7 +67,8 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
     );
     const given = board && { board, group, months: lengths(data).orders, view, pressed: behind, onStop };
     return (
-      <div className="nx-scroll nx-over" aria-busy={busy || drawn.busy} data-old={old || undefined}>
+      // Without an order nothing in it takes the keyboard, so the page itself does: it is longer than a phone.
+      <div className="nx-scroll nx-over" {...(count ? {} : { tabIndex: 0, role: "group", "aria-label": "Overview" })} aria-busy={busy || drawn.busy} data-old={old || undefined}>
         <p className="hd-note">{COVERS(orders!, orders === materials ? undefined : materials, typeof lengths(data).orders !== "number")}</p>
         {!given ? (
           <>
@@ -309,7 +310,7 @@ function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpe
   return (
     <Box id={id} className="nx-groups-of" title={GROUPS_OF.label} note={GROUPS_OF.order}>
       {!groups.length ? (
-        <Empty title={CHART.empty} />
+        <Empty title={GROUPS_OF.empty} />
       ) : (
         <ul className="nx-group-bars">
           {groups.map(({ name, all, parts }) => (

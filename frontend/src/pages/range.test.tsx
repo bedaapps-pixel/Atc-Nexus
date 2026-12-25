@@ -63,7 +63,7 @@ describe("the choice", () => {
   it("asks for the range, and for nothing new without one", async () => {
     open("/overview?from=2027-01&months=2");
     await screen.findByText(/^January 2027 to February 2027/);
-    expect(asked.filter((a) => a.url.startsWith("/api/overview")).map((a) => a.url)).toEqual(["/api/overview?revision=7&from=2027-01&months=2"]);
+    expect(asked.filter((a) => a.url.startsWith("/api/overview?")).map((a) => a.url)).toEqual(["/api/overview?revision=7&from=2027-01&months=2"]);
     cleanup();
     asked.length = 0;
     open("/overview");
@@ -102,11 +102,12 @@ describe("every link is of the range", () => {
     open("/overview?from=2027-01&months=2");
     await screen.findByText(/^January 2027 to February 2027/);
     const page = document.querySelector(".nx-over")!;
+    await screen.findByRole("region", { name: /for one answer/ });
     const links = [...page.querySelectorAll<HTMLAnchorElement>("a[href]")];
     expect(links.length).toBeGreaterThan(15);
     expect(links.filter((a) => !a.href.includes("from=2027-01&months=2"))).toEqual([]);
     let seen = 0;
-    for (const a of links.filter((x) => x.matches(".nx-over-card, .nx-over-bar"))) {
+    for (const a of links.filter((x) => x.matches(".nx-band-n"))) {
       const at = new URL(a.href, "http://nexus").searchParams;
       const rows = a.pathname === "/orders"
         ? plant.list(JANUARY, 7).rows.filter((r) => r.status === at.get("view")).length

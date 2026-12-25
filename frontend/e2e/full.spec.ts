@@ -127,7 +127,7 @@ test("Escape empties the search and closes a menu before it leaves the window, a
   // The search of all pages leads to another one, which stands in its frame.
   await page.keyboard.press("Control+k");
   await page.getByRole("dialog").getByRole("option", { name: "Overview" }).click();
-  await expect(page.locator(".nx-over-card").first()).toBeVisible();
+  await expect(page.locator(".nx-band")).toBeVisible();
   await expect(page.getByRole("navigation").first()).toBeVisible();
   await page.goBack();
   await expect(full(page)).toBeVisible();

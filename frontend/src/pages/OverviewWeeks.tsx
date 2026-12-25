@@ -45,7 +45,7 @@ export function ByWeek({ board, group, months, view, pressed, onStop }: ViewProp
           <span className="hd-note">{[before > 0 && WEEKS.before(format.number(before), before === 1, format.date(addDays(weeks[0]!.last, 1))), left > 0 && WEEKS.left(format.count(left, ORDERS), left === 1)].filter(Boolean).join(" ")}</span>
         </header>
         {!come || come.weeks.length !== weeks.length ? (
-          error && !busy ? <Failed title="The weeks could not be read" onRetry={again}>{error.message}</Failed> : <div className="nx-hz"><Loading rows={12} /></div>
+          error && !busy ? <Failed title="The weeks could not be read" onRetry={again}>{error.message}</Failed> : <div className="nx-hz" style={{ minBlockSize: LEAST }}><Loading rows={12} /></div>
         ) : table ? (
           <Table weeks={weeks} lanes={lanes} come={come} label={WEEKS.week} />
         ) : (
@@ -64,7 +64,7 @@ export function ByWeek({ board, group, months, view, pressed, onStop }: ViewProp
 function Table({ weeks, lanes, come, label }: { weeks: Week[]; lanes: Lanes; come: Weeks; label: string }) {
   const { format } = useHadi();
   return (
-    <div className="hd-scroll nx-over-rows nx-hz" tabIndex={0} role="region" aria-label={label}>
+    <div className="hd-scroll nx-over-rows nx-hz" tabIndex={0} role="group" aria-label={label}>
       <table className="hd-table hd-table-auto">
         <thead><tr>{WEEKS.heads.map((h, i) => <th key={h} scope="col" data-kind={i ? "number" : undefined}>{h}</th>)}</tr></thead>
         <tbody>
@@ -87,6 +87,8 @@ const STEPS = [0, 0.25, 0.5, 0.75];
 const stepOf = (share: number) => STEPS.findLastIndex((s) => share > s) + 1;
 /** Over the lanes stand the months; between two lanes is room for the next one's words; right of the last week its figures. */
 const [HEAD, BETWEEN, END] = [34, 26, 66];
+/** The drawing is as high as the one of the other view, so that nothing under it moves when it comes. */
+const LEAST = 600;
 /** No week is narrower, however many there are: then they move in their own frame. */
 const NARROW = 22;
 
@@ -114,7 +116,8 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   const row = tight ? 40 : 21;
   const heat = groups.length * row;
   const fixed = HEAD + heat + 5 * (BETWEEN + OVER) - 18;
-  const height = Math.max(high, fixed + 330);
+  const least = Math.max(LEAST, fixed + 330);
+  const height = Math.max(high, least);
   const rest = height - fixed;
   const width = Math.max(room, SIDE + PEN + weeks.length * NARROW + END);
   const step = (width - SIDE - PEN - END) / weeks.length;
@@ -162,7 +165,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   const bar = (i: number, top: number, h: number, high: number) => ({ x: mid(i) - wide / 2, width: wide, y: top + h - high, height: high });
   return (
     <>
-      <div className="nx-hz" ref={box} style={{ minBlockSize: fixed + 330 }}>
+      <div className="nx-hz" ref={box} style={{ minBlockSize: least }}>
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0} aria-label={WEEKS.week} aria-valuemin={0} aria-valuemax={last} aria-valuenow={at} aria-valuetext={says(at)} onKeyDown={key} onPointerLeave={() => setOver(null)}>
           {weeks.map((w, i) => w.first && (i === 0 || w.first.slice(0, 7) !== weeks[i - 1]!.first?.slice(0, 7)) && (
             <g key={w.first}><text className="nx-says" x={x(i) + 2} y={12}>{format.monthShort(w.first)}</text>{i > 1 && <line className="nx-month" x1={x(i)} x2={x(i)} y1={2} y2={foot} />}</g>
@@ -270,7 +273,7 @@ function OneWeek({ board, starts, at, months, late, plant, onAt, onAll, onStop }
         <h2 id={id}>{nameWeek(weeks[at]!, format)}</h2>
         <span className="hd-end"><Button variant="quiet" disabled={at === 0} onClick={() => onAt(at - 1)}>{WEEKS.earlier}</Button><Button variant="quiet" disabled={at === weeks.length - 1} onClick={() => onAt(at + 1)}>{WEEKS.later}</Button></span>
       </header>
-      <div className="nx-over-rows" tabIndex={0} role="region" aria-labelledby={id} aria-busy={busy} data-old={old || undefined}>
+      <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy} data-old={old || undefined}>
         <Block title={ONE_WEEK.held} n={held.length} none={starts.length ? ONE_WEEK.allHave(starts.length) : ONE_WEEK.noneStart}>
           {names.data ? <ul>{names.data.map((r) => <OrderLine key={r.n} of={r} months={months} />)}</ul> : names.error ? <Failed title="The orders could not be read" onRetry={names.again}>{names.error.message}</Failed> : <Loading rows={3} />}
         </Block>

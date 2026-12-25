@@ -39,8 +39,9 @@ export function OrderList({ behind, board, months, onClose, onStop }: { behind: 
   const head = useRef<HTMLHeadingElement>(null);
   const from = useRef<Element | null>(null);
   useEffect(() => {
-    if (!document.activeElement || document.activeElement === document.body) return; // it came with the address
-    from.current = document.activeElement;
+    const now = document.activeElement;
+    if (!now || now === document.body) return; // it came with the address
+    if (now !== head.current) from.current = now;
     head.current?.focus();
   }, []);
   const close = () => {
@@ -55,7 +56,7 @@ export function OrderList({ behind, board, months, onClose, onStop }: { behind: 
         <span className="hd-end"><Button variant="quiet" onClick={close}>{LISTED.close}</Button></span>
         <span className="hd-note">{format.count(rows.length, ORDERS)}, {LISTED.order}</span>
       </header>
-      <div className="nx-over-rows" tabIndex={0} role="region" aria-labelledby={id} aria-busy={busy}>
+      <div className="nx-over-rows" tabIndex={0} role="group" aria-labelledby={id} aria-busy={busy}>
         {data && <ul>{data.map((r) => <OrderLine key={r.n} of={r} months={months} />)}</ul>}
         {error && !busy ? <Failed title="The orders could not be read" onRetry={again}>{error.message}</Failed> : !data && rows.length > 0 && <Loading rows={8} />}
         {data && left > 0 && <Button variant="quiet" busy={busy} onClick={() => setFirst(first + SOME)}>{LISTED.more(Math.min(SOME, left))}</Button>}

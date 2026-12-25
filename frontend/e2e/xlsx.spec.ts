@@ -58,7 +58,7 @@ test("the readiness chart: all groups, one, and the orders without a group, each
     ["-", "No product group", rows.filter((r) => !r.group).length],
   ] as const) {
     await page.goto(`/overview?${new URLSearchParams({ months: "6", ...(group && { group }) })}`);
-    await expect(page.locator(".nx-over-card").first()).toBeVisible();
+    await expect(page.locator(".nx-band")).toBeVisible();
     if (!count) continue; // nothing to write
     const [file, notes] = await written(page, "Readiness Chart");
     expect([file.length, notes.Shown], shown).toEqual([count, shown]);

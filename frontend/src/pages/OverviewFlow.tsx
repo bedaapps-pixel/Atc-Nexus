@@ -283,7 +283,7 @@ function Matrix({ flow, words, label }: { flow: Flow; words: ChartProps["words"]
   const [, states, last] = flow.columns;
   const cell = (n: FlowNode, part: Part) => flow.ribbons.filter((r) => r.to === n.id && r.part === part).reduce((sum, r) => sum + r.rows.length, 0);
   return (
-    <div className="hd-scroll nx-over-rows" tabIndex={0} role="region" aria-label={label}>
+    <div className="hd-scroll nx-over-rows" tabIndex={0} role="group" aria-label={label}>
       <table className="hd-table hd-table-auto">
         <thead><tr><th scope="col">{FLOW.columns[2]}</th>{states.map((s) => <th key={s.id} scope="col" data-kind="number">{PART[s.part!].short}</th>)}<th scope="col" data-kind="number">{FLOW.all}</th></tr></thead>
         <tbody>

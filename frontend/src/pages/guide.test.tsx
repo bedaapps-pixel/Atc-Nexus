@@ -75,7 +75,7 @@ const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, 
 /** Where each word is, and what has to be done to get there. */
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
   { it: "the menu", go: () => open("/overview"), press: Object.values(PAGE) },
-  { it: "Overview", go: () => open("/overview"), stands: [STATE.ready.label, WAYS.answers, WAYS.weeks, WHAT_IF.label, WHAT_IF.write, CRITICAL.label, OVERDUE.label] },
+  { it: "Overview", go: () => open("/overview"), stands: [STATE.ready.label, WAYS.answers, WAYS.weeks, WHAT_IF.label, CRITICAL.label, OVERDUE.label] },
   { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
   {
     it: "the panel of an order that waits",

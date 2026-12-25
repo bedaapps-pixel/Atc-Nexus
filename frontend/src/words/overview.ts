@@ -114,6 +114,7 @@ export const CHART = {
 export const GROUPS_OF = {
   label: "Product groups",
   order: "where their orders stand",
+  empty: "No product group has an open order",
   ready: (n: string, of: string) => `${n} of ${of} ready`,
 };
 export const WEEKS = {
