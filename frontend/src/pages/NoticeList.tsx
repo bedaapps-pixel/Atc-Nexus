@@ -1,6 +1,8 @@
 import { Button, Empty, Failed, Loading, useHadi } from "hadi-ui";
+import { use } from "react";
 import { Link } from "react-router";
 import type { Notice } from "../api/notices";
+import { OpenAsk } from "../ask";
 import type { useNotices } from "../Bell";
 import { NOTICES, saysOfNotice } from "../words/notices";
 
@@ -30,14 +32,17 @@ export function NoticeList({ of, onMore }: { of: ReturnType<typeof useNotices>; 
 
 function One({ n, onOpen }: { n: Notice; onOpen: () => void }) {
   const { format } = useHadi();
+  const ask = use(OpenAsk);
   const { title, body, href } = saysOfNotice(n, format);
-  return (
-    <Link to={href} onClick={onOpen}>
+  const says = (
+    <>
       <span className="nx-notice-head">
         {n.read ? <span>{title}</span> : <b><span className="hd-sr">{NOTICES.unread}: </span>{title}</b>}
         <time className="hd-note" dateTime={n.at}>{format.time(n.at)}</time>
       </span>
       {body && <span className="hd-note">{body}</span>}
-    </Link>
+    </>
   );
+  if (n.kind === "shared") return <button type="button" onClick={() => { onOpen(); ask?.show({ answer: n.of.ask }); }}>{says}</button>;
+  return <Link to={href} onClick={onOpen}>{says}</Link>;
 }

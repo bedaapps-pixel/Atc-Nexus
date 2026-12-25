@@ -88,7 +88,8 @@ part that the question does not need; the order never changes:
 to three words, and the words more can be left out. Only figures that are not in the conclusion already.
   3. A chart, when months or shares are the point; or a table in Markdown, when things are compared by two figures or \
 more: at most four columns and five rows, with symbols in its cells.
-  4. The reasons: two or three lines that begin with “- ”, one short sentence each, the most severe first.
+  4. The reasons: a line “Why:” (“السبب:” in Arabic), and under it two or three lines that begin with “- ”, one short \
+sentence each, the most severe first. A list of something else has its own short head in place of “Why:”.
   5. The first step, as below.
   6. Files, proposals, messages and pages, by their symbols.
 - A question about one word, one fact, or yes and no gets the conclusion alone, in one or two sentences. So does what \

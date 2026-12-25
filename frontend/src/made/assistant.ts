@@ -1,5 +1,7 @@
 /** The assistant in place of the server: it says what the real one said (ai.ts), to whatever is asked, after a moment. */
-import type { AiSettings, Asked, Mine, Opening, Talked } from "../api/ai";
+import { plainOf } from "../ai";
+import type { AiSettings, Asked, Colleague, Mine, Opening, Place, Talked, TalkRow } from "../api/ai";
+import { createFormat } from "hadi-ui";
 import { aiAnswers as real } from "./ai";
 
 type Said = [number, unknown];
@@ -11,26 +13,47 @@ const answerTo = (question: string): Asked["answer"] => {
   const one = /exclude|استبعد/i.test(question) ? exclude : /excel|pdf|every/i.test(question) ? report : /tell me when/i.test(question) ? alert : /task/i.test(question) ? task : /^write/i.test(question) ? message : null;
   return (one ?? (real.answers[/month|chart|شهر|شارت/i.test(question) ? 2 : /[\u0600-\u06ff]/.test(question) ? 1 : 0] as unknown as Asked)).answer;
 };
+type Kept = Omit<TalkRow, "says" | "open"> & { asks: (Asked & { read: number })[] };
+const format = createFormat("en-GB", "latn");
+
 export class Assistant {
-  private asks: (Asked & { read: number })[] = [];
+  private talks: Kept[] = [];
+  private people: Colleague[] = structuredClone(real.people.people);
   private settings: AiSettings = structuredClone(real.settings);
   private refused = false;
   private mine: Mine = structuredClone(real.mine);
-  constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean, voice = false) {
+  /** `before`: there are conversations from before, and one answer that a colleague shared. */
+  constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean, voice = false, private readonly before = false) {
+    if (before) this.talks = real.list.talks.map((x, i) => ({ ...x, asks: [{ ...structuredClone(real.answers[real.answers.length - 1 - i]! as unknown as Asked), read: 0 }] }));
     this.settings.voice = voice;
     if (is === "off") this.settings = { ...this.settings, there: false, trouble: "none" };
     if (is === "off") this.mine = { there: false, regulars: [], papers: [] };
   }
 
   /** Null: it is none of these addresses. */
-  answer(path: string, body: Record<string, unknown>): Said | null {
+  answer(path: string, ask: URLSearchParams, body: Record<string, unknown>): Said | null {
     if (path === "/api/ai") return [200, this.opening()];
-    if (path === "/api/ai/ask") return this.ask(body as { key: string; question: string; talk?: string });
-    if (path.startsWith("/api/ai/talks/")) return [200, this.read()];
-    const one = this.asks.find((x) => x.key === body.key);
-    if (path === "/api/ai/stop" && one) return (one.state = "stopped"), (one.doing = ""), [200, this.talk()];
-    if (path === "/api/ai/rate" && one) return (one.good = body.good as boolean), [200, this.talk()];
-    if (path === "/api/ai/do" && one) return (one.did = { ...one.did, [body.symbol as string]: this.did(one, !!body.yes) }), [200, this.talk()];
+    if (path === "/api/ai/ask") return this.ask(body as { key: string; question: string; talk?: string; place: Place | null });
+    if (path === "/api/ai/talks") return [200, this.list(ask)];
+    const [, kind, key, does] = /^\/api\/ai\/(talks|answers)\/([^/]+)(?:\/(\w+))?$/.exec(path) ?? [];
+    if (kind === "talks") {
+      const of = this.talks.find((x) => x.key === key);
+      if (!of) return [404, { code: "gone", message: "This conversation is not there any more." }];
+      if (!does) return [200, this.read(of)];
+      if (body.remove) return (this.talks = this.talks.filter((x) => x !== of)), [200, { key }];
+      Object.assign(of, "title" in body ? { title: body.title } : { pinned: body.pinned });
+      return [200, { key }];
+    }
+    if (kind === "answers") {
+      if (does === "people") return [200, { people: this.people }];
+      if (does === "share") return (this.people = this.people.map((p) => ({ ...p, has: (body.to as number[]).includes(p.id) }))), [200, { people: this.people }];
+      return key === real.shared.one.ask.key ? [200, real.shared.one] : [404, { code: "gone", message: "This answer is not shared with you any more." }];
+    }
+    const of = this.talks.find((t) => t.asks.some((x) => x.key === body.key));
+    const one = of?.asks.find((x) => x.key === body.key);
+    if (path === "/api/ai/stop" && of && one) return (one.state = "stopped"), (one.doing = ""), [200, this.talk(of)];
+    if (path === "/api/ai/rate" && of && one) return (one.good = body.good as boolean), [200, this.talk(of)];
+    if (path === "/api/ai/do" && of && one) return (one.did = { ...one.did, [body.symbol as string]: this.did(one, !!body.yes) }), [200, this.talk(of)];
     if (path === "/api/ai/mine") return [200, this.mine];
     const regular = /^\/api\/ai\/regulars\/(\d+)$/.exec(path);
     if (regular) return this.changeRegular(Number(regular[1]), body);
@@ -46,25 +69,39 @@ export class Assistant {
 
   private opening(): Opening {
     const closed = this.is === "off" ? real.off : this.is === "day" ? real.day : real.opening;
-    return { why: closed.why, words: closed.words, voice: this.settings.voice, talk: this.asks.length ? this.talk() : null };
+    const last = this.talks.find((t) => t.asks.length && !this.before);
+    return { why: closed.why, words: closed.words, voice: this.settings.voice, talk: last ? this.talk(last) : null };
   }
-  private talk = (): Talked => ({ key: real.waiting.key, asks: structuredClone(this.asks) });
-  private ask({ key, question, talk }: { key: string; question: string; talk?: string }): Said {
+  private talk = ({ key, title, pinned, asks }: Kept): Talked => ({ key, title, pinned, asks: structuredClone(asks) });
+  private list(ask: URLSearchParams) {
+    const [find, kind, id] = [(ask.get("find") ?? "").toLowerCase(), ask.get("kind"), ask.get("id")];
+    const fits = (x: Kept) => (!id || x.about.some((a) => a.kind === kind && a.id === id)) && `${x.title} ${x.asks.map((a) => a.question).join(" ")}`.toLowerCase().includes(find);
+    const row = ({ asks, ...x }: Kept): TalkRow => {
+      const { answer, state } = asks.at(-1)!;
+      return { ...x, says: answer ? plainOf(answer, format).split("\n")[0]! : "", open: state === "waiting" || state === "working" };
+    };
+    const shared = this.before && !id ? real.shared.rows.filter((x) => x.title.toLowerCase().includes(find)) : [];
+    return { talks: this.talks.filter(fits).map(row).sort((a, b) => Number(b.pinned) - Number(a.pinned)), shared };
+  }
+  private ask({ key, question, talk, place }: { key: string; question: string; talk?: string; place: Place | null }): Said {
     if (this.is === "off" || this.is === "day") return [409, { code: this.is, message: real[this.is].words }];
-    if (!talk) this.asks = [];
-    if (!this.asks.some((x) => x.key === key)) this.asks.push({ ...real.waiting.asks[0]!, key, question, read: 0 });
-    return [200, this.talk()];
+    let of = this.talks.find((t) => t.key === talk || t.asks.some((x) => x.key === key));
+    if (!of) {
+      const about = place?.kind && place.id ? [{ kind: place.kind, id: place.id }] : [];
+      of = { key: this.talks.some((t) => t.key === real.waiting.key) ? crypto.randomUUID() : real.waiting.key, title: question.slice(0, 70), at: new Date().toISOString(), pinned: false, about, asks: [] };
+    }
+    if (!of.asks.some((x) => x.key === key)) of.asks.push({ ...real.waiting.asks[0]!, key, question, read: 0 });
+    this.talks = [of, ...this.talks.filter((t) => t !== of)];
+    return [200, this.talk(of)];
   }
-  private read(): Talked {
-    const last = this.asks.at(-1);
+  private read(of: Kept): Talked {
+    const last = of.asks.at(-1);
     if (last && (last.state === "waiting" || last.state === "working")) {
       if (last.read < MEANWHILE.length) Object.assign(last, { state: "working", doing: MEANWHILE[last.read++] });
       else if (this.is === "fails") Object.assign(last, { state: "failed", why: real.failed.asks[0]!.why, doing: "" });
-      else {
-        Object.assign(last, { state: "done", doing: "", answer: answerTo(last.question) });
-      }
+      else Object.assign(last, { state: "done", doing: "", answer: answerTo(last.question) });
     }
-    return this.talk();
+    return this.talk(of);
   }
   private did(one: Asked, yes: boolean) {
     const at = "2026-12-21T06:09:00Z";

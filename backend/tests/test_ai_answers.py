@@ -44,25 +44,48 @@ KEY = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 
 ORDER, STEEL, BOARD = "P/MO/26013", "Norrvik Steel", "PB-0030"
 # What the provider writes, with the symbols that the tools gave it (`Made.sent` shows them).
-WAITS = """It waits for two things, and no single answer frees it.
+WAITS = """[[O1]] cannot start: one material is late and another is not ordered.
 
+= Late by | [[a7]] | [[M1]], no new day
+= To buy | [[a14]] | of [[M2]]
+
+Why:
 - [[M2]] ([[M2.name]]): [[a14]] are missing, and nobody has ordered them.
-- [[M1]] comes from [[S1]]. The delivery of [[a6]] is [[a7]] late, and its new day is not known.
+- [[M1]] comes from [[S1]]. The delivery of [[a6]] is late, and its new day is not known.
 
 **First step: ask [[S1]] for a new day of [[M1]].**
 
-[[n1]]"""
-ARABIC = """الأمر [[O1]] مستني حاجتين:
+[[n1]]
 
+Next: What if it starts a week later? | Which other orders wait for [[M1]]? | Write to [[S1]]
+Title: Why [[O1]] waits"""
+ARABIC = """الأمر [[O1]] مش هيقدر يبدأ: خامة متأخرة وخامة محدش طلبها.
+
+= متأخر | [[a7]] | [[M1]] من غير ميعاد جديد
+= للشراء | [[a14]] | من [[M2]]
+
+السبب:
 - [[M2]] ناقص منه [[a14]] ومحدش طلبه.
 - [[M1]] جاي من [[S1]]، وميعاده [[a6]] عدّى.
 
 **أول خطوة: كلّم [[S1]] على ميعاد جديد لـ [[M1]].**
 
-[[n1]]"""
+[[n1]]
+
+Next: لو بدأ بعد أسبوع؟ | مين تاني مستني [[M1]]؟
+Title: ليه [[O1]] واقف"""
 MONTHS = """[[M1]] stays below zero from the first month on.
 
-[[c1]]"""
+[[c1]]
+
+| Month | Closing |
+| --- | --- |
+| [[a2]] | [[a3]] |
+| [[a4]] | [[a5]] |
+| [[a6]] | [[a7]] |
+
+Next: Who can deliver it? | Which orders wait for it?
+Title: [[M1]] over six months"""
 
 
 SENT = """Both files are ready, with [[a1]] materials in them.
@@ -155,13 +178,20 @@ def asked(monkeypatch):
             Made(calls("ask_table", **months), calls("draw", **draw, values=["closing"]), says(MONTHS)),
         )["asks"][0],
     ]
-    out |= made(c)
+    first = out["answers"][0]["key"]
+    out |= {"list": said(c.get("/api/ai/talks"))} | made(c)
+    out["people"] = said(c.get(f"/api/ai/answers/{first}/people"))
     out["waiting"] = ask(c, "What needs me today?")
     waits = Ask.objects.get(state="waiting")
     answer(take(), Made(Away("away")))
     out["failed"] = said(c.get(f"/api/ai/talks/{waits.talk.key}"))
     out["settings"] = said(c.get("/api/ai/settings"))
     out["changed"] = said(post(c, "/api/ai/settings", version=9, month=80, day=20), 409)
+    mona = signed_in("mona", "assistant", engineer=True, first_name="Mona Farid")
+    look = [calls("find", text=STEEL), calls("look_at", symbol="S1")]
+    theirs = ask(mona, f"Who waits for {STEEL}?", Made(*look, says("One order waits for [[S1]].")))["asks"][0]["key"]
+    said(post(mona, f"/api/ai/answers/{theirs}/share", to=[User.objects.get(username="ann").pk]))
+    out["shared"] = {"rows": said(c.get("/api/ai/talks"))["shared"], "one": said(c.get(f"/api/ai/answers/{theirs}"))}
     Spent.objects.update(asks=20)
     out["day"] = said(c.get("/api/ai"))
     Setting.objects.update(seen_at=timezone.now() - timedelta(hours=1))

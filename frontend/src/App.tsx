@@ -363,7 +363,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   }, [mayAsk, asks, openAsk]);
 
   const tale = plan.data && active ? { plan: plan.data, active, user, onStop: stop } : null;
-  const bell = team && <Bell mine={may(user, "tasks")} told={told} onTold={() => void ask()} onStop={stop} />;
+  const bell = team && <Bell mine={may(user, "tasks")} told={told} onTold={() => void ask()} onStop={stop} onAnswer={mayAsk ? (answer) => asking.show({ answer }) : undefined} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
     { value: "dark", label: "Dark", icon: <Moon /> },
@@ -383,7 +383,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
-      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense></Arrives>}
+      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} onStop={stop} /></Suspense></Arrives>}
       foot={
         <Account ring={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
@@ -430,11 +430,16 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
           </Suspense>
         )}
         {active && explains && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
-        <OpenAsk value={mayAsk ? (question) => {
-          openAsk(true);
-          if (!question) return;
-          if (asking.busy) toast(AI.still);
-          else asking.send(question, placeOf(pathname, search).place);
+        <OpenAsk value={mayAsk ? {
+          ask: (question) => {
+            openAsk(true);
+            if (!question) return;
+            if (asking.busy) toast(AI.still);
+            else asking.send(question, placeOf(pathname, search).place);
+          },
+          show: asking.show,
+          turn: asking.turn,
+          onStop: stop,
         } : null}>
         <Arrives key={pathname}>
           <Stay>

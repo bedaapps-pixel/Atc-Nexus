@@ -38,7 +38,7 @@ function nowSays(of: Changed): string {
   return of.now === "late" ? `${of.label} is late now` : `${of.label} has another day`;
 }
 
-/** `href`: where it leads. */
+/** `href`: where it leads. Empty: it opens the panel of the assistant, over whatever page is there. */
 export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href: string } {
   const by = n.by.fullName;
   const href = to.tasks({ open: n.task?.id });
@@ -48,6 +48,7 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   if (n.kind === "said") return { title: `${by} wrote on ${quoted(n.task)}`, body: n.of.words, href };
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
   if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
+  if (n.kind === "shared") return { title: `${by} shared an answer of Ask AI with you`, body: n.of.title, href: "" };
   if (n.kind === "paper") return { title: `“${n.of.title}” is ready`, body: `${n.of.files.map((f) => FILE[f]).join(" and ")}, from the files of ${format.date(n.of.cutoff)}.`, href: to.mine() };
   if (n.kind === "alert") {
     const rest = n.of.new - n.of.names.length;

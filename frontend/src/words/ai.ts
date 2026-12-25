@@ -56,6 +56,61 @@ export const SHOWS = {
   view: (name: string) => `“${name}” stands with your views of that page.`,
 };
 
+/** The conversations of a person, and what stands around an answer. */
+export const TALKS = {
+  open: "Chats",
+  title: "Your chats",
+  fresh: "New chat",
+  full: "Full screen",
+  beside: "Beside the page",
+  back: "Back to the chat",
+  search: "Search your chats",
+  none: "No chat yet",
+  noneMeans: "Each chat stands here under its subject. One that is not pinned goes 30 days after it was last used.",
+  noneFits: "No chat has these words",
+  failed: "Your chats could not be read",
+  writing: "Writing the answer",
+  noAnswer: "No answer",
+  groups: { pinned: "Pinned", shared: "Shared with you", today: "Today", yesterday: "Yesterday", earlier: "Earlier" },
+  about: (what: string) => `About ${what}`,
+  found: (n: number) => `${n} found`,
+  more: (title: string) => `More for ${title}`,
+  pin: "Pin",
+  unpin: "Unpin",
+  pinned: "The chat is pinned. It stays until you unpin it.",
+  unpinned: "The chat is not pinned any more. It stays for 30 days.",
+  rename: "Rename",
+  renameTitle: "Rename the chat",
+  name: "Name",
+  nameMost: 70,
+  noName: "Write a name.",
+  save: "Save the name",
+  remove: "Delete",
+  removeAsks: (title: string) => `Delete “${title}”?`,
+  removeMeans: "The chat and its answers are gone for good, also for colleagues you shared an answer with. Files, reports, alerts and tasks made from it stay.",
+  removeIt: "Delete the chat",
+  removed: "The chat is deleted.",
+};
+export const LENGTH = { label: "How long the answers are", short: "Short", detailed: "Detailed" };
+/** Around an answer. */
+export const AROUND = {
+  next: "Ask next",
+  page: { one: "page", other: "pages" },
+  share: "Share this answer",
+};
+export const SHARE = {
+  title: "Share this answer",
+  means: "They see this question and this answer alone. Your files, and what waits for your press, stay with you.",
+  who: "Who sees it",
+  failed: "Your colleagues could not be read",
+  nobody: "Nobody else may use Ask AI yet, so there is nobody to share with. A Super Admin opens it for them in Settings.",
+  save: (n: number) => (n === 1 ? "Share with 1 person" : `Share with ${n} people`),
+  stop: "Stop sharing it",
+  done: (n: number) => (n === 0 ? "Nobody sees this answer any more." : n === 1 ? "One person sees this answer." : `${n} people see this answer.`),
+  from: (who: string) => `${who} shared this answer with you.`,
+  gone: "This answer is not shared with you any more.",
+};
+
 /** The page of what comes to a person by itself. */
 export const MINE = {
   tab: "Comes to me",

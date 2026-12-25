@@ -2753,10 +2753,15 @@ a.nx-over-bar:hover {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.nx-notices li > a:hover {
+.nx-notices li > button {
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.nx-notices li > :is(a, button):hover {
   background: var(--hd-quiet);
 }
-.nx-notices li > a:focus-visible {
+.nx-notices li > :is(a, button):focus-visible {
   outline: 2px solid var(--hd-action);
   outline-offset: -3px;
   border-radius: 10px;
@@ -3043,9 +3048,6 @@ a.nx-over-bar:hover {
 }
 .nx-listen-stop svg {
   fill: currentColor;
-}
-.nx-aloud {
-  justify-self: start;
 }
 /* Its settings, over the whole width. */
 .nx-ai,

@@ -145,7 +145,7 @@ def listed(request: HttpRequest) -> dict[str, Any]:
 
 def _row(x: Talk) -> dict[str, Any]:
     return {"key": x.key, "title": x.title, "says": x.says, "at": x.last_at, "pinned": x.pinned_at is not None,
-            "open": x.open}  # fmt: skip
+            "open": x.open, "about": x.about}  # fmt: skip
 
 
 def _shared(x: Share) -> dict[str, Any]:
@@ -155,13 +155,20 @@ def _shared(x: Share) -> dict[str, Any]:
 
 @call("POST", right="assistant")
 def change(request: HttpRequest, key: uuid.UUID) -> dict[str, Any]:
-    """`title`, or `pinned`. Of two windows the later one holds: only its person changes it."""
+    """`title`, `pinned`, or `remove`. Of two windows the later one holds: only its person changes it.
+
+    Removed is gone for good, with its answers and whoever they were shared with. What was made from it stays, as the
+    page says before the press: files, reports and alerts, tasks. So does what it cost.
+    """
     data, user = body(request), request.user
     with transaction.atomic():
+        User.objects.select_for_update(no_key=True).get(pk=user.pk)  # no question comes into it meanwhile
         of = Talk.objects.select_for_update().defer("said", "ledger", "words").filter(key=key, user=user).first()
         if of is None:
             raise Stop(404, "gone", GONE)
-        if isinstance(pinned := data.get("pinned"), bool):
+        if data.get("remove") is True:
+            of.delete()
+        elif isinstance(pinned := data.get("pinned"), bool):
             now = timezone.now()
             if pinned != (of.pinned_at is not None):
                 of.pinned_at, of.let_go_at = (now, None) if pinned else (None, now)

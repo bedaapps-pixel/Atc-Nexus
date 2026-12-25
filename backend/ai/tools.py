@@ -366,7 +366,10 @@ def _figure(desk: Desk, value: Any, of: str, unit: str) -> str:
 
 
 def told_whole(desk: Desk, places: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
-    """A material goes out as its symbol alone. The person reads its description too, and its link needs the unit."""
+    """A material goes out as its symbol alone. The person reads its description too, and its link needs the unit. An
+    order has its state, for the sign beside it."""
+    refs = [x["label"] for x in places.values() if x.get("kind") == "order"]
+    states = dict(Order.objects.filter(batch=desk.batch, ref__in=refs).values_list("ref", "status")) if refs else {}
     codes = [x["label"] for x in places.values() if x.get("kind") == "material"]
     found: dict[str, list[tuple[str, str]]] = {}
     for table in (Material, Idle):
@@ -382,6 +385,8 @@ def told_whole(desk: Desk, places: Mapping[str, Mapping[str, Any]]) -> dict[str,
             whole["uom"] = there[0][1]
         elif units:  # counted in two of them: the person chooses, whichever was spoken of first
             whole.pop("uom", None)
+        if x.get("kind") == "order" and x["label"] in states:
+            whole["state"] = states[x["label"]]
         out[symbol] = whole
     return out
 
