@@ -29,9 +29,21 @@ jobs:
         with: { fetch-depth: 0 }
       - id: which
         run: | # ONLY FOR THE TRIAL
-          NO=nothing
-          case "$GITHUB_REF" in *-release) export GITHUB_REF=refs/heads/main ;; *-font) NO=gap=yes ;; esac
-          python3 scripts/which-checks.py | sed "s/^$NO$/gap=no/" | tee /dev/stderr >>"$GITHUB_OUTPUT"
+          case "$GITHUB_REF" in *-release) export GITHUB_REF=refs/heads/main ;; esac
+          python3 scripts/which-checks.py | tee /dev/stderr >>"$GITHUB_OUTPUT"
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+
+  # Whether the merge would start the checks on main at all: red keeps the merge tool from merging. It stands alone, so
+  # that it can be started again without the others.
+  starts:
+    needs: which
+    if: "!cancelled() && needs.which.outputs.waits == '' && github.ref != 'refs/heads/main'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - run: python3 scripts/which-checks.py merge
         env: { GITHUB_TOKEN: "${{ github.token }}" }
 
   calculation-and-server:
@@ -56,7 +68,7 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py check --deploy --fail-level WARNING
         env: { NEXUS_DEBUG: "0", NEXUS_SECRET_KEY: only-for-the-checks-0123456789-0123456789-0123456789, NEXUS_DOMAIN: nexus.example.com, POSTGRES_PASSWORD: nexus }
-      - run: python -m pytest -q
+      - run: python -m pytest -q -n auto # side by side, each process with a database of its own
       - run: pip-audit -r requirements.txt
 
   pages:
@@ -74,8 +86,9 @@ jobs:
       - run: npm audit --omit=dev
 
   # From here on the heavy checks. While work goes on they wait for a commit with [ready] in its message, and must not have
-  # their own names: GitHub takes a check that was left out for passed, and the rule for main asks for these names. (It
-  # does not work out the name of a job that it leaves out and shows the line itself. A merge waits all the same.)
+  # their own names: GitHub takes a check that was left out for passed, and the rule for main asks for `whole`, `release`
+  # and `gap`. (It does not work out the name of a job that it leaves out and shows the line itself. A merge waits all the
+  # same.)
   # The real image with its database and worker, used the way a person uses it.
   whole:
     name: "${{ format('{0}whole', needs.which.outputs.waits) }}"
@@ -111,8 +124,10 @@ jobs:
         with: { name: pictures, path: "frontend/pictures/\nfrontend/test-results/", retention-days: 3 }
 
   # The specs of every page, also of one that is not released yet, beside `whole`, which walks through the image as it is released.
+  # Nine minutes in one job and near its end, so in three parts side by side; each brings up a Nexus of its own.
   every-page:
-    name: "${{ format('{0}every-page', needs.which.outputs.waits) }}"
+    name: "${{ format('{0}every-page-{1}', needs.which.outputs.waits, matrix.part) }}"
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3] } }
     needs: which
     if: "!cancelled() && needs.which.outputs.heavy != 'no'"
     runs-on: ubuntu-latest
@@ -143,12 +158,12 @@ jobs:
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8010/api/health
       # The specs of the pages run side by side against made-up answers, and nexus.spec.ts on the running Nexus (playwright.config.ts).
       - working-directory: frontend
-        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 10m npx playwright test
+        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 10m npx playwright test --shard ${{ matrix.part }}/3
       - if: always()
         run: tail -n 100 "$RUNNER_TEMP/nexus.log" "$RUNNER_TEMP/work.log"
       - if: failure()
         uses: actions/upload-artifact@v5
-        with: { name: every-page, path: frontend/test-results/, retention-days: 3 }
+        with: { name: "every-page-${{ matrix.part }}", path: frontend/test-results/, retention-days: 3 }
 
   # Releases that go wrong, played with a stand-in for docker, and the version before on the tables of this one.
   release:
@@ -185,8 +200,8 @@ jobs:
   live:
     needs: [which, calculation-and-server, pages, whole, every-page, release, gap]
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && needs.which.result == 'success' &&
-      (needs.which.outputs.passed == 'yes' ||
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((needs.which.result == 'success' && needs.which.outputs.passed == 'yes') ||
       (needs.calculation-and-server.result == 'success' && needs.pages.result == 'success' &&
       needs.whole.result == 'success' && needs.every-page.result == 'success' && needs.release.result == 'success' &&
       needs.gap.result == 'success'))
@@ -211,8 +226,8 @@ jobs:
   live-trial:
     needs: [which, calculation-and-server, pages, whole, every-page, release, gap]
     if: >-
-      !cancelled() && endsWith(github.ref, '-release') && needs.which.result == 'success' &&
-      (needs.which.outputs.passed == 'yes' ||
+      !cancelled() && endsWith(github.ref, '-release') &&
+      ((needs.which.result == 'success' && needs.which.outputs.passed == 'yes') ||
       (needs.calculation-and-server.result == 'success' && needs.pages.result == 'success' &&
       needs.whole.result == 'success' && needs.every-page.result == 'success' && needs.release.result == 'success' &&
       needs.gap.result == 'success'))

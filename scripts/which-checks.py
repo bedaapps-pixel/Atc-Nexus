@@ -10,6 +10,8 @@
 
 What is missing, unknown or in doubt costs time and nothing else: then the check is played.
 
+`which-checks.py merge` says whether the merge of this branch would start the checks at all (`starts`).
+
 A run proves this code (`proof`) only when all of this is true:
 - It is of the same workflow file and began with a push to this repository. Only who may write here can do that. A pull
   request, also one from a fork, and whatever else somebody started counts for nothing.
@@ -34,10 +36,13 @@ WORKFLOW = ".github/workflows/ci.yml"
 MAIN, LIVE = "refs/heads/main", "refs/heads/live"
 OLDEST = timedelta(days=1)
 #: Every check that a release needs, by its name in ci.yml, and the one step that is not always played.
-CHECKS = ("calculation-and-server", "pages", "whole", "every-page", "release", "gap")
+CHECKS = ("calculation-and-server", "pages", "whole", "every-page-1", "every-page-2", "every-page-3", "release", "gap")
 GAP, TRIAL = "gap", "Releases with real containers"
 #: Stands before the names of the heavy checks as long as they wait, so that none of them is taken for passed.
 WAITS = "not-ready-"
+READY = "[ready]"
+#: With one of these anywhere in a commit's message GitHub starts nothing for it.
+STARTS_NOTHING = ("[skip ci]", "[ci skip]", "[no ci]", "[skip actions]", "[actions skip]", "skip-checks:")
 
 PAPERS = ("docs/*", "README.md")
 #: What a quick check does not read. A file that nobody thought of stands in neither, and so both are played.
@@ -127,7 +132,7 @@ def when(said):
 def ask(path, **query):
     """GitHub, with the key of this run. It may only read."""
     at = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}"
-    url = f"{at}/{path}?{urllib.parse.urlencode(query)}"
+    url = f"{at}{path and '/'}{path}?{urllib.parse.urlencode(query)}"
     headers = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"}
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as answer:
         return json.load(answer)
@@ -216,13 +221,41 @@ def main():
         play = dict.fromkeys(("server", "pages", "heavy"), not done)
         return {"passed": done, "waits": "", **play, "gap": gap and not done}
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text("utf-8"))
-    if "[ready]" in event["head_commit"]["message"]:
+    if READY in event["head_commit"]["message"].lower():
         gap = touches(in_doubt(git, "merge-base", "origin/main", "HEAD", otherwise=""))
         return {"passed": False, "waits": "", "server": True, "pages": True, "heavy": True, "gap": gap}
     quick = in_doubt(lambda: read_by(changed()), otherwise=dict.fromkeys(NOT_READ, True))
     return {"passed": False, "waits": WAITS, **quick, "heavy": False, "gap": False}
 
 
+def starts(messages, repository):
+    """A merge writes one commit on main. When GitHub puts the messages of the branch into it, one of them that says
+    [skip ci] keeps every check from starting there: no release, and nothing red that would tell. So the repository has
+    to write the title of the pull request alone, or no commit of the branch may say it."""
+    quiet = [m.splitlines()[0] for m in messages if any(word in m.lower() for word in STARTS_NOTHING)]
+    alone = (repository.get("squash_merge_commit_title"), repository.get("squash_merge_commit_message"))
+    if quiet and alone != ("PR_TITLE", "BLANK"):
+        raise No(
+            "After the merge no check would start, and nothing would be released: GitHub would write these messages"
+            " into the commit on main, and they tell it to start nothing.\n- "
+            + "\n- ".join(quiet)
+            + "\nThe owner sets it right once: Settings, General, Pull Requests, Allow squash merging, Default commit"
+            " message: Pull request title. Then start this check again."
+        )
+
+
+def merge():
+    os.chdir(Path(__file__).parent.parent)
+    messages = git("log", "-z", "--format=%B", "origin/main..HEAD").split("\0")
+    starts([m for m in messages if m.strip()], ask(""))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["merge"]:
+        try:
+            merge()
+        except No as why:
+            sys.exit(f"::error::{str(why).replace(chr(10), '%0A')}")
+        sys.exit()
     for name, said in main().items():
         print(f"{name}={said if isinstance(said, str) else 'yes' if said else 'no'}")

@@ -17,7 +17,9 @@ import pytest
 
 ROOT = Path(__file__).parents[2]
 CI = (ROOT / ".github/workflows/ci.yml").read_text("utf-8")
-CHECKS = ["calculation-and-server", "pages", "whole", "every-page", "release", "gap"]
+PARTS = ["every-page-1", "every-page-2", "every-page-3"]
+CHECKS = ["calculation-and-server", "pages", "whole", *PARTS, "release", "gap"]
+JOBS = ["calculation-and-server", "pages", "whole", "every-page", "release", "gap"]
 HEAVY = CHECKS[2:]
 TRIAL = "Releases with real containers"
 REPO, STRANGER, OWN = 7, 8, 1000
@@ -36,6 +38,11 @@ class GitHub:
         self.at, self.runs, self.jobs, self.moves, self.broken = at, [], {}, [], None
         self.asked = []
         self.first = self.git("rev-parse", "HEAD")
+        self.repository = {
+            "squash_merge_commit_title": "COMMIT_OR_PR_TITLE",
+            "squash_merge_commit_message": "COMMIT_MESSAGES",
+        }
+        self.cut = False
         self.moves = [{"ref": "refs/heads/live", "after": self.first, "timestamp": ago(hours=5)}]
 
     def git(self, *what):
@@ -101,6 +108,8 @@ class GitHub:
         self.asked.append((path, query))
         if self.broken:
             return self.broken
+        if path == "/repos/o/r":
+            return 200, self.repository
         path = path.removeprefix("/repos/o/r/")
         if path == "activity":
             return 200, self.moves
@@ -109,9 +118,15 @@ class GitHub:
                 "workflow_runs": [r for r in self.runs if query.get("branch", r["head_branch"]) == r["head_branch"]]
             }
         jobs = self.jobs[int(path.split("/")[2])]
-        return 200, {"total_count": len(jobs), "jobs": jobs}
+        return 200, {"total_count": len(jobs) + self.cut, "jobs": jobs}
 
     def says(self, ref="refs/heads/main", message="", **env):
+        done = self.runs_it(ref, message, **env)
+        assert done.returncode == 0, done.stderr
+        self.why = done.stderr
+        return dict(line.split("=") for line in done.stdout.splitlines())
+
+    def runs_it(self, ref, message, *words, **env):
         outer = self
 
         class Answers(BaseHTTPRequestHandler):
@@ -130,7 +145,7 @@ class GitHub:
         with HTTPServer(("127.0.0.1", 0), Answers) as server:
             threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
             done = subprocess.run(
-                ["python3", "scripts/which-checks.py"],
+                ["python3", "scripts/which-checks.py", *words],
                 cwd=self.at,
                 capture_output=True,
                 text=True,
@@ -149,9 +164,7 @@ class GitHub:
                 | env,
             )
             server.shutdown()
-        assert done.returncode == 0, done.stderr
-        self.why = done.stderr
-        return dict(line.split("=") for line in done.stdout.splitlines())
+        return done
 
 
 @pytest.fixture(scope="module")
@@ -280,6 +293,11 @@ def test_a_job_of_another_run_never_counts(merged):
 
 def test_two_of_one_name_never_count(merged):
     merged.jobs[1].append(merged.jobs[1][1])
+    assert merged.says()["passed"] == "no"
+
+
+def test_when_not_all_checks_of_a_run_can_be_seen_it_does_not_count(merged):
+    merged.cut = True
     assert merged.says()["passed"] == "no"
 
 
@@ -422,7 +440,56 @@ def test_when_main_is_not_there_both_quick_checks_are_played(hub):
 def test_ready_plays_everything_whatever_changed(hub, file, gap):
     hub.ran(hub.commit("work", {file: "2"}))
     hub.commit("last [ready]", {})
-    assert hub.says(BRANCH, "The last papers [ready]") == ALL | {"gap": gap}
+    assert hub.says(BRANCH, "The last papers [Ready]\n\nand more") == ALL | {"gap": gap}
+
+
+# ------------------------------------------------------------ whether the merge would start anything on main
+
+ALONE = {"squash_merge_commit_title": "PR_TITLE", "squash_merge_commit_message": "BLANK"}
+QUIET = [
+    "work [skip ci]",
+    "work\n\nmore, and [CI skip]",
+    "work [no ci]",
+    "[skip actions]",
+    "[actions skip]",
+    "a\n\nskip-checks: true",
+]
+
+
+def merge(hub):
+    return hub.runs_it(BRANCH, "", "merge")
+
+
+@pytest.mark.parametrize("message", QUIET)
+def test_a_commit_that_would_keep_the_release_from_starting_is_told_before_the_merge(hub, message):
+    hub.commit(message, {"docs/a.md": "2"})
+    hub.commit("last [ready]", {"docs/a.md": "3"})
+    done = merge(hub)
+    assert done.returncode == 1
+    assert "nothing would be released" in done.stderr
+    assert f"- {message.splitlines()[0]}%0A" in done.stderr
+
+
+@pytest.mark.parametrize("message", QUIET)
+def test_no_such_commit_matters_when_the_title_of_the_pull_request_stands_alone(hub, message):
+    hub.repository = ALONE
+    hub.commit(message, {"docs/a.md": "2"})
+    assert merge(hub).returncode == 0
+
+
+def test_a_branch_without_one_may_be_merged_and_what_main_has_already_does_not_count(hub):
+    hub.point("main", hub.commit("old [skip ci]", {"docs/a.md": "2"}))
+    hub.commit("work [ready]", {"docs/a.md": "3"})
+    assert merge(hub).returncode == 0
+
+
+@pytest.mark.parametrize("known", [{}, {**ALONE, "squash_merge_commit_message": "PR_BODY"}], ids=str)
+def test_when_the_setting_is_not_the_one_or_not_known_it_is_told_too(hub, known):
+    hub.repository = known
+    hub.commit("work [skip ci]", {"docs/a.md": "2"})
+    assert merge(hub).returncode == 1
+    hub.broken = (500, b"")
+    assert merge(hub).returncode != 0
 
 
 # ------------------------------------------------------------ the checks themselves
@@ -434,21 +501,21 @@ def job(name):
 
 def test_the_release_names_every_check():
     jobs = re.findall(r"^  ([a-z-]+):$", CI.split("\njobs:\n")[1], re.M)
-    assert sorted(jobs) == sorted(["which", *CHECKS, "live", "live-trial"])
+    assert sorted(jobs) == sorted(["which", "starts", *JOBS, "live", "live-trial"])
     live = job("live")
-    assert re.search(r"needs: \[(.*)\]", live)[1].split(", ") == ["which", *CHECKS]
+    assert re.search(r"needs: \[(.*)\]", live)[1].split(", ") == ["which", *JOBS]
     said = " ".join(re.search(r"if: >-\n(.*?)\n    runs-on", live, re.S)[1].split())
     assert said == (
-        "!cancelled() && github.ref == 'refs/heads/main' && needs.which.result == 'success' && "
-        "(needs.which.outputs.passed == 'yes' || ("
-        + " && ".join(f"needs.{c}.result == 'success'" for c in CHECKS)
+        "!cancelled() && github.ref == 'refs/heads/main' && "
+        "((needs.which.result == 'success' && needs.which.outputs.passed == 'yes') || ("
+        + " && ".join(f"needs.{c}.result == 'success'" for c in JOBS)
         + "))"
     )
 
 
 def test_only_a_clear_no_leaves_a_check_out():
     by = {"calculation-and-server": "server", "pages": "pages"}
-    for name in CHECKS:
+    for name in JOBS:
         assert f"    if: \"!cancelled() && needs.which.outputs.{by.get(name, 'heavy')} != 'no'\"\n" in job(name), name
     said = f"      - name: {TRIAL}\n        if: needs.which.outputs.gap != 'no'\n        run: ./scripts/try-gap.sh\n"
     assert said in job("gap")
@@ -456,10 +523,18 @@ def test_only_a_clear_no_leaves_a_check_out():
 
 def test_the_heavy_checks_have_their_name_only_when_they_are_asked():
     """Until then a merge waits for them: GitHub takes one that was left out under its own name for passed."""
-    for name in HEAVY:
+    for name in ("whole", "release", "gap"):
         assert f"    name: \"${{{{ format('{{0}}{name}', needs.which.outputs.waits) }}}}\"\n" in job(name)
+    said = job("every-page")
+    assert "    name: \"${{ format('{0}every-page-{1}', needs.which.outputs.waits, matrix.part) }}\"\n" in said
+    assert "matrix: { part: [1, 2, 3] }" in said and "npx playwright test --shard ${{ matrix.part }}/3\n" in said
     for name in ("calculation-and-server", "pages"):
         assert "\n    name:" not in f"\n{job(name)}"
+
+
+def test_what_the_script_says_is_what_the_checks_go_by():
+    assert "continue-on-error" not in CI
+    assert "  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}\n" in CI
 
 
 def test_a_stranger_starts_none_of_this():
