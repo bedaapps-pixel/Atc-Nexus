@@ -131,6 +131,8 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
   const [from, setFrom] = useState(0.5);
   const byKey = useRef(false);
   const pointed = useRef(time?.start ?? "");
+  /** Where the next label began: what was pointed at reaches so far. */
+  const until = useRef("");
   const month = (day: string) => `${day.slice(0, 7)}-01`;
   /** The label that holds the day pointed at, in this cut; −1: the day is not in sight. */
   const held = () => labels.findLastIndex((_, i) => !!time && month(time.dayOf(i)) === month(pointed.current) && time.dayOf(i) <= pointed.current);
@@ -139,6 +141,7 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
     const i = x === null ? Math.min(at ?? stop, labels.length - 1) : Math.floor((x - left) / step);
     if (!time || i < 0 || i >= labels.length) return undefined;
     setFrom((i + 0.5) / labels.length);
+    until.current = labels[i + 1] === undefined ? `${time.dayOf(i).slice(0, 7)}-99` : time.dayOf(i + 1);
     return month((pointed.current = time.dayOf(i)));
   };
   useTurns(frame, time?.near, monthAt, { busy: time?.busy, again: table });
@@ -151,7 +154,10 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
   }
   const settle = useEffectEvent(() => {
     const i = Math.max(0, held());
-    if (frame.current) frame.current.scrollLeft = Math.max(0, i * step - frame.current.clientWidth / 3);
+    const beyond = labels.findIndex((_, k) => k > i && !!time && time.dayOf(k) >= until.current);
+    const all = (beyond < 0 ? labels.length : beyond) - i;
+    // What was pointed at stands in the middle; and where it is wider than the frame, from its beginning.
+    if (frame.current) frame.current.scrollLeft = i * step - Math.max(0, (frame.current.clientWidth - all * step) / 2);
     // What the keyboard stood on is gone with the step before.
     if (byKey.current) svg.current?.querySelectorAll<SVGRectElement>(".hd-hit")[i]?.focus();
     byKey.current = false;
@@ -181,7 +187,6 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
         <strong id={id}>{title}</strong>
         <Button variant="quiet" onClick={() => { setTable(!table); setSeen(0); }}>{table ? t.showChart : t.showTable}</Button>
       </figcaption>
-      {time && <Where near={time.near} month={() => month(held() < 0 ? time.at : pointed.current)} />}
       {table ? (
         <div className="hd-scroll" tabIndex={0} role="region" aria-label={title}>
           <table className="hd-table hd-table-auto">
@@ -249,6 +254,8 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
           </div>
         </>
       )}
+      {/* Under the drawing: what stands beside the pointer covers what is over it. */}
+      {time && <Where near={time.near} month={() => month(held() < 0 ? time.at : pointed.current)} />}
       {note && <p className="hd-note">{note}</p>}
     </figure>
   );

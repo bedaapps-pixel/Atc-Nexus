@@ -52,8 +52,8 @@ export function useNearer(whole: Sight, { kept, cuts, start }: { kept?: Kept; cu
   };
 }
 
-/** A notch of a wheel is 100 or more, and a finger on a pad gives many small ones. */
-const [NOTCH, FAR] = [40, 260];
+/** The first notch of a wheel is a step, and it is small on a Mac or on a sharp screen; one long turn goes on by further ones. */
+const [NOTCH, FAR] = [16, 260];
 /** Between two steps, and after the last turn until a new one counts as new. */
 const [REST, PAUSE] = [320, 260];
 /**
