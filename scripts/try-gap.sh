@@ -85,8 +85,11 @@ helps() { [ "$(docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' "$
 helps "$TWO"
 all_answered "the assistant comes"
 # Files go straight through to Nexus, also the reply of a supplier; anything else over 128 KB stops at the door.
+# Who is not signed in is refused before the file is read, and the connection closed: on a busy machine the proxy, still
+# sending, says 502 to about one in four. Then it is asked again; any other answer than the one expected stops here.
+large() { head -c 1000000 /dev/zero | curl -sk --noproxy '*' --max-time 10 --resolve "nexus.test:$PORT:127.0.0.1" -o /dev/null -w '%{http_code}' --data-binary @- "https://nexus.test:$PORT/api/$1" || true; }
 for at in uploads:401 replies:401 sign-in:413; do
-  code=$(head -c 1000000 /dev/zero | curl -sk --noproxy '*' --max-time 10 --resolve "nexus.test:$PORT:127.0.0.1" -o /dev/null -w '%{http_code}' --data-binary @- "https://nexus.test:$PORT/api/${at%:*}" || true)
+  for _ in $(seq 20); do code=$(large "${at%:*}"); [ "$code" = 502 ] || break; sleep 0.2; done
   [ "$code" = "${at#*:}" ] || { echo "FAILED: 1 MB to /api/${at%:*} was answered with $code"; exit 1; }
 done
 echo "ok: files go through and nothing else that is large"
