@@ -34,6 +34,14 @@ const open = (at: string) => {
   render(<RouterProvider router={router} />);
   return () => router.state.location.pathname + router.state.location.search;
 };
+const fromMenu = async (at: string) => {
+  const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: [at] });
+  render(<RouterProvider router={router} />);
+  await userEvent.click(await screen.findByRole("button", { name: /^Account of/ }, { timeout: 5000 }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu }));
+  await card(SAYS.day.title);
+  return router;
+};
 const card = (title: string) => screen.findByRole("dialog", { name: title }, { timeout: 5000 });
 const press = async (name: string) => userEvent.click(within(document.querySelector<HTMLElement>(".nx-tour")!).getByRole("button", { name }));
 const gone = () => waitFor(() => expect(document.querySelector(".nx-tour")).toBeNull());
@@ -70,6 +78,30 @@ describe("the tour", () => {
     await gone();
     await waitFor(() => expect(at()).toBe("/overview?months=3"));
     await waitFor(() => expect(kept).toEqual([{ tour: 1 }]), { timeout: 3000 });
+  });
+
+  it("ends with the Back of the browser, which leads to where the person was", async () => {
+    serve();
+    const router = await fromMenu("/orders?view=all");
+    await press(TOUR.next);
+    await press(TOUR.next);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/procurement"));
+    void router.navigate(-1);
+    await gone();
+    expect(router.state.location.pathname + router.state.location.search).toBe("/orders?view=all");
+  });
+
+  it("keeps the focus and the keys at every step, also after going back to the first", async () => {
+    open("/overview");
+    await card(SAYS.day.title);
+    await press(TOUR.next);
+    await card(SAYS.orders.title);
+    await press(TOUR.back);
+    await card(SAYS.day.title);
+    expect(document.activeElement?.textContent).toBe(TOUR.next);
+    await userEvent.keyboard("{Control>}k{/Control}{ArrowRight}");
+    await card(SAYS.orders.title);
+    expect(document.querySelector(".hd-palette, .hd-command")).toBeNull();
   });
 
   it("does not come over another page, and comes on the first page afterwards", async () => {

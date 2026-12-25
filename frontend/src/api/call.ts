@@ -60,9 +60,11 @@ export async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
   return read(await call(url, { signal }));
 }
 
-export async function send(url: string, body: FormData | Blob | object): Promise<Response> {
+/** `more`: `keepalive` for what has to arrive although the page is closed. */
+export async function send(url: string, body: FormData | Blob | object, more: Pick<RequestInit, "keepalive"> = {}): Promise<Response> {
   const form = body instanceof FormData || body instanceof Blob; // the browser says of these what they are
   return call(url, {
+    ...more,
     method: "POST",
     headers: { "X-CSRFToken": csrf, ...(form ? {} : { "Content-Type": "application/json" }) },
     body: form ? body : JSON.stringify(body),

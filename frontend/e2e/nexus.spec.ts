@@ -240,7 +240,7 @@ test("shows the tour once: at the first page after the first sign-in that has a 
   // The account holds it, and not this browser: another computer does not show it either.
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.getByRole("heading", { name: /^Readiness of/ })).toBeVisible();
+  await expect(page.locator(".nx-hero")).toBeVisible();
   await expect(tour).toHaveCount(0);
 });
 

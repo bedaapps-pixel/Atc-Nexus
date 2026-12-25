@@ -1,11 +1,11 @@
 /**
  * What a person set for themselves hangs on the account and follows them to every computer (backend/team/own.py): the
- * widths and columns of each list, the size of a table, the narrow menu, the size of the letters, and that they have seen
- * the tour. The library asks for it by name while a page is drawn (`store` of `HadiProvider`), so whatever is kept with
- * `useStored` under the provider is kept here, and nothing has to be done for it.
+ * widths and columns of each list, the size of a table, the narrow menu, and that they have seen the tour. The library
+ * asks for it by name while a page is drawn (`store` of `HadiProvider`), so whatever is kept with `useStored` under the
+ * provider is kept here, and nothing has to be done for it.
  */
 import type { HadiStore } from "hadi-ui";
-import { send } from "./api/call";
+import { ApiError, send } from "./api/call";
 
 export type Own = Record<string, unknown>;
 
@@ -17,7 +17,9 @@ export const NAMES = {
 
 /** A width that is pulled changes at every move, so what was set is sent when the hand rests. */
 const PAUSE = 800;
-/** What was set in this browser before it hung on the account. The first time it is taken from there. */
+/** What did not arrive is tried again after so long. */
+const AGAIN = 30_000;
+/** What was set in this browser before it hung on the account. It counts here until it is set anew. */
 function inBrowser(name: string): unknown {
   try {
     const text = localStorage.getItem(`hadi.${name}`);
@@ -28,31 +30,66 @@ function inBrowser(name: string): unknown {
 }
 
 export interface OwnStore extends HadiStore {
-  /** Sends what waits, such as before somebody signs out. It never fails: what did not arrive waits for the next change. */
+  /** Sends what waits, such as before somebody signs out. It never fails: what did not arrive waits and is tried again. */
   flush: () => Promise<void>;
+  /** What did not arrive yet. */
+  unsent: () => Own;
+  /** From now on it sends, until what comes back is called: then somebody else may be signed in, and it says nothing more. */
+  live: () => () => void;
 }
-export function storeOf(first: Own, keep: (said: Own) => Promise<unknown> = (said) => send("/api/me/own", { own: said })): OwnStore {
-  const kept = new Map(Object.entries(first));
-  const waiting = new Map<string, unknown>();
+/** What the server says to something it will never keep. */
+const FOR_GOOD = ["bad_request", "too_many", "too_large"];
+const toServer = (said: Own) => send("/api/me/own", { own: said }, { keepalive: JSON.stringify(said).length < 20_000 }); // a browser lets 64 KB outlive the page
+export function storeOf(first: Own, before: Own = {}, keep: (said: Own) => Promise<unknown> = toServer): OwnStore {
+  const kept = new Map(Object.entries({ ...first, ...before }));
+  const waiting = new Set(Object.keys(before));
+  /** What is on its way, one after the other: so nothing older arrives after what is newer. */
+  let going: Promise<void> = Promise.resolve();
+  let under: string[] = [];
+  let on = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const flush = async () => {
+  const wait = (ms: number) => {
     clearTimeout(timer);
-    if (!waiting.size) return;
-    const said = Object.fromEntries(waiting);
-    waiting.clear();
-    await keep(said).catch(() => {
-      // What was set meanwhile is newer than what comes back.
-      for (const [name, value] of Object.entries(said)) if (!waiting.has(name)) waiting.set(name, value);
-    });
+    timer = setTimeout(() => void flush(), ms);
   };
+  const values = (names: Iterable<string>): Own => Object.fromEntries([...names].map((name) => [name, kept.get(name)]));
+  const post = async () => {
+    clearTimeout(timer);
+    if (!on || !waiting.size) return;
+    const names = (under = [...waiting]);
+    waiting.clear();
+    try {
+      await keep(values(names));
+    } catch (e) {
+      // What the server refuses for good would be refused for ever. The rest goes again, as it stands by then.
+      if (!(e instanceof ApiError && FOR_GOOD.includes(e.code))) {
+        for (const name of names) waiting.add(name);
+        wait(AGAIN);
+      }
+    }
+    under = [];
+  };
+  const flush = () => (going = going.then(post));
+  /** The page goes away, so this cannot wait for its turn. */
+  const leave = () => void post();
   return {
     read: (name) => (kept.has(name) ? kept.get(name) : inBrowser(name)),
     write: (name, value) => {
       kept.set(name, value);
-      waiting.set(name, value);
-      clearTimeout(timer);
-      timer = setTimeout(() => void flush(), PAUSE);
+      waiting.add(name);
+      wait(PAUSE);
     },
     flush,
+    unsent: () => values([...under, ...waiting]),
+    live: () => {
+      on = true;
+      if (waiting.size) wait(PAUSE);
+      window.addEventListener("pagehide", leave);
+      return () => {
+        on = false;
+        clearTimeout(timer);
+        window.removeEventListener("pagehide", leave);
+      };
+    },
   };
 }

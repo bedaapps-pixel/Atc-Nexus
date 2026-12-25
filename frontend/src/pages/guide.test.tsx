@@ -19,12 +19,13 @@ import { ADMIN, COLOURS, EVERYONE, GUIDE, TEAM, TONES, type Topic } from "../wor
 import { HANDS } from "../words/hands";
 import { KEPT } from "../words/kept";
 import { ACCOUNT, EXPORT, PAGE, SHORT } from "../words/menu";
-import { ASK_WHY, SAY_WHY, WHAT_TO_DO } from "../words/orders";
-import { CRITICAL, HEADS, OVERDUE } from "../words/overview";
+import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "../words/orders";
+import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "../words/overview";
 import { TITLE as RULES } from "../words/rules";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { ROLE } from "../words";
+import { TOUR } from "../words/tour";
 
 let rights: Right[] | undefined;
 /** What the plan says of the files, in place of what the made-up server says. */
@@ -80,8 +81,9 @@ const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, 
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
   { it: "the narrow menu", go: () => open("/overview"), press: [SHORT.orders] },
   { it: "the menu", go: async () => { open("/overview"); await press("Make the menu wide"); }, press: Object.values(PAGE) },
-  { it: "Overview", go: () => open("/overview"), stands: [HEADS.orders, HEADS.materials, CRITICAL.label, OVERDUE.label] },
-  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
+  { it: "Overview", go: () => open("/overview"), stands: [STATE.ready.label, WAYS.answers, WAYS.weeks, WHAT_IF.label, CRITICAL.label, OVERDUE.label] },
+  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu] },
+  { it: "the tour", go: async () => { open("/overview"); await press(/^Account of/); await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu })); }, stands: [TOUR.skip] },
   {
     it: "the panel of an order that waits",
     go: () => open(to.order(ORDERS.find((r) => r.status === "short")!.ref)),

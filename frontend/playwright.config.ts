@@ -9,7 +9,7 @@ const AFTER = ["links.spec.ts", "shortages.spec.ts", "xlsx.spec.ts"];
 export default defineConfig({
   testDir: "e2e",
   workers: availableParallelism(),
-  timeout: 60_000,
+  timeout: 120_000, // one machine of GitHub is half as fast again as another
   expect: { timeout: 15_000 }, // a list of a plant with its panel needs 8 seconds where four browsers share a slow machine
   reporter: "list",
   use: { baseURL: process.env.NEXUS_URL ?? "http://localhost:8010", viewport: { width: 1440, height: 900 }, trace: "retain-on-failure", launchOptions: { args: ["--font-render-hinting=none"] } /* or letters run together */, actionTimeout: 15_000 },

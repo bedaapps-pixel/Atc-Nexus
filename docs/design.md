@@ -86,7 +86,7 @@ The planner uploads twice a week and looks every morning. The three things done 
 
 | Figure | Counts | Bad when, and then | Behind it |
 |---|---|---|---|
-| Ready Now | Orders of the period in that state | A start that has passed: start it, or say why not | MO Readiness, Ready Now |
+| Ready Now | Orders of the period in that state, and in the plans that are kept (R069) | A start that has passed: start it, or say why not | MO Readiness, Ready Now |
 | Uncovered Shortage | Orders in that state. A known shortage of an order under Data Issue is not in it, and the panel of that order shows it | Any: buy | MO Readiness, Uncovered Shortage |
 | Expedite, Late delivery, QC review, Purchase required | Code and unit, once for each action. The rows behind can be more: one for each delivery line | Any: the action named | Procurement, By Material, that action |
 | Wait for a date | Orders under Data Issue that count on a late delivery without a new date (C24) | Any: ask the supplier | MO Readiness, Data Issue, “Delivery date unconfirmed” |
@@ -107,10 +107,14 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 | Material Explorer | The first month that runs short, then the most orders | A code in one unit |
 | Shortage Analysis | As the critical materials | A code in one unit |
 
-## The charts of Overview and of an order
+## The two views of Overview, and the chart of an order
 
-- Overview has rows that fill the page: the states beside the orders by month, the overdue suppliers beside the materials below zero, the critical materials over the whole width. A chart grows to the height of the card beside it, so that no card ends above another. With fewer than five late suppliers, no material below zero, or one month alone, what stood beside takes the whole width.
-- Both charts count what is worked out already. The orders have the states and the colours of the bars beside them; what is from before the files stands in the first month, and an order without a Start in no bar, which the chart says. A material counts in each month that ends below zero. A press on a month opens those rows: the orders of that month, or what runs short in it.
+- The page begins with the six figures of page 17 on the ground itself, Ready Now first and largest, with the plans that are kept as a small line. Under them one of two views; under that the critical materials, the overdue suppliers and the product groups. Boxes beside each other end at the same height.
+- **Who frees them**: a flow from the Start over the state to the answer. A ribbon is as thick as it has orders and wears the colour of the state. A name in hand leaves only its own orders in colour. What the ticked answers free turns green, the colour of Ready Now, because that is what it would become. Seven names stand alone; the other single answers stand together, or the column could not be read.
+- **Week by week**: four lanes on one ground, so that one line shows a week in all of them. The room between due and able is what lacks material. The line is moved by mouse, by finger and by the arrows; the week it stands on is open beside it.
+- What is pressed opens its orders in the box beside the drawing, not on another page: whoever looks for the reason keeps the picture in sight.
+- Every drawing stands as a table too, by the button in its corner. A phone has the bars of page 12 in place of the flow, and the weeks move in their own frame.
+- The colours are those of the states everywhere in Nexus. No colour stands for a name.
 - Late lines have a bar beside their number, against those of the first supplier. On a phone the number stands alone.
 - In the panel of an order each material has one bar over its figures: in stock green, late amber, dated blue, missing red (grey where the material is excluded). Where a figure is not known there is no bar.
 
@@ -151,7 +155,7 @@ Five steps on the real pages, in the order of a morning: the first page, the sta
 
 | Page and view | Picture |
 |---|---|
-| Overview | `docs/shots/plan-2-book/01-overview.png`, phone `docs/shots/plan-2-book/11-phone-overview.png` |
+| Overview, as it was before T129 | `docs/shots/plan-2-book/01-overview.png`, phone `docs/shots/plan-2-book/11-phone-overview.png` |
 | MO Readiness | `docs/shots/plan-2-book/02-mo-readiness.png`, phone `docs/shots/plan-2-book/12-phone-mo-readiness.png` |
 | MO Readiness, with the panel | `docs/shots/plan-2-book/03-mo-readiness-panel.png`, dark `docs/shots/plan-2-book/10-dark-mo-readiness-panel.png`, phone `docs/shots/plan-2-book/13-phone-mo-readiness-panel.png` |
 | Procurement, By Supplier | `docs/shots/plan-2-book/04-procurement-supplier.png`, with the panel `docs/shots/plan-2-book/05-procurement-supplier-panel.png`, phone `docs/shots/plan-2-book/14-phone-procurement.png` |

@@ -41,6 +41,30 @@ for (const { name, of } of SCREENS)
       });
   });
 
+test("a list stands as it was left, and a page that was moved down is moved to what is spoken of", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const fromMenu = async () => {
+    await page.getByRole("button", { name: /^Account of/ }).click();
+    await page.getByRole("menuitem", { name: "Show the tour" }).click();
+  };
+  await page.goto("/orders");
+  await page.getByRole("columnheader", { name: /^Product/ }).getByRole("button").first().click();
+  await expect(page.locator('th[aria-sort="ascending"]')).toHaveCount(1);
+  await fromMenu();
+  await stands(page);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/orders$/);
+  await expect(page.locator('th[aria-sort="ascending"]')).toHaveCount(1);
+  await page.goto("/overview");
+  await expect(page.locator(".nx-hero")).toBeVisible();
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 3000);
+  await expect(page.locator(".nx-hero")).not.toBeInViewport();
+  await fromMenu();
+  await stands(page);
+});
+
 test("nothing under it can be pressed or reached by Tab, and Escape ends it", async ({ page }) => {
   await begin(page);
   await expect(card(page).getByRole("button", { name: "Next" })).toBeFocused();

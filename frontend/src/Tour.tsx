@@ -1,7 +1,7 @@
 import { Button, useHadi } from "hadi-ui";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { to } from "./addresses";
 import { may, type User } from "./api/session";
 import { Core, Dial, Files, Lift, Transformer } from "./Models";
@@ -34,11 +34,12 @@ const PATIENCE = 6000;
 /** Room between what is lit and the edge of the light. */
 const AIR = 6;
 
-/** Where the first of these stands, as far as it is in the window. */
+/** Where the first of these stands, as far as it is in the window. A page that was moved down is moved to it first. */
 function litBox(names: string[]): Box | null {
   for (const name of names) {
     const el = [...document.querySelectorAll<HTMLElement>(name)].find((e) => !e.closest(".nx-tour") && e.checkVisibility?.());
     if (!el) continue;
+    if (el.getBoundingClientRect().bottom < 24 || el.getBoundingClientRect().top > innerHeight - 24) el.scrollIntoView({ block: "nearest" });
     const r = el.getBoundingClientRect();
     const [left, top] = [Math.max(4, r.left - AIR), Math.max(4, r.top - AIR)];
     const [right, bottom] = [Math.min(innerWidth - 4, r.right + AIR), Math.min(innerHeight - 4, r.bottom + AIR)];
@@ -53,16 +54,22 @@ export interface TourProps {
   /** There is a bar on top, and the menu is a drawer. */
   small: boolean;
   onDone: () => void;
+  /** It did not arrive, such as when a newer Nexus stands on the server than in this window. */
+  onMissing: () => void;
 }
 /**
  * Five things on the real pages: each step opens the page it speaks of and lights the place. It is a window over the
- * page, so nothing under it can be pressed by mistake. At its end, and when it is skipped, the person stands where they were.
+ * page, so nothing under it can be pressed by mistake. Its pages are one step of the history, and at its end that step is
+ * taken back: so the person stands where they were, with the list as it was left, and the Back of the browser ends it too.
  */
 export function Tour({ user, small, onDone }: TourProps) {
   const { portal } = useHadi();
   const go = useNavigate();
   const here = useLocation();
-  const [from] = useState(here.pathname + here.search);
+  const how = useNavigationType();
+  /** It asked for another page than the one it was opened on, and that page came. */
+  const left = useRef(false);
+  const away = useRef(false);
   const [n, setN] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   /** The page of this step had its time, and what is to be lit is not on it. */
@@ -78,7 +85,7 @@ export function Tour({ user, small, onDone }: TourProps) {
 
   const end = () => {
     onDone();
-    void go(from, { replace: true });
+    if (left.current) void go(-1);
   };
   const turn = (by: number) => {
     const then = n + by;
@@ -90,7 +97,16 @@ export function Tour({ user, small, onDone }: TourProps) {
   };
 
   const { at } = stop;
-  const open = useEffectEvent((page: string) => { if (here.pathname !== page) void go(page, { replace: true }); });
+  const moved = useEffectEvent(() => {
+    if (how !== "POP") away.current = left.current;
+    else if (away.current) onDone();
+  });
+  useEffect(() => moved(), [here.key]);
+  const open = useEffectEvent((page: string) => {
+    if (here.pathname === page) return;
+    void go(page, { replace: left.current });
+    left.current = true;
+  });
   useEffect(() => open(at), [at]);
 
   // The page comes when it comes, and moves while its lists arrive: so it is looked at again and again.
@@ -128,15 +144,17 @@ export function Tour({ user, small, onDone }: TourProps) {
     const it = window_.current!;
     const back = document.activeElement;
     it.showModal?.();
-    next.current?.focus();
     const hear = (e: KeyboardEvent) => key(e);
-    it.addEventListener("keydown", hear);
+    window.addEventListener("keydown", hear, true); // before the pages, wherever the focus is
     return () => {
-      it.removeEventListener("keydown", hear);
+      window.removeEventListener("keydown", hear, true);
       it.close?.();
       if (back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
     };
   }, []);
+
+  // After the window is open: before that nothing in it takes the focus.
+  useEffect(() => next.current?.focus(), [n]);
 
   return createPortal(
     <dialog ref={window_} className="nx-tour" role="dialog" aria-modal="true" aria-labelledby="nx-tour-title" aria-describedby="nx-tour-text" onCancel={(e) => { e.preventDefault(); end(); }}>
@@ -144,7 +162,7 @@ export function Tour({ user, small, onDone }: TourProps) {
       <div ref={card} className="nx-tour-card" data-placed={!!place || undefined} style={place ?? undefined}>
         <div className="nx-tour-head">
           {stop.sign}
-          <h2 id="nx-tour-title">{stop.title}</h2>
+          <h2 id="nx-tour-title" aria-live="polite">{stop.title}</h2>
           <span className="nx-tour-steps" role="img" aria-label={TOUR.of(n + 1, stops.length)}>{stops.map((s, i) => <i key={s.id} data-on={i <= n || undefined} />)}</span>
         </div>
         <div aria-live="polite">

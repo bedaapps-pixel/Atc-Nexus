@@ -11,6 +11,7 @@ export const TOUR = {
   next: "Next",
   skip: "Skip the tour",
   done: "Start working",
+  missing: "The tour could not be opened. Load the page again, then try once more.",
   /** Under the last step. */
   again: "This tour stands in the menu of your account too, under “Show the tour”.",
 };

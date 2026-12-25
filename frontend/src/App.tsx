@@ -36,8 +36,13 @@ import { ACCOUNT, PAGE, SHORT } from "./words/menu";
 import { ME } from "./words/team";
 import { TOUR } from "./words/tour";
 
-/** Seen once by most, so it comes when it is wanted. Without it the page is as good. */
-const Tour = lazy<ComponentType<TourProps>>(() => import("./Tour").then((m) => ({ default: m.Tour }), () => ({ default: () => null })));
+/** Seen once by most, so it comes when it is wanted. */
+const Tour = lazy<ComponentType<TourProps>>(() => import("./Tour").then((m) => ({ default: m.Tour }), () => ({ default: NoTour })));
+function NoTour({ onMissing }: TourProps) {
+  const say = useEffectEvent(onMissing);
+  useEffect(() => say(), []);
+  return null;
+}
 /** Another number shows it to everybody once more. */
 const THIS_TOUR = 1;
 
@@ -46,13 +51,21 @@ const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
   /** What the person set, once it is known who is there. The same one until somebody else signs in: it holds what is not sent yet. */
-  const [own, setOwn] = useState<{ of?: number; store: OwnStore } | null>(null);
-  const onPerson = useCallback((user: Person) => setOwn((was) => (!user?.own ? null : was && was.of === user.id ? was : { of: user.id, store: storeOf(user.own) })), []);
+  const [own, setOwn] = useState<{ of?: number; store: OwnStore; out?: boolean } | null>(null);
+  const onPerson = useCallback((user: Person) => setOwn((was) => {
+    if (!user) return was && { ...was, out: true };
+    const theirs = was?.of === user.id ? was : null;
+    if (theirs && !theirs.out) return theirs;
+    // Whoever was signed out and comes back finds what was on its way then.
+    return user.own ? { of: user.id, store: storeOf(user.own, theirs?.store.unsent()) } : null;
+  }), []);
+  const store = own?.out ? undefined : own?.store;
+  useEffect(() => store?.live(), [store]);
   return (
-    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link} store={own?.store}>
+    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link} store={store}>
       <Fence>
         <ToastProvider>
-          <Door theme={theme} onTheme={setTheme} own={own?.store} onPerson={onPerson} />
+          <Door theme={theme} onTheme={setTheme} own={store} onPerson={onPerson} />
         </ToastProvider>
       </Fence>
     </HadiProvider>
@@ -210,10 +223,11 @@ function Frame({ user, theme, onTheme, own, onUser, onOut }: FrameProps) {
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
   /** Asked for from the menu. The first time it comes by itself, on the page that everybody lands on. */
   const [touring, setTouring] = useState(false);
-  const [toured, setToured] = useState(() => own?.read(NAMES.tour) === THIS_TOUR);
+  /** Not again in this window, whatever the account says. */
+  const [toured, setToured] = useState(false);
   const { revision, defaultMonths, upload, today, written, judging, judgedWith } = plan.data ?? {};
   const active = plan.data?.published.find((b) => b.inUse);
-  const tour = !!active && (touring || (!!own && !toured && pathname === to.overview()));
+  const tour = !!active && (touring || (!!own && !toured && own.read(NAMES.tour) !== THIS_TOUR && pathname === to.overview()));
   // It goes from page to page, and is on until it is ended.
   if (tour && !touring) setTouring(true);
 
@@ -337,7 +351,7 @@ function Frame({ user, theme, onTheme, own, onUser, onOut }: FrameProps) {
         commands={pages.map((p) => ({ id: p.href, label: p.label, icon: p.icon, group: "Pages", run: () => void go(p.href) }))}
         find={find}
       />
-      {tour && <Suspense><Tour user={user} small={small} onDone={() => { setTouring(false); setToured(true); own?.write(NAMES.tour, THIS_TOUR); }} /></Suspense>}
+      {tour && <Suspense><Tour user={user} small={small} onDone={() => { setTouring(false); setToured(true); own?.write(NAMES.tour, THIS_TOUR); }} onMissing={() => { setTouring(false); setToured(true); toast(TOUR.missing); }} /></Suspense>}
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (
         <Written value={plan.data.written}>

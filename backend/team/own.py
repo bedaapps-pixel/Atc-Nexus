@@ -1,4 +1,4 @@
-"""What a person set for themselves: the widths and columns of each list, the size of the letters, the narrow menu, and
+"""What a person set for themselves: the widths and columns of each list, the size of a table, the narrow menu, and
 that they have seen the tour. It hangs on the account, so it is the same on every computer. It is theirs alone, holds no
 figure and says nothing of a plan. The pages know what the names mean (frontend/src/own.ts); here only what could do
 harm is refused: too many of them, too long, or not to be written."""
