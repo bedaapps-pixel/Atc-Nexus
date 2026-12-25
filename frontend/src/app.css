@@ -991,7 +991,7 @@ body {
 }
 /* ---- The rescue plan of an order ---- */
 @media (min-width: 1201px) {
-  .hd-beside-open:has(.nx-rescue) {
+  .hd-beside-open:has(> .nx-grip[data-own]) {
     --nx-usual: min(720px, 50vw);
   }
   .hd-side:has(.nx-rescue) {

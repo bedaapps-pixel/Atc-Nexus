@@ -20,7 +20,7 @@ import { Both } from "./OrderHands";
 import { TeamHere } from "./TasksAbout";
 
 /** Its steps stand beside what they do. */
-const OWN = { name: "rescue", usual: 720 };
+const OWN = { name: "rescue" };
 
 interface Props {
   /** The row of the order in this plan. */

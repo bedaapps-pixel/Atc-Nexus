@@ -7,10 +7,9 @@ import { Wider } from "./hooks";
 import { StepsHere, arrived, isLast, isReached, step, type Steps } from "./steps";
 import { SIDE } from "./words/panel";
 
-/** A panel that needs another width than the others on its page, and keeps it under a name of its own. app.css has its `usual` too. */
+/** A panel that needs another width than the others on its page, and keeps it under a name of its own: that of the rescue plan, whose steps stand beside what they do. `[data-own]` in app.css. */
 interface Own {
   name: string;
-  usual: number;
 }
 
 /**
@@ -99,7 +98,9 @@ interface Sizes {
   name: string;
   least: number;
   leaves: number;
-  usual: number;
+  /** By how much wider the letters are than at first. */
+  usual: (wider: number) => number;
+  own?: boolean;
   /** The property that says the width, on what holds both. */
   says: string;
   label: string;
@@ -109,19 +110,21 @@ const BY = 16;
 /** So long a finger rests on it before it pulls: a thumb that only passes moves nothing. */
 const REST = 350;
 
+const usual = (wider: number) => 416 * wider;
+/** From 1201px on; on less it is like the others. */
+const broad = (wider: number) => (window.innerWidth > 1200 ? Math.min(720, window.innerWidth / 2) : usual(wider));
+
 /** The edge between the list and its panel. Under 900px the panel stands in place of the list, and there is none. */
 function Grip({ own }: { own?: Own }) {
   const { pathname } = useLocation();
-  const wide = useMedia("(min-width: 1201px)");
   // As the library will name it: `panel.orders`, `panel.accounts`.
   const name = `panel.${own?.name ?? pathname.split("/").filter(Boolean).at(-1) ?? "page"}`;
-  const usual = own && wide ? Math.min(own.usual, window.innerWidth / 2) / use(Wider) : 416;
-  return useMedia("(max-width: 900px)") ? null : <Edge key={name} name={name} least={300} leaves={480} usual={usual} says="--nx-panel" label={SIDE.width} />;
+  return useMedia("(max-width: 900px)") ? null : <Edge key={name} name={name} least={300} leaves={480} own={!!own} usual={own ? broad : usual} says="--nx-panel" label={SIDE.width} />;
 }
 /** That of the assistant, which stands beside every page. */
-export const AssistantGrip = () => (useMedia("(max-width: 967px)") ? null : <Edge name="panel.assistant" least={320} leaves={648} usual={400} says="--nx-ask" label={SIDE.assistant} />);
+export const AssistantGrip = () => (useMedia("(max-width: 967px)") ? null : <Edge name="panel.assistant" least={320} leaves={648} usual={(wider) => 400 * wider} says="--nx-ask" label={SIDE.assistant} />);
 
-function Edge({ name, least, leaves, usual, says, label }: Sizes) {
+function Edge({ name, least, leaves, usual, own, says, label }: Sizes) {
   const within = (width: number, room: number) => Math.round(Math.max(least, Math.min(width, room - leaves)));
   const [kept, keep] = useStored<number | null>(name, null);
   const grip = useRef<HTMLSpanElement>(null);
@@ -144,7 +147,7 @@ function Edge({ name, least, leaves, usual, says, label }: Sizes) {
     beside?.style.setProperty(says, `${asked}px`);
     return () => void beside?.style.removeProperty(says);
   }, [asked, says]);
-  const width = within(asked ?? usual * use(Wider), room);
+  const width = within(asked ?? usual(use(Wider)), room);
   const turned = () => (grip.current && getComputedStyle(grip.current).direction === "rtl" ? -1 : 1);
 
   const pull = (e: PointerEvent<HTMLElement>) => {
@@ -184,6 +187,7 @@ function Edge({ name, least, leaves, usual, says, label }: Sizes) {
     <span
       ref={grip}
       className="nx-grip"
+      data-own={own || undefined}
       hidden={room > 0 && room < least + leaves}
       role="separator"
       aria-orientation="vertical"
