@@ -28,6 +28,8 @@ const RELEASED = {
   reports: true,
   /** The team (T127): accounts, activity, errors that happened, tasks, and the guide. */
   team: true,
+  /** Ask AI. Without a key on the server it says that it is not there. */
+  assistant: true,
 };
 export type Switch = keyof typeof RELEASED;
 

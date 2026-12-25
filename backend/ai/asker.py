@@ -12,7 +12,7 @@ from django.db import connection
 from django.db.models import F
 from django.utils import timezone
 
-from planning.models import Batch, Site
+from planning.models import Batch, Idle, Material, Site
 from planning.steps import standing
 from planning.web import DEFAULT_MONTHS
 from team import faults
@@ -54,7 +54,7 @@ class Stopped(Exception):
 def answer(ask: Ask, provider: Provider) -> None:
     """Whatever happens, the question is closed afterwards, and what it cost is written down."""
     try:
-        said, places, about = _asked(ask, provider)
+        said, places, about, plan = _asked(ask, provider)
     except Stopped:
         return
     except Ended as e:
@@ -68,7 +68,7 @@ def answer(ask: Ask, provider: Provider) -> None:
         _close(ask, Ask.State.FAILED, why="fault")
     else:
         Setting.objects.filter(pk=1).exclude(trouble="").update(trouble="")
-        _close(ask, Ask.State.DONE, answer={"text": said, "places": places, "about": about})
+        _close(ask, Ask.State.DONE, answer={"text": said, "places": places, "about": about, "plan": plan})
 
 
 def _close(ask: Ask, state: str, **more: Any) -> None:
@@ -77,7 +77,7 @@ def _close(ask: Ask, state: str, **more: Any) -> None:
     there.update(state=state, done_at=timezone.now(), doing="", **more)
 
 
-def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict[str, Any]]]:
+def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     talk, user = ask.talk, ask.talk.user
     site = Site.objects.select_related("active").get(pk=1)
     if site.active is None:
@@ -92,7 +92,32 @@ def _asked(ask: Ask, provider: Provider) -> tuple[str, dict[str, Any], list[dict
     # What was said is thrown away with a question that failed: the next one goes on from the last answer.
     said = _said(ask, provider, desk, messages)
     Talk.objects.filter(pk=talk.pk).update(said=messages, ledger=ledger.kept(), revision=site.revision)
-    return said, ledger.places(said), [_about(ledger.sets[x]) for x in ledger.used(said) if x in ledger.sets]
+    about = [_about(ledger, x) for x in ledger.used(said)]
+    return (
+        said,
+        _told_whole(ledger.places(said), desk),
+        about,
+        {"revision": site.revision, "cutoff": site.active.cutoff.isoformat()},
+    )
+
+
+def _told_whole(places: dict[str, dict[str, Any]], desk: Desk) -> dict[str, dict[str, Any]]:
+    """A material goes out as its symbol alone. The person reads its description too, and its link needs the unit."""
+    codes = [x["label"] for x in places.values() if x.get("kind") == "material"]
+    found: dict[str, list[tuple[str, str]]] = {}
+    for table in (Material, Idle):
+        for code, name, uom in table.objects.filter(batch=desk.batch, code__in=codes).values_list(
+            "code", "name", "uom"
+        ):
+            found.setdefault(code, []).append((name, uom))
+    out = {}
+    for symbol, x in places.items():
+        there = found.get(x["label"], []) if x.get("kind") == "material" else []
+        more = {"name": there[0][0]} if there else {}
+        if len({uom for _, uom in there}) == 1:  # of one that is counted in two units the person chooses
+            more["uom"] = there[0][1]
+        out[symbol] = more | x
+    return out
 
 
 def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any]]) -> str:
@@ -183,12 +208,19 @@ def _thing(desk: Desk, place: Mapping[str, Any]) -> str:
     return ""
 
 
-def _about(kept: Mapping[str, Any]) -> dict[str, Any]:
-    """Where the figures come from: the page, its rows in words, and what a link to it needs."""
+def _about(ledger: Ledger, symbol: str) -> dict[str, Any]:
+    """Where the figures come from: the panel of an order, or a page with its rows in words and what a link needs."""
+    if order := ledger.names.get(symbol):
+        return {
+            "table": "order",
+            "page": PAGES["orders"],
+            "shown": order["label"],
+            "months": DEFAULT_MONTHS,
+            "start": "",
+        }
+    kept = ledger.sets[symbol]
     query = Query.of({k: v for k, v in kept.items() if k != "revision"})
     table = TABLES[query.table]
     return {
         "table": table.id, "page": table.page, "shown": in_words(query), "months": query.months, "start": query.start,
-        "where": [[f, op, [*v]] for f, op, v in query.where],
-        "usual": query.months == DEFAULT_MONTHS and not query.start,
     }  # fmt: skip

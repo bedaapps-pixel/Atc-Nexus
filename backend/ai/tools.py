@@ -41,6 +41,7 @@ class Desk:
     site: Site
     ledger: Ledger
     sources: dict[tuple[int, str], Source] = field(default_factory=dict)
+    looks_at: str = ""  # the symbol of the order whose panel is read: its figures come from there
 
     @property
     def batch(self):
@@ -244,6 +245,7 @@ def _order(desk: Desk, ref: str) -> str:
         "put right in Odoo); by: the last day it may arrive. lines: its materials, with what covers each: stock, "
         "overdue deliveries, dated deliveries, and what is missing. What is 0 or no is left out."
     )
+    desk.looks_at = desk.ledger.name("O", ref)
     return f"{meaning}\n" + "\n".join(_said(desk, detail, "", ref))
 
 
@@ -282,8 +284,8 @@ def _one(desk: Desk, name: str, value: Any, about: str, unit: str) -> str:
             return desk.ledger.name(letter, value) if value not in NAMELESS else value
         return desk.said(IN_BRACKETS.sub("", value))
     if isinstance(value, date):
-        return desk.ledger.figure(value, "date", f"{name}, {about}")
-    return desk.ledger.figure(value, "number", f"{name}, {about}", _PLAIN.get(name, unit))
+        return desk.ledger.figure(value, "date", f"{name}, {about}", source=desk.looks_at)
+    return desk.ledger.figure(value, "number", f"{name}, {about}", _PLAIN.get(name, unit), desk.looks_at)
 
 
 def _figure(desk: Desk, value: Any, of: str, unit: str) -> str:

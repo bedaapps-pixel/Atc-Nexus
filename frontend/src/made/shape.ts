@@ -1,6 +1,7 @@
 /** What answers.ts and materials.ts have to hold: one of each answer, and every name that stands in them. */
 import type { Account, Accounts, Profile, Someone, WithPassword } from "../api/accounts";
 import type { Activity } from "../api/activity";
+import type { AiSettings, Asked, Opening, Talked } from "../api/ai";
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
 import type { Faults } from "../api/faults";
@@ -144,4 +145,16 @@ export interface TeamAnswers {
   tasks: TaskAnswers;
   /** What a Super Admin finds at the bell, and what a Viewer does. */
   notices: { mine: Notices; reads: Notices };
+}
+export interface AiAnswers {
+  opening: Opening;
+  /** One in English, one in Arabic, one with a chart. */
+  answers: Asked[];
+  waiting: Talked;
+  failed: Talked;
+  settings: AiSettings;
+  /** Somebody else changed them just before. */
+  changed: Refused;
+  day: Opening;
+  off: Opening;
 }

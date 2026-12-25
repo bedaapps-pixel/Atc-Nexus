@@ -9,6 +9,7 @@ import type { Reason, There } from "../api/orders";
 import type { Packed } from "../api/reports";
 import type { Right } from "../api/session";
 import { answers } from "./answers";
+import { Assistant } from "./assistant";
 import { found } from "./find";
 import { Hands } from "./hands";
 import { part } from "./parts";
@@ -43,6 +44,9 @@ export const SCENES = {
   confirm: "The same after new files: a deduction of before asks to be confirmed",
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
+  ai_off: "The assistant has no key: it says that it is not there",
+  ai_day: "The limit of the day is reached",
+  ai_fails: "The provider does not answer",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -68,6 +72,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     for (const [about, note] of notes ?? []) plant.notes.set(about, note);
     return { plant, stock: new Stockroom(plant, out), hands: new Hands(plant), excluded: [...out.keys()].filter((code) => MATERIALS.some((m) => m.code === code)).length };
   };
+  const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"));
   let { plant, stock, hands, excluded } = judge();
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
   let written = 1;
@@ -108,6 +113,10 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const months: Months = ask.has("from") ? rangeOf(ask.get("from")!, count) : count;
     if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
+    if (path.startsWith("/api/ai")) {
+      if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
+      return is("reads") ? refuse("not_allowed") : (assistant.answer(path, body) ?? say(404, "missing", "There is no made-up answer for this."));
+    }
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
     if (/^\/api\/(accounts|activity|faults|people|tasks|notices|me\/)/.test(path)) {
       if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again. If it happens again, tell a Super Admin this number: E-3.");

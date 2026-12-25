@@ -1,7 +1,7 @@
-import { BookOpen, Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, ListTodo, LogOut, Moon, PackageX, Search, Settings, Sun, SunMoon, Truck } from "lucide-react";
-import { AppShell, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
+import { BookOpen, Boxes, ChartColumn, CircleUserRound, ClipboardList, Database, FileChartColumn, KeyRound, LayoutDashboard, ListTodo, LogOut, Moon, PackageX, Search, Settings, Sparkles, Sun, SunMoon, Truck } from "lucide-react";
+import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
@@ -12,10 +12,11 @@ import type { Glance } from "./api/tasks";
 import { forgetViews } from "./api/views";
 import { forgetPlaces, TakesFiles, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
+import { useAsk } from "./ask";
 import { Account, Bell } from "./Bell";
 import { OpensWith } from "./KeptViews";
 import { look } from "./look";
-import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -23,18 +24,20 @@ import { NoPlan, type PageProps } from "./parts";
 import { monthsIn } from "./range";
 import { search as searchFor } from "./search";
 import { isOn } from "./switches";
+import { AI } from "./words/ai";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE } from "./words/menu";
 import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
+const AskPanel = lazy(() => import("./AskPanel").then((m) => ({ default: m.AskPanel })));
 const Mark = () => <img src="/mark.svg" alt="Nexus" width={32} height={32} />;
 
 export function App() {
   const [theme, setTheme] = useStored<Theme>("nexus.theme", "system");
   return (
-    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link}>
+    <HadiProvider fullPage locale="en-GB" density="compact" theme={theme} look={look} link={Link} strings={{ askAbout: AI.first }}>
       <Fence>
         <ToastProvider>
           <Door theme={theme} onTheme={setTheme} />
@@ -260,6 +263,20 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     return found.map(({ href, ...hit }) => ({ ...hit, run: () => { if (href) void go(href); } }));
   };
 
+  const mayAsk = may(user, "assistant") && isOn("assistant");
+  const asking = useAsk(mayAsk, stop);
+  const { open: asks, onOpen: openAsk } = asking;
+  useEffect(() => {
+    if (!mayAsk) return;
+    const keys = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== "KeyI") return;
+      e.preventDefault();
+      openAsk(!asks);
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [mayAsk, asks, openAsk]);
+
   const bell = team && <Bell told={told} onTold={() => void ask()} onStop={stop} />;
   const themes: { value: Theme; label: string; icon: ReactNode }[] = [
     { value: "light", label: "Light", icon: <Sun /> },
@@ -275,8 +292,10 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
       // On a desk the search is Ctrl and K, and the page keeps the height of a top bar (the owner’s wish).
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && bell}
+      assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
+      panel={asks && <Suspense fallback={null}><AskPanel asking={asking} revision={revision} /></Suspense>}
       foot={
-        <Account bell={!small && bell}><Menu
+        <Account bell={!small && bell} ask={!small && mayAsk && <IconButton label={AI.open} icon={<Sparkles />} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)} />}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<CircleUserRound />} />}
           items={[
             ...themes.map((t) => ({ label: t.label, icon: t.icon, keys: theme === t.value ? "✓" : undefined, onSelect: () => onTheme(t.value) })),
@@ -327,6 +346,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
               {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}
               {may(user, "accounts") && isOpen(to.rights()) && <Route path={to.rights()} element={<RightsView user={user} onStop={stop} />} />}
+              {may(user, "accounts") && isOpen(to.assistant()) && <Route path={to.assistant()} element={<AssistantView user={user} onStop={stop} />} />}
               {isOpen(to.me()) && <Route path={to.me()} element={<MyAccount user={user} onStop={stop} onUser={onUser} onSelf={askWho} />} />}
               {may(user, "activity") && isOpen(to.activity()) && <Route path={to.activity()} element={<ActivityView user={user} onStop={stop} />} />}
               {may(user, "activity") && isOpen(to.faults()) && <Route path={to.faults()} element={<FaultsView user={user} onStop={stop} />} />}

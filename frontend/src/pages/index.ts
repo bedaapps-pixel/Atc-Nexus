@@ -21,6 +21,7 @@ const FILES = {
   "/settings/rules": () => import("./RulesView"),
   "/settings/accounts": () => import("./AccountsView"),
   "/settings/rights": () => import("./RightsView"),
+  "/settings/assistant": () => import("./AssistantView"),
   "/account": () => import("./MyAccount"),
   "/settings/activity": () => import("./ActivityView"),
   "/settings/errors": () => import("./FaultsView"),
@@ -39,6 +40,7 @@ export const ReportView = lazy(() => arrived(FILES["/reports/"]()).then((m) => (
 export const RulesView = lazy(() => arrived(FILES["/settings/rules"]()).then((m) => ({ default: m.RulesView })));
 export const AccountsView = lazy(() => arrived(FILES["/settings/accounts"]()).then((m) => ({ default: m.AccountsView })));
 export const RightsView = lazy(() => arrived(FILES["/settings/rights"]()).then((m) => ({ default: m.RightsView })));
+export const AssistantView = lazy(() => arrived(FILES["/settings/assistant"]()).then((m) => ({ default: m.AssistantView })));
 export const MyAccount = lazy(() => arrived(FILES["/account"]()).then((m) => ({ default: m.MyAccount })));
 export const ActivityView = lazy(() => arrived(FILES["/settings/activity"]()).then((m) => ({ default: m.ActivityView })));
 export const FaultsView = lazy(() => arrived(FILES["/settings/errors"]()).then((m) => ({ default: m.FaultsView })));

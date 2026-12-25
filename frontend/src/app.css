@@ -1766,3 +1766,68 @@ a.nx-over-bar:hover {
     display: none;
   }
 }
+/* The assistant. The frame of the box to ask in moves through colours (the owner's wish); it stands still for whoever
+   asked the computer for less movement. */
+@property --nx-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes nx-turn {
+  to {
+    --nx-turn: 360deg;
+  }
+}
+.hd-assistant .hd-askbox {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--hd-surface), var(--hd-surface)) padding-box,
+    conic-gradient(from var(--nx-turn), var(--hd-brand), #35b6a5, #5f8dff, #b07cff, #ef7fb0, #f0a848, var(--hd-brand)) border-box;
+  animation: nx-turn 8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-assistant .hd-askbox {
+    animation: none;
+  }
+}
+/* The box has no words under it. */
+.hd-assistant-foot > .hd-note:empty {
+  display: none;
+}
+.nx-foot [aria-busy="true"] svg {
+  animation: nx-waits 1.2s ease-in-out infinite alternate;
+}
+@keyframes nx-waits {
+  to {
+    opacity: 0.35;
+  }
+}
+/* Its settings, over the whole width. */
+.nx-ai,
+.nx-ai-limits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-5);
+}
+@media (min-width: 901px) {
+  .nx-ai-limits {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+.nx-ai-limits .hd-section {
+  align-content: start;
+}
+.nx-ai-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
+  gap: var(--hd-space-4);
+}
+.nx-ai-form > div {
+  display: grid;
+  gap: var(--hd-space-2);
+}
+.nx-ai-form > button {
+  justify-self: start;
+  margin-block-start: 22px;
+}

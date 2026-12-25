@@ -45,5 +45,5 @@ export function Bell(props: Told) {
   );
 }
 
-/** The foot of the menu. On a desk the bell stands beside the account: no page has a bar on top there. */
-export const Account = ({ bell, children }: { bell: ReactNode; children: ReactNode }) => (bell ? <div className="nx-foot">{bell}{children}</div> : children);
+/** The foot of the menu. On a desk the bell and the assistant stand beside the account: no page has a bar on top there. */
+export const Account = ({ bell, ask, children }: { bell: ReactNode; ask: ReactNode; children: ReactNode }) => (bell || ask ? <div className="nx-foot">{ask}{bell}{children}</div> : children);
