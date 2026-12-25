@@ -135,7 +135,7 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
         failed ? (
           <div className="nx-scroll"><Failed title={REPORTS.failed} onRetry={every.again}>{every.error!.message}</Failed></div>
         ) : (
-          <div className="nx-tight nx-reports">
+          <div className="nx-tight">
             <List
               key={id}
               list={list}
@@ -148,7 +148,8 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
               rows={rows}
               rowKey={(r) => String(r.key)}
               noun={data?.noun}
-              groupBy={group && { key: (r) => String(r.cells[at(group.id)]) }}
+              // A name can be as long as its column, so the number stands under it.
+              groupBy={group && { key: (r) => String(r.cells[at(group.id)]), head: (name, of) => <span className="nx-two"><strong>{name}</strong><small className="hd-note">{format.count(of.length, data!.noun)}</small></span> }}
               onOpen={data && isOpen(leadsTo(data, "", months)) ? (r) => void go(leadsTo(data, r.opens, months)) : undefined}
               note={data && REPORTS.means(data.one, data.page)}
               empty={data?.rows.length ? <Empty title={REPORTS.noneFits} action={<Button onClick={clear}>{NO_FILTERS}</Button>} /> : <Empty title={REPORTS.none} />}
@@ -217,8 +218,9 @@ function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow
   }));
 }
 function Say({ of, column: { kind, means }, format, strong }: { of: Cell; column: ReportColumn; format: Format; strong: boolean }): ReactNode {
-  if (of === null) return <span className="hd-muted" title={means || undefined}>{REPORTS.notKnown}</span>;
-  if (typeof of === "number") return inList(of);
-  if (kind === "date") return of && <span className="nx-day">{DAY.test(of) ? format.date(of) : of}</span>;
+  if (of === "") return null;
+  if (kind === "number") return <span title={of === null ? REPORTS.notKnown : means || undefined}>{inList(of as number | null)}</span>;
+  if (of === null) return <span className="hd-muted">{REPORTS.notKnown}</span>;
+  if (kind === "date") return <span className="nx-day">{DAY.test(String(of)) ? format.date(String(of)) : of}</span>;
   return strong ? <strong>{of}</strong> : of;
 }

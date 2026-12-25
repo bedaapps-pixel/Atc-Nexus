@@ -10,6 +10,7 @@ export const KEPT = {
   without: "Without a view",
   keep: "Keep this view",
   name: "Name of a new view",
+  on: "in use",
   changed: "changed",
   keepChanges: (name: string) => `Keep the changes in “${name}”`,
   opens: "The page opens with it",

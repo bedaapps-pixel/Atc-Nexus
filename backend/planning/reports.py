@@ -103,7 +103,7 @@ class Report:
     key: Callable[[Row], int | str]
     opens: Literal["material", "supplier", "order"]  # what a row leads to
     target: Callable[[Row], str]  # the key of that, as the addresses of the pages have it
-    columns: tuple[Col, ...]
+    columns: tuple[Col, ...]  # the first names what the row is about, and opens it
     filters: tuple[Filter, ...]
     groups: tuple[Group, ...]  # it opens under the first
     notes: tuple[tuple[str, str], ...]
@@ -156,7 +156,6 @@ BUY = Report(
     opens="material",
     target=lambda x: f"{x['code']}|{x['uom']}",
     columns=(
-        CATEGORY,
         CODE,
         NAME,
         Col("qty", "Buy", _of("qty"), "number", 104, means="What no stock and no open delivery covers"),
@@ -166,6 +165,7 @@ BUY = Report(
         Col("orders", "Orders", _of("orders"), "number", 84, means="The orders that miss it"),
         Col("held", "On quality hold", lambda x: known(x["line"].held), "number", 124,
             means="It never counts until it is released. Ask first"),
+        CATEGORY,
         Col("supplier", "Supplier", _of("supplier"), width=116, sheet=16),
     ),
     filters=(BY_CATEGORY, *WHO_ASKS),
@@ -255,20 +255,20 @@ READINESS = Report(
     opens="order",
     target=_of("ref"),
     columns=(
-        Col("state", "State", lambda x: STATE[x["status"]], width=144, sheet=22),
         Col("ref", "Order", _of("ref"), width=124, sheet=18),
-        Col("product", "Product", _of("product"), width=190, sheet=44),
+        Col("state", "State", lambda x: STATE[x["status"]], width=144, sheet=22),
+        Col("product", "Product", _of("product"), width=180, sheet=44),
         Col("soLine", "Sales line", _of("soLine"), width=92, sheet=16),
-        Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=104, sheet=18),
-        Col("group", "Product group", lambda x: x["group"] or NO_GROUP, width=112, sheet=20),
-        Col("start", "Start", lambda x: known(x["start"]), "date", 104),
-        Col("ready", "Can start", _unless_none("ready"), "date", 104,
+        Col("sec", "SEC item", lambda x: x["sec"] or NO_SEC, width=90, sheet=18),
+        Col("group", "Product group", lambda x: x["group"] or NO_GROUP, width=104, sheet=20),
+        Col("start", "Start", lambda x: known(x["start"]), "date", 100),
+        Col("ready", "Can start", _unless_none("ready"), "date", 100,
             means="The day the last of its material can be used"),
-        Col("late", "Days late", _unless_none("lateDays"), "number", 72, means="From the Start to that day"),
-        Col("held", "Held by", lambda x: len(x["held"]), "number", 64, means="How many things hold it"),
+        Col("late", "Days late", _unless_none("lateDays"), "number", 66, means="From the Start to that day"),
+        Col("held", "Held by", lambda x: len(x["held"]), "number", 60, means="How many things hold it"),
         Col("first", "First of them", _held_first, width=124, sheet=24, means="What holds it most"),
-        Col("leftOut", "Excluded materials", _of("leftOut"), "number", 84, means="Its materials that are excluded"),
-        Col("row", "Row", _of("n"), "number", 64, 9, "Its row in the file of the orders"),
+        Col("leftOut", "Excluded materials", _of("leftOut"), "number", 78, means="Its materials that are excluded"),
+        Col("row", "Row", _of("n"), "number", 70, 9, "Its row in the file of the orders"),
     ),
     filters=(Filter("state", "State", "All states"), BY_GROUP, BY_SEC),
     groups=(

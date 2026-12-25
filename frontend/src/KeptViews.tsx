@@ -222,7 +222,7 @@ function Inside({ all, on, changed, busy, fault, choose, save, onRead, onOpens, 
           ) : (
             <li key={v.id}>
               <button type="button" className="hd-open hd-grow" aria-pressed={v.id === on?.id} onClick={() => pick(v)}>
-                <span className="nx-two"><strong>{v.name}</strong>{(v.opens || (v.id === on?.id && changed)) && <small className="hd-note">{[v.opens && KEPT.opens, v.id === on?.id && changed && KEPT.changed].filter(Boolean).join(", ")}</small>}</span>
+                <span className="nx-two"><strong>{v.name}</strong>{(v.opens || v.id === on?.id) && <small className="hd-note">{[v.opens && KEPT.opens, v.id === on?.id && KEPT.on, v.id === on?.id && changed && KEPT.changed].filter(Boolean).join(", ")}</small>}</span>
               </button>
               <IconButton variant="quiet" icon={<House />} aria-pressed={v.opens} label={(v.opens ? KEPT.noMore : KEPT.open)(v.name)} onClick={() => onOpens(v.opens ? null : v)} />
               <IconButton variant="quiet" icon={<Trash2 />} label={KEPT.delete(v.name)} onClick={() => setSure(v.id)} />

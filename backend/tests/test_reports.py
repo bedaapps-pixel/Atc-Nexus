@@ -263,7 +263,7 @@ def test_t089_a_product_group_and_a_sec_item_of_who_asks_for_the_material(c):
     r = get(c, "reports/buy", months=6)
     shown = get(c, "shortages", months=6)
     assert r["asks"] == shown["asks"]
-    pairs = {x["cells"][1]: {r["asks"][i]["sec"] for i in x["asks"]} for x in r["rows"]}
+    pairs = {x["cells"][0]: {r["asks"][i]["sec"] for i in x["asks"]} for x in r["rows"]}
     assert pairs == {"A": {"SEC-1", "SEC-2"}, "B": {"SEC-2"}}
 
 

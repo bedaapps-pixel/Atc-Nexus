@@ -89,7 +89,7 @@ describe("the reports", () => {
     expect(said).toHaveLength(r.rows.length);
     r.rows.forEach((row, i) => there.forEach((c, j) => {
       const value = row.cells[at(r, c.id)];
-      if (value === null) expect(said[i]![j]).toBe("Not known");
+      if (value === null) expect(said[i]![j]).toBe(c.kind === "number" ? "—" : "Not known");
       else if (c.kind === "text" || value === "") expect(said[i]![j]).toBe(value);
     }));
     expect(screen.getByText(new RegExp(`Every figure is the one of ${r.page}`))).toBeTruthy();
@@ -98,8 +98,8 @@ describe("the reports", () => {
     open("/reports?report=readiness");
     await drawn(readiness);
     const turn = readiness.groups[0]!.turn;
-    const many = (name: string) => readiness.rows.filter((r) => r.cells[0] === name).length;
-    expect([...document.querySelectorAll(".hd-group-name")].map((g) => g.textContent)).toEqual(turn.map((name) => `${name} ${many(name)} ${many(name) === 1 ? "order" : "orders"}`));
+    const many = (name: string) => readiness.rows.filter((r) => r.cells[at(readiness, "state")] === name).length;
+    expect([...document.querySelectorAll(".hd-group-name")].map((g) => g.textContent)).toEqual(turn.map((name) => `${name}${many(name)} ${many(name) === 1 ? "order" : "orders"}`));
   });
   it("is found by any word, and a filter leaves rows out and changes no figure (I05)", async () => {
     const router = open("/reports?report=late&by=-");
