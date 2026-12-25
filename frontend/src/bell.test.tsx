@@ -88,6 +88,14 @@ it("what was read on another device is read here with the next minute, and nothi
   expect(lists()).toBe(before + 1);
 });
 
+it("a menu that was left wide, as the account kept it, is narrow", async () => {
+  serve();
+  await fetch("/api/me/own", { method: "POST", body: JSON.stringify({ own: { "menu.narrow": false } }) });
+  open();
+  await bell("Notifications: 2");
+  expect(document.querySelector(".hd-side")!.hasAttribute("data-narrow")).toBe(true);
+});
+
 it("other rights lead to My account, and are read then", async () => {
   serve("reads");
   const router = open("/tasks?view=notices");

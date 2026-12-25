@@ -9,7 +9,7 @@ export const ROLES: Record<Role, string> = { super_admin: "Super Admin", enginee
 export const RIGHTS: Record<Right | "rules", { label: string; means: string }> = {
   read: { label: "Look at every page", means: "Materials, orders, procurement, reports" },
   tasks: { label: "Take part in tasks", means: "Give a task, comment, and finish or hand over one's own" },
-  export: { label: "Take Excel files", means: "The green Export on every page" },
+  export: { label: "Take Excel files", means: "Export, under every list" },
   assistant: { label: "Ask the assistant", means: "Questions about the plan, in words. Never a change of its own" },
   reasons: { label: "Write reasons and marks", means: "Why an order did not start, that a message was copied" },
   publish: { label: "Upload and publish", means: "New files become the plan everyone sees" },

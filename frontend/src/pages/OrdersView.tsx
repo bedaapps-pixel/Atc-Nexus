@@ -329,7 +329,7 @@ interface Drawn {
   /** Left out for whoever only reads. */
   onAsk?: (r: OrderRow) => void;
 }
-/** All of them stand in sight at 1440 with the menu open, and at 1280 with it closed. What is chosen above narrows the rows, so their heads only sort. */
+/** All of them stand in sight at 1440 and at 1280. What is chosen above narrows the rows, so their heads only sort. */
 function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] {
   const own = { filterable: false };
   const order: Column<OrderRow> = { id: "ref", header: "SEC item, order", value: (r) => [r.sec, r.ref].filter(Boolean).join(" "), pinned: true, ...own };

@@ -276,7 +276,7 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
 const Unit = ({ of, more }: { of: string; more?: boolean }) => <span className="nx-one" title={of}>{of}{more && ","}</span>;
 
 /**
- * Page 17: two columns that stand still, what there is, and three for each month. With the menu open on a screen of 1440
+ * Page 17: two columns that stand still, what there is, and three for each month. On a screen of 1440
  * they and three whole months are in sight, also with seven figures below zero, and 18 stay free. In the letters of the
  * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.

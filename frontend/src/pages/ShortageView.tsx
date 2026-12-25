@@ -156,7 +156,7 @@ function Among({ label, all, value, of, name = (v) => v, many, onChange }: { lab
   return <Chooser label={label} all={all} value={value} onChange={(v) => onChange(v)} options={each.map((v) => ({ value: v, label: name(v), count: many(v) }))} />;
 }
 
-/** Every column stands in sight on a screen of 1440 with the menu open. On a phone what to do and what is missing come right after the code. */
+/** Every column stands in sight on a screen of 1440. On a phone what to do and what is missing come right after the code. */
 function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<ShortageRow>[] {
   const amount = (id: string, header: string, value: (r: ShortageRow) => number | null, red?: (q: number) => boolean): Column<ShortageRow> => ({
     id, header, kind: "number", value, width: 75, filterable: false,

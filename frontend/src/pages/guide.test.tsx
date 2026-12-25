@@ -82,7 +82,7 @@ const batch = (b: Batch, more: Partial<Batch>): Batch => ({ ...b, id: b.id + 1, 
 const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[] }[] = [
   { it: "the menu", go: () => open("/overview"), press: [SHORT.orders] },
   { it: "the menu of a phone", go: async () => { vi.stubGlobal("matchMedia", (query: string) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} })); open("/overview"); await press("Menu"); }, press: Object.values(PAGE) },
-  { it: "Ask AI at the foot of the menu", go: () => open("/overview"), press: [ASK.open] },
+  { it: "Ask AI at the top right", go: () => open("/overview"), press: [ASK.open] },
   {
     it: "an answer with a report",
     go: async () => {

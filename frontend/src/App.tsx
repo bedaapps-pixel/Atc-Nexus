@@ -354,7 +354,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
     { value: "dark", label: "Dark", icon: <Moon /> },
     { value: "system", label: "As the computer", icon: <SunMoon /> },
   ];
-  // At a desk the menu is always narrow (the owner's wish). Whoever left it wide before finds it narrow too; the button that made it wide is gone (menu.css).
+  // At a desk the menu is always narrow (the owner's wish), and the button that made it wide is gone (menu.css). Whoever left it wide finds it narrow too: here where only the browser keeps it, in own.ts where the account does.
   useState(() => { try { localStorage.removeItem("hadi.menu.narrow"); } catch { /* where nothing is kept it is narrow */ } });
   return (
     <AppShell

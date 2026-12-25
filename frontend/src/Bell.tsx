@@ -1,13 +1,13 @@
 import { Button, Failed, Link, Loading, Popover, useHadi } from "hadi-ui";
 import { Bell as Sign } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { to } from "./addresses";
 import type { ApiError } from "./api/call";
 import { markRead, notices, type Notices } from "./api/notices";
 import { tasks, type Glance } from "./api/tasks";
 import { useLoad } from "./hooks";
 import { DAYS } from "./words";
-import { BELL, saysOfNotice } from "./words/notices";
+import { BELL, NOTICES, saysOfNotice } from "./words/notices";
 import { TASKS } from "./words/tasks";
 
 interface Told {
@@ -40,7 +40,7 @@ export function useNotices(parts: number, { told, onTold, onStop }: Told) {
 /** The bell (T124), in the corner of every page: what waits for the person, and under it what happened. The number on it is of what was not read. */
 export function Bell({ mine, ...props }: Told & { /** Whether the person may have tasks. */ mine: boolean }) {
   const { format } = useHadi();
-  const { data, open, all } = useNotices(1, props);
+  const { data, error, busy, again, open, all } = useNotices(1, props);
   const notes = data?.rows ?? [];
   const fresh = notes.filter((n) => !n.read).length;
   return (
@@ -56,13 +56,17 @@ export function Bell({ mine, ...props }: Told & { /** Whether the person may hav
       }
     >
       {(close) => (
-        <>
-          {mine && <Mine many={props.told?.mine ?? 0} touched={props.told?.touched ?? ""} onStop={props.onStop} onClose={close} />}
+        <Begins>
+          {mine && <Mine told={props.told} onStop={props.onStop} onClose={close} />}
           <div className="hd-notes-head">
             <strong>{BELL.label}{fresh > 0 && <b>{format.number(fresh)}</b>}</strong>
-            {fresh > 0 && <Button variant="quiet" onClick={all}>{BELL.read}</Button>}
+            {fresh > 0 && <Button variant="quiet" onClick={(e) => { e.currentTarget.closest<HTMLElement>("[tabindex]")?.focus(); all(); }}>{BELL.read}</Button>}
           </div>
-          {notes.length === 0 ? (
+          {error && !busy && !data ? (
+            <Failed title={NOTICES.failed} onRetry={again}>{error.message}</Failed>
+          ) : !data ? (
+            <Loading rows={3} />
+          ) : notes.length === 0 ? (
             <p className="hd-none hd-muted">{BELL.none}</p>
           ) : (
             <ul>
@@ -80,24 +84,32 @@ export function Bell({ mine, ...props }: Told & { /** Whether the person may hav
               })}
             </ul>
           )}
-        </>
+        </Begins>
       )}
     </Popover>
   );
 }
+/** The keyboard begins above the tasks, and not on the first button, which would mark all as read. */
+function Begins({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.focus(), []);
+  return <div ref={box} tabIndex={-1} className="nx-bell-in">{children}</div>;
+}
 /** So many of the tasks: those whose day has passed first, then as the page Tasks has them, the longest waiting first. */
 const FIRST = 4;
-function Mine({ many, touched, onStop, onClose }: { many: number; touched: string; onStop: (e: ApiError) => void; onClose: () => void }) {
+function Mine({ told, onStop, onClose }: { told?: Glance; onStop: (e: ApiError) => void; onClose: () => void }) {
   const { format } = useHadi();
-  const { data, error, busy, again } = useLoad(many ? `mine ${many} ${touched}` : null, () => tasks("mine"), onStop);
+  const { data, error, busy, again } = useLoad(told?.mine === 0 ? null : `mine ${told?.mine} ${told?.touched}`, () => tasks("mine"), onStop);
+  /** Before the question of the minute was answered the list itself says how many there are. */
+  const many = told?.mine ?? data?.rows.length;
   const rows = [...(data?.rows ?? [])].sort((a, b) => Number(b.late) - Number(a.late)).slice(0, FIRST);
   return (
     <>
       <div className="hd-notes-head">
-        <strong>{BELL.tasks}{many > 0 && <b>{format.number(many)}</b>}</strong>
+        <strong>{BELL.tasks}{!!many && <b>{format.number(many)}</b>}</strong>
         <Link className="hd-btn hd-btn-quiet" href={to.tasks()} onClick={onClose}>{BELL.every}</Link>
       </div>
-      {!many ? (
+      {many === 0 ? (
         <p className="hd-none hd-muted">{TASKS.none.mine}</p>
       ) : error && !busy ? (
         <Failed title={TASKS.failed} onRetry={again}>{error.message}</Failed>

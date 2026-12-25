@@ -92,6 +92,36 @@ for (const desk of [true, false])
       });
   });
 
+test("the corner lies on no words of a page without a bar of its own", async ({ page }) => {
+  await page.goto("/account");
+  await expect(page.getByRole("heading").first()).toBeVisible();
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [corner, first] = await page.evaluate(() => [document.querySelector(".nx-corner")!.getBoundingClientRect().bottom, document.querySelector(".nx-me > *")!.getBoundingClientRect().top]);
+    expect(first).toBeGreaterThanOrEqual(corner!);
+  }
+});
+
+test("nothing that can be pressed is on paper", async ({ page }) => {
+  for (const at of ["/orders", "/overview", "/plan?open=OM-0001|L", "/procurement"]) {
+    await page.emulateMedia({ media: "screen" });
+    await page.goto(at);
+    await settled(page);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".nx-excel")).toBeHidden();
+    await expect(page.locator(".nx-corner")).toBeHidden();
+  }
+});
+
+test.describe("rows that are cards", () => {
+  test.use(PHONE);
+  test("Export stays in sight under them", async ({ page }) => {
+    await page.goto("/settings/activity");
+    await settled(page);
+    await expect(page.locator(".nx-excel")).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test.describe("the views of MO Readiness at 1280", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
   test("the one that is on is in sight, also when a link led to the last", async ({ page }) => {

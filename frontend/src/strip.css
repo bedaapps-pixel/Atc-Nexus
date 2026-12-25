@@ -1,7 +1,7 @@
 /* The line over every page: the day of its files, and in the corner Ask AI and the bell, at one place on all of them. */
 
 /* ---- The corner: drawn once by the frame (App.tsx). The bar of a page leaves its room free, so nothing moves from page to page ---- */
-.hd-main:has(> .nx-corner) {
+.hd-main:has(> .nx-corner:not(:empty)) {
   position: relative;
   --nx-corner: 36px;
 }
@@ -49,6 +49,20 @@
   display: none;
 }
 
+.nx-corner [aria-busy="true"] svg {
+  animation: nx-waits 1.2s ease-in-out infinite alternate;
+}
+/* My account has no bar of its own that could leave the room free. */
+.hd-main:has(> .nx-corner:not(:empty)) .nx-scroll.nx-me {
+  padding-block-start: 48px;
+}
+@media print {
+  .nx-corner,
+  .nx-excel {
+    display: none;
+  }
+}
+
 /* ---- Which files a page shows: their sign, their day, and under it the plan and what is left out of it ---- */
 .nx-plan {
   display: flex;
@@ -87,6 +101,12 @@
   max-block-size: min(640px, calc(100dvh - 72px));
   overflow-y: auto;
 }
+.nx-bell-in {
+  outline-offset: -3px;
+}
+.nx-bell .hd-loading {
+  padding: var(--hd-space-3);
+}
 .nx-bell .hd-notes-head {
   position: sticky;
   z-index: 1;
@@ -120,6 +140,17 @@
   order: 2;
 }
 @media (max-width: 640px) {
+  /* With all that may stand in it the line of the plan is longer than a phone is wide. */
+  .nx-plan {
+    white-space: normal;
+  }
+  /* Under rows that are cards the page itself moves: the foot stays in sight. */
+  .hd-table-wrap:has(> .hd-cards) > .hd-table-foot {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: 0;
+    background: var(--hd-surface);
+  }
   .hd-table-foot {
     column-gap: 8px;
   }
@@ -129,6 +160,16 @@
   .hd-table-foot .nx-excel {
     gap: 6px;
     padding-inline: 4px;
+  }
+}
+/* Beside an open panel the words of a list need the room more than this one: its sign is enough there. */
+@media (min-width: 901px) and (max-width: 1439px) {
+  .hd-fillpage:has(.hd-panel) .hd-table-foot .nx-excel > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 .nx-excel > svg {
