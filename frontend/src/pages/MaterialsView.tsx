@@ -30,6 +30,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const excel = useExcel(onStop);
   const phone = useMedia("(max-width: 640px)");
   const narrow = useMedia("(max-width: 389px)");
+  const wide = useMedia("(min-width: 1600px)");
   const idle = get("view") === "idle";
   const tab = TABS.find((t) => t.id === get("view")) ?? TABS[0]!;
   const view = idle ? "idle" : tab.id;
@@ -67,10 +68,10 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   // The one of the address stands in the list also when this plan does not have it: a filter that is on is seen.
   const categories = useMemo(() => [...new Set([...(data?.rows.map((r) => r.category) ?? []), ...(category ? [category] : [])])].sort(), [data, category]);
   const columns = useMemo(
-    () => columnsOf({ by: data?.by ?? "month", periods: data?.periods ?? [], rows: data?.rows ?? [], since: range.every[0]!, later: !!data && data.months[0] !== range.every[0], format, phone, narrow, onOpen: (r, at) => show(keyOf(r), at) }),
+    () => columnsOf({ by: data?.by ?? "month", periods: data?.periods ?? [], rows: data?.rows ?? [], since: range.every[0]!, later: !!data && data.months[0] !== range.every[0], format, phone, narrow, wide, onOpen: (r, at) => show(keyOf(r), at) }),
     // `show` is another one each time and always does the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, range.every[0], format, phone, narrow],
+    [data, range.every[0], format, phone, narrow, wide],
   );
 
   const absent = category && data && !data.rows.some((r) => r.category === category) ? [`the category “${category}”`] : [];
@@ -153,7 +154,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               answer={nobody}
               failed="What is in stock could not be read"
               label={`Material Explorer: ${IDLE.label}`}
-              columns={idleColumns(phone, narrow, (r) => show(keyOf(r)))}
+              columns={idleColumns(phone, narrow, wide, (r) => show(keyOf(r)))}
               rows={nobody.data?.rows ?? []}
               rowKey={keyOf}
               leads={to.idle}
@@ -208,7 +209,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           )
         ) : null),
         open,
-        () => (idle ? shown(nobody.data?.rows ?? [], idleColumns(phone, narrow, () => undefined), idleTable.state).rows : shown(rows, columns, list.state).rows).map(keyOf),
+        () => (idle ? shown(nobody.data?.rows ?? [], idleColumns(phone, narrow, wide, () => undefined), idleTable.state).rows : shown(rows, columns, list.state).rows).map(keyOf),
         (key) => show(key),
       )}
     />
@@ -244,6 +245,7 @@ interface Layout extends Pick<Shown, "by" | "periods" | "rows"> {
   format: Format;
   phone: boolean;
   narrow: boolean;
+  wide: boolean;
   onOpen: (r: Row, at?: string) => void;
 }
 /** The code opens the material, and beside it, or under a long one, it can be copied. */
@@ -261,7 +263,7 @@ const codeColumn = <T extends { code: string }>(phone: boolean, narrow: boolean,
   pinned: true,
   filterable: false,
 });
-const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) => ReactNode): Column<T> => ({
+const nameColumn = <T extends { name: string }>(phone: boolean, wide: boolean, under: (r: T) => ReactNode): Column<T> => ({
   id: "name",
   header: "Description",
   value: (r) => r.name,
@@ -271,7 +273,7 @@ const nameColumn = <T extends { name: string }>(phone: boolean, under: (r: T) =>
       <span className="hd-note nx-needs">{under(r)}</span>
     </span>
   ),
-  width: 196, // “KG, needed 16 Nov 2026” on one line
+  width: wide ? 300 : 196, // “KG, needed 16 Nov 2026” on one line, and on a wide screen most names
   pinned: !phone, // two of them would leave no room there
   filterable: false,
 });
@@ -285,10 +287,10 @@ const Unit = ({ of, more }: { of: string; more?: boolean }) => <span className="
  * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */
-function columnsOf({ by, periods, rows, since, later, format, phone, narrow, onOpen }: Layout): Column<Row>[] {
+function columnsOf({ by, periods, rows, since, later, format, phone, narrow, wide, onOpen }: Layout): Column<Row>[] {
   const month = format.monthShort;
   const short: Column<Row> = { id: "short", header: phone ? "Short" : "Short from", kind: "date", value: (r) => r.shortFrom, cell: (r) => (r.shortFrom ? month(r.shortFrom) : ""), width: phone ? 80 : 100, hidden: !phone };
-  const name = nameColumn<Row>(phone, (r) => {
+  const name = nameColumn<Row>(phone, wide, (r) => {
     const left = r.conditions.includes("excluded");
     return (
       <>
@@ -390,9 +392,9 @@ function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }:
     width: rows.some((r) => missedAt(r, i)) ? MISSED : i === periods.length - 1 ? 104 : begins(t) ? 93 : 92,
   };
 }
-const idleColumns = (phone: boolean, narrow: boolean, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
+const idleColumns = (phone: boolean, narrow: boolean, wide: boolean, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
   codeColumn(phone, narrow, onOpen),
-  { ...nameColumn<IdleMaterial>(phone, (r) => <><Unit of={r.uom} more={r.excluded} />{r.excluded && <> <Excluded /></>}</>), width: phone ? 160 : 420 },
+  { ...nameColumn<IdleMaterial>(phone, wide, (r) => <><Unit of={r.uom} more={r.excluded} />{r.excluded && <> <Excluded /></>}</>), width: phone ? 160 : 420 },
   { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 96, filterable: false },
   { id: "held", header: "QC Hold", kind: "number", value: (r) => r.held, cell: (r) => inList(r.held), width: 96, filterable: false },
 ];

@@ -344,9 +344,9 @@ function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] 
       id: "product", header: "Product", value: (r) => r.product, width: 214, ...own,
       cell: (r) => <Two first={r.product} then={[r.soLine, r.parentN !== null && PART_OF].filter(Boolean).join(", ")} />,
     },
-    { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 84, ...own },
+    { id: "qty", header: "Quantity", kind: "number", value: (r) => r.qty, cell: (r) => `${inList(r.qty)} ${r.uom}`, width: 98, ...own },
     { id: "start", header: "Start", kind: "date", value: (r) => r.start, cell: (r) => <Day day={r.start} from={cutoff} />, width: 104, ...own },
-    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}{r.twiceWith && <span className="hd-note">{TAKEN.with(r.twiceWith)}</span>}</span>, width: 172, ...own },
+    { id: "state", header: "State", value: (r) => STATE[r.status].label, cell: (r) => <span className="nx-two"><Status tone={STATE[r.status].tone}>{STATE[r.status].label}</Status>{r.leftOut > 0 && <span className="hd-note">{EXCLUDED.materials(r.leftOut)}</span>}{r.twiceWith && <span className="hd-note">{TAKEN.with(r.twiceWith)}</span>}</span>, width: 184, ...own },
     { id: "held", header: "What holds it", value: (r) => r.held.map((h) => h.material || h.cause).join(", "), cell: (r) => <Holds r={r} format={format} onAsk={onAsk} />, width: 222, sortable: false, ...own },
     {
       id: "ready", header: "Can start", kind: "date", value: (r) => r.ready, width: 130, ...own,
