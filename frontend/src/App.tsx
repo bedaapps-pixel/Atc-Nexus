@@ -25,7 +25,7 @@ import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } 
 import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
-import { TeamHere } from "./pages/TasksAbout";
+import { TeamFrame } from "./pages/TasksAbout";
 import { NoPlan, type PageProps } from "./parts";
 import { NexusRing } from "./ring";
 import { monthsIn } from "./range";
@@ -410,7 +410,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       {plan.data ? (
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
-        <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
+        <TeamFrame team={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
         {isOn("ring") && active && (
           <Suspense>
             <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onAsk={mayAsk ? asking.about : undefined} onTask={team ? () => void ask() : undefined} onStop={stop} />
@@ -457,7 +457,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
           </Suspense>
           </Stay>
         </Arrives>
-        </TeamHere>
+        </TeamFrame>
         </TakesFiles>
         </Written>
       ) : plan.error && !plan.busy ? (

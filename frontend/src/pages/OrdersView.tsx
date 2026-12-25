@@ -184,7 +184,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   };
   /** The ticked ones, in the order of the list. One that a filter in a head hides stays ticked: the bar counts it and says that it is not in sight. */
   const inOrder = (of: OrderRow[]) => { const on = new Set(of.map((r) => r.ref)); return shown(rows, columns, { ...list.state, filters: {} }).rows.filter((r) => on.has(r.ref)); };
-  const { onGive, form } = useOneTask(ORDERS);
+  const onGive = useOneTask(ORDERS);
   const over = (of: OrderRow[], clear: () => void) => {
     const these = inOrder(of);
     return (
@@ -292,7 +292,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           (ref) => view.show(ref),
         )}
       />
-      {form}
       {asking && <ReasonDialog orders={asking.orders} onStop={(e) => { if (e.code === "changed") answer.again(); onStop(e); }} onClose={() => setAsking(null)} onWritten={afterWriting} />}
     </>
   );

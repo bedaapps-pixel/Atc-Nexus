@@ -82,7 +82,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   });
   /** The ticked ones that are in sight, in the order of the list. None while other rows are read. */
   const picked = useMemo(() => (ticks.size && !answer.old ? groups.flatMap((g) => g.rows.filter((r) => ticks.has(r.key))) : []), [groups, ticks, answer.old]);
-  const { onGive, form } = useOneTask(ACTION_ROWS);
+  const onGive = useOneTask(ACTION_ROWS);
   const count = (a?: Action) => (a ? fits.filter((r) => r.action === a) : fits).length;
 
   const press = (key: string, part?: string) => {
@@ -165,86 +165,83 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
   const about = open ? data?.materials.find((m) => keyOf(m) === open) : undefined;
   const panel = { plan, months, onStop, onClose: view.close, onFollow: view.follow };
   return (
-    <>
-      <DataPage
-        title="Procurement"
-        strip={
-          <Top
-            title="Procurement"
-            views={
-              <Views
-                label="Procurement by supplier or by material"
-                value={tab.id}
-                onChange={(v) => view.set({ view: v === "supplier" ? null : v, open: null, part: null })}
-                tabs={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
-              />
-            }
-            filters={filters}
-            shows={shows}
-            months={months}
-            on={chosen + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
-            clear={clear}
-            plan={plan}
-            active={active}
-            mayPublish={user.mayPublish}
-            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
-            fault={excel.fault}
-            notice={kept.notice}
-          />
-        }
-        table={
-          <Grouped
-            shows={`${tab.id} ${action} ${months}`}
-            list={list}
-            answer={answer}
-            instead={outside(months, plan, active, answer, view.set)}
-            mayPublish={user.mayPublish}
-            by={tab.id}
-            groups={groups}
-            open={open}
-            onOpen={press}
-            ticks={phone ? null : ticks}
-            onTick={onTick}
-            chosen={phone ? 0 : picked.length}
-            onClear={() => setTicked({ revision: plan.revision, keys: NO_TICKS })}
-            bulk={
-              <Ticks
-                adds={COLUMNS.qty.label}
-                sums={sumsOf(picked)}
-                onExcel={() => excel.write(picked.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, picked.map((r) => r.key), TICKS.only(format.count(picked.length, ACTION_ROWS), "Procurement")))}
-                busy={excel.busy}
-                onTask={picked[0] && onGive && (() => onGive(picked[0]!.code, picked.map((r) => [ACTIONS[r.action].label, `${r.code} ${r.name}`, r.qty !== null && `${COLUMNS.qty.label.toLowerCase()} ${quantity(r.qty)} ${r.uom}`, r.open !== null && `open ${quantity(r.open)} ${r.uom}`, r.supplierKey && r.supplier, r.po, r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", ")), () => untick(picked)))}
-              />
-            }
-            toolbar={<>{actions}<Bar clear={clear}>{filters}</Bar>{kept.button}</>}
-            empty={
-              data?.actions.length ? (
-                <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />
-              ) : (
-                <Empty title={NO_ACTION} />
-              )
-            }
-          />
-        }
-        panel={withSteps(
-          !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
-            <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
-          ) : call ? (
-            <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} onCopied={answer.again} />
-          ) : about ? (
-            <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
-          ) : (
-            <SidePanel title={open.replace(/^(supplier|po|transfer):|\|.*$/g, "")} onClose={view.close} panelKey={open}>
-              <p>There is nothing to buy, to expedite or to ask about it in these months.</p>
-            </SidePanel>
-          ),
-          open,
-          () => besides(groups, tab.id, open),
-          (key) => view.show(key),
-        )}
-      />
-      {form}
-    </>
+    <DataPage
+      title="Procurement"
+      strip={
+        <Top
+          title="Procurement"
+          views={
+            <Views
+              label="Procurement by supplier or by material"
+              value={tab.id}
+              onChange={(v) => view.set({ view: v === "supplier" ? null : v, open: null, part: null })}
+              tabs={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
+            />
+          }
+          filters={filters}
+          shows={shows}
+          months={months}
+          on={chosen + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+          clear={clear}
+          plan={plan}
+          active={active}
+          mayPublish={user.mayPublish}
+          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
+          fault={excel.fault}
+          notice={kept.notice}
+        />
+      }
+      table={
+        <Grouped
+          shows={`${tab.id} ${action} ${months}`}
+          list={list}
+          answer={answer}
+          instead={outside(months, plan, active, answer, view.set)}
+          mayPublish={user.mayPublish}
+          by={tab.id}
+          groups={groups}
+          open={open}
+          onOpen={press}
+          ticks={phone ? null : ticks}
+          onTick={onTick}
+          chosen={phone ? 0 : picked.length}
+          onClear={() => setTicked({ revision: plan.revision, keys: NO_TICKS })}
+          bulk={
+            <Ticks
+              adds={COLUMNS.qty.label}
+              sums={sumsOf(picked)}
+              onExcel={() => excel.write(picked.length, ACTION_ROWS, () => buyingExcel(plan.revision, months, tab.id, picked.map((r) => r.key), TICKS.only(format.count(picked.length, ACTION_ROWS), "Procurement")))}
+              busy={excel.busy}
+              onTask={picked[0] && onGive && (() => onGive(picked[0]!.code, picked.map((r) => [ACTIONS[r.action].label, `${r.code} ${r.name}`, r.qty !== null && `${COLUMNS.qty.label.toLowerCase()} ${quantity(r.qty)} ${r.uom}`, r.open !== null && `open ${quantity(r.open)} ${r.uom}`, r.supplierKey && r.supplier, r.po, r.first && `needed ${format.date(r.first)}`].filter(Boolean).join(", ")), () => untick(picked)))}
+            />
+          }
+          toolbar={<>{actions}<Bar clear={clear}>{filters}</Bar>{kept.button}</>}
+          empty={
+            data?.actions.length ? (
+              <Empty title="No action fits" action={<Button onClick={() => view.set(NONE)}>{NO_FILTERS}</Button>} />
+            ) : (
+              <Empty title={NO_ACTION} />
+            )
+          }
+        />
+      }
+      panel={withSteps(
+        !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
+          <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
+        ) : call ? (
+          <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} onCopied={answer.again} />
+        ) : about ? (
+          <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
+        ) : (
+          <SidePanel title={open.replace(/^(supplier|po|transfer):|\|.*$/g, "")} onClose={view.close} panelKey={open}>
+            <p>There is nothing to buy, to expedite or to ask about it in these months.</p>
+          </SidePanel>
+        ),
+        open,
+        () => besides(groups, tab.id, open),
+        (key) => view.show(key),
+      )}
+    />
   );
 }
 

@@ -66,7 +66,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
 
   /** The ticked ones, in the order of the list. One that a filter in a head hides stays ticked: the bar counts it and says that it is not in sight. */
   const inOrder = (of: ShortageRow[]) => { const on = new Set(of); return shown(rows, columns, { ...list.state, filters: {} }).rows.filter((r) => on.has(r)); };
-  const { onGive, form } = useOneTask(MATERIALS);
+  const onGive = useOneTask(MATERIALS);
   const over = (of: ShortageRow[], clear: () => void) => {
     const these = inOrder(of);
     return (
@@ -104,80 +104,77 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   );
   const unasked = data && !filtered ? data.lateUnasked : 0;
   return (
-    <>
-      <DataPage
-        title="Shortage Analysis"
-        strip={
-          <>
-            <Top
-              title="Shortage Analysis"
-              views={
-                <p>
-                  {data && !answer.busy && !answer.error && (
-                    <>
-                      <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
-                    </>
-                  )}
-                </p>
-              }
-              filters={filters}
-              shows={shows}
-              months={months}
-              on={filtered + (months === plan.defaultMonths ? 0 : 1)}
-              clear={off}
-              plan={plan}
-              active={active}
-              mayPublish={user.mayPublish}
-              excel={{ onWrite: write, busy: excel.busy }}
-              fault={excel.fault}
-              notice={kept.notice}
-            />
-            {(group || sec) && (
-              <Notice tone="warning" action={<Button onClick={() => set({ group: null, sec: null })}>{NO_FILTERS}</Button>}>
-                <b>Plant-wide quantities.</b> {plantWide(group, sec)}
-              </Notice>
-            )}
-          </>
-        }
-        table={
-          <div className="nx-tight">
-            <List
-              list={list}
-              answer={answer}
-              failed="The shortages could not be read"
-              mayPublish={user.mayPublish}
-              label="Shortage Analysis"
-              toolbar={<><Bar clear={off}>{filters}</Bar>{kept.button}</>}
-              columns={columns}
-              rows={rows}
-              rowKey={keyOf}
-              leads={to.short}
-              noun={MATERIALS}
-              onOpen={(r) => void go(to.short(r, months))}
-              bulk={phone ? undefined : over}
-              note={
-                <>
-                  {SHORTAGE}
-                  {unasked > 0 && <> No open order asks for {format.count(unasked, MATERIALS)} with a late delivery: <To href={to.procurement({ view: "material", action: "late", months })} or="Procurement">Procurement</To> has {unasked === 1 ? "it" : "them"}.</>}
-                </>
-              }
-              empty={
-                filtered ? (
-                  <Empty title="No material fits" action={<Button onClick={off.onClear}>{NO_FILTERS}</Button>}>
-                    Here stands what needs something. A material that has enough is in <To href={to.materials({ q: text, months })} or="Material Explorer">Material Explorer</To>.
-                  </Empty>
-                ) : data?.rows.length ? (
-                  <Empty title={`Nothing is missing, late or to be checked in ${months} months`}>Every open order has its materials in stock or gets them in time.</Empty>
-                ) : (
-                  <Empty title="No open order asks for a material">So there is nothing to analyse in this plan.</Empty>
-                )
-              }
-            />
-          </div>
-        }
-      />
-      {form}
-    </>
+    <DataPage
+      title="Shortage Analysis"
+      strip={
+        <>
+          <Top
+            title="Shortage Analysis"
+            views={
+              <p>
+                {data && !answer.busy && !answer.error && (
+                  <>
+                    <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
+                  </>
+                )}
+              </p>
+            }
+            filters={filters}
+            shows={shows}
+            months={months}
+            on={filtered + (months === plan.defaultMonths ? 0 : 1)}
+            clear={off}
+            plan={plan}
+            active={active}
+            mayPublish={user.mayPublish}
+            excel={{ onWrite: write, busy: excel.busy }}
+            fault={excel.fault}
+            notice={kept.notice}
+          />
+          {(group || sec) && (
+            <Notice tone="warning" action={<Button onClick={() => set({ group: null, sec: null })}>{NO_FILTERS}</Button>}>
+              <b>Plant-wide quantities.</b> {plantWide(group, sec)}
+            </Notice>
+          )}
+        </>
+      }
+      table={
+        <div className="nx-tight">
+          <List
+            list={list}
+            answer={answer}
+            failed="The shortages could not be read"
+            mayPublish={user.mayPublish}
+            label="Shortage Analysis"
+            toolbar={<><Bar clear={off}>{filters}</Bar>{kept.button}</>}
+            columns={columns}
+            rows={rows}
+            rowKey={keyOf}
+            leads={to.short}
+            noun={MATERIALS}
+            onOpen={(r) => void go(to.short(r, months))}
+            bulk={phone ? undefined : over}
+            note={
+              <>
+                {SHORTAGE}
+                {unasked > 0 && <> No open order asks for {format.count(unasked, MATERIALS)} with a late delivery: <To href={to.procurement({ view: "material", action: "late", months })} or="Procurement">Procurement</To> has {unasked === 1 ? "it" : "them"}.</>}
+              </>
+            }
+            empty={
+              filtered ? (
+                <Empty title="No material fits" action={<Button onClick={off.onClear}>{NO_FILTERS}</Button>}>
+                  Here stands what needs something. A material that has enough is in <To href={to.materials({ q: text, months })} or="Material Explorer">Material Explorer</To>.
+                </Empty>
+              ) : data?.rows.length ? (
+                <Empty title={`Nothing is missing, late or to be checked in ${months} months`}>Every open order has its materials in stock or gets them in time.</Empty>
+              ) : (
+                <Empty title="No open order asks for a material">So there is nothing to analyse in this plan.</Empty>
+              )
+            }
+          />
+        </div>
+      }
+    />
   );
 }
 

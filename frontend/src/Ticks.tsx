@@ -1,8 +1,7 @@
 import { Badge, Button, useHadi, type Format } from "hadi-ui";
 import { FileSpreadsheet, ListPlus } from "lucide-react";
-import { use, useState, type ReactNode } from "react";
+import { use, type ReactNode } from "react";
 import { TakesFiles } from "./hooks";
-import { GiveTask } from "./pages/GiveTask";
 import { TeamHere } from "./pages/TasksAbout";
 import { quantity } from "./quantity";
 import type { Tone } from "./words";
@@ -49,27 +48,13 @@ export function wordsOf(lines: string[], { number }: Pick<Format, "number">, roo
 /** What is to be bought of a material. While its files have to be put right first nobody knows it, and that is no “None”. */
 export const toBuy = (uom: string, buy: { qty: number | null } | undefined, unsure: boolean): Part[] => (buy ? [{ qty: buy.qty, uom }] : unsure ? [{ qty: null, uom }] : []);
 
-/** What the form begins with. It stays as it was at the press, whatever becomes of the list. */
-interface Begun {
-  title: string;
-  words: string;
-  clear: () => void;
-}
 export type Noun = { one: string; other: string };
-/**
- * One task about several rows. The page holds the form and not the bar: a new plan reads the list anew and takes the bar
- * away, and what a person was writing stays. `onGive` is undefined for whoever takes no part in tasks.
- */
+/** Opens the form of one task about several rows: the first by name, how many more, and a line for each. Undefined for whoever takes no part in tasks. */
 export function useOneTask(noun: Noun) {
   const { format } = useHadi();
-  const team = use(TeamHere);
-  const [begun, setBegun] = useState<Begun | null>(null);
-  const onGive = (first: string, lines: string[], clear: () => void) =>
-    setBegun({ title: TICKS.title(first, lines.length > 1 ? format.count(lines.length - 1, TICKS.others(noun)) : ""), words: wordsOf(lines, format), clear });
-  return {
-    onGive: team ? onGive : undefined,
-    form: team && begun && <GiveTask title={begun.title} words={begun.words} onGiven={() => { team.onTold(); begun.clear(); }} onClose={() => setBegun(null)} onStop={team.onStop} />,
-  };
+  const onBegin = use(TeamHere)?.onBegin;
+  return onBegin && ((first: string, lines: string[], clear: () => void) =>
+    onBegin({ title: TICKS.title(first, lines.length > 1 ? format.count(lines.length - 1, TICKS.others(noun)) : ""), words: wordsOf(lines, format), onGiven: clear }));
 }
 
 interface TicksProps {

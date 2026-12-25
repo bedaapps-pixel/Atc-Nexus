@@ -9,14 +9,31 @@ import { To } from "../parts";
 import { ABOUT, days, FORM, TASKS } from "../words/tasks";
 import { GiveTask } from "./GiveTask";
 
-/** What the frame lends to every page about tasks. Null: the team is not released, or the person takes no part in tasks. */
-export const TeamHere = createContext<{
+/** What the form of a task about several things begins with. */
+interface Begun {
+  title: string;
+  words: string;
+  onGiven: () => void;
+}
+interface Team {
   /** When anything about any task was last written. */
   touched: string | null;
   /** Something was given here: the frame asks at once, so the menu and the bell are right. */
   onTold: () => void;
   onStop: (e: ApiError) => void;
-} | null>(null);
+}
+/** What the frame lends to every page about tasks. Null: the team is not released, or the person takes no part in tasks. */
+export const TeamHere = createContext<(Team & { onBegin: (of: Begun) => void }) | null>(null);
+/** The frame holds the form of a task about several rows, and no list does: a new plan reads the list anew, and what a person was writing stays. */
+export function TeamFrame({ team, children }: { team: Team | null; children: ReactNode }) {
+  const [begun, setBegun] = useState<Begun | null>(null);
+  return (
+    <TeamHere value={team && { ...team, onBegin: setBegun }}>
+      {children}
+      {team && begun && <GiveTask title={begun.title} words={begun.words} onGiven={() => { team.onTold(); begun.onGiven(); }} onClose={() => setBegun(null)} onStop={team.onStop} />}
+    </TeamHere>
+  );
+}
 
 type About = AboutKey & { label: string };
 type Found = Awaited<ReturnType<typeof tasksAbout>>;
