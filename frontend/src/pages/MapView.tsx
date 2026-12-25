@@ -19,7 +19,7 @@ import { asksIn } from "../words/buying";
 import { MAP } from "../words/map";
 import { PAGE } from "../words/menu";
 import { NO_DAY, NO_START, STATE, UNCONFIRMED_SHORT, WHAT_TO_DO } from "../words/orders";
-import { Entry, Starts } from "./OrderPanel";
+import { Entry, LeftOut, Starts } from "./OrderPanel";
 
 /** One order drawn: who gives what for it, and where it is stuck (T130). */
 export function MapView({ plan, active, user, onStop }: PageProps) {
@@ -337,6 +337,7 @@ function Detail({ d, data, open, months, onClose, cutoff }: Shown & { d: Drawing
       </header>
       <div className="nx-map-says" tabIndex={0} role="group" aria-labelledby={id}>
         {whole && <Starts o={o} cutoff={cutoff} />}
+        {whole && o.leftOut > 0 && <LeftOut n={o.leftOut} />}
         {part && <p><Status tone={STATE[data.parts.find((p) => p.ref === part.ref)!.status].tone}>{STATE[data.parts.find((p) => p.ref === part.ref)!.status].label}</Status></p>}
         {t && <ThingFacts t={t} />}
         {todo.length > 0 ? <ol className="hd-lines nx-lines">{todo.map((x, i) => <Entry key={i} t={x} months={months} format={format} />)}</ol> : !whole && <p className="hd-note">{MAP.nothingToDo}</p>}

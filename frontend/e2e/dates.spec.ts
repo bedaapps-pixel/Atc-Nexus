@@ -170,6 +170,29 @@ test("the keys reach every row and mark, and what is said of it goes with Esc", 
   await expect(page.getByRole("complementary")).toBeVisible();
 });
 
+test("next and previous in the panel go through the rows as they stand here, and the row comes along", async ({ page }) => {
+  for (const at of [TIMELINE, MAP]) {
+    await open(page, at);
+    const row = (n: number) => grid(page).locator(`[data-row="${n}"]`);
+    await row(1).getByRole("rowheader").click();
+    const panel = page.getByRole("complementary");
+    await expect(panel).toBeVisible();
+    const last = Math.min(29, Number(await grid(page).getAttribute("aria-rowcount")) - 2);
+    for (let i = 2; i <= last; i++) {
+      await panel.locator(".nx-steps button").last().click();
+      await expect(row(i)).toHaveAttribute("aria-selected", "true");
+    }
+    // From its top to its foot; the panel leaves less room than the dates are wide.
+    await expect.poll(async () => {
+      const [r, g, h] = await Promise.all([row(last), grid(page), page.locator(".nx-dates-head")].map((x) => x.boundingBox()));
+      return r!.y >= h!.y + h!.height - 1 && r!.y + r!.height <= g!.y + g!.height + 1;
+    }).toBe(true);
+    await panel.locator(".nx-steps button").last().press("Escape");
+    await expect(panel).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.closest("[data-row]")?.getAttribute("data-row"))).toBe(String(last));
+  }
+});
+
 test("a square of the map says its figures and opens what makes them", async ({ page }) => {
   await open(page, MAP);
   const red = grid(page).locator('[data-level^="less"]').first();

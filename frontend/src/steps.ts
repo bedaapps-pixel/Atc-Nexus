@@ -1,4 +1,4 @@
-import { createContext, useEffect, useRef, type RefObject } from "react";
+import { createContext, useEffect, useEffectEvent, useRef, type RefObject } from "react";
 
 /** From the open row to the one before and the one after it, without going back to the list. */
 export interface Steps {
@@ -98,6 +98,21 @@ export function useFollow(within: RefObject<HTMLElement | null>, open: string | 
     look();
     return () => cancelAnimationFrame(frame);
   }, [open, within]);
+}
+/** The same for rows that know where they stand (DateRows.tsx). `go`: brings the row of a place into sight; with `focus` when the panel closes. */
+export function useStepped(open: string | null | undefined, go: (at: number, focus: boolean) => void): void {
+  const was = useRef<string | null>(null);
+  const bring = useEffectEvent(go);
+  useEffect(() => {
+    const goal = reached;
+    const before = was.current;
+    was.current = open ?? null;
+    if (!open) reached = null;
+    if (!goal || goal.key !== (open ?? before)) return;
+    // On a phone the panel stood in place of the rows, and they have their height again a moment later.
+    const frame = requestAnimationFrame(() => bring(goal.at, !open && idle()));
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
 }
 /** No further than it takes: clear of the headings above it and of the totals under it, which stay in sight. */
 function near(room: HTMLElement, row: HTMLElement): void {

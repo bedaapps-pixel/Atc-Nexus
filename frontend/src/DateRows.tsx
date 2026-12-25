@@ -7,6 +7,7 @@ import { useFullList } from "./full";
 import { usePaper, useRoom, useStep, Wider, type Answered } from "./hooks";
 import { useTurns, Where, type Nearer } from "./nearer";
 import { Waits } from "./parts";
+import { useStepped } from "./steps";
 import { SHAPES, SHOW_AS, type Shape } from "./words/dates";
 import "./dates.css";
 
@@ -171,6 +172,14 @@ export function DateRows<R>({ label, rows, rowKey, axis, near: into, least: need
 
   /** Where the dates begin and end in the window. */
   const span = () => box.current!.querySelector(".nx-dates-head .nx-dates-axis")!.getBoundingClientRect();
+  useStepped(openKey, (place, focus) => {
+    const room = box.current;
+    if (!room || !rows[place]) return;
+    flushSync(() => setStop(place));
+    const [top, under] = [place * high, (place + 1) * high + headHigh - room.clientHeight];
+    if (room.scrollTop > top || room.scrollTop < under) room.scrollTop = room.scrollTop > top ? top : under;
+    if (focus) room.querySelector<HTMLElement>(`[data-row="${place}"] [data-stop]`)?.focus({ preventScroll: true });
+  });
   /** The month under a place of the window. Null: the first in sight. */
   const monthAt = (x: number | null): string => {
     const { left, width } = span();

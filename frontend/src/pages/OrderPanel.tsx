@@ -110,7 +110,7 @@ function Panel({ n, turn, part, onPart, months, marks, plan, active, user, onSto
 }
 
 /** How many of its materials are excluded from Nexus: on no page is it said which (R043). */
-const LeftOut = ({ n }: { n: number }) => <p>{EXCLUDED.materials(n)}. {EXCLUDED.notHere(n)} <To href={to.settings()}>{EXCLUDED.open}</To></p>;
+export const LeftOut = ({ n }: { n: number }) => <p>{EXCLUDED.materials(n)}. {EXCLUDED.notHere(n)} <To href={to.settings()}>{EXCLUDED.open}</To></p>;
 
 /** Why it did not start: what stands there, and the button for whoever may write it. */
 function Reason({ data: { order: o, note }, may, onReason }: { data: OrderDetail; may: boolean; onReason: PanelProps["onReason"] }) {

@@ -1,5 +1,5 @@
 /** Two orders, two materials or two suppliers side by side (T130), on the made-up plant: the figures are those of their own pages. */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { Stockroom } from "../made/stock";
 import { quantity } from "../quantity";
 import { bothWaitFor, freedBy, needBoth } from "../side-by-side";
 import { choicesOf, choose } from "../test-choose";
+import { EXCLUDED } from "../words";
 
 const plant = new Plant();
 const stock = new Stockroom(plant);
@@ -167,6 +168,20 @@ describe("two materials", () => {
     expect(verdict()).toContain(`Nobody can say whether ${blind.code} runs short.`);
     expect(verdict()).not.toMatch(/does not/);
     expect(document.querySelectorAll(".nx-vs-chart .nx-over-box").length).toBe(1);
+  });
+  it("an excluded one is nowhere: it is not there to be chosen, and an order says only how many it leaves out (R042, R043)", async () => {
+    serve("excluded");
+    const m = MATERIALS.find((m) => m.code === "FB-1660")!;
+    open(to.compare("material", undefined, undefined, 6));
+    await facing();
+    expect((await choicesOf(screen.getByRole("combobox", { name: "First material" }))).join(" ")).not.toContain(m.code);
+    const out = new Plant({ excluded: new Set([m.code]) });
+    const one = out.list(12, 1).rows.find((r) => r.leftOut && r.held.length)!;
+    cleanup();
+    open(to.compare("order", one.ref, undefined, 12));
+    await facing();
+    expect(document.querySelector(".nx-vs-two")!.textContent).toContain(EXCLUDED.materials(one.leftOut));
+    expect(document.querySelector("main")!.textContent).not.toContain(m.code);
   });
   it("late quantities are whole also where these months begin after the files", async () => {
     const { list, detail } = materialAnswers.cut.month;

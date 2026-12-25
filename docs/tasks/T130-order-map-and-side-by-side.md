@@ -20,6 +20,8 @@ The owner chose it among six views on 25 December 2026 (A130, A131), and agreed 
 ## Where it stands
 Handed over on 25 December 2026 for the joint release of the views, after simplify, `code-review`, an independent reader and a reading of the repairs. At the merge with a release that touches the answers: `WRITE_ANSWERS=1` for `answers.ts`, `excluded.ts` and `pairs.ts`; when `excluded` leaves the lines of an order (the release that leaves a material out of everything), `order-map.ts`, `CompareView.tsx` and `made/plant.ts` follow.
 
+An excluded material is in neither page (R042): an order says only how many it leaves out (R043).
+
 ## Done when
 - Every figure is the one of its own page, also in six months, in half months and with a start of one's own.
 - Nothing lies over anything at 1440, 1280 and 390, in the largest letters and with the assistant open.
