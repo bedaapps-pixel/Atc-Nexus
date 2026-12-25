@@ -151,7 +151,7 @@ test("a figure is of its own column, also where columns are hidden and in anothe
     await page.getByRole("checkbox", { name: hide, exact: true }).click();
     await page.getByRole("button", { name: `Move to the start: ${first}`, exact: true }).click();
     await page.keyboard.press("Escape");
-    const heads = await page.locator("thead tr").last().locator("th").evaluateAll((all) => all.map((h) => (h.querySelector(".hd-th-sort, .hd-clip") ?? h).textContent!.trim()));
+    const heads = await page.locator("thead tr").last().locator("th").evaluateAll((all) => all.map((h) => (h.matches(".hd-lead") ? "The boxes to tick" : (h.querySelector(".hd-th-sort, .hd-clip") ?? h).textContent!.trim())));
     expect(heads.map(plain), at).not.toContain(plain(hide));
     expect(heads.every(Boolean), heads.join(" | ")).toBe(true);
     let seen = 0;
