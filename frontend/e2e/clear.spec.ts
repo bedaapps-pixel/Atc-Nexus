@@ -179,6 +179,19 @@ test.describe("next and previous", () => {
       await inside(page);
     });
 
+  test("leave the focus where the person puts it afterwards", async ({ page }) => {
+    await page.goto(OPEN);
+    await next(page).click();
+    await expect(place(page)).toHaveText("5 of 240");
+    const search = page.getByRole("searchbox").first();
+    await search.fill("no such order");
+    await expect(place(page)).toHaveCount(0);
+    await search.fill("");
+    await expect(place(page)).toHaveText("5 of 240");
+    await page.waitForTimeout(300); // when it is drawn again
+    await expect(search).toBeFocused();
+  });
+
   test("ask before typed words are lost", async ({ page }) => {
     await page.goto("/data/twice?made=twice&open=P%2FMO%2F00001%7CP%2FPCON%2F00002");
     await expect(place(page)).toBeVisible();
@@ -232,6 +245,15 @@ test.describe("the columns of Procurement", () => {
     await expect.poll(() => names(page)).toEqual(first);
   });
 
+  test("what stands over the days is still said when all of them are hidden", async ({ page }) => {
+    await page.goto("/procurement?action=hold");
+    const says = page.locator(".nx-groups tbody tr:not(.nx-group)").first();
+    await expect(says).toContainText("On hold");
+    await page.getByRole("button", { name: "Columns" }).click();
+    for (const day of ["Scheduled", "Usable from", "Target day", "Days"]) await page.getByRole("checkbox", { name: day, exact: true }).click();
+    await expect(says).toContainText("On hold");
+  });
+
   test("a day stands on one line", async ({ page }) => {
     await page.goto("/procurement");
     await expect(heads(page).first()).toBeVisible();
@@ -277,5 +299,12 @@ test.describe("on a phone", () => {
     await expect(place(page)).toHaveText("5 of 240");
     await inside(page);
     await readable(page, ".hd-panel");
+    for (let i = 6; i <= 40; i++) await next(page).tap();
+    await expect(place(page)).toHaveText("40 of 240");
+    const ref = new URL(page.url()).searchParams.get("open")!;
+    await page.getByRole("button", { name: "Back to the list" }).tap();
+    const row = page.locator(".nx-list tbody tr").filter({ hasText: ref });
+    await expect(row).toBeInViewport({ ratio: 1 });
+    await expect(row.locator(":focus")).toHaveCount(1);
   });
 });

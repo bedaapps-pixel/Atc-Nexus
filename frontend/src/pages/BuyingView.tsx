@@ -380,7 +380,7 @@ const Rows = memo(function Rows({ group, cells, by, opened, open }: { group: Gro
             <th scope="row" role="rowheader" data-pin>
               <span className="nx-pair">
                 <span><Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge></span>
-                {by === "supplier" ? <MaterialOf r={r} /> : <SupplierOf r={r} />}
+                {by === "supplier" ? <MaterialOf r={r} says={span.from < 0 && own} /> : <SupplierOf r={r} />}
               </span>
             </th>
             {cells.map((c, i) => {
@@ -451,11 +451,13 @@ function MaterialHead({ id, m, rows }: { id: string; m: Affecting; rows: ActionR
 }
 const affects = (format: Format, m: Affecting) => (m.orders === null ? "Whom it affects is not known" : m.orders ? `${format.count(m.orders, ORDERS)} affected` : "No order needs it now");
 
-const MaterialOf = ({ r }: { r: ActionRow }) => (
+/** `says`: what stands over the days, where the person has hidden all of them. */
+const MaterialOf = ({ r, says }: { r: ActionRow; says: string | null | false }) => (
   <span className="nx-two">
     <button type="button" className="hd-link nx-one" title={r.code} data-opens={keyOf(r)} data-part={r.action}>{r.code}</button>
     <span className="hd-note nx-one" title={r.name}>{r.name}</span>
     {!!r.off && <span className="hd-note"><Taken off={r.off} /></span>}
+    {says && <span className="hd-note">{says}</span>}
   </span>
 );
 const SupplierOf = ({ r }: { r: ActionRow }) =>

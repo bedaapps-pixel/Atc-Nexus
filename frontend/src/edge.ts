@@ -2,6 +2,8 @@ import { useEffect, type RefObject } from "react";
 
 /** So near its foot a long list is held still (app.css, `data-last`). */
 const [NEAR, TRIES] = [1200, 8];
+/** So long after it was moved, in milliseconds, the rows it then draws may still take another height. */
+const SETTLES = 500;
 /**
  * The edges of a list that is wider than its room. A fade of one width says that there is more behind the far edge, and
  * another one that something lies under the columns that stay (app.css): a figure cut there is not read as another one.
@@ -19,8 +21,10 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
     }
     const say = (name: string, size: number) => list.style.setProperty(name, `${size}px`);
     let end = { high: box.scrollHeight, tries: 0 };
-    /** Moved to its end, a long list draws other rows and ends elsewhere by then: it goes on to there, and does not chase it for ever. */
+    let moved = -SETTLES;
+    /** Moved to its end, a long list draws other rows and ends elsewhere by then: it goes on to there, and does not chase it for ever. What somebody unfolds at the end is no such thing. */
     const goesOn = () => {
+      if (performance.now() - moved > SETTLES || !table.querySelector("tr[aria-rowindex]")) return void (end = { high: box.scrollHeight, tries: 0 });
       const [high, most] = [box.scrollHeight, box.scrollHeight - box.clientHeight];
       const there = box.scrollTop > 0 && box.scrollTop >= Math.min(most, end.high - box.clientHeight) - 1;
       const again = there && most - box.scrollTop > 1 && end.tries < TRIES;
@@ -60,10 +64,14 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
     measure();
     const watch = new ResizeObserver(measure);
     for (const each of [list, box, table]) watch.observe(each);
-    box.addEventListener("scroll", more, { passive: true });
+    const move = () => {
+      moved = performance.now();
+      more();
+    };
+    box.addEventListener("scroll", move, { passive: true });
     return () => {
       watch.disconnect();
-      box.removeEventListener("scroll", more);
+      box.removeEventListener("scroll", move);
     };
   });
 }

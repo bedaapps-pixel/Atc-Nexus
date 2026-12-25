@@ -4,7 +4,7 @@ import { use, useLayoutEffect, useRef, useState, type KeyboardEvent, type Pointe
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 import { Wider } from "./hooks";
-import { StepsHere, arrived, isReached, step, type Steps } from "./steps";
+import { StepsHere, arrived, isLast, isReached, step, type Steps } from "./steps";
 import { SIDE } from "./words/panel";
 
 /**
@@ -53,6 +53,8 @@ export const withSteps = (panel: ReactNode, now: string | null, keys: () => stri
 
 /** Which of the two buttons was pressed: the panel of the next row is another one, and its button takes the focus. */
 let pressed: 1 | -1 = 1;
+/** Once for each press: later the focus is wherever the person put it, such as in the search. */
+let due = false;
 function Stepper({ steps, stepped }: { steps: Steps; stepped: boolean }) {
   const { format } = useHadi();
   const [confirm, dialog] = useConfirm();
@@ -61,7 +63,8 @@ function Stepper({ steps, stepped }: { steps: Steps; stepped: boolean }) {
   const at = keys.indexOf(now);
   // At the end of the list the button that was pressed is off, and the other one has the focus.
   useLayoutEffect(() => {
-    if (!stepped) return;
+    if (!stepped || !due) return;
+    due = !isLast(now);
     const [back, on] = box.current!.querySelectorAll<HTMLButtonElement>("button");
     const [one, other] = pressed > 0 ? [on, back] : [back, on];
     (one!.disabled ? other : one)!.focus({ preventScroll: true });
@@ -71,6 +74,7 @@ function Stepper({ steps, stepped }: { steps: Steps; stepped: boolean }) {
     const open = box.current?.closest(".hd-panel")?.querySelector("[data-unsaved]");
     if (open && !(await confirm({ title: SIDE.asks, body: SIDE.loses, confirm: SIDE.leave, danger: true }))) return;
     pressed = by;
+    due = true;
     step(steps, by);
   };
   return (

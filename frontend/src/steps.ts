@@ -22,6 +22,8 @@ export function step({ keys, now, onGo }: Steps, by: 1 | -1): void {
   reached = { key, at, past: [...last.past, last.key] };
   onGo(key);
 }
+/** The one that was stepped to last, and not one that was passed. */
+export const isLast = (key: string) => reached?.key === key;
 /** This one is drawn: opened by a step, and those before it are done with; or from the list, and no step is on its way. */
 export function arrived(key: string): void {
   if (reached?.key === key) reached.past = [];
@@ -30,34 +32,55 @@ export function arrived(key: string): void {
 
 /** So often is looked where a row stands that is not drawn yet. Each look is nearer: ten are enough for some ten thousand rows, each with a few frames. */
 const LOOKS = 60;
+/** The row of a place in the list, for a list that says nothing of it itself: in a long one the drawn rows know their number, in Procurement each heading is one. */
+function rowAt(list: HTMLElement, at: number): HTMLElement | null {
+  if (list.querySelector("tr[aria-rowindex]")) return list.querySelector<HTMLElement>(`tbody tr[aria-rowindex="${at + 2}"]`);
+  const all = list.querySelectorAll<HTMLElement>("tr.nx-group");
+  return (all.length ? all : list.querySelectorAll<HTMLElement>("tbody tr[data-row], .hd-cards > li"))[at] ?? null;
+}
+const idle = () => !document.activeElement || document.activeElement === document.body;
+/** Until then a list that comes back is put where it was before (hooks.ts, `useSpot`). */
+const PUT = 8;
+/** So many frames more it is held in sight: rows above it that are drawn for the first time take their own height by then. */
+const HOLDS = 12;
 /**
  * Brings the row that a step opened into sight. A long list draws only the rows in view (hadi-ui, `fill`): so it is moved
  * until the row is among them, and then no further than it takes.
- * When the panel closes the focus goes to that row, as it goes to the one that was pressed.
+ * When the panel closes the focus goes to that row, as it goes to the one that was pressed. On a phone the list is drawn
+ * again only then, so there it is moved then.
  */
 export function useFollow(within: RefObject<HTMLElement | null>, open: string | null | undefined): void {
   const last = useRef<HTMLElement | null>(null);
+  /** What was open here a moment ago: a step on another page is none of this list. */
+  const was = useRef<string | null>(null);
   useEffect(() => {
     const list = within.current;
+    const goal = reached;
+    const closes = !open && !!goal && was.current === goal.key;
+    was.current = open ?? null;
     if (!open) {
       const row = last.current;
-      last.current = null;
-      if (reached && row?.isConnected && (!document.activeElement || document.activeElement === document.body)) row.focus({ preventScroll: true });
-      reached = null;
-      return;
-    }
-    if (reached?.key !== open || !list) return;
-    const { at } = reached;
-    let [frame, looks, over, under] = [0, 0, 0, Infinity];
+      last.current = reached = null;
+      if (!closes) return;
+      if (row?.isConnected) return idle() ? row.focus({ preventScroll: true }) : undefined;
+    } else if (goal?.key !== open) return;
+    if (!list || !goal) return;
+    const { at } = goal;
+    let [frame, wait, holds, looks, over, under] = [0, closes ? PUT : 0, HOLDS, 0, 0, Infinity];
     let before = "";
     const look = () => {
-      const row = list.querySelector<HTMLElement>("[data-open]");
+      if (wait-- > 0) return void (frame = requestAnimationFrame(look));
+      const row = closes ? rowAt(list, at) : list.querySelector<HTMLElement>("[data-open]");
       const room = row?.closest<HTMLElement>(".hd-scroll, .hd-cards") ?? list.querySelector<HTMLElement>(".hd-scroll");
       if (!room?.clientHeight) return; // on a phone the panel stands in place of the list
       if (under === Infinity) under = room.scrollHeight;
       if (row) {
-        last.current = row.querySelector<HTMLElement>(".hd-open, .hd-link, button");
-        return near(room, row);
+        const opens = row.querySelector<HTMLElement>(".hd-open, .hd-link, button");
+        near(room, row);
+        if (!closes) last.current = opens;
+        else if (idle()) opens?.focus({ preventScroll: true });
+        if (holds-- > 0) frame = requestAnimationFrame(look);
+        return;
       }
       const drawn = [...room.querySelectorAll<HTMLElement>("tbody tr[aria-rowindex]")];
       const [first, end] = [drawn[0], drawn.at(-1)];

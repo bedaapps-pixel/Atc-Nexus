@@ -156,7 +156,7 @@ export function AccountPanel({ account: now, self, table, onStop, onTold, onClos
 
   const closed = now.state === "closed";
   // A password stands here once and is nowhere else.
-  const unsaved = changed || !!password;
+  const unsaved = changed || !!password || busy; // also while a password is made: it is shown once
   return (
     <SidePanel title={name} sub={account.name} onClose={onClose} panelKey={`${now.id} ${closed}`}>
       {dialog}
