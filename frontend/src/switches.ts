@@ -30,6 +30,10 @@ const RELEASED = {
   team: true,
   /** The action ring over every page, and its macros. */
   ring: true,
+  /** “Earlier plans” on Shortage Analysis (T140). */
+  plans: true,
+  /** The large screen (T141). */
+  screen: true,
 };
 export type Switch = keyof typeof RELEASED;
 

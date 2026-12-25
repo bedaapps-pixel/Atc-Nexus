@@ -1,0 +1,53 @@
+/** The words of “Earlier plans” on Shortage Analysis (T140). */
+import type { Move } from "../plans";
+import type { Tone } from "../words";
+
+/** The two views of the page. */
+export const VIEW = { label: "View", now: "This plan", plans: "Earlier plans" };
+
+export const MOVE: Record<Move, { label: string; tone: Tone; means: string }> = {
+  new: { label: "New", tone: "danger", means: "Not short in the plan before" },
+  worse: { label: "Worse", tone: "danger", means: "More is missing than in the plan before" },
+  same: { label: "Same", tone: "neutral", means: "As much is missing as in the plan before" },
+  better: { label: "Better", tone: "success", means: "Less is missing than in the plan before" },
+  solved: { label: "Solved", tone: "success", means: "Short in the plan before, and not in this one" },
+  open: { label: "Short", tone: "neutral", means: "There is no figure of the plan before to hold it against" },
+  unknown: { label: "Not known", tone: "unknown", means: "Its data had to be put right first" },
+};
+export const STRIP = {
+  short: (one: boolean) => (one ? "material is short" : "materials are short"),
+  of: (day: string) => `Files of ${day}`,
+  inUse: "the plan in use",
+  than: (n: string, more: boolean, day: string) => `${n} ${more ? "more" : "fewer"} than on ${day}`,
+  same: (day: string) => `as many as on ${day}`,
+  oldest: "the oldest plan that is kept",
+  /** From the first plan to the one in use. */
+  trend: { better: (from: string, to: string, n: number) => `Better: from ${from} to ${to} over ${n} plans`, worse: (from: string, to: string, n: number) => `Worse: from ${from} to ${to} over ${n} plans`, same: (from: string, n: number) => `No better and no worse: ${from} over ${n} plans` },
+  orders: (n: string, of: string) => `${n} of ${of} orders with an uncovered shortage`,
+  unknown: (n: string, one: boolean) => `Of ${n} ${one ? "material" : "materials"} it is not known`,
+  slide: "Plan",
+  play: "Play",
+  pause: "Pause",
+  earlier: "Earlier plan",
+  later: "Later plan",
+  key: { still: "Short before too", fresh: "New", solved: "Solved" },
+  says: (day: string, short: string, fresh: string, solved: string) => `${day}: ${short} short, ${fresh} new, ${solved} solved`,
+};
+export const TABS = { all: "All short" };
+export const HEADS = { shortage: "Shortage", before: "Plan before", change: "Change", all: "Over the plans", lasts: "Short for", orders: "Affected orders", now: "In use now", state: "Against the plan before" };
+export const LASTS = (n: number, all: boolean) => `${n} ${n === 1 ? "plan" : "plans"}${all && n > 1 ? " or more" : ""}`;
+export const NOTE = (months: number, plans: number) =>
+  `The last ${plans} plans are kept. Each counts ${months} months from the month of its own files on, so a later plan reaches further. “Shortage” is that of Shortage Analysis. Excluded materials are left out of all of them.`;
+export const EMPTY = {
+  first: "There is no earlier plan yet",
+  firstMeans: "This view holds each new plan against those before it. It fills up by itself: the last ten plans are kept.",
+  none: "Nothing was short in any of these plans",
+  here: (tab: string) => `No material under “${tab}” in this plan`,
+};
+export const PANEL = {
+  chart: "Shortage in each plan",
+  heads: ["Files of", "Usable", "Demand", "Receipts", "Shortage", "Affected orders"],
+  why: "Shortage by plan, and what it came from",
+  notAsked: "no open order asked for it",
+  open: "Open it in the plan in use",
+};

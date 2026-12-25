@@ -19,7 +19,7 @@ import { leaveFull } from "./full";
 import { look } from "./look";
 import { Curtain, Mark, Opens } from "./Mark";
 import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+import { AccountsView, ActivityView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, ScreenView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -31,6 +31,7 @@ import { isOn } from "./switches";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE, SHORT } from "./words/menu";
+import { SCREEN } from "./words/screen";
 import { ME } from "./words/team";
 
 const Link = ({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <RouterLink to={href} {...p} />;
@@ -258,7 +259,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   }, [upload, user, pathname, toast]);
 
   const items = pages.map(({ href, label, short, icon, group }) => ({ href, label, short, icon, group, current: pathname.startsWith(href), count: href === "/tasks" ? told?.mine : href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
-  const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : "Nexus");
+  const title = items.find((i) => i.current)?.label ?? (pathname === to.me() && isOpen(to.me()) ? ME.title : pathname === to.guide() ? ACCOUNT.guide : pathname === to.screen() ? SCREEN.title : "Nexus");
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;
   }, [title]);
@@ -312,7 +313,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
-        {isOn("ring") && active && (
+        {isOn("ring") && active && pathname !== to.screen() && (
           <Suspense>
             <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onTask={team ? () => void ask() : undefined} onStop={stop} />
           </Suspense>
@@ -339,6 +340,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
                 />
               ))}
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
+              {isOpen(to.screen()) && <Route path={to.screen()} element={active ? <ScreenView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.overview()} replace />} />}
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
               {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}

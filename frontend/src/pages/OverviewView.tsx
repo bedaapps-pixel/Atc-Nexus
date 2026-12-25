@@ -1,6 +1,8 @@
-import { Badge, Button, Empty, Failed, Link, Loading, Segmented, Tooltip, useHadi, useMedia } from "hadi-ui";
+import { Badge, Button, Empty, Failed, IconButton, Link, Loading, Segmented, Tooltip, useHadi, useMedia } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
+import { MonitorPlay } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 import { isOpen, to } from "../addresses";
 import { board as readBoard, type Board } from "../api/board";
 import { overview, type Critical, type Overview } from "../api/overview";
@@ -11,12 +13,14 @@ import { dims, useAnswer, useLoad, useView } from "../hooks";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
+import { fillScreen } from "../screen";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ACTIONS, FIRST, TO_DO } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
 import { BAND, CHART, COVERS, CRITICAL, GROUPS_OF, GROUP_PICK, NEEDED, OF_MATERIALS, OF_SHORT, OVERDUE, OWN, PART, span, SPANS, WAYS, WHOLE_PLANT } from "../words/overview";
+import { SCREEN } from "../words/screen";
 import { ByAnswer } from "./OverviewFlow";
 import type { Behind } from "./OverviewOrders";
 import { ByWeek } from "./OverviewWeeks";
@@ -28,6 +32,7 @@ const OF_GROUP = "group:";
 /** The first page: where the orders and materials stand, whose answer frees the most, and what each week brings (p17, T129). */
 export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const view = useView();
+  const go = useNavigate();
   const { format } = useHadi();
   const excel = useExcel(onStop);
   const small = useMedia("(max-width: 900px)");
@@ -120,6 +125,9 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
                 all={GROUP.all}
                 options={groups.map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))}
               />
+              {isOn("screen") && typeof months === "number" && !small && (
+                <IconButton variant="quiet" icon={<MonitorPlay />} label={SCREEN.button} title={SCREEN.opens} onClick={() => { fillScreen(); void go(to.screen({ months: months === plan.defaultMonths ? undefined : months, group: group || undefined })); }} />
+              )}
             </>
           }
           plan={plan}

@@ -11,13 +11,22 @@ import { Bar, List, Named, Period, To, Top, monthsOf, useExcel, type PageProps }
 import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
+import { isOn } from "../switches";
 import { shown, ticked } from "../table";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
+import { EarlierPlans } from "./EarlierPlans";
+import { ShortagesOf } from "./ShortagesOf";
+
+/** The shortages of the plan in use, or those of the plans before it. */
+export function ShortageView(props: PageProps) {
+  const { get } = useView();
+  return get("view") === "plans" && isOn("plans") ? <EarlierPlans {...props} /> : <ThisPlan {...props} />;
+}
 
 /** How much is missing of each material in all, and how much by which action (p18). A filter chooses rows; no quantity follows it. */
-export function ShortageView({ plan, active, user, onStop }: PageProps) {
+function ThisPlan({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
   const { get, set, typed, type } = useView();
   const go = useNavigate();
@@ -85,13 +94,13 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
           <Top
             title="Shortage Analysis"
             views={
-              <p>
+              <><ShortagesOf /><p>
                 {data && !answer.busy && !answer.error && (
                   <>
                     <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
                   </>
                 )}
-              </p>
+              </p></>
             }
             filters={filters}
             shows={shows}

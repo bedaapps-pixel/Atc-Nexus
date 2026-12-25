@@ -7,6 +7,7 @@ export class NotLoaded extends Error {}
 
 const FILES = {
   "/overview": () => import("./OverviewView"),
+  "/screen": () => import("./ScreenView"),
   "/materials": () => import("./MaterialsView"),
   "/plan": () => import("./PlanView"),
   "/orders": () => import("./OrdersView"),
@@ -29,6 +30,7 @@ const FILES = {
 const arrived = <T,>(page: Promise<T>) => page.catch(() => Promise.reject(new NotLoaded()));
 
 export const OverviewView = lazy(() => arrived(FILES["/overview"]()).then((m) => ({ default: m.OverviewView })));
+export const ScreenView = lazy(() => arrived(FILES["/screen"]()).then((m) => ({ default: m.ScreenView })));
 export const MaterialsView = lazy(() => arrived(FILES["/materials"]()).then((m) => ({ default: m.MaterialsView })));
 export const PlanView = lazy(() => arrived(FILES["/plan"]()).then((m) => ({ default: m.PlanView })));
 export const OrdersView = lazy(() => arrived(FILES["/orders"]()).then((m) => ({ default: m.OrdersView })));

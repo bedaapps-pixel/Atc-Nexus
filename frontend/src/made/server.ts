@@ -15,6 +15,7 @@ import { found } from "./find";
 import { Hands } from "./hands";
 import { part } from "./parts";
 import { materialAnswers } from "./materials";
+import { materialFrom, plansFrom } from "./plans";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import { monthsAfter, rangeOf, type Months } from "../range";
@@ -47,6 +48,7 @@ export const SCENES = {
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
   mine: "My upload is worked out and waits for me to publish it",
   nocopy: "The browser refuses to copy",
+  first: "The plan in use is the first one: there is none before it",
 } as const;
 export type Scene = keyof typeof SCENES;
 
@@ -190,6 +192,11 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
     if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
+    if (path === "/api/shortages/plans") return [200, plansFrom(plant, stock, count, revision, is("first"))];
+    if (path === "/api/shortages/plans/material") {
+      const found = materialFrom(plansFrom(plant, stock, count, revision, is("first")), stock, ask.get("code") ?? "", ask.get("uom") ?? "");
+      return found ? [200, found] : say(404, "missing", "None of the plans that are kept asks for this material.");
+    }
     if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];
     if (path === "/api/overview/board") return [200, boardOf(plant, months, skip, revision)];
     if (path === "/api/overview/orders") return ((rows) => [200, { revision, rows: (ask.get("n") ?? "").split(",").flatMap((one) => rows.get(Number(one)) ?? []) }])(new Map(plant.list(12, revision).rows.map((r) => [r.n, r]))) as [number, unknown];
