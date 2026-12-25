@@ -73,8 +73,8 @@ export function helped<T>(on: boolean | undefined, what: () => T): T {
   }
 }
 
-/** `more`: `keepalive` for what has to arrive although the page is closed. */
-export async function send(url: string, body: FormData | Blob | object, more: Pick<RequestInit, "keepalive"> = {}): Promise<Response> {
+/** `more`: `keepalive` for what has to arrive although the page is closed, `signal` for what nobody waits for any more. */
+export async function send(url: string, body: FormData | Blob | object, more: Pick<RequestInit, "keepalive" | "signal"> = {}): Promise<Response> {
   const form = body instanceof FormData || body instanceof Blob; // the browser says of these what they are
   return call(url, {
     ...more,

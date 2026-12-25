@@ -72,6 +72,8 @@ const address = (page: string, of: object) => {
 
 export const to = {
   overview: (of: { months?: Months; group?: string } = {}) => address("/overview", of),
+  /** The dashboard that a person made, by the number of their account; without one it is my own. */
+  dashboard: (of?: number) => address("/overview", { view: "mine", of }),
   orders: (of: OrdersAt = {}) => address("/orders", of),
   /** One order, in the list of all of them. */
   order: (ref: string, months?: Months) => address("/orders", { view: "all", months, open: ref }),

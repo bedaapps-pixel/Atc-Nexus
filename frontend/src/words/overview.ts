@@ -13,8 +13,8 @@ export const OWN = { id: "own", label: "Own range", first: "First month", last: 
 export const COVERS = (orders: string, materials?: string, later = false) =>
   later ? `${orders}. Orders that start before are left out. Those without a Start and late deliveries have no month, so they are in every period.` : materials ? `Orders: ${orders}, with every open order from before. Materials and suppliers: ${materials}.` : `${orders}, with every open order from before`;
 
-/** The two views of the page. */
-export const WAYS = { answers: "Who frees them", weeks: "Week by week" };
+/** The three views of the page. */
+export const WAYS = { answers: "Who frees them", weeks: "Week by week", mine: "My dashboard" };
 export const GROUP_PICK = "Product group";
 /** A product group chooses orders. What a material or a supplier needs is that of the whole plant, and the page says so. */
 export const WHOLE_PLANT = "whole plant";

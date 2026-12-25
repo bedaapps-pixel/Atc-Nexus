@@ -5,6 +5,7 @@ import type { AiSettings, Asked, Colleague, Did, Mine, Opening, SharedAnswer, Sh
 import type { Board, OneWeek, Weeks } from "../api/board";
 import type { BuyDetail, Buying, Delivery, Origin, SupplierDetail } from "../api/buying";
 import type { ExcludedList, FoundToExclude, Look } from "../api/excluded";
+import type { Look as Looked, Mine as MyBoard, Theirs } from "../api/dashboard";
 import type { Faults } from "../api/faults";
 import type { By, IdleMaterials, MaterialDetail, MaterialPeriods, Materials, Shortages } from "../api/materials";
 import type { Cause, Check, Kind, OrderDetail, OrderRow, Orders, Reason, State, There, Why, Written } from "../api/orders";
@@ -153,6 +154,18 @@ export interface TeamAnswers {
   tasks: TaskAnswers;
   /** What a Super Admin finds at the bell, and what a Viewer does. */
   notices: { mine: Notices; reads: Notices };
+}
+/** Of shown.ts: a dashboard that is kept and shown, and the figures of every ready card. */
+export interface DashboardAnswers {
+  empty: MyBoard;
+  mine: MyBoard;
+  theirs: Theirs;
+  changed: { status: number; body: { code: string; message: string; dashboard: MyBoard } };
+  gone: Refused;
+  look: Looked;
+  sliced: Looked;
+  /** Slicers that leave nothing. */
+  nothing: Looked;
 }
 export interface AiAnswers {
   opening: Opening;

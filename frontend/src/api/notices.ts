@@ -28,6 +28,8 @@ interface About {
   alert: { title: string; new: number; all: number; names: string[]; cutoff: string; table: string };
   /** An answer of the assistant that a colleague shows. `ask`: its key. */
   shared: { title: string; ask: string };
+  /** Whoever wrote it shows me the dashboard they made. */
+  shown: object;
   /** `tasks`: how many of mine speak of something that changed; `more`: so many things are not named. */
   plan: { did: "published" | "used_again"; cutoff: string; tasks: number; things: Changed[]; more: number };
 }

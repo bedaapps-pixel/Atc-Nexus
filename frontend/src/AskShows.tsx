@@ -1,15 +1,16 @@
 /** What stands under the words of an answer: charts, files to take, what waits for a press, pages to open, messages to copy. */
 import { FileSpreadsheet, FileText, PanelsTopLeft, Presentation } from "lucide-react";
-import { Button, Link, Notice, Proposal, useHadi, type Format } from "hadi-ui";
+import { Button, Link, Notice, Proposal, useHadi } from "hadi-ui";
 import type { ReactElement } from "react";
 import { useNavigate } from "react-router";
 import { isOpen, to } from "./addresses";
-import { beneath, figure, isWords } from "./ai";
+import { beneath } from "./ai";
 import { takePaper, type Asked, type Did, type Drawn, type FileKind, type Shown } from "./api/ai";
 import type { Asking } from "./ask";
+import { labelsOf, seriesOf } from "./drawn";
 import { openTable, useAct } from "./hooks";
 import { CopyText } from "./parts";
-import { Plot, type Look } from "./Plot";
+import { Plot } from "./Plot";
 import { RunCard } from "./run/RunCard";
 import { isOn } from "./switches";
 import { FILE, SHOWS } from "./words/ai";
@@ -28,25 +29,9 @@ export function Beneath({ of, all, revision, onPress }: { of: Asked; all: Return
   });
 }
 
-const labelOf = (x: Drawn, label: Drawn["labels"][number], format: Format) =>
-  label === null ? "—" : isWords(label, x.labelKind) ? String(label) : x.labelKind === "month" ? format.monthShort(String(label)) : figure({ value: label, kind: x.labelKind, unit: "" }, format);
-
 function Drawing({ of }: { of: Drawn }) {
   const { format } = useHadi();
-  // Where two would have one colour, or one has no meaning, none goes by it: as in the files (backend/ai/looks.py).
-  const looks = of.series.map((s) => s.look);
-  const means = looks.length === 1 || new Set(looks).size === looks.length;
-  const look = (i: number): Look => (means && looks.every(Boolean) && looks[i]) || (`plain${i % 6}` as Look);
-  return (
-    <Plot
-      title={of.title}
-      unit={of.unit}
-      names={of.labelKind === "text"}
-      labels={of.labels.map((l) => labelOf(of, l, format))}
-      series={of.series.map(({ name, values }, i) => ({ name, values, look: look(i), looks: of.looks ?? undefined, as: of.kind === "line" ? "line" : "bar", stack: of.kind === "stacked" ? "all" : undefined, alarm: look(i) === "rest" }))}
-      note={of.about}
-    />
-  );
+  return <Plot title={of.title} unit={of.unit} names={of.labelKind === "text"} labels={labelsOf(of, format)} series={seriesOf(of)} note={of.about} />;
 }
 
 const ICON: Record<FileKind, ReactElement> = { excel: <FileSpreadsheet />, pdf: <FileText />, powerpoint: <Presentation /> };

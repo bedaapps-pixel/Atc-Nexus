@@ -139,6 +139,7 @@ it("every kind says who, what and where to, and of a plan what changed", () => {
   const of = (kind: Notice["kind"], more: object, task: Notice["task"] = { id: 3, title: "Count it" }) =>
     saysOfNotice({ id: 1, kind, at: "2026-12-21T07:00:00Z", read: false, by: { id: 2, fullName: "Omar Planner", photo: null }, task, of: more } as Notice, format);
   expect(of("given", { due: "2026-12-23" })).toEqual({ title: "Omar Planner gave you “Count it”", body: "Wanted by 23 Dec 2026", href: "/tasks?open=3" });
+  expect(of("shown", {}, null)).toEqual({ title: "Omar Planner shows you their dashboard", body: "You look at it with your own rights, and it stays theirs to change.", href: "/overview?view=mine&of=2" });
   expect(of("taken", { to: "Lena Buyer" }).title).toBe("Omar Planner handed over “Count it” to Lena Buyer");
   expect(of("rights", { role: "Viewer", given: ["Take Excel files"] }, null)).toEqual({ title: "Omar Planner changed your rights", body: "You are Viewer now. Given to you by name: Take Excel files.", href: "/account" });
   const things = [{ kind: "order", label: "P/MO/1", now: "gone" }, { kind: "material", label: "RM-1", now: "idle" }, { kind: "supplier", label: "Vendor", now: "on_time" }];

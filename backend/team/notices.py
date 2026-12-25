@@ -29,13 +29,14 @@ TAKEN = "taken"  # to whoever had it: `to`, the number of whoever has it now
 SAID = "said"  # to whoever has it and whoever gave it: `words`
 DONE = "done"  # the same
 RIGHTS = "rights"  # to whose they are: `role`, `given`
+SHOWN = "shown"  # to whom somebody shows the dashboard they made
 PLAN = "plan"  # `did`, `cutoff`, `things`: all that changed for this person, each with how many tasks speak of it
 # From Nexus itself, to whoever asked for it (ai/regular.py).
 PAPER = "paper"  # a report that was asked for is there: `title`, `paper`, `files`, `rows`, `cutoff`
 SHARED = "shared"  # a colleague showed an answer of Ask AI (ai/talks.py): `title`, `ask`
 ALERT = "alert"  # what somebody waits to hear of: `title`, `new`, `all`, `names`, `table`, `cutoff`
 # After a version is taken back there may be some that only the later one knew: they are not counted and not shown.
-KINDS = (GIVEN, HANDED, TAKEN, SAID, DONE, RIGHTS, PLAN, SHARED, PAPER, ALERT)
+KINDS = (GIVEN, HANDED, TAKEN, SAID, DONE, RIGHTS, SHOWN, PLAN, SHARED, PAPER, ALERT)
 
 
 def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:

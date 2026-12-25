@@ -79,7 +79,7 @@ export const who = (a: Pick<Answer, "who">) => (a.who.material ? FLOW.buy(nameOf
 const asks = ({ who: { material, kinds } }: Pick<Answer, "who">) => material?.name ?? TODO[kinds.includes("confirm") ? "confirm" : "advance"].label;
 
 /** The name of a node, and what has to happen under it. */
-function named({ id, part, who: one }: FlowNode, single: number, cutoff: string, month: (day: string) => string): [string, string] {
+export function named({ id, part, who: one }: FlowNode, single: number, cutoff: string, month: (day: string) => string): [string, string] {
   const [kind, of] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
   if (kind === "state") return [PART[part!].label, PART[part!].means];
   if (one) return [who({ who: one }), asks({ who: one })];
@@ -89,7 +89,7 @@ function named({ id, part, who: one }: FlowNode, single: number, cutoff: string,
 
 
 /** The list of MO Readiness that holds the very orders of a node. None: no filter there is the same. */
-function listOf({ id, part }: FlowNode, cutoff: string, months: Months, group: string): string | undefined {
+export function listOf({ id, part }: FlowNode, cutoff: string, months: Months, group: string): string | undefined {
   const at = { months, group: group || undefined };
   const of = id.slice(id.indexOf(":") + 1);
   if (part) return part === "fix" ? undefined : to.orders({ ...at, ...(part === "confirm" ? { view: "data", unconfirmed: true } : { view: part }) });
@@ -184,7 +184,7 @@ interface ChartProps {
   onOpen: (id: NodeId) => void;
   title: string;
 }
-function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
+export function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
   const id = useId();
   const { format, t } = useHadi();
   const [table, setTable] = useState(false);

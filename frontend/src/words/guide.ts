@@ -24,6 +24,7 @@ import { ACCOUNT, EXPORT, PAGE, SHORT } from "./menu";
 import { NOTICES } from "./notices";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
 import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "./overview";
+import { MINE as BOARD, SHARE, SLICE } from "./dashboard";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
 import { BACK, FORM, LIST } from "./settings";
@@ -130,6 +131,16 @@ export const EVERYONE: Topic[] = [
       step`Go through ${w(CRITICAL.label)}. The one that holds the most orders stands first. Press its code to see its months.`,
       step`Go through ${w(OVERDUE.label)}. Press a name to open the message to that supplier.`,
       step`Then open ${w(TEAM.tasks)} and look at ${w(TEAM.mine)}: what waits for you.`,
+    ],
+  },
+  {
+    id: "dashboard",
+    title: "Make a dashboard of your own",
+    steps: [
+      step`Open ${at.overview} and press ${w(WAYS.mine)}. Press a card to put it there: a figure, a chart or a table.`,
+      step`Press ${w(BOARD.arrange)}. Pull a card to where you want it, pull the line between two cards to share the width, and press ${w(BOARD.done)}. ${w(BOARD.undo)} takes the last step back.`,
+      step`While you arrange, ${w(SLICE.add)} puts a choice over all cards, such as the supplier. A card that it does not touch says so beside its title.`,
+      step`Press ${w(SHARE.press)} and tick who may look at it. They change nothing, and see what their own rights give.`,
     ],
   },
   {

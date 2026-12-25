@@ -1,6 +1,6 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy, Download, FunnelX } from "lucide-react";
-import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, daysBetween, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
+import { Button, DataTable, daysBetween, Empty, IconButton, Link as HadiLink, Notice, PageBar, Tabs, Tooltip, useHadi, useMedia, useToast, type Column, type DataTableProps, type Format, type Tab } from "hadi-ui";
 import { use, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
@@ -26,6 +26,13 @@ import { TAKEN } from "./words/data";
 import { EXPORT } from "./words/menu";
 import { OUTSIDE } from "./words/periods";
 
+/** What Ask AI gives to a page. */
+export interface Asks {
+  /** Opens it, with a question or without one. */
+  ask: (question?: string) => void;
+  /** It answers. What it changes on a page is read when it is done. */
+  busy: boolean;
+}
 /** What the frame gives to a page. It is opened only when there is a plan. */
 export interface PageProps {
   plan: Data;
@@ -36,6 +43,8 @@ export interface PageProps {
   onStop: (e: ApiError) => void;
   /** Something that every page counts with was changed here, such as the list of excluded materials: the frame reads the plan again. */
   onChange: () => void;
+  /** Left out: this person does not have Ask AI. */
+  asks?: Asks;
 }
 
 /** From here down a panel takes the place of the list, and the filters wait behind their button. */
@@ -485,6 +494,13 @@ export const Named = ({ code, under, off }: { code: string; under?: string; /** 
 /** A link to another page. While that page is not released there is none: `or` stands there, such as the number itself. */
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>
   isOpen(href) ? <HadiLink className="hd-link" href={href}>{children}</HadiLink> : or;
+
+/** What can be pressed as one whole. Nothing behind it, or its page not released: the same without a link. */
+export const Way = ({ href, className, words, children }: { href: string | null | undefined; className: string; words?: string; children: ReactNode }) => {
+  if (!href || !isOpen(href)) return <span className={className}>{children}</span>;
+  const link = <HadiLink className={className} href={href}>{children}</HadiLink>;
+  return words ? <Tooltip words={words}>{link}</Tooltip> : link;
+};
 
 /**
  * An order in a list (p18): its SEC item first, by which people know it, and its number small under it, as MO Readiness

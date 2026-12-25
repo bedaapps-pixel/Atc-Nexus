@@ -7,12 +7,14 @@ import { describe, expect, it } from "vitest";
 import type { Board } from "../api/board";
 import { answers } from "./answers";
 import { boardFrom, boardOf, weekOf, weeksIn } from "./board";
+import { Boards } from "./dashboard";
 import { excludedAnswers } from "./excluded";
 import { found } from "./find";
 import { foundAnswers } from "./found";
 import { Hands } from "./hands";
 import { materialAnswers } from "./materials";
 import { handsAnswers } from "./moves";
+import { dashboardAnswers } from "./shown";
 import { MATERIALS, monthsFrom, Plant } from "./plant";
 import { pretend } from "./server";
 import { LeftOut } from "./settings";
@@ -87,6 +89,36 @@ describe("the made-up answers of a move and of a search are made as the real one
     const can = new Set([...stands(lines(real)), ...known]);
     expect(stands(lines(made)).filter((x) => !can.has(x))).toEqual([]);
     expect(fields(made)).toEqual(fields(real));
+  });
+});
+
+/** My dashboard (T130): the figures of every ready card, with slicers and without. */
+describe("the made-up answers of a dashboard are made as the real ones", () => {
+  const boards = new Boards();
+  const made = (path: string, body = {}) => boards.answer(`/api/dashboard${path}`, body, plant, 6, 1);
+  const kinds = { ready: "figure", short: "figure", late_lines: "figure", starts: "stacked", late: "lying", groups: "ring", waits: "list", buy: "list", flow: "bars", answers: "bars", todo: "bars", below: "bars", critical: "bars", unheard_of: "bars" };
+  const cards = Object.entries(kinds).map(([of, kind]) => ({ of, kind }));
+  const look = (slicers: object) => made("/look", { cards, slicers })[1] as typeof dashboardAnswers.look;
+  /** What a list or a supplier has none of can stand in every row, or in none; and with many suppliers late only the first are drawn. */
+  const each = (of: { cards: object[] }) => of.cards.map((c) => [...told(c).keys()].filter((at) => !at.startsWith(".trend")).map((at) => at.replace(".chart.cut", ".chart.whole")).sort());
+  const { theirs, look: real, sliced, nothing } = dashboardAnswers;
+  it("of each card without a slicer", () => {
+    expect(each(look({}))).toEqual(each(real));
+    const heads = (of: object[]) => of.map((c) => ("columns" in c ? c.columns : "figure" in c ? (c.figure as { beside: { head: string }[] }).beside.map((b) => b.head) : "noun" in c ? c.noun : null));
+    expect(heads(look({}).cards)).toEqual(heads(real.cards));
+  });
+  it("of each card under slicers", () => {
+    expect(each(look({ supplier: ["Norrvik Steel"], month: ["2026-12"] }))).toEqual(each(sliced));
+    const none = look({ state: ["Ready Now"], supplier: ["Norrvik Steel"] });
+    expect(none.cards.map((c) => ("notBy" in c ? c.notBy : null))).toEqual(nothing.cards.map((c) => ("notBy" in c ? c.notBy : null)));
+    expect(each(none)).toEqual(each(nothing));
+  });
+  it("kept, refused and shown", () => {
+    const [status, body] = made("", { rows: dashboardAnswers.mine.rows, slicers: ["month"], version: 7 });
+    expect([status, body]).toMatchObject([409, { code: "changed", message: dashboardAnswers.changed.body.message }]);
+    expect(Object.keys((body as { dashboard: object }).dashboard)).toEqual(Object.keys(dashboardAnswers.mine));
+    expect(made("/99")).toEqual([404, dashboardAnswers.gone.body]);
+    expect(Object.keys(made("/2")[1] as object).sort()).toEqual(Object.keys(theirs).sort());
   });
 });
 

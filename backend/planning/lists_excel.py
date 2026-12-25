@@ -98,7 +98,7 @@ UNITS = "Every quantity is in the unit of its row. Never add those of different 
 # ------------------------------------------------------------------ MO Readiness
 
 
-def _because(h: Mapping[str, Any]) -> str:
+def because(h: Mapping[str, Any]) -> str:
     if h["cause"]:
         return WHY[h["cause"]]
     return {Kind.BUY: NOT_ORDERED, Kind.CONFIRM: UNCONFIRMED, Kind.ADVANCE: AFTER}[h["kind"]]
@@ -135,7 +135,7 @@ def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
         (Column("Waits for a Date", 30), lambda x: UNCONFIRMED if x["unconfirmed"] else None),
         (Column("What Holds It", 24), _first(lambda h: h["material"] or WHY.get(h["cause"]))),
         (Column("Material Description", 36), _first(lambda h: h["name"])),
-        (Column("Why It Holds", 32), _first(_because)),
+        (Column("Why It Holds", 32), _first(because)),
         (Column("Row of What Holds It", 10), _first(lambda h: h["row"])),
         (Column("Supplier", 26), _first(lambda h: h["due"] and (h["supplier"] or NOT_NAMED))),
         (Column("Quantity Waited For"), _first(lambda h: h["qty"])),

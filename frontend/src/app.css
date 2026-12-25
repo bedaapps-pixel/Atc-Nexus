@@ -3625,6 +3625,15 @@ th:has(> .nx-time-axis) .hd-clip {
 .nx-plot rect[data-look] {
   rx: 2px;
 }
+.nx-plot .nx-plot-n {
+  fill: var(--hd-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.nx-plot-area {
+  fill: var(--fill);
+  opacity: 0.14;
+}
 .nx-plot-line {
   fill: none;
   stroke: var(--fill);

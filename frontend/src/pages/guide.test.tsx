@@ -26,6 +26,7 @@ import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "../words/orders";
 import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "../words/overview";
 import { REPLY } from "../words/reply";
 import { RESCUE } from "../words/rescue";
+import { MINE as BOARD, SHARE, SLICE } from "../words/dashboard";
 import { TITLE as RULES } from "../words/rules";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
@@ -122,6 +123,9 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.explains, ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu, SIZE.title] },
   { it: "the tour", go: async () => { open("/overview"); await press(/^Account of/); await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu })); }, stands: [TOUR.skip] },
   { it: "the story of a page", go: () => open("/overview"), press: [STORY.open] },
+  { it: "Overview, once more", go: () => open("/overview"), stands: [WAYS.mine] },
+  { it: "My dashboard", go: async () => { open("/overview?view=mine"); await press(/^Put in ?Ready Now/); }, press: [BOARD.arrange, BOARD.undo, SHARE.press] },
+  { it: "My dashboard, while it is arranged", go: async () => { open("/overview?view=mine"); await press(/^Put in ?Ready Now/); await press(BOARD.arrange); }, press: [BOARD.done, SLICE.add] },
   {
     it: "the panel of an order that waits",
     go: () => open(to.order(ORDERS.find((r) => r.status === "short")!.ref)),

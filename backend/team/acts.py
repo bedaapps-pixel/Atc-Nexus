@@ -21,6 +21,7 @@ KINDS = {
     "notes": "Reasons and messages",
     "tasks": "Tasks",
     "files": "Excel files",
+    "dashboards": "Dashboards",
     "refused": "Not allowed",
 }
 
@@ -69,6 +70,7 @@ ACTS = {
     "task_changed": Act("tasks", "Changed a task"),
     "task_done": Act("tasks", "Completed a task"),
     "exported": Act("files", "Took an Excel file"),
+    "dashboard_shown": Act("dashboards", "Changed who sees their dashboard"),
     "asked": Act("refused", "Asked for what their account may not do"),
 }
 
@@ -91,7 +93,8 @@ WHY = {
     "department": "the department cannot be read", "photo": "no photo", "too_large": "too large",
     "too_many": "too many", "had": "had already", "why": "without a reason", "words": "the words", "codes": "the list",
     "choice": "the reason", "orders": "the list", "proof": "without proof", "bad_request": "not readable",
-    "method": "not readable", "off": "nothing to take off", "never": "the plan cannot be worked out again",
+    "method": "not readable", "off": "nothing to take off", "empty": "nothing to show",
+    "never": "the plan cannot be worked out again",
     "quantity": "the quantity",
     "month": "the limit of the month", "day": "the limit of a day", "many": "as many files as a day may have",
     "same_row": "the same line twice", "material": "not the same material",

@@ -14,8 +14,9 @@ from functools import cached_property
 from typing import Any
 
 from engine.steps import Kind
+from planning.buying import UNASSIGNED
 from planning.excel import UNKNOWN
-from planning.lists_excel import NO_SEC, NO_SUPPLIER, NOT_NAMED, WHY
+from planning.lists_excel import NO_SEC, NO_SUPPLIER, NOT_NAMED, WHY, because
 from planning.models import Wait
 from planning.reports import REPORTS, SHORTAGES
 from planning.reports.frame import Ask, Col, Report, Source
@@ -81,6 +82,8 @@ class Table:
     noun: tuple[str, str]
     rows: Callable[[Source], Iterable[Row]]
     fields: tuple[Field, ...]
+    # Of a long one, how many rows it has: they are read one after the other, and never kept together.
+    many: Callable[[Source], int] | None = None
 
     @property
     def tells(self) -> tuple[str, ...]:
@@ -122,7 +125,8 @@ def _of_report(r: Report) -> Table:
     fields = tuple(_field(r.id, c) for c in r.columns if _sent(r.id, c))
     if r.id == "readiness":
         rows, fields = _by_month(r.rows), (*fields, MONTH, ONE_ANSWER, NEW_DATE, TO_BUY)
-    return Table(r.id, r.one, r.page, r.noun, rows, fields)
+    many = (lambda s: r.long(s, Ask()).every) if r.long else None
+    return Table(r.id, r.one, r.page, r.noun, rows, fields, many)
 
 
 MONTH = Field("month", "Month of Start", "month", lambda x: x["startMonth"],
@@ -229,5 +233,38 @@ def _suppliers() -> Table:
     )  # fmt: skip
 
 
+def _waits() -> Table:
+    """What holds an order stands in MO Readiness as one line; here each thing has a row of its own."""
+    of_wait = lambda name: lambda x: x["wait"][name]  # noqa: E731
+    of_order = {f.id: f for f in _of_report(next(r for r in REPORTS if r.id == "readiness")).fields}
+    return Table(
+        "waits", "One thing that an open order waits for: a delivery, a material to buy, or a fault in the files",
+        "MO Readiness", ("line", "lines"), _each_wait,
+        (
+            *(of_order[name] for name in ("ref", "state", "product", "group", "start", "sec")),
+            Field("why", "Why it waits", "text", lambda x: because(x["wait"])),
+            Field("code", "Material", "text", lambda x: x["wait"]["material"] or None, hides="M"),
+            Field("name", "Description", "text", lambda x: x["wait"]["name"] or None),
+            Field("supplier", "Supplier", "text", _who_answers, hides="S"),
+            Field("qty", "Quantity", "number", of_wait("qty"), "What the order waits for of it"),
+            Field("uom", "Unit", "text", lambda x: x["wait"]["uom"] or None),
+            Field("due", "Delivery due", "date", of_wait("due"), "The scheduled day of the delivery"),
+        ),
+    )  # fmt: skip
+
+
+def _each_wait(s: Source) -> Iterable[Row]:
+    return ({**x, "wait": wait} for x in s.orders for wait in x["held"])
+
+
+def _who_answers(x: Row) -> str | None:
+    wait = x["wait"]
+    if wait["kind"] in (Kind.CHECK, Kind.START):
+        return None
+    return wait["supplier"] or (UNASSIGNED if wait["kind"] == Kind.BUY else NOT_NAMED)
+
+
+# Not offered to the provider: the cards of a dashboard read it (`cards.py`).
+OWN_TABLES = {t.id: t for t in (_waits(),)}
 _OWN = (_materials(), *map(_of_report, REPORTS), _changed_orders(), _changed_materials(), _suppliers())
 TABLES = {t.id: t for t in _OWN}

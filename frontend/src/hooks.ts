@@ -30,8 +30,8 @@ export interface Loaded<T> {
   again: () => void;
 }
 
-/** Reads what `read` gives, and reads it again when `key` changes. What was read stays in sight meanwhile. */
-export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (e: ApiError) => void): Loaded<T> {
+/** Reads what `read` gives, and reads it again when `key` changes. What was read stays in sight meanwhile. `signal`: nobody waits for it any more. */
+export function useLoad<T>(key: string | null, read: (signal: AbortSignal) => Promise<T>, onStop: (e: ApiError) => void): Loaded<T> {
   const [state, setState] = useState<{ data: T | null; error: ApiError | null; of: string; key: string | null }>({ data: null, error: null, of: "", key: null });
   const [turn, setTurn] = useState(0);
   const wanted = `${turn} ${use(Written)} ${key}`;
@@ -40,7 +40,8 @@ export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (
   useEffect(() => {
     if (!key) return;
     let gone = false;
-    start().then(
+    const stopped = new AbortController();
+    start(stopped.signal).then(
       (data) => {
         if (!gone) setState({ data, error: null, of: wanted, key });
       },
@@ -53,6 +54,7 @@ export function useLoad<T>(key: string | null, read: () => Promise<T>, onStop: (
     );
     return () => {
       gone = true;
+      stopped.abort();
     };
   }, [key, wanted]);
   const again = useCallback(() => setTurn((t) => t + 1), []);

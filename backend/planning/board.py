@@ -21,7 +21,7 @@ from engine.rules import By, days_of
 from engine.steps import Kind
 
 from .jobs import kept_plans, plan_changes
-from .models import Batch, Material, Order, Receipt, Wait
+from .models import Batch, Material, Order, Receipt, Site, Wait
 from .once import once
 from .orders import rows_of
 from .periods import firsts_of, range_of
@@ -99,10 +99,7 @@ def board(request):
         )
         for o in found
     ]
-    # The plans of before are held against this one, so all have to be judged with the list of now, and this one first.
-    line = [] if skip else [(x, judging(x, site.exclusions)) for x in _in_line(batch)]
-    if line and line[-1][1] != "ready":
-        line = []
+    plans, pending = ([], False) if skip else plans_ready(site, months)
     names = ("n", "week", "ready", "state", "group", "waits", "fault", "unconfirmed")
     columns = {name: [row[i] for row in rows] for i, name in enumerate(names)}
     return {
@@ -116,9 +113,8 @@ def board(request):
         "orders": columns,
         # The first so many: their Start is not after the day of the files.
         "passed": sum(1 for o in found if o.start and o.start <= batch.cutoff),
-        "plans": _plans([x for x, state in line if state == "ready"], months),
-        # Some of them are being judged again, and stand here in a moment.
-        "pending": any(state == "pending" for _, state in line),
+        "plans": plans,
+        "pending": pending,  # some of them are being judged again, and stand here in a moment
     }
 
 
@@ -167,15 +163,17 @@ def _in_line(batch: Batch) -> QuerySet[Batch]:
     return Batch.objects.filter(pk__in=line.intersection(kept_plans(batch.pk))).order_by("published_at", "pk")
 
 
-def _plans(plans: Sequence[Batch], months: int) -> list[dict[str, Any]]:
+def plans_ready(site: Site, months: int) -> tuple[list[dict[str, Any]], bool]:
     """Ready Now of the plans that are kept, by product group: the one in use last, and of each as many months from
     its own day on (R069). They have to be judged with one list of excluded materials: an order that waits for such a
-    material alone would be ready in one plan and not in the other."""
+    material alone would be ready in one plan and not in the other. Whether some of them are still being judged is said
+    beside them, and without the one in use there is none: the others are held against it."""
+    line = [(x, judging(x, site.exclusions)) for x in _in_line(site.active)]
     out = []
-    for x in plans:
+    for x, _ in [one for one in line if one[1] == "ready"] if line and line[-1][1] == "ready" else []:
         ready = in_period(x, months).filter(status=Status.READY).values_list("group").annotate(Count("n"))
         out.append({"cutoff": x.cutoff, "ready": dict(ready)})
-    return out
+    return out, bool(out) and any(state == "pending" for _, state in line)
 
 
 @call("GET", right="read")

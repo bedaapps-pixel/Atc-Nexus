@@ -463,7 +463,12 @@ def in_time(found: Found, labels: str) -> Found:
 
 
 def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, Any]:
-    found = desk.ask(query)
+    return drawn(desk.ask(query), given)
+
+
+def drawn(found: Found, given: Mapping[str, Any], most: int = POINTS_MOST) -> dict[str, Any]:
+    """`most`: so many points it may have."""
+    query = found.query
     at = {c.id: i for i, c in enumerate(found.columns)}
     split = given.get("split", "")
     if strange := [x for x in (given["labels"], *given["values"], *filter(None, [split])) if x not in at]:
@@ -483,8 +488,8 @@ def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, An
         labels = [row[at[given["labels"]]] for row in found.rows]
         series = [{"id": x, "name": found.columns[at[x]].head, "look": _look(found.columns[at[x]]),
                    "values": [_point(row[at[x]]) for row in found.rows]} for x in given["values"]]  # fmt: skip
-    if len(labels) > POINTS_MOST:
-        raise Refused(f"A chart has {POINTS_MOST} points at most. Ask for fewer rows, with a limit or by groups.")
+    if len(labels) > most:
+        raise Refused(f"A chart has {most} points at most. Ask for fewer rows, with a limit or by groups.")
     if given["kind"] in PARTS_OF_ALL and any(v is not None and v < 0 for x in series for v in x["values"]):
         raise Refused(f"A {given['kind']} chart shows parts of a whole, and one of these is below 0. Draw bars.")
     # One series over the states of Nexus wears their colours.

@@ -179,6 +179,7 @@ Planned on 24 December 2026; the owner said yes to the plan and its four points 
 | [T128](T128-a-page-is-filled.md) | What a page holds fills its width | T126 | own, the next one | A031 | done |
 | [T129](T129-first-page-in-two-views.md) | The first page in two views: who frees the orders, and week by week | T064, T106, T128 | own, alone | A060; P060; p17 (six figures, critical materials, overdue suppliers) | done |
 | [T130](T130-cards-over-figures.md) | A card over whatever the pointer rests on | T129 | own | A076; P073 | in work |
+| [T130](T130-my-dashboard.md) | My dashboard: cards that each person puts and arranges, slicers over all of them, shown to colleagues | T129 | own, alone | A061; P061 | in work |
 
 ## What can be built side by side
 

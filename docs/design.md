@@ -138,6 +138,15 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - “Explain what I point at” in the menu of the account switches it off.
 - Not here: inside the drawing of a chart over time, which has its own line and its own words (`Plot.tsx`).
 
+## My dashboard
+
+- A row is always full. A card takes what the cards beside it leave, and the last row takes what the window leaves, so no hole can be made by arranging.
+- Outside of arranging a card has no frame of tools: its menu alone. While arranging, edges are dashed, and the lines that can be pulled are seen.
+- Before the first card stand the ready ones, each drawn with the figures of today, so that one chooses by what one sees.
+- A figure has the colour of its meaning as a small square before its name, never as the colour of the number.
+- A slicer that a card does not know is named beside its title. A filtered look on an unfiltered figure is the worst fault that a dashboard can have.
+- On a phone, and beside Ask AI, the cards stand under each other in their order, and arrows take the place of pulling.
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |

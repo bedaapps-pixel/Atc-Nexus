@@ -356,6 +356,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const mayAsk = may(user, "assistant") && isOn("assistant");
   const asking = useAsk(mayAsk, stop);
   const { open: asks, onOpen: openAsk } = asking;
+  const forPages = mayAsk && isOn("adds") ? { ask: (question?: string) => { openAsk(true); if (question) asking.send(question, null); }, busy: asking.busy } : undefined;
   useEffect(() => {
     if (!mayAsk) return;
     const keys = (e: KeyboardEvent) => {
@@ -466,7 +467,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
                     ) : !view ? (
                       <DataView plan={plan.data!} user={user} onStop={stop} onChange={again} onMine={(r) => (shown.current = r)} draft={draft} onDraft={setDraft} />
                     ) : active ? (
-                      opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />)
+                      opens(href.slice(1), active.cutoff, <view.Page plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} asks={forPages} />)
                     ) : (
                       begins(view.begins, user, <NoPlan title={label} mayPublish={user.mayPublish} may={view.may} reads={view.reads} />)
                     )

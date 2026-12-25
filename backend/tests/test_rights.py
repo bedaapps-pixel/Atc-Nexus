@@ -102,6 +102,11 @@ ADDRESSES = {
     ("GET", "/api/views/reports"): (SIGNED_IN, "read"),
     ("GET", "/api/ring"): (SIGNED_IN, "read"),
     ("POST", "/api/ring"): (SIGNED_IN, "read"),
+    ("GET", "/api/dashboard"): (SIGNED_IN, "read"),
+    ("POST", "/api/dashboard"): (SIGNED_IN, "read"),
+    ("POST", "/api/dashboard/show"): (SIGNED_IN, "read"),
+    ("POST", "/api/dashboard/look"): (SIGNED_IN, "read"),
+    ("GET", "/api/dashboard/1"): (SIGNED_IN, "read"),
     # New with T118: before, only a command at the server could do this.
     ("GET", "/api/accounts"): (PUBLISHES, "accounts"),
     ("POST", "/api/accounts"): (PUBLISHES, "accounts"),

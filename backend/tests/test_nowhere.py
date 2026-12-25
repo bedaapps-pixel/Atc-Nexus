@@ -18,7 +18,7 @@ from planning.models import Excluded, Material, Receipt, Site, User
 from planning.reports import REPORTS
 from planning.views import page
 from team import left_out
-from team.models import Notice, Task, TaskLine, Turn
+from team.models import Dashboard, DashboardShown, Notice, Task, TaskLine, Turn
 from team.notices import ALERT, from_nexus
 from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
 from tests.test_left_out import NOV, back, exclude, get, judge
@@ -130,6 +130,8 @@ def asked(c, before):
         "api/ai/talks": [("ai/talks", q) for q in ({}, {"find": "short"}, {"kind": "material", "id": f"{CODE}|{UNIT}"})],
         "api/ai/talks/<uuid:key>": [(f"ai/talks/{before['talk']}", {})],
         "api/ai/answers/<uuid:key>": [(f"ai/answers/{before['shared']}", {})],
+        "api/dashboard": [("dashboard", {})],
+        "api/dashboard/<int:owner>": [(f"dashboard/{before['colleague']}", {})],
         "api/morning": [("morning", {})],
         "api/likely": [("likely", {})],
         "api/orders/<int:n>/rescue": [(f"orders/{n}/rescue", {}) for n in of_order],
@@ -168,6 +170,20 @@ def said_before(user, other):
     tell = {"title": "It is short", "table": "materials", "cutoff": "2026-12-01"}
     from_nexus(user, ALERT, timezone.now(), names=[CODE, "RM-02"], new=2, all=2, **tell)
     return asks[0].talk.key, asks[1].key
+
+
+def drawn_before(user, other):
+    """A dashboard with a card that is called after it, one that asks for it alone and one that lists it; it is shown to
+    a colleague, who shows the same."""
+    asks = lambda **q: Query("buy", show=("code", "name", "qty"), **q).kept()  # noqa: E731
+    own = {"labels": "", "values": [], "split": ""}
+    of = [
+        {"title": f"To buy of {CODE}", "of": own | {"query": asks(where=(("code", "is", (CODE,)),))}},
+        {"title": "To buy", "of": own | {"query": asks()}},
+    ]
+    rows = [{"high": 300, "cards": [{"id": f"c{i}", "kind": "list", "span": 12} | x]} for i, x in enumerate(of)]
+    for a, b in ((user, other), (other, user)):
+        DashboardShown.objects.create(dashboard=Dashboard.objects.create(user=a, rows=rows), to=b)
 
 
 def written_before(user):
@@ -228,6 +244,12 @@ def taken(c):
     return out
 
 
+def looked(c):
+    """What the cards of one's own dashboard say, as the page asks for them: with what it was given."""
+    cards = [{"of": x["of"], "kind": x["kind"]} for r in get(c, "dashboard")["rows"] for x in r["cards"]]
+    return post(c, f"/api/dashboard/look?revision={Site.objects.get().revision}", cards=cards, over=["supplier"]).json()
+
+
 def everything(c, before):
     """What is answered, by route: all of it in one text, whatever becomes of a question that has no answer now."""
     out = {}
@@ -235,6 +257,7 @@ def everything(c, before):
         answers = [c.get(f"/api/{path}", q) for path, q in some]
         assert max(r.status_code for r in answers) < 500, route
         out[route] = " ".join(r.content.decode() for r in answers).lower()
+    out["api/dashboard"] += str(looked(c)).lower()
     for route, path, data in taken(c):
         r = post(c, f"/{path}", shown="", **data)
         assert r.status_code == 200, (path, r.content[:300])
@@ -270,6 +293,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     given["step"] = r.json()["id"]
     talk, shared = said_before(User.objects.get(pk=me), User.objects.get(username="ann"))
     reply = written_before(User.objects.get(pk=me))
+    drawn_before(User.objects.get(pk=me), User.objects.get(username="ann"))
     send(c, files(hold=[stock_row("RM-01", 1)], stock=in_stock(30)))  # ten times as much: that looks odd
     before = {
         "orders": get(c, "orders")["rows"],
@@ -280,12 +304,14 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         "tasks": given.values(),
         "talk": talk,
         "shared": shared,
+        "colleague": User.objects.get(username="ann").pk,
         "reply": reply,
         "upload": work().pk,
     }
     assert "supplier:Quirk Supplies" in before["suppliers"]
 
     then = everything(c, before)
+    assert SIGN in str(looked(c)["cards"][1]).lower()
     routes = {str(p.pattern): p.callback for p in urlpatterns if p.callback is not page}
     can_say = {x for x, view in routes.items() if "GET" in view.asks or x.endswith(".xlsx")} - {"^api/(?P<rest>.*)$"}
     assert set(then) | NAMES_IT | NOT_ABOUT_MATERIALS | MADE_BEFORE == can_say, "name the new address here"
@@ -331,6 +357,13 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     of = get(c, f"ai/talks/{talk}")["asks"][0]["answer"]
     assert of["next"] == ["What is late?"]
     assert of["places"]["g1"]["over"] and "over" not in of["places"]["g2"]  # steps that lead to it are not carried out
+    # A dashboard goes on, and saving it as the page has it changes no word that was there before.
+    board = get(c, "dashboard")
+    assert [x["cards"][0]["title"] for x in board["rows"]] == ["To buy of an excluded material", "To buy"]
+    assert [x["total"] for x in looked(c)["cards"]] == [0, 0]
+    was = Dashboard.objects.get(user=me).rows
+    r = post(c, "/api/dashboard", rows=board["rows"][::-1], slicers=["month"], version=board["version"])
+    assert r.status_code == 200 and Dashboard.objects.get(user=me).rows == was[::-1]
     # An old window cannot change a task that is not there, nor read its notice: both come back as they were.
     kept = [*Task.objects.order_by("pk").values()], TaskLine.objects.count()
     for kind in ("material", "delivery", "step"):

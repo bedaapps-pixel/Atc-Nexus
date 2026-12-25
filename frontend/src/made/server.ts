@@ -17,6 +17,7 @@ import type { Right } from "../api/session";
 import { answers } from "./answers";
 import { Assistant } from "./assistant";
 import { boardOf, weekOf, weeksIn } from "./board";
+import { Boards } from "./dashboard";
 import { found } from "./find";
 import { Hands } from "./hands";
 import { part } from "./parts";
@@ -60,6 +61,7 @@ export const SCENES = {
   mine: "My upload is worked out and waits for me to publish it",
   voice: "Questions to the assistant can be spoken",
   learning: "Nexus has read one plan, and no delivery has come yet",
+  board: "My dashboard has cards already, and all slicers",
   nocopy: "The browser refuses to copy",
   first: "Whoever is signed in was never here: the tour begins",
 } as const;
@@ -106,6 +108,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const began = Date.now();
   const shelf = new Shelf();
   const own: Own = is("first") ? {} : { tour: 1 };
+  const boards = new Boards(is("board"), is("calm"));
   let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;
   let revision = 7;
@@ -167,6 +170,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (version !== ring.version) return say(409, "changed", "Your ring was changed in another window, so nothing was saved. You see it as it is now.", { ring });
       return [200, (ring = { places: places!, macros: macros!, version: version + 1 })];
     }
+    if (path.startsWith("/api/dashboard")) return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : boards.answer(path, body, plant, body.from ? rangeOf(body.from as string, body.months as number) : ((body.months as number | undefined) ?? 6), revision);
     if (path.startsWith("/api/views")) return shelf.answer(path, ask.get("page"), body);
 
     if (path.startsWith("/api/excluded") && !path.endsWith(".xlsx")) {

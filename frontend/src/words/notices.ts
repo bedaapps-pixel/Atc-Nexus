@@ -47,6 +47,7 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   if (n.kind === "taken") return { title: `${by} handed over ${quoted(n.task)} to ${n.of.to}`, body: "It is not on your list any more.", href };
   if (n.kind === "said") return { title: `${by} wrote on ${quoted(n.task)}`, body: n.of.words, href };
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
+  if (n.kind === "shown") return { title: `${by} shows you their dashboard`, body: "You look at it with your own rights, and it stays theirs to change.", href: to.dashboard(n.by.id) };
   if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
   if (n.kind === "shared") return { title: `${by} shared an answer of Ask AI with you`, body: n.of.title, href: "" };
   if (n.kind === "paper") return { title: `“${n.of.title}” is ready`, body: `${n.of.files.map((f) => FILE[f]).join(" and ")}, from the files of ${format.date(n.of.cutoff)}.`, href: to.mine() };
