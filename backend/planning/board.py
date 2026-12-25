@@ -139,6 +139,8 @@ def board(request):
         )
         for o in found
     ]
+    # Asked before the plans are: one that is judged in between is then asked for once more, and never forgotten.
+    pending = not skip and any(state == "pending" for _, state in _line(batch, site.exclusions))
     names = ("n", "week", "ready", "state", "group", "waits", "fault", "unconfirmed")
     columns = {name: [row[i] for row in rows] for i, name in enumerate(names)}
     return {
@@ -154,7 +156,7 @@ def board(request):
         "passed": sum(1 for o in found if o.start and o.start <= batch.cutoff),
         "plans": [] if skip else plans_ready(batch, months),
         # Some of them are being judged again, and stand here in a moment.
-        "pending": not skip and any(judging(x, site.exclusions) == "pending" for x in plans_in_line(batch.pk)),
+        "pending": pending,
     }
 
 
@@ -191,13 +193,20 @@ def _waits(
     return held, faults, dates, answers
 
 
+def _line(batch: Batch, exclusions: int) -> list[tuple[Batch, str]]:
+    """The plans that are kept, the one in use last, and whether each was judged with the list of now. The others are
+    held against that one: nothing, when it was not."""
+    line = [(x, judging(x, exclusions)) for x in plans_in_line(batch.pk)]
+    return line if line and line[-1][1] == "ready" else []
+
+
 def plans_ready(batch: Batch, months: int) -> list[dict[str, Any]]:
     """Ready Now of the plans that are kept, by product group: the one in use last, and of each as many months from
     its own day on (R069). Without those that were judged with another list of excluded materials than the one of now:
     an order that waits for such a material alone would be ready in one plan and not in the other."""
-    exclusions, out = Site.objects.get().exclusions, []
-    for x in plans_in_line(batch.pk):
-        if judging(x, exclusions) != "ready":
+    out = []
+    for x, state in _line(batch, Site.objects.get().exclusions):
+        if state != "ready":
             continue
         ready = in_period(x, months).filter(status=Status.READY).values_list("group").annotate(Count("n"))
         out.append({"cutoff": x.cutoff, "ready": dict(ready)})
