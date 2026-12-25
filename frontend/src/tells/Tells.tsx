@@ -38,7 +38,7 @@ const headOf = (words: string): Meant | undefined =>
 const cardOf = (title: string, { counts, rule, source }: Meant): Told => ({ title, counts, rule, source });
 /** The words of a name, each piece of it apart from the next: “CW-0250, Round copper wire”. What only a screen reader has is not among them. */
 function piecesOf(el: Element): string[] {
-  if (el.matches(".hd-sr, [hidden], svg")) return [];
+  if (el.matches(".hd-sr, [hidden], [aria-hidden=true], svg")) return [];
   const own = [...el.childNodes].map((n) => (n instanceof Text ? n.data : "")).join("").replace(/\s+/g, " ").trim();
   return [own, ...[...el.children].flatMap(piecesOf)].filter(Boolean);
 }
@@ -167,12 +167,12 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
     const asked = new URLSearchParams(address?.includes("?") ? address.slice(address.indexOf("?")) : search);
     return monthsIn((name) => asked.get(name) ?? "", months);
   };
-  /** Puts the card where it belongs again. */
-  const placed = useRef<(() => void) | null>(null);
+  /** Puts the card where it belongs again. False: what it speaks of is no longer in sight. */
+  const placed = useRef<(() => boolean) | null>(null);
 
   const find = useEffectEvent((el: Element | null) => (document.querySelector(OVER) ? null : subjectOf(el, pathname)));
   const show = useEffectEvent((next: Subject | null, keys = false) => {
-    setOn((was) => (next && was?.el === next.el && was.here === here ? was : next && { ...next, keys, here }));
+    setOn((was) => (next && was?.el === next.el && was.here === here && (was.keys || !keys) ? was : next && { ...next, keys, here }));
   });
   const open = useEffectEvent(() => !!on);
   const byKeys = useEffectEvent(() => !!on?.keys);
@@ -226,6 +226,7 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       show(find(e.target));
     };
     const key = (e: KeyboardEvent) => {
+      shuts = false;
       const at = document.activeElement;
       if (["?", "؟"].includes(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey && !at?.matches(TYPES)) {
         const found = find(at);
@@ -245,7 +246,7 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       if (!byKeys() || !/^(Arrow|Page|Home|End|Tab)/.test(e.key)) close();
     };
     /** Under the card lies another thing then. Only where the keys moved the list it goes along. */
-    const scrolled = () => (byKeys() ? placed.current?.() : close());
+    const scrolled = () => { if (!byKeys() || !placed.current?.()) close(); };
     const gone = new AbortController();
     const { signal } = gone;
     const how = { capture: true, signal };
@@ -268,6 +269,10 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
     if (!on || !box) return;
     const place = () => {
       const [of, row, own] = [on.el.getBoundingClientRect(), on.row.getBoundingClientRect(), box.getBoundingClientRect()];
+      // Moved out of its list, or taken away by it.
+      const [x, y] = [of.left + Math.min(of.width, 40) / 2, of.top + of.height / 2];
+      const frame = on.el.closest(".hd-table-scroll, .hd-scroll, #hd-main")?.getBoundingClientRect();
+      if (!on.el.isConnected || !frame || x < frame.left || x > frame.right || y < Math.max(0, frame.top) || y > Math.min(innerHeight, frame.bottom)) return false;
       const line = row.height > 120 ? of : row; // a high block is not a row
       const need = own.height + 2 * GAP;
       const side = innerHeight - line.bottom >= need ? "under" : line.top >= need ? "over" : "beside";
@@ -282,6 +287,7 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       Object.assign(box.style, { top: `${top}px`, left: `${left}px` });
       box.dataset.side = side;
       box.style.setProperty("--at", `${Math.min(own.width - 18, Math.max(18, middle - left))}px`);
+      return true;
     };
     place();
     placed.current = place;

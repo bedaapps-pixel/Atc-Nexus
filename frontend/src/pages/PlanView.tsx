@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, DataTable, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
+import { Button, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "react";
 import { useNavigate } from "react-router";
@@ -8,7 +8,7 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, led, useExcel, type PageProps } from "../parts";
+import { Bar, Code, ExcludedStory, led, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
@@ -197,7 +197,7 @@ function Table<T>({ tells, ...props }: Omit<DataTableProps<T>, "columns"> & { co
   useTells(box, byRow(props.rows, props.rowKey, tells));
   return (
     <div ref={box} className="nx-list nx-plain">
-      <DataTable {...props} columns={led(props.columns, undefined, props.rowKey).map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" zoom={false} />
+      <SmallTable {...props} columns={led(props.columns, undefined, props.rowKey).map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" />
     </div>
   );
 }

@@ -35,8 +35,8 @@ async function read({ kind, key }: Thing, revision: number, months: Months, form
 export function ofMaterial(r: MaterialRow, months: string[], format: Format): Told {
   const is = (c: Condition) => r.conditions.includes(c);
   const orders = r.waiting ? ` ${affected(r.waiting, r.first, format)}` : "";
-  // In the turn of the story in its panel. Without its stock nobody can judge it, whatever its orders say.
-  const counts = is("excluded") ? CONDITION.excluded.means : r.waiting === null || r.opening === null ? `${CARD.unknown}${orders}` : r.shortFrom ? `It runs short in ${format.month(r.shortFrom)}.${orders}` : is("risk") ? `Enough in all, but only if a late delivery without a confirmed date still comes.${orders}` : is("wait") ? `Enough in all, but not in time.${orders}` : is("check") ? `Not certain: something in the files has to be put right first. As they stand, it is enough.${orders}` : CONDITION.enough.means;
+  // In the turn of the story in its panel. Where a balance could not be worked out nobody can judge it, whatever its orders say.
+  const counts = is("excluded") ? CONDITION.excluded.means : r.opening === null && is("enough") ? "No order of these months asks for it." : r.waiting === null || [r.opening, ...r.balances].includes(null) ? `${CARD.unknown}${orders}` : r.shortFrom ? `It runs short in ${format.month(r.shortFrom)}.${orders}` : is("risk") ? `Enough in all, but only if a late delivery without a confirmed date still comes.${orders}` : is("wait") ? `Enough in all, but not in time.${orders}` : is("check") ? `Not certain: something in the files has to be put right first. As they stand, it is enough.${orders}` : CONDITION.enough.means;
   return {
     sign: "material",
     title: r.code,

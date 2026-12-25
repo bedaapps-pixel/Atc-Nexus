@@ -31,10 +31,12 @@ export function ofReceipt(r: ReceiptLine, format: Format): Told {
 }
 /** Of a supplier: how much of it orders wait for. */
 export function ofDelivery(d: Delivery, format: Format): Told {
+  const given = d.serves.reduce((sum, s) => sum + s.qty, 0);
   return {
     sign: "supplier", title: d.po || d.transfer, of: `${d.material}, ${d.name}`, value: { text: quantity(d.open), unit: d.uom },
-    counts: d.days !== null ? CARD.passed : d.passed ? COME : d.needed === null ? CARD.unshared : d.check ? "It comes after an order starts. The deliveries and the stock report differ, so no earlier day is asked for until they agree." : d.kind === "earlier" ? "It comes after an order starts." : d.needed ? "It comes in time for the orders that need it." : "No order needs it now.",
-    shares: d.needed === null ? undefined : [{ of: parts([["Orders wait for it", d.needed, d.days !== null ? "unsure" : "ahead"], ["The rest of it", d.open - d.needed, "need"]]) }],
+    counts: d.days !== null ? CARD.passed : d.passed ? COME : d.needed === null ? CARD.unshared : d.check ? CARD.differ : d.kind === "earlier" ? "It comes after an order starts." : d.serves.length ? "It comes in time for the orders that need it." : "No order of these months needs it.",
+    // `needed` is what orders wait for. Where nobody waits, those that get it in time say how much is spoken for.
+    shares: d.needed === null ? undefined : [{ of: d.needed ? parts([["Orders wait for it", d.needed, d.days !== null ? "unsure" : "ahead"], ["The rest of it", d.open - d.needed, "need"]]) : parts([["Goes to orders", given, "good"], ["The rest of it", d.open - given, "need"]]) }],
     facts: [...facts(d, format)!, ...(d.target ? [{ label: "Ask for it by", value: format.date(d.target), tone: "info" as const }] : [])], rule: source(d.row, d.transfer), source: from("receipts", "plan"),
   };
 }

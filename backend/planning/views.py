@@ -20,7 +20,7 @@ from psycopg import Cursor
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
-from team import changed
+from team import changed, own
 from team.acts import UNKNOWN
 from team.rights import rights_of
 from team.turns import glance
@@ -71,6 +71,8 @@ def _me(request: HttpRequest) -> dict[str, Any]:
         }
         if user.is_authenticated
         else None,
+        # Asked while a page is drawn, so it comes with the answer about who is there and not after it.
+        "own": own.of(user) if user.is_authenticated else None,
     }
 
 

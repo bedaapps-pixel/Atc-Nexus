@@ -95,6 +95,9 @@ describe("what a card says of what is not certain", () => {
   const says = (of: Partial<MaterialRow>) => ofMaterial({ ...row, shortFrom: null, waiting: 3, first: "2027-01-05", ...of }, materialAnswers.list.months, format).counts;
   it("never calls a material enough that nobody can judge, or that comes too late", () => {
     expect(says({ opening: null, conditions: ["check"] })).toMatch(/^Nobody can judge it.*3 orders are affected/);
+    // Its stock is known, and in which turn the orders come is not: nothing was worked out.
+    expect(says({ conditions: ["check"], balances: row.balances.map(() => null) })).toMatch(/^Nobody can judge it/);
+    expect(says({ opening: null, conditions: ["enough"] })).toBe("No order of these months asks for it.");
     expect(says({ waiting: null, conditions: ["check"] })).toMatch(/^Nobody can judge it/);
     expect(says({ conditions: ["check"] })).toMatch(/^Not certain/);
     expect(says({ conditions: ["wait"] })).toMatch(/not in time/);
@@ -102,12 +105,13 @@ describe("what a card says of what is not certain", () => {
     expect(says({ conditions: ["short"], shortFrom: "2027-01-01" })).toMatch(/^It runs short in January 2027/);
   });
   it("never says in time where the share of a delivery or a line is not known", () => {
-    const delivery = { row: 1, transfer: "T1", po: "PO1", material: "RM-1", uom: "KG", name: "Copper", open: 100, due: "2027-01-05", usable: "2027-01-06", days: null, kind: "other", passed: false, needed: 40, check: null, target: null, serves: [], excluded: false } as unknown as Delivery;
+    const delivery = { row: 1, transfer: "T1", po: "PO1", material: "RM-1", uom: "KG", name: "Copper", open: 100, due: "2027-01-05", usable: "2027-01-06", days: null, kind: "other", passed: false, needed: 0, check: null, target: null, serves: [{ ref: "MO/1", sec: "", qty: 2, waits: false }], excluded: false } as unknown as Delivery;
     const of = (more: Partial<Delivery>) => ofDelivery({ ...delivery, ...more }, format).counts;
     expect(of({})).toMatch(/^It comes in time/);
     expect(of({ needed: null })).toBe(CARD.unshared);
-    expect(of({ needed: 0 })).toMatch(/^No order needs it/);
-    expect(of({ check: { deliveries: 5, stockReport: 4 } })).toMatch(/after an order starts.*differ/);
+    expect(of({ serves: [] })).toMatch(/^No order of these months/);
+    expect(ofDelivery(delivery, format).shares![0]!.of.map((x) => x.qty)).toEqual([2, 98]);
+    expect(of({ check: { deliveries: 5, stockReport: 4 } })).toBe(CARD.differ);
     const receipt = { n: 1, ref: "T1", po: "PO1", supplier: "S", scheduled: "2027-01-05", usable: "2027-01-06", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 100, uom: "KG", spare: 0, serves: 1, orders: [], used: 100, later: 0, late: 0, lateFor: null, askFor: null } as ReceiptLine;
     const got = (more: Partial<ReceiptLine>) => ofReceipt({ ...receipt, ...more }, format).counts;
     expect(got({})).toMatch(/in time/);

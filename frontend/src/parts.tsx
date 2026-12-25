@@ -9,7 +9,7 @@ import type { Batch, Data } from "./api/data";
 import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
-import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
+import { copy, larger, TakesFiles, useAct, useSpot, useWider, Wider, type Answered, type ListState } from "./hooks";
 import { Chooser } from "./Chooser";
 import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
@@ -303,7 +303,8 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
   const { rowKey, rows } = table;
   // The key of a row is the same however its function was made.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const drawn = useMemo(() => led(columns, leads, rowKey), [columns, leads]);
+  const drawn = useWider(useMemo(() => led(columns, leads, rowKey), [columns, leads]));
+  const by = use(Wider);
   const box = useRef<HTMLDivElement>(null);
   useTells(box, (tells || means) && ((key, column) => (key === null ? means?.(column) : byRow(rows, rowKey, tells)(key, column))));
   useEdge(box);
@@ -321,8 +322,8 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
         columns={drawn}
         fill
         name={plain ? undefined : list.name}
-        state={list.state}
-        onState={list.onState}
+        state={larger(list.state, by)}
+        onState={(next) => list.onState(larger(next, 1 / by))}
         loading={reading && (!data || old || !!error)}
         busy={reading}
         {...(instead && { rows: [], empty: instead, note: undefined })}
@@ -331,6 +332,9 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, lead
     </div>
   );
 }
+
+/** A table of a few rows inside something else, with room for the letters of this person. */
+export const SmallTable = <T,>(props: DataTableProps<T>) => <DataTable {...props} columns={useWider(props.columns)} zoom={false} />;
 
 /** Around a `List` whose rows have nothing to press. On a phone, where each is a card, they would leave the keyboard nothing to move them with: so this takes it. */
 export const Record = ({ label, children }: { label: string; children: ReactNode }) =>

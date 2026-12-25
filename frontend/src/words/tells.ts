@@ -185,6 +185,7 @@ export const CARD = {
   gone: { material: "No open order asks for it.", order: "It is not among the open orders of the plan in use.", supplier: "Nothing has to be asked of this supplier now." },
   /** Of a material without a stock that can be read, and of what hangs on one. */
   unknown: "Nobody can judge it: something about it in the files has to be put right first.",
+  differ: "The deliveries and the stock report differ, so no earlier day is asked for until they agree.",
   unshared: "Which order gets how much of it is not known: something about the material in the files has to be put right first.",
   passed: "Its day has passed, and the supplier has given no new one.",
   press: { figure: "Press to see each order and delivery in it", name: "Press to open it", list: "Press to see which" },

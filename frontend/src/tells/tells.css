@@ -10,7 +10,7 @@
   border-radius: var(--hd-radius-block);
   background: color-mix(in srgb, var(--hd-surface), var(--hd-text) 3%);
   color: var(--hd-text);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 12px 32px rgb(0 0 0 / 18%);
+  box-shadow: var(--m-high);
   font-size: var(--hd-fs-table);
   line-height: 1.45;
   animation: nx-tell-in 0.14s ease-out;
