@@ -10,6 +10,17 @@
       "at": "2026-12-25T10:41:40.794Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-25T10:41:41.027Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A chart of demand, incoming and balance stands in the panel of a material and on Material Plan; it draws the figures of the table beside it, and a press on a month opens what makes its balance."
+    },
+    {
+      "at": "2026-12-25T10:41:41.213Z",
+      "do": "start",
+      "station": 7
     }
   ]
 }
