@@ -1,0 +1,99 @@
+/* The mark (Mark.tsx): its own colours, and how it moves. */
+.nx-mark {
+  --low: #0f5f39; /* hadi-ok: a colour of the mark */
+  --band: #1a8150; /* hadi-ok: a colour of the mark */
+  --high: #35c486; /* hadi-ok: a colour of the mark */
+  --rest: 0.24;
+  flex: none;
+  overflow: visible;
+}
+.hd-root[data-theme="dark"] .nx-mark {
+  --low: #1f9b61; /* hadi-ok: a colour of the mark */
+  --band: #38c182; /* hadi-ok: a colour of the mark */
+  --high: #8bf0c0; /* hadi-ok: a colour of the mark */
+  --rest: 0.2;
+}
+.nx-mark path {
+  fill: var(--band);
+  stroke: var(--band);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nx-mark [data-of="low"] {
+  fill: var(--low);
+  stroke: var(--low);
+}
+.nx-mark [data-of="high"] {
+  fill: var(--high);
+  stroke: var(--high);
+}
+.nx-mark [data-of="rest"] {
+  opacity: var(--rest);
+}
+.nx-opens {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--hd-space-5);
+  min-block-size: 100dvh;
+  font-size: 26px;
+  font-weight: 700;
+}
+.nx-opens::after {
+  content: "Nexus" / "";
+}
+.nx-curtain {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--hd-z-menu);
+  background: var(--hd-bg);
+  pointer-events: none;
+}
+@media print {
+  .nx-curtain {
+    display: none !important;
+  }
+}
+/* The owner wants the mark alive all the time: calm, and stronger under the pointer. Where the computer asks for less movement, nothing moves. */
+@media (prefers-reduced-motion: no-preference) {
+  .nx-mark[data-moves="lives"] path {
+    animation: nx-part 5.6s calc(var(--n) * 0.32s) ease-in-out infinite;
+  }
+  .nx-mark[data-moves="works"] path,
+  :is(.nx-mark:hover, .hd-side-top:hover .nx-mark)[data-moves="lives"] path {
+    animation: nx-apart 1.25s calc(var(--n) * 0.05s) cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  }
+  .nx-curtain {
+    display: grid;
+    animation: nx-curtain 1.15s ease-in forwards;
+  }
+}
+@keyframes nx-part {
+  18%,
+  26% {
+    transform: translate(calc(var(--x) * 2.7px), calc(var(--y) * 2.7px));
+  }
+  46% {
+    transform: none;
+  }
+}
+@keyframes nx-apart {
+  32% {
+    transform: translate(calc(var(--x) * 7px), calc(var(--y) * 7px)) rotate(calc(var(--x) * 14deg)) scale(0.82);
+  }
+  72% {
+    transform: none;
+  }
+}
+@keyframes nx-curtain {
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
