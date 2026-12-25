@@ -830,6 +830,14 @@ def test_a_task_that_names_only_what_is_excluded_goes_with_it(c, two):
     assert [x["id"] for x in c.get("/api/tasks").json()["rows"]] == [Task.objects.latest("pk").pk]
 
 
+def test_a_task_about_a_material_goes_with_that_one_alone(c, two):
+    """Its words may name another one, which is excluded, and it is about one that counts."""
+    presses(c, asks(c, "RM-01 and RM-02", calls("propose_task", title="Use it in place of [[M2]]", words="",
+                    person="me", about="M1", due=""), says("[[p1]]")))  # fmt: skip
+    exclude(c, ("RM-02", "KG"))
+    assert [x["about"]["key"] for x in c.get("/api/tasks").json()["rows"]] == ["RM-01|KG"]
+
+
 def test_the_button_of_an_old_first_step_leads_to_no_excluded_material(c, two):
     exclude(c, ("RM-02", "KG"))
     step = {"what": "step", "title": "Buy RM-02", "rescue": "", "open": {"kind": "material", "key": "RM-02|KG"}}

@@ -142,9 +142,11 @@ def propose_task(desk: Desk, given: Mapping[str, Any]) -> str:
     says = [("For", f"{who.shown}{' (you)' if who.pk == desk.user.pk else ''}"), ("About", label),
             ("Wanted by", papers.shown(date.fromisoformat(due), "date") if due else ""), ("Words", words)]  # fmt: skip
     # The materials that it names: once all of them are excluded the task is nowhere, as one about a material (R042).
+    # That one goes with its own material alone, whatever others its words name.
     hidden(f"{title}\n{words}", desk.names, seen := Ledger())
-    codes = sorted(x["label"] for x in seen.names.values() if x["kind"] == "material" and not x.get("part"))
-    give = {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due, "names": codes}
+    codes = {x["label"] for x in seen.names.values() if x["kind"] == "material" and not x.get("part")}
+    names = [] if kind == "material" else sorted(codes)
+    give = {"title": title, "words": words, "about": [kind, key], "who": who.pk, "due": due, "names": names}
     return lay(desk, "task", title, says, give)
 
 

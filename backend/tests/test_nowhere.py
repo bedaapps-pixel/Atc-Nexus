@@ -319,6 +319,21 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     assert get(c, "notices")["unread"] == 3
 
 
+def test_r042_a_step_that_a_person_wrote_anew_is_theirs_and_stays(c):
+    publish(c, files())
+    me = User.objects.get().pk
+    task = {"title": f"Buy 5 {UNIT} of {CODE}", "words": "", "who": me, "due": None, "names": [CODE]}
+    task |= {"about": {"kind": "order", "key": "P/MO/00001"}}
+    theirs, moved = (post(c, "/api/tasks", **task | {"key": str(uuid.uuid4())}).json()["id"] for _ in range(2))
+    new = {"version": 1, "title": "Count the shelf", "words": "", "due": None}
+    assert post(c, f"/api/tasks/{theirs}/change", **new).status_code == 200
+    assert (
+        post(c, f"/api/tasks/{moved}/change", **new | {"title": task["title"], "due": "2026-12-28"}).status_code == 200
+    )
+    exclude(c, (CODE, UNIT))
+    assert [x["id"] for x in get(c, "tasks")["rows"]] == [theirs]
+
+
 def test_r042_a_delivery_in_a_unit_that_nobody_asks_for_goes_with_its_code(c):
     """Nobody could exclude it for itself: the plan knows no material in boxes."""
     lots = [receipt_row("IN/BOX", NOV, 2, CODE, "BOX") | {"Contact": "Quirk Supplies"}]

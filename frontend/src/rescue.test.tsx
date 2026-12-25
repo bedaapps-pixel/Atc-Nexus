@@ -101,10 +101,10 @@ it("gives every step to a person, and only what is ticked", async () => {
   for (const who of form.getAllByRole("combobox")) await choose(who, (await choicesOf(who)).at(-1)!);
   await userEvent.click(form.getByRole("button", { name: GIVE.save(3) }));
   await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(sent.map((s) => [s.body.title, s.body.due, s.body.about])).toEqual([
-    ["Ask Norrvik Steel for a day for 551.6 KG of CS-0023 (P02988)", "2027-01-08", { kind: "order", key: HARD }],
-    ["Buy 7 PC of BM-0360, here by 8 Jan 2027", "2027-01-08", { kind: "order", key: HARD }],
-    ["Buy 633.67 KG of PK-0120, here by 8 Jan 2027", "2027-01-08", { kind: "order", key: HARD }],
+  expect(sent.map((s) => [s.body.title, s.body.due, s.body.about, s.body.names])).toEqual([
+    ["Ask Norrvik Steel for a day for 551.6 KG of CS-0023 (P02988)", "2027-01-08", { kind: "order", key: HARD }, ["CS-0023"]],
+    ["Buy 7 PC of BM-0360, here by 8 Jan 2027", "2027-01-08", { kind: "order", key: HARD }, ["BM-0360"]],
+    ["Buy 633.67 KG of PK-0120, here by 8 Jan 2027", "2027-01-08", { kind: "order", key: HARD }, ["PK-0120"]],
   ]);
   expect(new Set(sent.map((s) => s.body.key)).size).toBe(3);
 });
