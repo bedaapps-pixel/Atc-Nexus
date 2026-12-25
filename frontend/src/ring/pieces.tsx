@@ -131,6 +131,8 @@ export interface AroundPage {
   mayExport: boolean;
   onExcel?: () => void;
   onSearch: () => void;
+  /** What is open on the page. Empty: nothing is. */
+  stands: string;
   /** Left out: the account may not. */
   onAsk?: () => void;
   last: { name: string; href: string } | null;
@@ -169,7 +171,7 @@ export function catalogue(a: AroundPage): Record<string, RingItem> {
     ...(a.onMenu && !full?.on ? [{ id: "menu", ...GENERAL.menu, icon: <PanelLeft />, run: a.onMenu }] : []),
   ];
   const all: RingItem[] = [
-    asks(ASK.page, a.onAsk),
+    asks(a.stands || ASK.page, a.onAsk),
     macro(READY.morning, <Sunrise />),
     { id: "go", label: GENERAL.go.label, says: GENERAL.go.says, icon: <LayoutGrid />, items: a.pages.map(({ href, label, icon }) => ({ id: href, label, icon, says: href === a.here ? GENERAL.go.here : GENERAL.go.opens(label), run: () => go(href) })) },
     { id: "show", ...GENERAL.show, icon: <Settings2 />, items: show },

@@ -46,6 +46,7 @@ from .tables import IN_BRACKETS, NAMELESS, TABLES
 READ_MOST = 25  # rows of an answer that go out
 LOOKED_MOST = 12  # of one table, where a thing is looked at in several
 FOUND_MOST = 8  # of each kind
+PARTS_OF_ALL = ("ring", "area", "stacked", "lying_stacked")  # charts
 POINTS_MOST = 24  # of a chart
 SERIES_MOST = 6  # of one that is split
 CHARTS = ("bars", "stacked", "line")
@@ -480,6 +481,8 @@ def chart_of(desk: Desk, query: Query, given: Mapping[str, Any]) -> dict[str, An
                    "values": [_point(row[at[x]]) for row in found.rows]} for x in given["values"]]  # fmt: skip
     if len(labels) > POINTS_MOST:
         raise Refused(f"A chart has {POINTS_MOST} points at most. Ask for fewer rows, with a limit or by groups.")
+    if given["kind"] in PARTS_OF_ALL and any(v is not None and v < 0 for x in series for v in x["values"]):
+        raise Refused(f"A {given['kind']} chart shows parts of a whole, and one of these is below 0. Draw bars.")
     # One series over the states of Nexus wears their colours.
     looks = [OF_WORD.get(x, "") if isinstance(x, str) else "" for x in labels]
     without = sum(v.rows for row in found.rows for x in given["values"] if isinstance(v := row[at[x]], Without))

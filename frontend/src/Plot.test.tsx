@@ -27,6 +27,12 @@ describe("a chart", () => {
     const { container } = render(<HadiProvider locale="en-GB"><Plot title="By state" labels={["Same", "Same"]} series={[bar([1, 2], { looks: ["less", "good"] })]} /></HadiProvider>);
     expect([...container.querySelectorAll("svg rect[data-look]")].map((r) => r.getAttribute("data-look"))).toEqual(["less", "good"]);
   });
+  it("leaves out no name, and cuts a long one", () => {
+    const names = ["PB-0030", "Amberline Bushings", "Norrvik", "Hexley Gauges", "Dune Wire Works"];
+    const { container } = render(<HadiProvider locale="en-GB"><Plot names title="Late" labels={names} series={[bar([1, 2, 3, 4, 5])]} /></HadiProvider>);
+    expect([...container.querySelectorAll("svg g > text")].map((t) => t.textContent)).toEqual(["PB-0030", "Amberline…", "Norrvik", "Hexley Ga…", "Dune Wire…"]);
+    expect(screen.getByRole("img", { name: "Amberline Bushings: Demand 2" })).toBeTruthy();
+  });
   it("counts in whole things, and names a single one in its title alone", () => {
     expect(ticksOf(0, 1, 1)).toEqual([0, 1]);
     expect(ticksOf(0, 3, 1)).toEqual([0, 1, 2, 3]);

@@ -487,7 +487,9 @@ def test_people_are_hidden_by_any_word_of_their_name_also_when_they_left(c, here
         ("RM-\u061c0147 and Mu\u0308ller", "M1 and U1"), ("RM-0147-B, rm-0147-RM-0148.", "M1, M2-M3."),
         ("RM-0147. Then", "M1. Then"), ("RM-0147-P and rm-0147-b", "M1 and M2"), ("RM-0147.IS", "M1.IS"),
         ("Is Al Nur late? And Nur?", "Is S1 late? And Nur?"), ("ماذا قال حسن على الطلب", "ماذا قال U1 على الطلب"),
-        ("ask Grant to grant it", "ask U1 to grant it"),
+        ("ask Grant to grant it", "ask U1 to grant it"), ("GRANT asks", "U1 asks"),
+        ("Is general late, or GENERAL?", "Is S1 late, or S1?"), ("the best order", None),
+        ("Al-Fanar, al fanar and fanar", "S1, S1 and S1"), ("What says rahman?", "What says U1?"),
     ],
 )  # fmt: skip
 def test_an_everyday_word_is_no_name_and_a_name_is_none_of_them(c, said, goes_out):
@@ -499,10 +501,15 @@ def test_an_everyday_word_is_no_name_and_a_name_is_none_of_them(c, said, goes_ou
             by(receipt(4, day, SECRET_CODE), "شركة النور للتجارة"),
             by(receipt(3, day, SECRET_CODE), "Egypt Cables"),
             by(receipt(1, day, SECRET_CODE), "Al Nur Trading"),
+            by(receipt(1, day, SECRET_CODE), "General"),
+            by(receipt(1, day, SECRET_CODE), "The Best Company"),
+            by(receipt(1, day, SECRET_CODE), "Al-Fanar Co."),
         ],
     )
     Receipt.objects.update(country="Egypt")
-    for i, full in enumerate(("علي النجار", "محمد حسن", "Grant", "May Adel", "Eng One", "Anna M\u00fcller")):
+    for i, full in enumerate(
+        ("علي النجار", "محمد حسن", "Grant", "May Adel", "Eng One", "Anna M\u00fcller", "Abdel-Rahman Ali")
+    ):
         User.objects.create_user(f"u{i}", password=PASSWORD, first_name=full)
     _of_plan.cache_clear()
     ledger = Ledger()

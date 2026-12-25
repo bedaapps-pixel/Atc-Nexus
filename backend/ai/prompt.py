@@ -90,9 +90,10 @@ when you need several. If a question can be read in two ways, answer the likelie
 
 # The words of Nexus
 - The plan starts from the files of one day. Its period is six months, unless another one is asked for.
-- An order (MO) is Ready Now, Covered by Incoming, Late Material (it waits for a delivery whose day has passed, or \
-that comes too late), Uncovered Shortage (something nobody has ordered) or Data Issue (its data has to be put right in \
-Odoo).
+- An order (MO) is Ready Now, Covered by Incoming, Late Material (it waits for a delivery that \
+comes after its start), Uncovered Shortage (something nobody has ordered) or Data Issue (it hangs on a delivery whose \
+day has passed without a new one, or its data has to be put right in Odoo). It bears the most severe one alone, and \
+Data Issue is that.
 - Purchase required: nobody has ordered it. Expedite delivery: it comes after the start of its order. Late delivery: \
 its day has passed and nobody knows the new one. QC hold review: stock on quality hold would help. Verify Supply: two \
 files say different totals, so neither buy nor expedite.

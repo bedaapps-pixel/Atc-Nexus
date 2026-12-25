@@ -1,13 +1,15 @@
 /** Ask AI: what is made of an answer, the panel beside the pages, and its settings. The answers are those of the server (made/ai.ts). */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createFormat } from "hadi-ui";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createFormat, HadiProvider } from "hadi-ui";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { beneath, filled, placeOf, sourceOf } from "./ai";
-import type { Answered, Put, Regular } from "./api/ai";
+import type { Answered, Asked, Drawn, Put, Regular } from "./api/ai";
 import { forget } from "./api/call";
 import { App } from "./App";
+import { Beneath } from "./AskShows";
+import type { Look } from "./Plot";
 import { aiAnswers } from "./made/ai";
 import { pretend, type Scene } from "./made/server";
 import { AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
@@ -66,6 +68,7 @@ describe("an answer", () => {
     [{ kind: "report", label: "متابعة 7" }, "[متابعة 7](/reports/mine)"],
     [{ kind: "sec", label: "A[1]|*b*" }, "[A(1)/b](/orders?view=all&q=A%5B1%5D%7C*b*)"],
     [{ kind: "material", label: "X-1" }, "[X-1](/materials?view=all&q=X-1)"],
+    [{ kind: "month", value: "Before Dec 2026", unit: "", of: "" }, "Before Dec 2026"],
   ])("puts in %o", (put, said) => expect(filled({ text: "[[ a1 ]]", places: { a1: put } }, format)).toBe(said));
   it("shows nothing for a symbol that nobody gave", () => expect(filled({ text: "It is [[a9]].", places: {} }, format)).toBe("It is ."));
   it("leads to where its figures stand", () => {
@@ -77,6 +80,26 @@ describe("an answer", () => {
     expect(placeOf("/procurement", "?view=material&open=GL-0100%7CPC")).toEqual({ place: { page: "procurement", kind: "material", id: "GL-0100|PC" }, label: "GL-0100" });
     expect(placeOf("/shortages", "", { kind: "supplier", key: "supplier:Norrvik Steel" })).toEqual({ place: { page: "shortages", kind: "supplier", id: "supplier:Norrvik Steel" }, label: "Norrvik Steel" });
     expect(placeOf("/settings", "?open=add")).toEqual({ place: { page: "settings" }, label: null });
+  });
+});
+
+describe("a chart under the words", () => {
+  const draw = (more: Partial<Drawn>) => {
+    const of = { title: "Orders by start", kind: "stacked", unit: "", labels: ["Before Dec 2026", "2026-12-01", "Not known"], labelKind: "month", about: "", set: "", series: [], ...more } as Drawn;
+    return render(<MemoryRouter><HadiProvider locale="en-GB"><Beneath of={{} as Asked} all={[{ symbol: "c1", of }]} onPress={() => Promise.resolve()} /></HadiProvider></MemoryRouter>).container;
+  };
+  const colours = (of: HTMLElement) => [...of.querySelectorAll(".hd-legend i")].map((i) => i.getAttribute("data-look"));
+  const three = (...looks: (Look | "")[]) => looks.map((look, i) => ({ name: `S${i}`, look, values: [1, 2, 3] }));
+  it("says what is no month as it is", () => {
+    draw({ series: three("less", "good") });
+    expect(screen.getAllByRole("img").map((x) => x.getAttribute("aria-label")!.split(":")[0])).toEqual(["Before Dec 2026", "Dec", "Not known"]);
+  });
+  it("gives a state its colour, and none a colour of a state when one has no meaning", () => {
+    expect(colours(draw({ series: three("less", "check", "need") }))).toEqual(["less", "check", "need"]);
+    cleanup();
+    expect(colours(draw({ series: three("less", "") }))).toEqual(["plain0", "plain1"]);
+    cleanup();
+    expect(colours(draw({ series: three("less", "less") }))).toEqual(["plain0", "plain1"]);
   });
 });
 

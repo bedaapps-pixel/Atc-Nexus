@@ -61,7 +61,7 @@ class Names:
     of: dict[str, Name] = field(default_factory=dict)
     longest: dict[str, int] = field(default_factory=dict)  # by its first word: how many words a name has at most
     loud: set[str] = field(default_factory=set)  # they count only in capitals
-    strict: set[str] = field(default_factory=set)  # everyday words that are a whole name: only letter for letter
+    strict: set[str] = field(default_factory=set)  # everyday words that are the whole name of a person
     # By the key: names with signs around it, what stands before it and after it. “RM-01+” is not “RM-01”.
     signed: dict[str, list[tuple[str, str, Name]]] = field(default_factory=dict)
 
@@ -84,14 +84,14 @@ class Names:
         self.longest[first] = max(self.longest.get(first, 0), len(words))
         if loud:
             self.loud.add(key)
-        if key in _EVERYDAY:
+        if letter == "U" and key in _EVERYDAY:
             self.strict.add(key)
 
     def has(self, key: str, text: str) -> bool:
         if key not in self.of or (key in self.loud and not text.isupper()):
             return False
-        # “على” is a word, and “علي” may be somebody.
-        return key not in self.strict or text == _even(self.of[key][1])
+        # “على” is a word, and “علي” may be somebody. So may “MARK”, and “mark” is a word.
+        return key not in self.strict or text.isupper() or text == _even(self.of[key][1])
 
     def at(self, said: str, begin: int, end: int, key: str) -> tuple[int, int, Name]:
         """What stands there, with its signs where they are typed."""
@@ -160,12 +160,17 @@ def _own_words() -> frozenset[str]:
 
 
 def _begins(name: str) -> list[str]:
-    """What a supplier is called by: its first word, and with an “Al” before it both."""
-    words = [w for w in name.split() if _key(w)]
-    i = next((i for i, w in enumerate(words) if _key(w) not in _BEGINS_NOTHING), None)
-    if i is None:
-        return []
-    return [words[i], " ".join(words[: i + 1])] if i else [words[0]]
+    """What a supplier is called by: its first word, and with an “Al” before it both. “Al-Fanar” is “Al Fanar” too."""
+    out = []
+    for said in dict.fromkeys((name, _even(name).replace("-", " "))):
+        words = [w for w in said.split() if _key(w)]
+        i = next((i for i, w in enumerate(words) if _key(w) not in _BEGINS_NOTHING), None)
+        if i is None:
+            continue
+        out.append(words[i])
+        if i and not (_key(words[0]) == "the" and _key(words[i]) in _EVERYDAY):  # “the best” is no name
+            out.append(" ".join(words[: i + 1]))
+    return [*dict.fromkeys(out)]
 
 
 def of_people() -> Names:
@@ -175,12 +180,17 @@ def of_people() -> Names:
     for name, _ in people:
         if _key(name) in _EVERYDAY or _key(name) not in _own_words():  # “Orders” names nobody
             out.add("U", name)
-    words = [(name, w, here) for name, here in people for w in name.split()]
+    words = [(name, w, here) for name, here in people for w in _of_person(name)]
     words = [x for x in words if len(_key(x[1])) >= PERSON_LEAST and _key(x[1]) not in _own_words()]
     here = [(name, w) for name, w, there in words if there]
     _parts(out, "U", here)
     _parts(out, "U", [(name, w) for name, w, there in words if not there])
     return out
+
+
+def _of_person(name: str) -> list[str]:
+    """“Abdel-Rahman” is a word of the name, and so is “Rahman”."""
+    return [*dict.fromkeys([*name.split(), *_even(name).replace("-", " ").split()])]
 
 
 def of_kept(names: Iterable[Sequence[str]]) -> Names:

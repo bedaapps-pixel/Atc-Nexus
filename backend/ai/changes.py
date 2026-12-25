@@ -14,7 +14,8 @@ from planning.models import Batch, Order
 from planning.reports.frame import Source
 from planning.steps import standing
 
-BETTER, WORSE, NEW, GONE, OTHER = "Better", "Worse", "New", "Gone", "Another day"
+BETTER, WORSE, NEW, GONE, OTHER = "Better", "Worse", "New", "Gone", "Another day"  # the first two: another state
+MORE, LESS = "More missing", "Less missing"  # in the same state
 # Of a material, by what is said of it first.
 _TURN = ("To check", "Runs short", "Waits for a delivery", "Enough")
 
@@ -93,4 +94,4 @@ def _of_material(was: Mapping[str, Any] | None, now: Mapping[str, Any] | None, m
     a, b = (_TURN.index(s) if (s := x["state"].split(", ")[0]) in _TURN else -1 for x in (was, now))
     if a != b and min(a, b) >= 0:
         return BETTER if b > a else WORSE
-    return (WORSE if more > 0 else BETTER) if more else OTHER
+    return (MORE if more > 0 else LESS) if more else OTHER

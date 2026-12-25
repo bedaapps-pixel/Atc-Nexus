@@ -30,6 +30,8 @@ interface Props {
   unit?: string;
   /** Opens what stands behind a label. */
   onOpen?: (at: number) => void;
+  /** The labels are names and no periods: none is left out, and a long one is cut. */
+  names?: boolean;
   note?: ReactNode;
   height?: number;
   /** Takes the height that the card beside it leaves. */
@@ -39,6 +41,10 @@ interface Props {
 }
 /** As wide as a finger, however many there are: then they move in their own frame. */
 const FINGER = 44;
+/** So many letters of a name stand under its bar: a code whole, and the beginning of a supplier. */
+const NAME = 10;
+/** The place of a name, with the space to the next one: codes are capitals, which are wide. */
+const wide = (letters: number) => letters * 8 + 12;
 const [TOP, FOOT] = [8, 24];
 /** On paper no finger presses, so all periods stand in this width, and the drawing with its axis grows to the width of the sheet. */
 const PAPER = 900;
@@ -59,7 +65,7 @@ export function ticksOf(low: number, high: number, least = 0): number[] {
  * writes figures in another way than our tables, and presses many periods into the width of a panel. It draws what it is
  * given and works out nothing; the same figures stand as a table, in the words of every other page.
  */
-export function Plot({ title, labels, series, unit, onOpen, note, height: least = 190, grow, whole }: Props) {
+export function Plot({ title, labels, series, unit, onOpen, names, note, height: least = 190, grow, whole }: Props) {
   const { t } = useHadi();
   const id = useId();
   const [table, setTable] = useState(false);
@@ -108,13 +114,16 @@ export function Plot({ title, labels, series, unit, onOpen, note, height: least 
   const ticks = ticksOf(Math.min(0, ...tops), Math.max(0, ...tops), unit ? 0 : 1);
   const [floor, top] = [ticks[0]!, ticks.at(-1)!];
   const y = (v: number) => TOP + ((top - v) / (top - floor)) * (height - TOP - FOOT);
-  const width = paper ? PAPER : Math.max(room, labels.length * FINGER);
+  const longest = Math.max(...labels.map((l) => l.length));
+  const width = paper ? PAPER : Math.max(room, labels.length * (names ? Math.max(FINGER, wide(Math.min(longest, NAME))) : FINGER));
   const edge = paper ? Math.max(...ticks.map((v) => inList(v).length)) * 7 + 8 : 0;
   const step = width / Math.max(1, labels.length);
   const mid = (i: number) => step * (i + 0.5);
   const bar = Math.min(stacks.length > 1 ? 20 : 40, (step * 0.64) / Math.max(1, stacks.length));
   // A label that has no room for its letters is left out, and stands in what is said of its place. The first and the last one stay inside.
-  const every = Math.ceil((Math.max(...labels.map((l) => l.length)) * 7 + 8) / step);
+  const every = names ? 1 : Math.ceil((longest * 7 + 8) / step);
+  const letters = Math.max(3, Math.floor((step - 12) / 8));
+  const short = (l: string) => (names && l.length > letters ? `${l.slice(0, letters - 1).trimEnd()}…` : l);
   const word = (l: string, i: number) => {
     const half = l.length * 4;
     return mid(i) < half ? { x: 0, textAnchor: "start" as const } : mid(i) + half > width ? { x: width, textAnchor: "end" as const } : { x: mid(i), textAnchor: "middle" as const };
@@ -178,7 +187,7 @@ export function Plot({ title, labels, series, unit, onOpen, note, height: least 
                         const [a, b] = [y(Math.max(from, from + v)), y(Math.min(from, from + v))];
                         return <rect key={s.name} data-look={s.looks?.[i] ?? (s.alarm && v < 0 ? "less" : s.look)} x={mid(i) + bar * (stacks.indexOf(k) - stacks.length / 2) + 1} width={Math.max(1, bar - 2)} y={a} height={Math.max(1, b - a - (from ? 1 : 0))} />;
                       })}
-                      {i % every === 0 && <text {...word(l, i)} y={height - 6}>{l}</text>}
+                      {i % every === 0 && <text {...word(short(l), i)} y={height - 6}>{short(l)}</text>}
                     </g>
                   );
                 })}

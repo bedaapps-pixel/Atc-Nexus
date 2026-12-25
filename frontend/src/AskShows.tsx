@@ -3,7 +3,7 @@ import { FileSpreadsheet, FileText, PanelsTopLeft } from "lucide-react";
 import { Button, Link, Notice, Proposal, useHadi, type Format } from "hadi-ui";
 import { useNavigate } from "react-router";
 import { to } from "./addresses";
-import { beneath, figure } from "./ai";
+import { beneath, figure, isWords } from "./ai";
 import { takePaper, type Asked, type Did, type Drawn, type FileKind, type Shown } from "./api/ai";
 import type { Asking } from "./ask";
 import { openTable, useAct } from "./hooks";
@@ -24,7 +24,7 @@ export function Beneath({ of, all, onPress }: { of: Asked; all: ReturnType<typeo
 }
 
 const labelOf = (x: Drawn, label: Drawn["labels"][number], format: Format) =>
-  label === null ? "—" : x.labelKind === "month" && /^\d/.test(String(label)) ? format.monthShort(String(label)) : figure({ value: label, kind: x.labelKind, unit: "" }, format);
+  label === null ? "—" : isWords(label, x.labelKind) ? String(label) : x.labelKind === "month" ? format.monthShort(String(label)) : figure({ value: label, kind: x.labelKind, unit: "" }, format);
 
 function Drawing({ of }: { of: Drawn }) {
   const { format } = useHadi();
@@ -36,6 +36,7 @@ function Drawing({ of }: { of: Drawn }) {
     <Plot
       title={of.title}
       unit={of.unit}
+      names={of.labelKind === "text"}
       labels={of.labels.map((l) => labelOf(of, l, format))}
       series={of.series.map(({ name, values }, i) => ({ name, values, look: look(i), looks: of.looks ?? undefined, as: of.kind === "line" ? "line" : "bar", stack: of.kind === "stacked" ? "all" : undefined, alarm: look(i) === "rest" }))}
       note={of.about}

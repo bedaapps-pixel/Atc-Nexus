@@ -38,10 +38,13 @@ function pageOf(x: Extract<Put, { label: string }>): string | null {
   }
 }
 
+/** “Before Dec 2026” and “Not known” stand where a day or a month could: a browser would read a day out of the first. */
+export const isWords = (value: number | string, kind: string) => (kind === "date" || kind === "month") && !/^\d/.test(String(value));
 /** `without`: so many rows are not in a total, since nobody knows their figure. */
 export function figure({ value, kind, unit, without }: { value: number | string | null; kind: string; unit: string; without?: number }, format: Format): string {
   if (without) return `${figure({ value, kind, unit }, format)} ${AI.without(without, format)}`;
   if (value === null) return AI.notKnown;
+  if (isWords(value, kind)) return String(value);
   if (kind === "date") return format.date(String(value));
   if (kind === "month") return format.month(String(value));
   const said = typeof value === "number" ? quantity(value) : value;

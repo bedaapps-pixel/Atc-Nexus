@@ -15,6 +15,7 @@ from openpyxl import load_workbook
 
 from ai import paper_pdf, papers, regular, reports
 from ai.asker import answer
+from ai.changes import _of_material
 from ai.ledger import Ledger
 from ai.management.commands.assist import clean_up, take
 from ai.models import KEPT_FOR, Ask, Paper, Regular, Talk
@@ -284,6 +285,24 @@ def test_time_runs_from_left_to_right_in_a_chart(two):
     does(d, "draw", set="d1", title="Balance", kind="line", labels="month", values=["closing"], split="")
     labels = d.ledger.shown["c1"]["labels"]
     assert len(labels) == 6 and labels == sorted(labels)
+
+
+def test_what_is_below_zero_is_no_part_of_a_whole(two):
+    """Neither in the conversation nor in a file: the bars would lie over each other."""
+    d = desk()
+    does(d, "find", text="RM-01")
+    rows(d, "projection", columns=["month", "demand", "closing"], sort_by="month")
+    chart = {"set": "d1", "title": "Balance", "labels": "month", "values": ["demand", "closing"], "split": ""}
+    with pytest.raises(AssertionError, match="below 0"):
+        does(d, "draw", **chart, kind="stacked")
+
+
+def test_more_of_the_same_state_has_a_word_of_its_own():
+    of = lambda state: {"state": state}  # noqa: E731
+    said = [_of_material(of(a), of(b), more) for a, b, more in (
+        ("Runs short", "Runs short", 5), ("Runs short", "Runs short", -5), ("Enough", "Runs short", 5),
+        ("Runs short", "Enough", -5), ("Runs short", "Runs short", None))]  # fmt: skip
+    assert said == ["More missing", "Less missing", "Worse", "Better", "Another day"]
 
 
 @pytest.mark.parametrize("down", [True, False])

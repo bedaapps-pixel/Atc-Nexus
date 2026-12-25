@@ -181,8 +181,9 @@ def _changed_materials() -> Table:
         (
             Field("code", "Material Code", "text", of("code"), hides="M"),
             Field("name", "Material Description", "text", of("name")),
-            Field("what", "Change", "text", of("what"), "Better, Worse, New (no order asked for it before), Gone (no "
-                  "order asks for it now) or Another day"),
+            Field("what", "Change", "text", of("what"), "Better or Worse (another state), More missing or Less missing "
+                  "(in the same state), New (no order asked for it before), Gone (no order asks for it now) or "
+                  "Another day"),
             Field("before", "State before", "text", of("before")),
             Field("now", "State now", "text", of("now")),
             Field("short_before", "Shortage before", "number", of("short_before"),
