@@ -8,7 +8,7 @@ import { orderMap, orderRow, orders, type Give, type OrderMap, type OrderRow } f
 import { Chooser } from "../Chooser";
 import { useAnswer, useRoom, useStep, useView } from "../hooks";
 import "../map.css";
-import { drawingOf, pathOf, placed, REST, todoOf, wayOf, type Box, type Drawing, type Made, type Thing, type Who } from "../order-map";
+import { drawingOf, pathOf, placed, REST, todoOf, treeOf, wayOf, type Box, type Branch, type Drawing, type Made, type Thing, type Who } from "../order-map";
 import { ago, Excluded, outside, Period, To, Top, Waits, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, type Months } from "../range";
@@ -177,7 +177,7 @@ interface PiecesProps {
 }
 interface PieceProps extends Pick<PiecesProps, "d" | "data" | "onPress"> {
   id: string;
-  is: "who" | "thing" | "rest" | "part" | "root";
+  is: Branch["is"];
   on: boolean;
   dim?: boolean;
   style?: CSSProperties;
@@ -248,25 +248,14 @@ function Chart({ d, data, open, onPress, label }: PiecesProps & { label: string 
 
 /** On a phone from the order down: what it asks for, and under each who gives it. */
 function Tree({ d, data, open, onPress, detail }: PiecesProps & { detail: ReactNode }) {
-  const root = d.orders.find((o) => o.depth === 0)!;
-  const into = (id: string) => d.ties.filter((e) => e.to === id);
-  const isOf = (id: string): PieceProps["is"] => (id === root.id ? "root" : id === REST ? "rest" : id.startsWith("order:") ? "part" : d.whos.some((w) => w.id === id) ? "who" : "thing");
-  const turn = new Map([...d.orders.filter((o) => o.depth), ...d.things, ...(d.rest ? [d.rest] : []), ...d.whos].map((x, i) => [x.id as string, i]));
-  // One that is asked for twice stands twice, and says what to do once.
-  let said = false;
-  const branch = (id: string, been: string[]): ReactNode => {
-    const below = been.includes(id) ? [] : into(id).toSorted((a, b) => Number(b.holds) - Number(a.holds) || turn.get(a.from)! - turn.get(b.from)!);
-    const says = open === id && !said;
-    if (says) said = true;
-    return (
-      <li key={id} data-holds={d.ties.some((e) => e.from === id && e.holds) || undefined} data-part={[...d.whos, ...d.things, ...d.orders].find((x) => x.id === id)?.part}>
-        <Piece {...{ d, data, id, onPress }} is={isOf(id)} on={open === id} />
-        {says && detail}
-        {below.length > 0 && <ul>{below.map((e) => branch(e.from, [...been, id]))}</ul>}
-      </li>
-    );
-  };
-  return <ul className="nx-map-tree">{branch(root.id, [])}</ul>;
+  const branch = ({ id, is, holds, part, first, below }: Branch): ReactNode => (
+    <li key={id} data-holds={holds || undefined} data-part={part}>
+      <Piece {...{ d, data, id, onPress, is }} on={open === id} />
+      {open === id && first && detail}
+      {below.length > 0 && <ul>{below.map(branch)}</ul>}
+    </li>
+  );
+  return <ul className="nx-map-tree">{branch(treeOf(d))}</ul>;
 }
 
 // ------------------------------------------------------------------ the same as a table

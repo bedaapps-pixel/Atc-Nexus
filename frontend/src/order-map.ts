@@ -229,6 +229,32 @@ export function pathOf(id: string, ties: Tie[]): ReadonlySet<string> {
   return new Set([...seen, ...back]);
 }
 
+/** A piece on a phone, and under it what goes into it. */
+export interface Branch {
+  id: string;
+  is: "who" | "thing" | "rest" | "part" | "root";
+  part?: Part;
+  holds: boolean;
+  /** What is asked for twice stands twice, and says what to do at the first of them. */
+  first: boolean;
+  below: Branch[];
+}
+/** The drawing from the order down, what holds it first. */
+export function treeOf(d: Drawing): Branch {
+  const kinds: [Branch["is"], { id: string; part: Part }[]][] = [["part", d.orders.filter((o) => o.depth)], ["thing", d.things], ["rest", d.rest ? [d.rest] : []], ["who", d.whos], ["root", d.orders.filter((o) => !o.depth)]];
+  const of = new Map(kinds.flatMap(([is, all]) => all.map((x) => ({ is, id: x.id, part: x.part }))).map((x, turn) => [x.id, { ...x, turn }]));
+  const said = new Set<string>();
+  const branch = (id: string, been: string[]): Branch => {
+    const first = !said.has(id);
+    said.add(id);
+    // A file can tie orders in a ring.
+    const into = been.includes(id) ? [] : d.ties.filter((e) => e.to === id).toSorted((a, b) => Number(b.holds) - Number(a.holds) || of.get(a.from)!.turn - of.get(b.from)!.turn);
+    const { is, part } = of.get(id)!;
+    return { id, is, part, first, holds: d.ties.some((e) => e.from === id && e.holds), below: into.map((e) => branch(e.from, [...been, id])) };
+  };
+  return branch(d.orders.find((o) => !o.depth)!.id, []);
+}
+
 /** What is to be done about a piece of the drawing. */
 export function todoOf(id: string, d: Drawing, todo: Todo[]): Todo[] {
   if (id === BUY) return todo.filter((t) => t.kind === "buy");
