@@ -109,6 +109,7 @@ jobs:
       - working-directory: frontend
         run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test --project nexus # the others: every-page
       - run: ./scripts/try-worker.sh
+      - run: ./scripts/try-assistant.sh
       - run: ./scripts/try-backup.sh
       - run: ./scripts/try-limits.sh
       - if: always()
@@ -151,7 +152,7 @@ jobs:
         run: |
           python manage.py migrate --noinput
           echo 'Try-Nexus-2030' | python manage.py account ann --full-name "Ann Planner" --super-admin
-          NEXUS_SITE="$GITHUB_WORKSPACE/frontend/dist" nohup gunicorn nexus.wsgi --bind 127.0.0.1:8010 --workers 2 --threads 45 --timeout 60 --no-control-socket > "$RUNNER_TEMP/nexus.log" 2>&1 &
+          NEXUS_SITE="$GITHUB_WORKSPACE/frontend/dist" nohup gunicorn nexus.wsgi --bind 127.0.0.1:8010 --workers 2 --threads 42 --timeout 60 --no-control-socket > "$RUNNER_TEMP/nexus.log" 2>&1 &
           nohup python manage.py work > "$RUNNER_TEMP/work.log" 2>&1 &
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8010/api/health
       # The specs of the pages run side by side against made-up answers, and nexus.spec.ts on the running Nexus (playwright.config.ts).

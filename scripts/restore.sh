@@ -16,6 +16,7 @@ open >/dev/null
 
 trap 'echo "The restore did not finish and Nexus is stopped. Put the cause right, then run it again." >&2' ERR
 docker compose stop app worker
+COMPOSE_PROFILES=assistant docker compose stop assistant # scripts/follow.sh starts it again
 # What is there now is kept as well: it may be the only place of what was published since. None is deleted for its age here.
 NOW=$(NEXUS_BACKUP_DAYS=36500 ./scripts/backup.sh)
 echo "What Nexus held until now is in $NOW"

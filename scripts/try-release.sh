@@ -112,6 +112,8 @@ cp "$HERE/release.sh" "$HERE/follow.sh" "$HERE/lock.sh" scripts/
 # Their real work is proved by try-backup.sh. Here it matters when they are called, and with what.
 printf '#!/usr/bin/env bash\n[ ! -e "$NOW/no-backup" ] || exit 1\n[ ! -e "$NOW/empty-backup" ] || exit 0\necho backup >>"$NOW/log"\ncp "$NOW/tables" "$NOW/saved"\ncp "$NOW/entered" "$NOW/saved-entered"\necho /saved\n' >scripts/backup.sh
 printf '#!/usr/bin/env bash\necho "restore $*" >>"$NOW/log"\ncp "$NOW/saved" "$NOW/tables"\ncp "$NOW/saved-entered" "$NOW/entered"\ndocker compose up -d app worker\n' >scripts/restore.sh
+# The assistant is seen to beside the releases, and that it fails is nothing to them (its real work: try-assistant.sh).
+printf '#!/usr/bin/env bash\necho seen >>"$NOW/assistant"\nexit 1\n' >scripts/assistant.sh
 chmod +x scripts/*.sh
 echo .env >.gitignore
 push() { echo "$1" >what; git add -A; git commit --quiet -m "$1"; git push --quiet origin main main:live; git rev-parse --short=12 HEAD; }
@@ -269,7 +271,9 @@ bad; follow; [ $CODE = 0 ] && [ ! -s "$NOW/log" ] || { echo "FAILED: the clock r
 follow; [ $CODE = 0 ] && [ ! -s "$NOW/log" ] || { echo "FAILED: the clock took a version whose checks have not passed"; exit 1; }
 F=$(next f); bad "start f"; follow; wants "the clock, with a bad version" 1 "$D" "$D is back"
 follow; [ $CODE = 0 ] && [ ! -s "$NOW/log" ] || { echo "FAILED: the clock tried the bad version again"; exit 1; }
-G=$(next g); bad; follow; wants "the clock, with the version that puts it right" 0 "$G" "Nexus runs $G"
+G=$(next g); bad; : >"$NOW/assistant"; follow; wants "the clock, with the version that puts it right" 0 "$G" "Nexus runs $G"
+[ ! -s "$NOW/assistant" ] || { echo "FAILED: a release waited for the assistant"; exit 1; }
+follow; [ $CODE = 0 ] && [ -s "$NOW/assistant" ] || { echo "FAILED: the clock did not see to the assistant, or fell with it"; exit 1; }
 D=$G
 bad "start d" "start c"; : >"$NOW/apps"; E=$(next e); bad "start e" "start g"; go
 [ $CODE = 2 ] && [ -s .git/nexus-begun ] && grep -q "NEXUS IS DOWN" "$NOW/out" || { echo "FAILED: both versions are broken, and it did not say so"; cat "$NOW/out"; exit 1; }
