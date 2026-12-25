@@ -124,6 +124,12 @@ def address(request: HttpRequest) -> str:
     return request.META.get("REMOTE_ADDR", "")[:45]
 
 
+def counted_as(name: str) -> str:
+    """The one form under which the tries for a name are counted, whoever has it and however it is written: “Ann” is
+    “ann”, and “ſ” is an “s”, as for the database. Some letters become two, so it is cut to its column again."""
+    return name.upper().lower()[:150]
+
+
 def may_try(name: str, where: str, *, own: bool) -> None:
     """Whoever has no wrong try of their own gets in, whatever others at the same address did. And who guesses at one
     name from many places waits, but not a browser this person has used before (`own`): nobody can lock them out."""

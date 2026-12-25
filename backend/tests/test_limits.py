@@ -266,8 +266,14 @@ def test_l012_the_marks_of_one_browser_do_not_grow_without_end():
         person(f"p{i}")
         assert at("10.0.9.9", f"p{i}", PASSWORD, browser=shared).status_code == 200
     assert len(marks(shared)) == door.PEOPLE
-    last = User.objects.get(username="p11")
-    assert door._cookie(last) in {m.key for m in marks(shared)}
+
+    # A browser sends them in the order they came. Those that go are the first, and what looks like one is let alone.
+    names = [f"{door.COOKIE}{i:012x}" for i in range(12)]
+    head = "; ".join(f"{n}=x" for n in ["nexus_browser_a b", *names])
+    c = Client(headers={"host": "localhost", "cookie": head})
+    assert at("10.0.9.9", "p1", PASSWORD, browser=c).status_code == 200
+    gone = {n: m for n, m in c.cookies.items() if n.startswith(door.COOKIE) and not m.value}
+    assert list(gone) == names[:3] and {m["path"] for m in gone.values()} == {"/api/"}
 
 
 def test_l012_nobody_locks_a_person_out_of_their_own_browser():
@@ -338,8 +344,11 @@ def test_l012_the_server_can_let_a_new_browser_in():
     call_command("account", "ANN", "--let-in", stdout=io.StringIO())
     assert at("10.0.9.9", password=PASSWORD).status_code == 200
     assert SignInTry.objects.filter(name="omar").count() == 10
-    with pytest.raises(CommandError):
-        call_command("account", "nobody", "--let-in")
+    User.objects.update(is_active=False)
+    for wrong in (("nobody", "--let-in"), ("ann", "--let-in"), ("ann", "--let-in", "--may-not-publish")):
+        with pytest.raises(CommandError):
+            call_command("account", *wrong)
+    assert User.objects.get(username="ann").may_publish
 
 
 def test_l012_who_gets_a_new_password_can_use_it_at_once(monkeypatch):
@@ -351,14 +360,18 @@ def test_l012_who_gets_a_new_password_can_use_it_at_once(monkeypatch):
     assert at("10.0.9.9", password="A-First-Word-2030").status_code == 200
 
 
-def test_l012_an_unusual_letter_does_not_tell_who_has_an_account():
-    person("sam")
-    said = {}
+@pytest.mark.parametrize("stored", ["sam", "Sam"])
+def test_l012_an_unusual_letter_does_not_tell_who_has_an_account(stored):
+    person(stored)
     for name in ("sam", "sue"):
         for _ in range(5):
-            at("10.0.0.1", name.replace("s", "ſ"))
-        said[name] = at("10.0.0.1", name).json()["code"]
-    assert said["sam"] == said["sue"]
+            assert at("10.0.0.1", name.replace("s", "ſ")).status_code == 401
+        refused(at("10.0.0.1", name), "wait", 429)
+
+
+@pytest.mark.parametrize("letter", ["ß", "ΐ", "İ", "x"])
+def test_l012_a_name_that_grows_with_its_small_letters_is_refused_like_the_rest(letter):
+    assert at("10.0.0.1", letter * 200).status_code == 401
 
 
 def test_l012_the_mark_of_a_browser_signs_nobody_in_and_names_nobody(settings):
@@ -441,8 +454,10 @@ def test_l012_who_waits_too_long_is_told(monkeypatch, held):
     assert not SignInTry.objects.exists() and door._waiting == {True: [], False: []}
     SignInTry.objects.bulk_create(SignInTry(name="omar", address="10.0.0.9") for _ in range(5))
     refused(at("10.0.0.9", "omar"), "wait", 429)  # who has to wait anyway takes nobody's turn
+    # A signed-in person does not stand in that line, and waits in the other.
+    assert post(c, "/api/password", old=PASSWORD, new="Another-good-one").status_code == 200
     held(True)
-    refused(post(c, "/api/password", old=PASSWORD, new="Another-good-one"), "busy", 503)
+    refused(post(c, "/api/password", old="Another-good-one", new="A-third-good-one"), "busy", 503)
 
 
 @pytest.mark.django_db(transaction=True)

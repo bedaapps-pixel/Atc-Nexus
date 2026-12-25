@@ -25,7 +25,7 @@ from . import door, steps, store
 from .excel import materials_book
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, SignInTry, Site, SourceFile, User
-from .web import Stop, active, address, body, call, let_try, may_try, note, same_plan, whole
+from .web import Stop, active, address, body, call, counted_as, let_try, may_try, note, same_plan, whole
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FINDINGS_SHOWN = 5000
@@ -62,16 +62,16 @@ def sign_in(request):
     name, password = str(data.get("name", "")).strip()[:150], str(data.get("password", ""))
     # “Ann” and “ann” are one person, for the door and for the count of wrong tries.
     person = User.objects.filter(username__iexact=name).first()
-    name = person.username if person else name.upper().lower()  # as the database compares: “ſ” is an “s”
+    counted = counted_as(person.username if person else name)
     browser = door.known(request, person)
     where, own = browser or address(request), bool(browser)
-    may_try(name, where, own=own)  # who has to wait anyway takes nobody's turn
-    with door.turn(name, own=own):
-        let_try(name, where, own=own)
-        user = authenticate(request, username=name, password=password)
+    may_try(counted, where, own=own)  # who has to wait anyway takes nobody's turn
+    with door.turn(counted, own=own):
+        let_try(counted, where, own=own)
+        user = authenticate(request, username=person.username if person else name, password=password)
     if user is None:
         raise Stop(401, "wrong", "The name or the password is wrong.")
-    SignInTry.objects.filter(name=name, address=where).delete()
+    SignInTry.objects.filter(name=counted, address=where).delete()
     login(request, user)
     note(user.username, "signed_in")
     response = JsonResponse(_me(request))
@@ -89,14 +89,14 @@ def sign_out(request):
 def password(request):
     data, user = body(request), request.user
     old, new = str(data.get("old", "")), str(data.get("new", ""))
-    where = address(request)
-    may_try(user.username, where, own=True)
-    with door.turn(user.username, own=True):
-        let_try(user.username, where, own=True)
+    counted, where = counted_as(user.username), address(request)
+    may_try(counted, where, own=True)
+    with door.turn(counted, own=True):
+        let_try(counted, where, own=True)
         right = user.check_password(old)
     if not right:
         raise Stop(400, "old", "The present password is wrong.")
-    SignInTry.objects.filter(name=user.username, address=where).delete()
+    SignInTry.objects.filter(name=counted, address=where).delete()
     if old == new:
         raise Stop(400, "new", "Choose a password you have not used here.")
     try:

@@ -6,6 +6,7 @@ and a browser in which this person has signed in before has a turn of its own: w
 
 from __future__ import annotations
 
+import re
 import secrets
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -50,7 +51,7 @@ def known(request: HttpRequest, user: User | None) -> str:
 def remember(request: HttpRequest, response: HttpResponse, user: User) -> None:
     """Only after the right password. The mark signs nobody in, and says nothing about the person."""
     own = _cookie(user)
-    others = [name for name in request.COOKIES if name.startswith(COOKIE) and name != own]
+    others = [name for name in request.COOKIES if re.fullmatch(COOKIE + "[0-9a-f]{12}", name) and name != own]
     for name in others[: max(0, len(others) + 1 - PEOPLE)]:  # a browser sends the oldest first
         response.delete_cookie(name, path="/api/", samesite="Strict")
     response.set_signed_cookie(
@@ -70,7 +71,7 @@ def turn(name: str, *, own: bool) -> Iterator[None]:
     """One password at a time in all of Nexus, and one more for those who are known (`own`).
 
     What is written meanwhile is kept when this ends without a `Stop`: say that a password is wrong after it."""
-    busy = Stop(503, "busy", "Many are signing in at this moment. Try again in a few seconds.")
+    busy = Stop(503, "busy", "Nexus cannot take another sign-in at this moment. Try again in a few seconds.")
     there = _waiting[own]
     with _places:
         if len(there) >= ROOM[own] or (own and there.count(name) >= ROOM_FOR_ONE):

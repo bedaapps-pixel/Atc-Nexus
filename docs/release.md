@@ -98,7 +98,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | Go back a version | Revert the commit on `main`. It comes like any other version. How it passes the gates: “The gates before a merge”. The new tables stay, and the version before runs on them |
 | The old one is wanted back at once | `scripts/server/install.sh --take-away; scripts/server/first-day.sh back` |
 | An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close` |
-| “Too many tries for this name”, in a new browser, and it does not end | Somebody goes on guessing at that name. A browser that the person has signed in with before comes in all the same. For a new one: `docker compose exec app python manage.py account NAME --let-in`, and sign in at once |
+| “Too many tries for this name”, in a new browser, and it does not end | Somebody goes on guessing at that name. A browser that the person has signed in with before comes in all the same. For a new one: `docker compose exec app python manage.py account NAME --let-in`, and sign in at once: ten more tries by the others close it again, and then the same once more |
 
 ## Tried, and not
 

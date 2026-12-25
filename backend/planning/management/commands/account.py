@@ -13,6 +13,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.management.base import BaseCommand, CommandError
 
 from planning.models import SignInTry, User
+from planning.web import counted_as
 
 
 class Command(BaseCommand):
@@ -43,6 +44,8 @@ class Command(BaseCommand):
         **options,
     ):
         user = User.objects.filter(username__iexact=name).first()
+        if let_in and (close or hashed or full_name or may_publish is not None):
+            raise CommandError("--let-in goes by itself: nothing was done.")
         if close:
             if not user:
                 raise CommandError(f"There is no account {name}.")
@@ -53,7 +56,9 @@ class Command(BaseCommand):
         if let_in:
             if not user:
                 raise CommandError(f"There is no account {name}.")
-            SignInTry.objects.filter(name=user.username).delete()
+            if not user.is_active:
+                raise CommandError(f"{name} is closed. A new password opens it again.")
+            SignInTry.objects.filter(name=counted_as(user.username)).delete()
             self.stdout.write(f"The tries for {name} are forgotten: sign in now.")
             return
         user = user or User(username=name)
@@ -73,7 +78,7 @@ class Command(BaseCommand):
             user.set_password(password)
         user.must_change, user.is_active = not hashed, True
         user.save()
-        SignInTry.objects.filter(name=user.username).delete()  # no browser is known with a new password
+        SignInTry.objects.filter(name=counted_as(user.username)).delete()  # with a new password no browser is known
         does = "reads, uploads and publishes" if user.may_publish else "only reads"
         way = "with the password they have" if hashed else "with this password and is asked for a new one"
         self.stdout.write(f"{name} signs in {way}. This account {does}.")

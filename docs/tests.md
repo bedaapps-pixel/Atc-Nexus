@@ -113,7 +113,7 @@ P is the line in `product.md`.
 |---|---|---|---|
 | Sign-in | A wrong name; a wrong password | One and the same sentence for both | P10 |
 | Sign-in | Five wrong passwords for one name | “Too many tries”, a quarter of an hour | P10 |
-| Sign-in | Ten wrong passwords for one name from several places, then the right one: in a new browser, and in one that was used before | The new one waits ten minutes, the other comes in | P10 |
+| Sign-in | Ten wrong passwords for one name from several places, then the right one: in a new browser, and in one that was used before | The new one waits until ten minutes after the last of them, the other comes in | P10 |
 | First sign-in | The new password equal to the old one; two that differ; a short one | Each is refused with its reason | P10 |
 | Account, in the menu | Light, Dark, As the computer | The whole page follows; it stays after a reload | P13 |
 | | The same on a phone, out of the menu at the top | Each can be pressed | P14 |
