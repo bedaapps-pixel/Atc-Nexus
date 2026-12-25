@@ -28,10 +28,10 @@ async function beside(page: Page) {
 }
 
 const PLACES: [string, string, RegExp][] = [
-  ["/materials?view=all", "tbody tr:nth-child(3) td:nth-child(7)", /^Balance, Dec 2026[\s\S]*Usable now[\s\S]*Balance at the end of each month/],
+  ["/materials?view=all", "tbody tr:nth-child(3) td:nth-child(8)", /^Balance, Dec 2026[\s\S]*Usable now[\s\S]*Balance at the end of each month/],
   ["/materials?view=all", "tbody tr:nth-child(3) th .hd-open", /Balance at the end of each month[\s\S]*Usable now/],
   ["/materials?view=all", "tbody tr:nth-child(3) .nx-name", /Balance at the end of each month[\s\S]*Usable now/],
-  ["/materials?view=all&by=week", "tbody tr:nth-child(1) td:nth-child(7)", /^Balance, 8–14 Dec 2026/],
+  ["/materials?view=all&by=week", "tbody tr:nth-child(1) td:nth-child(8)", /^Balance, 8–14 Dec 2026/],
   ["/orders?view=all", "tbody tr:nth-child(4) .hd-status", /The most severe thing|Usable stock|Stock covers/],
   ["/orders?view=all", "tbody tr:nth-child(4) th", /P\/MO\//],
   ["/procurement", ".nx-group .hd-link", /Its open deliveries/],
@@ -79,7 +79,7 @@ test("by keyboard: ? opens it, it goes along with the arrows, and Escape shuts o
   await page.goto("/materials?view=all");
   await page.locator("tbody tr:nth-child(2) th .hd-open").click();
   await expect(page.locator(".hd-panel table").first()).toBeVisible();
-  await page.locator("tbody tr:nth-child(2) td:nth-child(7) button").focus();
+  await page.locator("tbody tr:nth-child(2) td:nth-child(8) button").focus();
   await page.keyboard.press("Shift+?");
   await expect(card(page)).toBeVisible();
   await expect(page.getByRole("status").filter({ has: card(page) })).toHaveCount(1);
@@ -102,7 +102,7 @@ test("by keyboard: ? opens it, it goes along with the arrows, and Escape shuts o
 
 test("it goes with a press, with the wheel, and stays away while a list is open", async ({ page }) => {
   await page.goto("/materials?view=all");
-  const figure = "tbody tr:nth-child(3) td:nth-child(7)";
+  const figure = "tbody tr:nth-child(3) td:nth-child(8)";
   await rest(page, figure);
   await page.mouse.wheel(0, 40);
   await expect(card(page)).toBeHidden();
@@ -115,7 +115,7 @@ test("it goes with a press, with the wheel, and stays away while a list is open"
 
 test("it stands beside a row that is half out of its list too", async ({ page }) => {
   await page.goto("/materials?view=all");
-  await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");
+  await rest(page, "tbody tr:nth-child(3) td:nth-child(8)");
   await away(page);
   // A list moved so far that a few pixels of one row are left at its end. The rows take their height as they come in sight.
   await expect(async () => {
@@ -167,9 +167,9 @@ test("a figure is of its own column, also where columns are hidden and in anothe
 
 test("what lies under it stays within reach: a press goes through, and Ctrl K takes its place", async ({ page }) => {
   await page.goto("/materials?view=all");
-  await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");
+  await rest(page, "tbody tr:nth-child(3) td:nth-child(8)");
   const own = (await card(page).boundingBox())!;
-  const under = page.locator("tbody tr:nth-child(6) td:nth-child(7) button");
+  const under = page.locator("tbody tr:nth-child(6) td:nth-child(8) button");
   const box = (await under.boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   expect(x > own.x && x < own.x + own.width && y > own.y && y < own.y + own.height, "the card lies over that figure").toBe(true);
@@ -178,7 +178,7 @@ test("what lies under it stays within reach: a press goes through, and Ctrl K ta
   await page.mouse.up();
   await expect(page.locator(".hd-panel")).toBeVisible();
   await page.goto("/materials?view=all");
-  await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");
+  await rest(page, "tbody tr:nth-child(3) td:nth-child(8)");
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(card(page)).toBeHidden();
@@ -187,7 +187,7 @@ test("what lies under it stays within reach: a press goes through, and Ctrl K ta
 });
 
 test("whoever does not want them turns them off, and on again", async ({ page }) => {
-  const figure = "tbody tr:nth-child(3) td:nth-child(7)";
+  const figure = "tbody tr:nth-child(3) td:nth-child(8)";
   const press = async () => {
     await page.getByRole("button", { name: /^Account of/ }).click();
     await page.getByRole("menuitem", { name: "Explain what I point at" }).click();
