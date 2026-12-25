@@ -28,7 +28,7 @@ export const showing = (now: number) => {
   if (now !== written) forget();
   written = now;
 };
-const ofThePlan = (url: string) => written !== null && (url.includes("revision=") || url.endsWith(".xlsx") || url.startsWith("/api/pairs"));
+const ofThePlan = (url: string) => written !== null && (url.includes("revision=") || (url.endsWith(".xlsx") && !url.startsWith("/api/ai/")) || url.startsWith("/api/pairs"));
 
 const NO_ANSWER = "Nexus does not answer. Check the connection, then try again.";
 /** What the web server before Nexus says in words of its own: too much was sent (413), or in too long an address (414, 431). */
@@ -69,9 +69,9 @@ export async function send(url: string, body: FormData | Blob | object): Promise
   });
 }
 
-/** Asks for a file and hands it to the person under the name the server gave it. */
-export async function download(url: string, body: object, otherwise: string): Promise<void> {
-  const r = await send(url, body);
+/** Asks for a file and hands it to the person under the name the server gave it. `null`: one that is made already, so nothing is sent. */
+export async function download(url: string, body: object | null, otherwise: string): Promise<void> {
+  const r = await (body ? send(url, body) : call(url));
   const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? otherwise;
   const href = URL.createObjectURL(await r.blob());
   const a = Object.assign(document.createElement("a"), { href, download: name });

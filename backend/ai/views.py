@@ -82,9 +82,17 @@ def _talk(of: Talk) -> dict[str, Any]:
 
 def _ask(x: Ask) -> dict[str, Any]:
     return {
-        "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": x.doing, "answer": x.answer,
+        "key": x.key, "question": x.question, "at": x.at, "state": x.state, "doing": x.doing, "answer": _shown(x),
         "why": x.why, "good": x.good, "did": x.did,
     }  # fmt: skip
+
+
+def _shown(x: Ask) -> dict[str, Any] | None:
+    """What a proposal would do stays here (`makes.carry_out`): the page has it in words."""
+    if not x.answer:
+        return x.answer
+    places = {k: {n: v for n, v in p.items() if n != "give"} for k, p in x.answer["places"].items()}
+    return x.answer | {"places": places}
 
 
 @call("POST", right="assistant")

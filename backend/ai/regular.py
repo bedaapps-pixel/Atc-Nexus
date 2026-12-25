@@ -136,10 +136,9 @@ def said_of(of: Regular) -> dict[str, Any]:
 
 def condition_in_words(recipe: Mapping[str, Any]) -> str:
     query = Query.of(recipe["query"])
-    shown = in_words(query) or f"any of the {TABLES[query.table].noun[1]}"
-    if not recipe["column"]:
-        return f"{TABLES[query.table].page}: {shown}"
-    return f"{TABLES[query.table].page}: {recipe['head']} {recipe['op']} {recipe['value']}, {shown}"
+    edge = f"{recipe['head']} {recipe['op']} {recipe['value']}" if recipe["column"] else ""
+    shown = ", ".join(x for x in (edge, in_words(query)) if x) or f"any of the {TABLES[query.table].noun[1]}"
+    return f"{TABLES[query.table].page}: {shown}"
 
 
 def _fitting(desk: Desk, recipe: Mapping[str, Any]) -> list[tuple[str, str]]:

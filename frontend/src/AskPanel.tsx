@@ -1,26 +1,17 @@
-import { Assistant, Chart, useHadi, type Format, type Turn } from "hadi-ui";
+import { Assistant, useHadi, type Format, type Turn } from "hadi-ui";
 import { useState } from "react";
 import { useLocation } from "react-router";
-import { drawn, figure, filled, isOpen, placeOf, question, sourceOf } from "./ai";
-import type { Asked, Drawn } from "./api/ai";
+import { beneath, filled, isOpen, placeOf, question, sourceOf } from "./ai";
+import type { Asked } from "./api/ai";
 import type { Asking } from "./ask";
+import { Beneath } from "./AskShows";
 import { AI, FIRST, OTHER_PAGES, WHY } from "./words/ai";
 import { PAGE } from "./words/menu";
 
-const labelOf = (x: Drawn, label: Drawn["labels"][number], format: Format) =>
-  label === null ? "—" : x.labelKind === "month" ? format.monthShort(String(label).length === 7 ? `${label}-01` : String(label)) : figure({ value: label, kind: x.labelKind, unit: "" }, format);
-
-const Drawings = ({ all }: { all: Drawn[] }) => {
-  const { format } = useHadi();
-  return all.map((x, i) => (
-    <Chart key={i} title={x.title} kind={x.kind} unit={x.unit} labels={x.labels.map((l) => labelOf(x, l, format))} series={x.series} height={200} note={x.about} />
-  ));
-};
-
 /** `revision`: of the plan in use, to say when an answer speaks of another one. */
-function turnsOf(x: Asked, format: Format, revision: number | undefined): Turn[] {
+function turnsOf(x: Asked, format: Format, revision: number | undefined, press: Asking["press"]): Turn[] {
   const { answer } = x;
-  const charts = answer ? drawn(answer) : [];
+  const shown = answer ? beneath(answer) : [];
   const files = answer && (answer.plan.revision === revision ? AI.files : AI.older)(format.date(answer.plan.cutoff));
   return [
     { id: `${x.key}?`, from: "person", text: question(x.question) },
@@ -31,7 +22,7 @@ function turnsOf(x: Asked, format: Format, revision: number | undefined): Turn[]
       state: isOpen(x) ? "writing" : x.state === "done" ? "done" : x.state === "stopped" ? "stopped" : "failed",
       steps: x.doing ? [{ label: x.doing, state: "running" }] : undefined,
       text: answer ? filled(answer, format) : undefined,
-      body: charts.length > 0 && <Drawings all={charts} />,
+      body: shown.length > 0 && <Beneath of={x} all={shown} onPress={press} />,
       sources: answer ? answer.about.map((a, i) => { const { note, ...of } = sourceOf(a); return { ...of, note: [note, i === 0 && files].filter(Boolean).join(" · ") }; }) : undefined,
       error: x.state === "failed" ? (WHY[x.why] ?? WHY.fault) : undefined,
     },
@@ -49,7 +40,7 @@ export function AskPanel({ asking, revision }: { asking: Asking; revision: numbe
   const sees = without === here ? null : place;
   const page = place.page as keyof typeof PAGE;
   const { talk, sending } = asking;
-  const turns = (talk?.asks ?? []).flatMap((x) => turnsOf(x, format, revision));
+  const turns = (talk?.asks ?? []).flatMap((x) => turnsOf(x, format, revision, asking.press));
   if (sending) {
     turns.push({ id: `${sending.key}?`, from: "person", text: question(sending.question) });
     turns.push({ id: sending.key, from: "assistant", state: sending.fault ? "failed" : "writing", error: sending.fault || undefined });

@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from ai.asker import answer
 from ai.management.commands.assist import take
-from ai.models import Ask, Setting, Spent
+from ai.models import Ask, Regular, Setting, Spent
 from ai.provider import Away
 from planning.models import User
 from team.models import Grant
@@ -60,6 +60,60 @@ MONTHS = """[[M1]] stays below zero from the first month on.
 [[c1]]"""
 
 
+SENT = """Both files are ready, with [[a1]] materials in them.
+
+[[f1]]
+
+And it can come every morning:
+
+[[p1]]"""
+ALERT = """Nexus can look at every new plan:
+
+[[p1]]"""
+CALL = """[[S1]] is late with [[M1]], so a call comes first.
+
+[[p1]]
+
+[[w1]]"""
+LETTER = """Dear [[S1]],
+
+[[a4]] of [[M1]] were expected on [[a6]] and have not arrived. Please confirm the new delivery date.
+
+Thank you."""
+
+
+def made(c):
+    """Files, and what it lays before the person: with nothing done yet, and after the press."""
+    short = calls("ask_table", **NOTHING | {"table": "materials", "columns": ["code", "name", "state", "shortage"]})
+    part = {"title": "What is missing", "set": "d1", "chart": "bars", "labels": "code", "values": ["orders"]}
+    count = calls("ask_table", **NOTHING | {"table": "materials", "columns": ["code", "state", "orders"]})
+    file = {"title": "Missing materials", "files": ["excel", "pdf"], "parts": [part]}
+    report = ask(c, "Send me an Excel and a PDF of what is missing, and every day at seven", Made(
+        count, calls("make_report", **file, words="[[a1]] materials are asked for."),
+        calls("propose_report", **file, days=["every_day"], hour="07:00"), says(SENT)))  # fmt: skip
+    alert = ask(c, "Tell me when something new runs short", Made(
+        short, calls("propose_alert", title="Something new runs short", set="d1", column="shortage", op="above", value="0"),
+        says(ALERT)))  # fmt: skip
+    where = [{"column": "state", "op": "is", "values": ["Uncovered Shortage"]}]
+    look = [calls("find", text=ORDER), calls("look_at", symbol="O1")]
+    task = ask(c, f"Give me a task to call about {ORDER}, and open what nothing covers", Made(
+        *look, calls("ask_table", **NOTHING | {"table": "readiness", "where": where}),
+        calls("propose_task", title="Call [[S1]]", words="Ask for the new day.", person="me", about="O1", due=""),
+        calls("open_page", set="d1", title="Orders that nothing covers", save=False), says(CALL)))  # fmt: skip
+    letter = ask(c, f"Write to {STEEL} in English", Made(
+        *look, calls("write_message", to="S1", subject="Late delivery of [[M1]]", text=LETTER),
+        says("Here it is, to be copied.\n\n[[m1]]")))  # fmt: skip
+    out = {"makes": {k: x["asks"][-1] for k, x in (("report", report), ("alert", alert), ("task", task))}}
+    out["makes"]["message"] = letter["asks"][-1]
+    for x in (report, alert, task):
+        r = post(c, "/api/ai/do", key=x["asks"][-1]["key"], symbol="p1", yes=x is not task)
+        assert r.status_code == 200, r.json()
+    out["did"] = [said(c.get(f"/api/ai/talks/{x['key']}"))["asks"][-1]["did"] for x in (report, alert, task)]
+    Regular.objects.exclude(next_at=None).update(next_at="2026-12-02T04:00:00Z")
+    out["mine"] = said(c.get("/api/ai/mine"))
+    return out
+
+
 def asked(monkeypatch):
     counted_anew()
     monkeypatch.setattr("django.utils.timezone.localdate", lambda *_: CUTOFF)
@@ -90,6 +144,7 @@ def asked(monkeypatch):
             Made(calls("ask_table", **months), calls("draw", **draw, values=["closing"]), says(MONTHS)),
         )["asks"][0],
     ]
+    out |= made(c)
     out["waiting"] = ask(c, "What needs me today?")
     waits = Ask.objects.get(state="waiting")
     answer(take(), Made(Away("away")))
@@ -105,7 +160,8 @@ def asked(monkeypatch):
 
 def test_the_answers_the_panel_is_built_on_are_those_of_the_server(monkeypatch):
     out = asked(monkeypatch)
-    assert all(x["state"] == "done" for x in out["answers"]), out["answers"]
+    for x in (*out["answers"], *out["makes"].values()):
+        assert x["state"] == "done", x
     text = json.dumps(settled(out))
     keys = {k: f"00000000-0000-4000-8000-{i:012d}" for i, k in enumerate(dict.fromkeys(KEY.findall(text)))}
     now = f"{HEAD}{written(json.loads(KEY.sub(lambda m: keys[m[0]], text)))} satisfies AiAnswers;\n"

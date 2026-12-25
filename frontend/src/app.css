@@ -1831,3 +1831,42 @@ a.nx-over-bar:hover {
   justify-self: start;
   margin-block-start: 22px;
 }
+
+/* What stands under an answer of the assistant, each in a card as wide as the words. */
+.nx-shown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-2);
+  padding: var(--hd-space-3);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-block);
+}
+.nx-shown > strong {
+  overflow-wrap: anywhere;
+}
+/* A sentence under a head belongs to it, and the table begins a little under both. */
+.nx-ai .hd-note + * {
+  margin-block-start: var(--hd-space-3);
+}
+.nx-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+.nx-when,
+.nx-when fieldset {
+  display: grid;
+  gap: var(--hd-space-4);
+}
+.nx-when fieldset {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.nx-when legend {
+  margin-block-end: var(--hd-space-2);
+  font-weight: 600;
+}

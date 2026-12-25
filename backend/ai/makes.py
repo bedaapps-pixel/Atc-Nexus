@@ -297,7 +297,8 @@ def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
         if symbol in ask.did:
             return
         done = _ACTS[put["act"]](user, put, uuid.uuid5(ask.key, symbol)) if yes else {"no": True}
-        ask.did = ask.did | {symbol: done | {"at": timezone.now().isoformat()}}
+        at = timezone.now().isoformat(timespec="milliseconds").replace("+00:00", "Z")  # as every other moment goes out
+        ask.did = ask.did | {symbol: done | {"at": at}}
         ask.save(update_fields=["did"])
 
 

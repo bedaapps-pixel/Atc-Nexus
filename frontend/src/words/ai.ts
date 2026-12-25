@@ -1,8 +1,11 @@
-/** The words of the assistant and of its settings. */
+/** The words of the assistant, of what it makes, and of its settings. */
+import type { Format } from "hadi-ui";
+import type { Regular } from "../api/ai";
+
 export const AI = {
   name: "Ask AI",
   open: "Ask AI (Ctrl and I)",
-  first: "Ask about orders, materials and suppliers, in Arabic or English. It reads the plan in use, and changes nothing.",
+  first: "Ask about orders, materials and suppliers, in Arabic or English. It reads the plan in use, makes charts, Excel and PDF, and changes nothing without your press.",
   stoppedAt: "It did not answer",
   files: (cutoff: string) => `Files of ${cutoff}`,
   older: (cutoff: string) => `Files of ${cutoff}, no longer the plan in use`,
@@ -25,17 +28,91 @@ export const WHY: Record<string, string> = {
 };
 /** First questions, for what stands on the page. A press puts them in the box, and sends nothing. */
 export const FIRST: Record<string, string[]> = {
-  overview: ["What needs me today?", "Which suppliers hold the most orders?", "What has to be bought first?"],
-  orders: ["Which orders can start now?", "Why do the late orders wait?", "Which one answer frees the most orders?"],
-  materials: ["What runs short first?", "What is on quality hold and needed?", "Which materials have data to be put right?"],
+  overview: ["What needs me today?", "Which suppliers hold the most orders?", "What has to be bought first?", "Make me an Excel and a PDF of what is short."],
+  orders: ["Which orders can start now?", "Why do the late orders wait?", "Which one answer frees the most orders?", "What changed since the last files?"],
+  materials: ["What runs short first?", "What is on quality hold and needed?", "Which materials have data to be put right?", "Send me what is short as Excel every day at seven."],
   plan: ["Which materials go below zero next month?", "What arrives this month?"],
-  shortages: ["Which shortages stop the most orders?", "What has nobody ordered yet?"],
-  procurement: ["Whom do I call first?", "Which deliveries are late, and by how much?"],
-  order: ["Why does this order wait?", "What has to arrive first, and by when?"],
+  shortages: ["Which shortages stop the most orders?", "What has nobody ordered yet?", "Tell me when something new runs short."],
+  procurement: ["Whom do I call first?", "Which deliveries are late, and by how much?", "Draw the late lines of each supplier."],
+  order: ["Why does this order wait?", "What has to arrive first, and by when?", "What if it starts a week later?"],
   material: ["Why is this short?", "Which orders wait for it?", "When does it run out?"],
-  supplier: ["What is late here?", "Which orders wait for this supplier?"],
+  supplier: ["What is late here?", "Which orders wait for this supplier?", "Write them a message about what is late."],
 };
 export const OTHER_PAGES = FIRST.overview!;
+/** What stands under an answer. */
+export const FILE = { excel: "Excel", pdf: "PDF" };
+export const SHOWS = {
+  take: (title: string, kind: string) => `Take ${title} as ${kind}`,
+  rows: (n: number, format: Format) => format.count(n, { one: "row", other: "rows" }),
+  open: "Open the page",
+  left: (what: string[]) => `The page cannot filter by ${what.join("; ")}, so it shows more.`,
+  message: "Message",
+  notSent: (who: string) => (who ? `For ${who}. Nexus does not send it.` : "Nexus does not send it."),
+  copy: "Copy the message",
+  copied: "The message is copied.",
+  act: {
+    report: { is: "Report by itself", press: "Send it to me" },
+    alert: { is: "Alert", press: "Tell me" },
+    task: { is: "Task", press: "Give the task" },
+    view: { is: "View", press: "Keep the view" },
+  },
+  task: "Open the task",
+  regular: "Everything that comes to me",
+  view: (name: string) => `“${name}” stands with your views of that page.`,
+};
+
+/** The page of what comes to a person by itself. */
+export const MINE = {
+  tab: "Comes to me",
+  title: "Comes to me by itself",
+  says: "Nexus puts them in your notices. Ask for a new one in Ask AI: “Send me what is missing as Excel every day at seven.”",
+  off: "What makes them does not run on the server at the moment, so nothing comes. A Super Admin finds the reason in Settings.",
+  failed: "This could not be read",
+  regulars: "Reports and alerts",
+  noun: { one: "report or alert", other: "reports and alerts" },
+  none: "Nothing comes by itself yet",
+  noneMeans: "Ask for it in Ask AI, such as “Tell me after every new plan which orders became worse”.",
+  ask: "Ask AI",
+  columns: { title: "Name", kind: "Kind", what: "What it holds", when: "When", files: "Files", last: "Last time", next: "Next", on: "On", more: "Change" },
+  kind: { report: "Report", alert: "Alert" },
+  every: "After every new plan",
+  daily: (hour: string) => `Every day at ${hour}`,
+  on: (days: string[], hour: string) => `${days.join(", ")} at ${hour}`,
+  turn: (title: string) => `${title} comes`,
+  turned: (title: string, on: boolean) => (on ? `“${title}” comes again.` : `“${title}” does not come any more. It stays here.`),
+  time: (title: string) => `Change when ${title} comes`,
+  remove: (title: string) => `Remove ${title}`,
+  removeAsks: (title: string) => `Remove “${title}”?`,
+  removeMeans: "It does not come any more. Files that were made already stay for their 30 days.",
+  removeIt: "Remove it",
+  removed: (title: string) => `“${title}” is removed.`,
+  papers: "Files made for you",
+  papersNoun: { one: "file", other: "files" },
+  papersMean: "Each file is kept for 30 days, and only you can take it.",
+  noPapers: "No file yet",
+  paperColumns: { title: "Name", at: "Made", cutoff: "Files of", rows: "Rows", take: "Take it" },
+};
+export const LAST: Record<Exclude<Regular["last"], "">, { says: string; tone: "success" | "neutral" | "warning" | "danger" }> = {
+  sent: { says: "Came", tone: "success" },
+  quiet: { says: "Nothing new", tone: "neutral" },
+  no_plan: { says: "No plan was in use", tone: "warning" },
+  not_allowed: { says: "Your rights do not allow it", tone: "danger" },
+  failed: { says: "Did not work", tone: "danger" },
+};
+/** 0 is Monday, as the server counts. */
+export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const WHEN = {
+  title: (title: string) => `When “${title}” comes`,
+  how: "When",
+  plan: "After every new plan",
+  days: "On days, at an hour",
+  which: "Days",
+  hour: "Hour",
+  hourHint: "In the time of the plant.",
+  save: "Save",
+  cancel: "Cancel",
+  saved: (title: string) => `“${title}” comes at its new time.`,
+};
 
 export const AI_SETTINGS = {
   title: "Ask AI",

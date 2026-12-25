@@ -4,13 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { createFormat } from "hadi-ui";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drawn, filled, placeOf, sourceOf } from "./ai";
-import type { Answered, Put } from "./api/ai";
+import { beneath, filled, placeOf, sourceOf } from "./ai";
+import type { Answered, Put, Regular } from "./api/ai";
 import { forget } from "./api/call";
 import { App } from "./App";
 import { aiAnswers } from "./made/ai";
 import { pretend, type Scene } from "./made/server";
-import { AI, AI_SETTINGS, AI_STATE, FIRST, WHY } from "./words/ai";
+import { AI, AI_SETTINGS, AI_STATE, FIRST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
+import { saysOfNotice } from "./words/notices";
 
 const format = createFormat("en-GB", "latn");
 let asked: { url: string; body?: Record<string, unknown> }[] = [];
@@ -51,7 +52,7 @@ describe("an answer", () => {
   });
   it("draws its chart below the words", () => {
     expect(filled(chart!, format)).toBe("[PB-0030](/materials?view=all&open=PB-0030%7CKG) stays below zero from the first month on.");
-    expect(drawn(chart!)).toHaveLength(1);
+    expect(beneath(chart!).map((x) => x.symbol)).toEqual(["c1"]);
   });
   it.each<[Put, string]>([
     [{ kind: "number", value: -0.004, unit: "KG", of: "" }, "> −0.01 KG"],
@@ -161,7 +162,7 @@ describe("its settings", () => {
     await userEvent.type(month, "80");
     await userEvent.click(screen.getAllByRole("checkbox", { name: AI_SETTINGS.none })[1]!);
     await userEvent.click(save());
-    expect(await screen.findByText("$0.03 of $80.00")).toBeTruthy();
+    expect(await screen.findByText("$0.08 of $80.00")).toBeTruthy();
     expect(posted("/api/ai/settings")).toEqual([{ version: 1, month: 80, day: null }]);
   });
   it("shows what somebody else set meanwhile", async () => {
@@ -177,5 +178,93 @@ describe("its settings", () => {
     serve("ai_off");
     open(at);
     expect(await screen.findByText(AI_STATE.none)).toBeTruthy();
+  });
+});
+
+describe("what stands under an answer", () => {
+  const asks = async (words: string, ...scenes: Scene[]) => {
+    serve(...scenes);
+    const router = open("/overview");
+    await userEvent.click(await screen.findByRole("button", { name: AI.open }));
+    await say(words);
+    return { router, side: within(await panel()) };
+  };
+  const long = { timeout: 9000 };
+  it("a file is taken, and a report comes by itself only after the press", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    const { side } = await asks("Send me an Excel every day at seven");
+    await userEvent.click(await side.findByRole("button", { name: SHOWS.take("Missing materials", "PDF") }, long));
+    await waitFor(() => expect(asked.some((a) => /^\/api\/ai\/papers\/[0-9a-f-]+\.pdf$/.test(a.url))).toBe(true));
+    expect(posted("/api/ai/do")).toEqual([]);
+    expect(side.getByText("Every day at 07:00")).toBeTruthy();
+    await userEvent.click(side.getByRole("button", { name: SHOWS.act.report.press }));
+    expect(await side.findByRole("link", { name: SHOWS.regular })).toBeTruthy();
+    expect(posted("/api/ai/do")).toEqual([{ key: posted("/api/ai/ask")[0]!.key, symbol: "p1", yes: true }]);
+    expect(side.queryByRole("button", { name: SHOWS.act.report.press })).toBeNull();
+  }, 20_000);
+  it("a proposal is laid aside, and a page opens with its filters", async () => {
+    const { side, router } = await asks("Give me a task and open the page");
+    await side.findByRole("button", { name: SHOWS.act.task.press }, long);
+    await userEvent.click(side.getByRole("button", { name: SHOWS.open }));
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/reports/readiness?state=Uncovered+Shortage"));
+    await userEvent.click(side.getAllByRole("button").find((b) => /discard|not now|leave/i.test(b.textContent))!);
+    await waitFor(() => expect(posted("/api/ai/do")).toMatchObject([{ yes: false }]));
+    await waitFor(() => expect(side.queryByRole("button", { name: SHOWS.act.task.press })).toBeNull());
+  }, 20_000);
+  it("a message is copied and says that Nexus does not send it", async () => {
+    userEvent.setup(); // with a clipboard
+    const { side } = await asks("Write to the supplier");
+    expect(await side.findByText(SHOWS.notSent("Norrvik Steel"), undefined, long)).toBeTruthy();
+    await userEvent.click(side.getByRole("button", { name: SHOWS.copy }));
+    expect(await navigator.clipboard.readText()).toMatch(/^Dear Norrvik Steel,/);
+  }, 20_000);
+});
+
+describe("what comes to me by itself", () => {
+  const [alert, report] = aiAnswers.mine.regulars as unknown as [Regular, Regular];
+  const at = async (...scenes: Scene[]) => {
+    serve(...scenes);
+    open("/reports/mine");
+    return within(await screen.findByRole("region", { name: MINE.title }));
+  };
+  it("lists reports, alerts and files, and turns one off", async () => {
+    const page = await at();
+    const table = within(await page.findByRole("table", { name: MINE.regulars }));
+    expect(table.getByText(MINE.daily("07:00"))).toBeTruthy();
+    expect(table.getByText(MINE.every)).toBeTruthy();
+    expect(within(page.getByRole("table", { name: MINE.papers })).getByRole("button", { name: SHOWS.take("Missing materials", "Excel") })).toBeTruthy();
+    await userEvent.click(table.getByRole("switch", { name: MINE.turn(alert.title) }));
+    await waitFor(() => expect(posted(`/api/ai/regulars/${alert.id}`)).toEqual([{ version: 1, on: false }]));
+  });
+  it("another day and hour are chosen, and it is removed after a question", async () => {
+    const page = await at();
+    await userEvent.click(await page.findByRole("button", { name: MINE.time(report.title) }));
+    const box = within(await screen.findByRole("dialog"));
+    for (const day of ["Friday", "Saturday"]) await userEvent.click(box.getByRole("checkbox", { name: day }));
+    await userEvent.click(box.getByRole("button", { name: WHEN.save }));
+    await waitFor(() => expect(posted(`/api/ai/regulars/${report.id}`)).toEqual([{ version: 1, days: [0, 1, 2, 3, 6], hour: "07:00" }]));
+    await userEvent.click(await page.findByRole("button", { name: MINE.remove(report.title) }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: MINE.removeIt }));
+    await waitFor(() => expect(posted(`/api/ai/regulars/${report.id}`)[1]).toEqual({ version: 2, remove: true }));
+    await waitFor(() => expect(page.queryByRole("button", { name: MINE.remove(report.title) })).toBeNull());
+  });
+  it("says that it was changed in another window, and when nothing can come", async () => {
+    const page = await at("another");
+    await userEvent.click(await page.findByRole("switch", { name: MINE.turn(report.title) }));
+    expect(await page.findByText(/changed in another window/)).toBeTruthy();
+    cleanup();
+    expect(await (await at("ai_off")).findByText(MINE.off)).toBeTruthy();
+  });
+  it("is not there for whoever may not ask", async () => {
+    serve("reads");
+    open("/reports");
+    await screen.findByRole("heading", { name: "Reports" });
+    expect(screen.queryByRole("tab", { name: MINE.tab })).toBeNull();
+  });
+  it("the bell says that a report is ready and what is new in an alert", () => {
+    const by = { id: 1, fullName: "Ann", photo: null };
+    const n = { id: 1, at: "2026-12-21T07:00:00Z", read: false, by, task: null };
+    expect(saysOfNotice({ ...n, kind: "paper", of: { title: "Missing", paper: "x", files: ["excel", "pdf"], rows: 2, cutoff: "2026-12-21" } }, format)).toEqual({ title: "“Missing” is ready", body: "Excel and PDF, from the files of 21 Dec 2026.", href: "/reports/mine" });
+    expect(saysOfNotice({ ...n, kind: "alert", of: { title: "Worse", new: 5, all: 9, names: ["A", "B", "C"], cutoff: "2026-12-21", table: "changed_orders" } }, format)).toEqual({ title: "Worse: 5 new", body: "A, B, C, 2 more. 9 in all, from the files of 21 Dec 2026.", href: "/orders?view=all" });
   });
 });

@@ -1,19 +1,40 @@
 /** The assistant: a conversation, and its settings. The page asks again and again until the answer is there. */
 import type { Role } from "./accounts";
-import { get, read, send } from "./call";
+import { download, get, read, send } from "./call";
+import type { KeptState } from "./views";
 
-/** What Nexus puts in the place of one symbol of an answer: a figure, a name, or a chart. */
+/** What Nexus puts in the place of one symbol of an answer: a figure, a name, a chart, or one of `Shown`. */
 export type Put =
   | { value: number | string | null; kind: "number" | "date" | "month" | "text"; unit: string; of: string; set?: string; without?: number }
   | { kind: "material" | "order" | "supplier" | "po" | "transfer" | "sec" | "person"; label: string; name?: string; uom?: string }
-  | Drawn;
+  | Drawn
+  | Shown;
+export type FileKind = "excel" | "pdf";
+/** What stands under the words: a file that was made, something that waits for a press, a page to open, a message to copy. */
+export type Shown =
+  | { what: "paper"; paper: string; title: string; files: FileKind[]; rows: number; parts: string[] }
+  | { what: "proposal"; act: "report" | "alert" | "task" | "view"; title: string; says: { field: string; after: string }[] }
+  /** `page`: as `KeptView.page` has it. `left`: what of the rows the page cannot filter by, in words. */
+  | { what: "page"; title: string; page: string; state: KeptState; left: string[] }
+  | { what: "message"; title: string; to: string; text: string };
+/** What became of a proposal. `no`: it was laid aside. */
+export interface Did {
+  at: string;
+  no?: true;
+  task?: number;
+  regular?: number;
+  view?: string;
+}
 export interface Drawn {
   title: string;
   kind: "bars" | "stacked" | "line";
   unit: string;
   labels: (string | number | null)[];
   labelKind: "text" | "number" | "date" | "month";
-  series: { name: string; values: (number | null)[] }[];
+  /** `id`: the column. `look`: what a colour says, by the meaning of the column; `looks` of a drawing: of each label. */
+  series: { id?: string; name: string; values: (number | null)[]; look?: string }[];
+  by?: string;
+  looks?: (string | null)[] | null;
   about: string;
   /** The rows it was drawn from: a symbol. */
   set: string;
@@ -47,6 +68,8 @@ export interface Asked {
   /** Why there is no answer: a key of `WHY` in words/ai. */
   why: string;
   good: boolean | null;
+  /** By the symbol of the proposal. */
+  did: Record<string, Did>;
 }
 export interface Talked {
   key: string;
@@ -74,6 +97,47 @@ export const talk = (key: string) => get<Talked>(`/api/ai/talks/${key}`);
 export const ask = (key: string, question: string, place: Place | null, of?: string) => post<Talked>("/api/ai/ask", { key, question, place, talk: of });
 export const stop = (key: string) => post<Talked>("/api/ai/stop", { key });
 export const rate = (key: string, good: boolean) => post<Talked>("/api/ai/rate", { key, good });
+/** The press under a proposal: carried out, or laid aside. A second press does nothing more. */
+export const carryOut = (key: string, symbol: string, yes: boolean) => post<Talked>("/api/ai/do", { key, symbol, yes });
+export const takePaper = (paper: string, of: FileKind) => download(`/api/ai/papers/${paper}.${of === "excel" ? "xlsx" : "pdf"}`, null, `Nexus.${of === "excel" ? "xlsx" : "pdf"}`);
+
+/** A report or an alert that comes by itself. */
+export interface Regular {
+  id: number;
+  kind: "report" | "alert";
+  title: string;
+  /** Its parts, or its condition, in words. */
+  what: string;
+  /** 0 is Monday. None: after every new plan. */
+  days: number[];
+  /** “07:00”, in the time of the plant. */
+  hour: string | null;
+  on: boolean;
+  files: FileKind[];
+  next: string | null;
+  lastAt: string | null;
+  /** What came of it then: a key of `LAST` in words/ai. */
+  last: "" | "sent" | "quiet" | "no_plan" | "not_allowed" | "failed";
+  version: number;
+}
+export interface MadePaper {
+  key: string;
+  title: string;
+  at: string;
+  /** The day of the files of Odoo it speaks of. */
+  cutoff: string;
+  rows: number;
+  files: FileKind[];
+}
+export interface Mine {
+  /** What makes them runs on the server. */
+  there: boolean;
+  regulars: Regular[];
+  papers: MadePaper[];
+}
+export const mine = () => get<Mine>("/api/ai/mine");
+export type RegularChange = { on: boolean } | { days: number[]; hour: string | null } | { remove: true };
+export const changeRegular = ({ id, version }: Regular, to: RegularChange) => post<Mine>(`/api/ai/regulars/${id}`, { version, ...to });
 
 export interface AiPerson {
   id: number;

@@ -1,7 +1,7 @@
 /** From what the server keeps of a conversation to what is drawn of it: every figure and every name is put in here. */
 import type { Format } from "hadi-ui";
 import { to } from "./addresses";
-import type { Answered, Asked, Drawn, From, Place, Put } from "./api/ai";
+import type { Answered, Asked, Drawn, From, Place, Put, Shown } from "./api/ai";
 import { quantity } from "./quantity";
 import { rangeOf } from "./range";
 import { AI } from "./words/ai";
@@ -13,7 +13,8 @@ const apart = (said: string) => `\u2066${said}\u2069`;
 /** Nothing in a name is read as a sign of the text around it. */
 const asWords = (said: string) => said.replace(/\[/g, "(").replace(/\]/g, ")").replace(/\|/g, "/").replace(/[*`]/g, "");
 
-export const isDrawn = (x: Put): x is Drawn => "series" in x;
+const isDrawn = (x: Put): x is Drawn => "series" in x;
+const isShown = (x: Put): x is Shown => "what" in x;
 
 /** The page on which a name is opened. A person and what has no page of its own have none. */
 function pageOf(x: Extract<Put, { label: string }>): string | null {
@@ -50,7 +51,7 @@ export function filled({ text, places }: Pick<Answered, "text" | "places">, form
   const turns = ARABIC.test(text) ? apart : (said: string) => said;
   const said = text.replace(SYMBOL, (_, symbol: string, name?: string) => {
     const x = places[symbol];
-    if (!x || isDrawn(x)) return "";
+    if (!x || isDrawn(x) || isShown(x)) return "";
     if (!("label" in x)) return turns(figure(x, format));
     if (name) return turns(asWords(x.name ?? x.label));
     const href = pageOf(x);
@@ -59,18 +60,18 @@ export function filled({ text, places }: Pick<Answered, "text" | "places">, form
   return said.replace(/\*\*(.+?)\*\*/g, (_, inner: string) => boldBesideLinks(inner)).replace(/\n{3,}/g, "\n\n").trim();
 }
 
-/** What is drawn of an answer, in its order. */
-export const drawn = ({ text, places }: Pick<Answered, "text" | "places">): Drawn[] =>
+/** What stands under the words of an answer, in its order: charts, files, proposals, pages and messages. */
+export const beneath = ({ text, places }: Pick<Answered, "text" | "places">): { symbol: string; of: Drawn | Shown }[] =>
   [...new Set([...text.matchAll(SYMBOL)].map((m) => m[1]!))].flatMap((symbol) => {
-    const x = places[symbol];
-    return x && isDrawn(x) ? [x] : [];
+    const of = places[symbol];
+    return of && (isDrawn(of) || isShown(of)) ? [{ symbol, of }] : [];
   });
 
 /** The page the figures were read on, for the same months. */
 export function sourceOf({ table, page, shown, months, start }: From) {
   if (table === "order") return { label: shown, note: "", href: to.order(shown) };
-  const at = start ? rangeOf(start, months) : months;
-  return { label: page, note: shown, href: table === "materials" ? to.materials({ months: at }) : to.report(table, { months: at }) };
+  if (table === "what_if") return { label: page, note: shown };
+  return { label: page, note: shown, href: to.table(table, start ? rangeOf(start, months) : months) };
 }
 
 /** Behind “You: ” an Arabic question would be read from the left. */

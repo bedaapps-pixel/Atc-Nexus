@@ -1,17 +1,24 @@
 /** The assistant in place of the server: it says what the real one said (ai.ts), to whatever is asked, after a moment. */
-import type { AiSettings, Asked, Opening, Talked } from "../api/ai";
+import type { AiSettings, Asked, Mine, Opening, Talked } from "../api/ai";
 import { aiAnswers as real } from "./ai";
 
 type Said = [number, unknown];
 /** So many readings until the answer is there, and what it does at each. */
 const MEANWHILE = ["", "Looking for it", "Looking at it"];
 
+const answerTo = (question: string): Asked["answer"] => {
+  const { report, alert, task, message } = real.makes as unknown as Record<"report" | "alert" | "task" | "message", Asked>;
+  const one = /excel|pdf|every/i.test(question) ? report : /tell me when/i.test(question) ? alert : /task/i.test(question) ? task : /^write/i.test(question) ? message : null;
+  return (one ?? (real.answers[/month|chart|شهر|شارت/i.test(question) ? 2 : /[\u0600-\u06ff]/.test(question) ? 1 : 0] as unknown as Asked)).answer;
+};
 export class Assistant {
   private asks: (Asked & { read: number })[] = [];
   private settings: AiSettings = structuredClone(real.settings);
   private refused = false;
+  private mine: Mine = structuredClone(real.mine);
   constructor(private readonly is: "" | "off" | "day" | "fails", private readonly another: boolean) {
     if (is === "off") this.settings = { ...this.settings, there: false, trouble: "none" };
+    if (is === "off") this.mine = { there: false, regulars: [], papers: [] };
   }
 
   /** Null: it is none of these addresses. */
@@ -22,6 +29,10 @@ export class Assistant {
     const one = this.asks.find((x) => x.key === body.key);
     if (path === "/api/ai/stop" && one) return (one.state = "stopped"), (one.doing = ""), [200, this.talk()];
     if (path === "/api/ai/rate" && one) return (one.good = body.good as boolean), [200, this.talk()];
+    if (path === "/api/ai/do" && one) return (one.did = { ...one.did, [body.symbol as string]: this.did(one, !!body.yes) }), [200, this.talk()];
+    if (path === "/api/ai/mine") return [200, this.mine];
+    const regular = /^\/api\/ai\/regulars\/(\d+)$/.exec(path);
+    if (regular) return this.changeRegular(Number(regular[1]), body);
     if (path === "/api/ai/settings") return "version" in body ? this.change(body as { version: number; month: number | null; day: number | null }) : [200, this.settings];
     const person = /^\/api\/ai\/people\/(\d+)$/.exec(path);
     if (person) {
@@ -48,11 +59,27 @@ export class Assistant {
       if (last.read < MEANWHILE.length) Object.assign(last, { state: "working", doing: MEANWHILE[last.read++] });
       else if (this.is === "fails") Object.assign(last, { state: "failed", why: real.failed.asks[0]!.why, doing: "" });
       else {
-        const which = /month|chart|شهر|شارت/i.test(last.question) ? 2 : /[\u0600-\u06ff]/.test(last.question) ? 1 : 0;
-        Object.assign(last, { state: "done", doing: "", answer: real.answers[which]!.answer });
+        Object.assign(last, { state: "done", doing: "", answer: answerTo(last.question) });
       }
     }
     return this.talk();
+  }
+  private did(one: Asked, yes: boolean) {
+    const at = "2026-12-21T06:09:00Z";
+    if (!yes) return { at, no: true as const };
+    const [report, alert] = real.did;
+    return one.answer?.text === real.makes.task.answer.text ? { at, task: 1 } : one.answer?.text === real.makes.alert.answer.text ? alert!.p1! : report!.p1!;
+  }
+  private changeRegular(id: number, { version, remove, ...to }: Record<string, unknown>): Said {
+    const of = this.mine.regulars.find((r) => r.id === id);
+    if (!of) return [404, { code: "gone", message: "This is not there any more: it was removed in another window." }];
+    if (this.another && !this.refused) {
+      this.refused = true;
+      of.version += 1;
+    }
+    if (of.version !== version) return [409, { code: "changed", message: "This was changed in another window. Look at it as it is now." }];
+    this.mine = { ...this.mine, regulars: this.mine.regulars.flatMap((r) => (r.id !== id ? [r] : remove ? [] : [{ ...r, ...to, version: r.version + 1 }])) };
+    return [200, this.mine];
   }
   private change({ version, month, day }: { version: number; month: number | null; day: number | null }): Said {
     if (this.another && !this.refused) {

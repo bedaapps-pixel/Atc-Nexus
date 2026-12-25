@@ -1,7 +1,7 @@
 /** The conversation with the assistant, for the frame: it goes on while the person opens other pages, and with its panel closed. */
 import { useEffect, useEffectEvent, useState } from "react";
 import { isOpen } from "./ai";
-import { ask, opening, rate, stop, talk as read, type Closed, type Opening, type Place, type Talked } from "./api/ai";
+import { ask, carryOut, opening, rate, stop, talk as read, type Closed, type Opening, type Place, type Talked } from "./api/ai";
 import { ApiError } from "./api/call";
 import { useWhileSeen } from "./hooks";
 
@@ -30,6 +30,8 @@ export interface Asking {
   stop: () => void;
   begin: () => void;
   rate: (key: string, good: boolean) => void;
+  /** The press under a proposal. It fails with what the server said. */
+  press: (key: string, symbol: string, yes: boolean) => Promise<void>;
 }
 
 export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
@@ -57,11 +59,12 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const first = useEffectEvent(begins);
   useEffect(() => { if (shown) first(); }, [shown]);
 
+  const isNow = (now: Talked) => setTalk((before) => (before?.key === now.key ? now : before));
   const look = () => {
     if (!talk) return;
     read(talk.key).then(
       (now) => {
-        setTalk((before) => (before?.key === now.key ? now : before));
+        isNow(now);
         // What it cost can have closed it for the next question.
         if (!isOpen(now.asks.at(-1))) begins();
       },
@@ -99,6 +102,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     },
     stop: () => { if (last && answering) stop(last.key).then(setTalk, stopped); },
     begin: () => { setTalk(null); setSending(null); },
-    rate: (key, good) => void rate(key, good).then((now) => setTalk((before) => (before?.key === now.key ? now : before)), stopped),
+    rate: (key, good) => void rate(key, good).then(isNow, stopped),
+    press: (key, symbol, yes) => carryOut(key, symbol, yes).then(isNow, (e: unknown) => { throw stopped(e); }),
   };
 }
