@@ -1,5 +1,6 @@
 /** The conversation with the assistant, for the frame: it goes on while the person opens other pages, and with its panel closed. */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Thing } from "./addresses";
 import { isOpen } from "./ai";
 import { ask, carryOut, opening, rate, stop, talk as read, type Closed, type Place, type Talked } from "./api/ai";
 import { ApiError } from "./api/call";
@@ -17,9 +18,18 @@ export interface Sending {
   /** Empty: it is on its way. */
   fault: string;
 }
+/** What the person pointed at on a page: `at` is the address of that page, and `press` tells two presses apart. */
+export interface Pointed {
+  of: Thing;
+  at: string;
+  press: number;
+}
 export interface Asking {
   open: boolean;
   onOpen: (open: boolean) => void;
+  pointed: Pointed | null;
+  /** Opens the panel, about this one. Null: about the page. */
+  about: (of: Thing | null, at: string) => void;
   talk: Talked | null;
   sending: Sending | null;
   busy: boolean;
@@ -36,6 +46,7 @@ export interface Asking {
 
 export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const [open, setOpen] = useState(false);
+  const [pointed, setPointed] = useState<Pointed | null>(null);
   const [talk, setTalk] = useState<Talked | null>(null);
   const [closed, setClosed] = useState("");
   const [sending, setSending] = useState<Sending | null>(null);
@@ -92,6 +103,11 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   return {
     open: shown,
     onOpen: setOpen,
+    pointed,
+    about: (of, at) => {
+      setPointed((before) => of && { of, at, press: (before?.press ?? 0) + 1 });
+      setOpen(true);
+    },
     talk,
     sending,
     busy: answering || (!!sending && !sending.fault),

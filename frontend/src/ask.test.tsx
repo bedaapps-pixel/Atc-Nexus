@@ -1,5 +1,5 @@
 /** Ask AI: what is made of an answer, the panel beside the pages, and its settings. The answers are those of the server (made/ai.ts). */
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFormat } from "hadi-ui";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -13,6 +13,7 @@ import { pretend, type Scene } from "./made/server";
 import { AI_SETTINGS, AI_STATE, FIRST, LAST, MINE, SHOWS, WHEN, WHY } from "./words/ai";
 import { AI } from "./words/ask";
 import { saysOfNotice } from "./words/notices";
+import { OFF } from "./words/ring";
 
 const format = createFormat("en-GB", "latn");
 let asked: { url: string; body?: Record<string, unknown> }[] = [];
@@ -73,6 +74,8 @@ describe("an answer", () => {
   });
   it("knows what is open on the page", () => {
     expect(placeOf("/materials", "?open=GL-0100%7CPC")).toEqual({ place: { page: "materials", kind: "material", id: "GL-0100|PC" }, label: "GL-0100" });
+    expect(placeOf("/procurement", "?view=material&open=GL-0100%7CPC")).toEqual({ place: { page: "procurement", kind: "material", id: "GL-0100|PC" }, label: "GL-0100" });
+    expect(placeOf("/shortages", "", { kind: "supplier", key: "supplier:Norrvik Steel" })).toEqual({ place: { page: "shortages", kind: "supplier", id: "supplier:Norrvik Steel" }, label: "Norrvik Steel" });
     expect(placeOf("/settings", "?open=add")).toEqual({ place: { page: "settings" }, label: null });
   });
 });
@@ -97,6 +100,36 @@ describe("the panel", () => {
     await waitFor(() => expect(posted("/api/ai/ask")[1]).toMatchObject({ talk: aiAnswers.waiting.key }));
     await userEvent.keyboard("{Control>}i{/Control}");
     await waitFor(() => expect(screen.queryByRole("complementary", { name: AI.name })).toBeNull());
+  });
+  it("opens from the ring about what the pointer was on, until another page is open", async () => {
+    serve();
+    const router = open("/orders?view=late");
+    const [first, second] = await screen.findAllByRole("button", { name: /P\/MO\/\d+$/ }, { timeout: 20_000 });
+    await screen.findByRole("button", { name: /^Actions/ }, { timeout: 20_000 }); // the ring comes after the page
+    const ask = async (row: HTMLElement) => {
+      row.focus();
+      await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+      fireEvent.click(await screen.findByRole("menuitem", { name: /^Ask AI/ }), { detail: 0 });
+      return within(await panel());
+    };
+    const ref = (row: HTMLElement) => /P\/MO\/\d+/.exec(row.textContent!)![0];
+    const side = await ask(first!);
+    expect(side.getByText(FIRST.order![0]!)).toBeTruthy();
+    expect(posted("/api/ai/ask")).toHaveLength(0);
+    await ask(second!);
+    await say("Why?");
+    await waitFor(() => expect(posted("/api/ai/ask")[0]).toMatchObject({ place: { page: "orders", kind: "order", id: ref(second!) } }));
+    await side.findByRole("link", { name: "Norrvik Steel" }, { timeout: 9000 });
+    await router.navigate("/shortages");
+    await say("And here?");
+    await waitFor(() => expect(posted("/api/ai/ask")[1]!.place).toEqual({ page: "shortages" }));
+  }, 30_000);
+  it("is grey in the ring of whoever may not ask", async () => {
+    serve("reads");
+    open("/shortages");
+    await userEvent.click(await screen.findByRole("button", { name: /^Actions/ }));
+    const piece = await screen.findByRole("menuitem", { name: `Ask AI. ${OFF.ask}` });
+    expect(piece.getAttribute("aria-disabled")).toBe("true");
   });
   it("can be stopped", async () => {
     serve();

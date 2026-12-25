@@ -1,9 +1,10 @@
 /** From what the server keeps of a conversation to what is drawn of it: every figure and every name is put in here. */
 import type { Format } from "hadi-ui";
-import { to } from "./addresses";
+import { opened, to, type Thing } from "./addresses";
 import type { Answered, Asked, Drawn, From, Place, Put, Shown } from "./api/ai";
 import { quantity } from "./quantity";
 import { rangeOf } from "./range";
+import { nameOf } from "./ring/things";
 import { AI } from "./words/ask";
 
 const SYMBOL = /\[\[\s*([a-zA-Z]{1,2}\d+)(\.name)?\s*\]\]/g;
@@ -83,13 +84,12 @@ export const question = (said: string) => (ARABIC.test(said) ? `\u2067${said}\u2
 
 export const isOpen = (x: Asked | undefined) => x?.state === "waiting" || x?.state === "working";
 
-const PAGES: Record<string, string> = { "/orders": "order", "/materials": "material", "/plan": "material", "/procurement": "supplier" };
-/** What stands on the page: the page itself, and the order, material or supplier whose panel is open. `label`: what the person knows it by. */
-export function placeOf(pathname: string, search: string): { place: Place; label: string | null } {
+/**
+ * What a question is about: the page, and the order, material or supplier that was pointed at, else the one whose panel
+ * is open. `label`: what the person knows it by.
+ */
+export function placeOf(pathname: string, search: string, pointed?: Thing): { place: Place; label: string | null } {
   const page = pathname.split("/")[1] ?? "";
-  const open = new URLSearchParams(search).get("open");
-  const kind = PAGES[pathname] as Place["kind"];
-  if (!open || !kind) return { place: { page }, label: null };
-  const label = kind === "material" ? open.slice(0, open.lastIndexOf("|")) : kind === "supplier" ? open.slice(open.indexOf(":") + 1) : open;
-  return { place: { page, kind, id: open }, label };
+  const of = pointed ?? opened(pathname + search);
+  return of ? { place: { page, kind: of.kind, id: of.key }, label: nameOf(of) } : { place: { page }, label: null };
 }

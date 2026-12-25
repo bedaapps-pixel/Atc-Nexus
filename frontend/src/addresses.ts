@@ -59,7 +59,7 @@ export interface TasksAt {
 }
 type Of = { code: string; uom: string };
 /** From `code|unit`. */
-const ofKey = (key: string): Of => ({ code: key.slice(0, key.lastIndexOf("|")), uom: key.slice(key.lastIndexOf("|") + 1) });
+export const ofKey = (key: string): Of => ({ code: key.slice(0, key.lastIndexOf("|")), uom: key.slice(key.lastIndexOf("|") + 1) });
 /** Before `code|unit`: a `held` that is a material, and no key of an answer. */
 export const OF_MATERIAL = "material:";
 
@@ -125,6 +125,28 @@ export const to = {
   /** How the common tasks are done, or one of them: its `id` in words/guide.ts. */
   guide: (topic?: string) => (topic ? `/guide#${topic}` : "/guide"),
 };
+
+/** One thing that a page of Nexus opens. */
+export interface Thing {
+  kind: "order" | "material" | "supplier";
+  /** The `ref` of an order, `code|unit` of a material, the key of a supplier: as in a task (`AboutKey`). */
+  key: string;
+  /** A material that no open order asks for: it stands in a list of its own. */
+  idle?: boolean;
+}
+/** What `key` is on a page. */
+export function thingOn(pathname: string, key: string | null | undefined, idle = false): Thing | null {
+  if (!key) return null;
+  if (pathname === "/orders") return { kind: "order", key };
+  if (pathname === "/procurement" && /^(supplier|po|transfer):/.test(key)) return { kind: "supplier", key };
+  if (["/materials", "/plan", "/procurement"].includes(pathname) && key.includes("|")) return { kind: "material", key, ...(idle && { idle }) };
+  return null;
+}
+/** What an address made by `to` opens: `order`, `supplier`, `material`, `idle`, `plan`, and `about` of these. */
+export function opened(href: string): Thing | null {
+  const { pathname, searchParams } = new URL(href, "http://nexus");
+  return thingOn(pathname, searchParams.get("open"), searchParams.get("view") === "idle");
+}
 
 /** What each new page waits for. The pages themselves, in their order, stand in App.tsx. */
 const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan", "/orders": "orders", "/shortages": "shortages", "/procurement": "procurement", "/reports": "reports", "/reports/": "reports", "/reports/mine": "assistant", "/tasks": "team", "/settings": "settings", "/settings/rules": "settings", "/data/twice": "twice", "/account": "team", "/settings/accounts": "team", "/settings/rights": "team", "/settings/assistant": "assistant", "/settings/activity": "team", "/settings/errors": "team", "/guide": "team" };

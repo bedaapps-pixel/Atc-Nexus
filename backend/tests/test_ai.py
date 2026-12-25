@@ -484,8 +484,10 @@ def test_people_are_hidden_by_any_word_of_their_name_also_when_they_left(c, here
         ("ما المواد الناقصة على الطلب؟", None), ("Shortages in May 2027, and which one is late", None),
         ("أي شركة متأخرة؟", None), ("What comes from Egypt?", None),
         ("للنجار ولمحمد والنجار", "للU1 ولU2 وU1"), ("ولشركة النور للتجارة، وللنور", "ولS1، وللS1"),
-        ("RM-\u061c0147 and Mu\u0308ller", "M1 and U1"), ("RM-0147-B, RM-0147-RM-0148.", "M1, M2-M3."),
-        ("RM-0147. Then", "M1. Then"),
+        ("RM-\u061c0147 and Mu\u0308ller", "M1 and U1"), ("RM-0147-B, rm-0147-RM-0148.", "M1, M2-M3."),
+        ("RM-0147. Then", "M1. Then"), ("RM-0147-P and rm-0147-b", "M1 and M2"), ("RM-0147.IS", "M1.IS"),
+        ("Is Al Nur late? And Nur?", "Is S1 late? And Nur?"), ("ماذا قال حسن على الطلب", "ماذا قال U1 على الطلب"),
+        ("ask Grant to grant it", "ask U1 to grant it"),
     ],
 )  # fmt: skip
 def test_an_everyday_word_is_no_name_and_a_name_is_none_of_them(c, said, goes_out):
@@ -493,10 +495,14 @@ def test_an_everyday_word_is_no_name_and_a_name_is_none_of_them(c, said, goes_ou
     use(
         [order(SECRET_ORDER, CUTOFF + timedelta(days=3), line(8, SECRET_CODE), line(2, "RM-0148"))],
         [stock(0, 0, 9, SECRET_CODE)],
-        [by(receipt(4, day, SECRET_CODE), "شركة النور للتجارة"), by(receipt(3, day, SECRET_CODE), "Egypt Cables")],
+        [
+            by(receipt(4, day, SECRET_CODE), "شركة النور للتجارة"),
+            by(receipt(3, day, SECRET_CODE), "Egypt Cables"),
+            by(receipt(1, day, SECRET_CODE), "Al Nur Trading"),
+        ],
     )
     Receipt.objects.update(country="Egypt")
-    for i, full in enumerate(("علي النجار", "محمد حسن", "May Adel", "Eng One", "Anna M\u00fcller")):
+    for i, full in enumerate(("علي النجار", "محمد حسن", "Grant", "May Adel", "Eng One", "Anna M\u00fcller")):
         User.objects.create_user(f"u{i}", password=PASSWORD, first_name=full)
     _of_plan.cache_clear()
     ledger = Ledger()
@@ -520,7 +526,14 @@ def test_a_supplier_whose_first_word_another_has_too_is_hidden_and_asked_for(c):
 
 
 @pytest.mark.parametrize(
-    "link", ["[here](https://e.example/?q=[[S1]])", "https://e.example", "www.e.example", "![](x)"]
+    "link",
+    [
+        "[here](https://e.example/?q=[[S1]])",
+        "https://e.example",
+        "www.e.example",
+        "![](x)",
+        "[Open][[c1]](https:[[c1]]//e.example/[[S1]])",
+    ],
 )
 def test_an_answer_leads_nobody_out_of_nexus(c, here, link):
     x = ask(c, made=Made(says(f"Look at {link}"), says(link), says(link)))["asks"][-1]
