@@ -95,6 +95,26 @@ def test_the_rows_over_dates_and_the_earlier_plans(two):
     assert plans[3]["at"] == {"view": "plans", "months": "3"} and plans[1]["at"].keys() == {"sec"}
 
 
+def test_a_view_that_is_not_known_here_is_named_to_the_page(two):
+    """The page as the person has it can stand on a view without this filter: the page passes over the step there."""
+    d = desk()
+    knows(d)
+    mine = lambda page, *then: runs(desk(), step("open", page, "as_it_is"), *then)[1:]  # noqa: E731
+    [plans] = mine("shortages", step("filter", "view", "plans"))
+    assert plans["label"] == "View: Earlier plans"
+    assert {k: v for k, v in plans["at"].items() if v} == {"view": "plans"}
+    assert {"group", "sec", "action", "moved", "plan"} <= plans["at"].keys()
+    [now] = mine("shortages", step("filter", "view", "now"))
+    assert now["label"] == "View: This plan" and now["at"] == {"moved": "", "plan": "", "view": ""}
+    assert mine("shortages", step("filter", "action", "purchase"))[0]["unfit"] == ["plans"]
+    assert mine("overview", step("filter", "group", "none"))[0]["unfit"] == ["mine"]
+    assert mine("materials", step("filter", "show_as", "map"))[0]["unfit"] == ["idle"]
+    assert mine("materials", step("months", "", "3"))[0]["unfit"] == ["idle"]
+    assert "unfit" not in mine("shortages", step("filter", "search", "PB"))[0]
+    assert "unfit" not in mine("shortages", step("filter", "view", "now"), step("filter", "action", "purchase"))[1]
+    assert "unfit" not in runs(desk(), step("open", "shortages"), step("filter", "action", "purchase"))[1]
+
+
 def test_every_filter_of_every_page_stands_where_its_address_has_it(two):
     """What a kept view may hold of a page is what its address takes: a filter with another name would do nothing."""
     d = desk()

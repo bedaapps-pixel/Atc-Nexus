@@ -32,6 +32,7 @@ export const RUN = {
   saved: "It is saved, by your press.",
   nothing: "Nothing was done.",
   stays: "The page stays as it is now. Nothing was changed for anybody.",
+  unfit: (filter: string) => `The view that is open does not have “${filter}”, so that step was passed over.`,
   passed: (head: string) => `The list cannot be sorted by “${head}” as this screen shows it, so that step was passed over.`,
   wrote: "You wrote why yourself, so your words stay.",
   /** Why it stopped. */

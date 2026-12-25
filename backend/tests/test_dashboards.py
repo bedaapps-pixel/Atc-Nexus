@@ -339,6 +339,36 @@ def test_a_card_that_is_taken_back_keeps_what_it_asks_of_an_excluded_material(c,
     assert dashboards.of(user())["rows"][0]["cards"][0]["of"] == asked
 
 
+def test_undo_by_hand_brings_back_what_the_page_could_not(c, monkeypatch):
+    """A card that is taken off by hand, or that asks something else by now: the page only knows it with its words
+    covered, or it asks what this version cannot ask any more."""
+    about = lambda code: {"query": Query("readiness", show=("ref",), where=(("product", "contains", (code,)),)).kept(),  # noqa: E731
+                          "labels": "", "values": [], "split": ""}  # fmt: skip
+    old = about("RM-01") | {"query": {**about("RM-01")["query"], "table": "moon"}}
+    keep(c, rows=[row(card("x", of=about("RM-01"), kind="list", title="About RM-01")), row(card("y"))])
+    dashboards.change(user(), "x", {"of": about("RM-02"), "title": "RM-02"}, "one")
+    monkeypatch.setattr(dashboards, "_names_left", lambda: lambda said: unnamed_rows(said, "RM-01"))
+    now = read(c)
+    before = now["past"][0]["rows"]
+    keep(c, rows=before, slicers=[], version=now["version"])
+    assert dashboards.of(user())["rows"][0]["cards"][0]["of"] == about("RM-01")
+    # Taken off by hand, something else is done, and then Undo twice.
+    keep(c, rows=before[1:], slicers=[], version=now["version"] + 1)
+    keep(c, rows=before[1:], slicers=["state"], version=now["version"] + 2)
+    assert "RM-01" not in str(read(c))
+    keep(c, rows=before, slicers=[], version=now["version"] + 3)
+    there = dashboards.of(user())["rows"][0]["cards"][0]
+    assert there["of"] == about("RM-01") and there["title"] == "About RM-01"
+    # What nobody can ask any more comes back as it was too.
+    mine = Dashboard.objects.get(user=user())
+    mine.rows = [row(card("z", of=old, kind="list")), row(card("y"))]
+    mine.save()
+    rows = read(c)["rows"]
+    keep(c, rows=rows[1:], slicers=[], version=mine.version)
+    keep(c, rows=rows, slicers=[], version=mine.version + 1)
+    assert dashboards.of(user())["rows"][0]["cards"][0]["of"] == old
+
+
 def unnamed_rows(said, code):
     return json.loads(json.dumps(said).replace(code, unnamed.SAID))
 
@@ -351,6 +381,11 @@ def test_showing_it_on_and_off_does_not_fill_the_activity(c, monkeypatch):
     show(c, ann.pk)
     show(c, version=2)
     assert show(c, ann.pk, version=3, status=429)["code"] == "too_many" and read(c)["shownTo"] == []
+    # To take it back is never too often.
+    monkeypatch.setattr(web, "DONE_MOST", 99)
+    show(c, ann.pk, version=3)
+    monkeypatch.setattr(web, "DONE_MOST", 1)
+    assert show(c, version=4)["shownTo"] == []
 
 
 def test_a_save_reads_the_excluded_materials_once_for_all_its_cards(c, monkeypatch):

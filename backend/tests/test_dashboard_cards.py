@@ -495,3 +495,15 @@ def test_a_full_dashboard_reads_the_plan_once(c):
     with CaptureQueriesContext(connection) as all_:
         look(c, *many)
     assert len(all_) == len(one_)
+
+
+def test_a_slicer_of_months_leaves_no_zero_for_the_others(c):
+    """December has orders, so a 0 there beside the chosen January would be a wrong figure."""
+    plan_of_four()
+    [every] = look(c, ("starts", "bars"))["cards"]
+    assert len(every["chart"]["labels"]) > 6
+    [one] = look(c, ("starts", "bars"), slicers={"month": ["2027-01"]})["cards"]
+    assert one["chart"]["labels"] == ["2027-01-01"]
+    # Another slicer says nothing of the months, so each stands there.
+    [group] = look(c, ("starts", "bars"), slicers={"group": ["BB"]})["cards"]
+    assert group["chart"]["labels"] == every["chart"]["labels"]

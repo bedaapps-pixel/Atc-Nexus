@@ -279,7 +279,7 @@ PAGES: dict[str, Page] = {
     ), months=True, files=True),
     "shortages": Page("/shortages", "Shortage Analysis", (
         Choice("view", "View", _words(now="This plan", plans="Earlier plans"), "now or plans",
-               ends=("group", "sec", "action", "moved", "plan"), usual="now"),
+               ends=("moved", "plan"), usual="now"),
         SEARCH, CATEGORY, replace(GROUP, ends=("sec",)), SEC,
         Choice("action", "Action", _words(**ACTIONS, data="Data Issue"), f"{', '.join(ACTIONS)} or data"),
     ), _heads(
@@ -519,18 +519,34 @@ class _Walk:
             elif x not in page.by_id:  # what was chosen by a step of its own stays
                 self.at.pop(x, None)
         self.chosen(choice.at or choice.id, value)
-        if name == "view" and self.narrow:  # what the steps before chose, and this view does not have
-            for gone in (x for x in page.choices if x.id not in ("view", *self.narrow)):
-                self.at.pop(gone.at or gone.id, None)
+        if name == "view" and self.narrow:  # what was chosen before, and this view does not have
+            for gone in (x.at or x.id for x in page.choices if x.id not in ("view", *self.narrow)):
+                if self.stays:
+                    self.at[gone] = ""
+                else:
+                    self.at.pop(gone, None)
         label = f"{choice.label}: {words}" if words else choice.label
         label += ", any SEC item" if any_sec else ""
-        self.put("filter", label if said else f"Without the filter {choice.label}", control=choice.label, chosen=words)
+        label = label if said else f"Without the filter {choice.label}"
+        self.put("filter", label, control=choice.label, chosen=words, **self._unfit(name))
+
+    def _unfit(self, name: str) -> dict[str, Any]:
+        """On a page that is taken as the person has it nobody knows here which view is open: those that do not have
+        this filter, for the page to pass over the step there. Empty: it can be done in each."""
+        if not self.stays or name == "view" or "view" in self.at:
+            return {}
+        views = [v for (page, v), has in NARROW.items() if page == self.page and name not in has]
+        if (self.page, name) == ("overview", "group"):
+            views.append("mine")
+        return {"unfit": views} if views else {}
 
     def sort(self, x: Mapping[str, Any]) -> None:
         page, column = self.here(), _one(x)
         if column in page.sorts and self.at.get("show"):
             raise Refused("A drawing has no heads to sort by. Sort the list first, then show it so: its order stays.")
-        if column not in page.sorts or self.narrow:
+        if column in page.sorts and self.narrow:
+            raise Refused(f"This view of {page.label} keeps its order. Open another view, or tell the person so.")
+        if column not in page.sorts:
             there = f"It sorts by: {', '.join(page.sorts)}." if page.sorts else "Nexus keeps its order, on purpose."
             raise Refused(f"{page.label} cannot be sorted by “{column}”. {there}")
         if x["to"] not in ("up", "down"):
@@ -557,7 +573,9 @@ class _Walk:
             raise Refused("Overview shows 1, 3 or 6 months, or a range of one's own with its first month in “on”.")
         self._period(months, start)
         since = f" from {_month(self.desk, start)[1]}" if start else ""
-        self.put("filter", f"Show {months} {'month' if months == 1 else 'months'}{since}", control="Period")
+        bare = [v for page, v in BARE if page == self.page and self.stays and "view" not in self.at]
+        self.put("filter", f"Show {months} {'month' if months == 1 else 'months'}{since}", control="Period",
+                 **({"unfit": bare} if bare else {}))  # fmt: skip
 
     def _until(self, start: str, months: int) -> int:
         """How many months of the files' own on reach as far as so many from `start` on."""

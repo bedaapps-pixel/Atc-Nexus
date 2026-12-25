@@ -375,13 +375,22 @@ def carry_out(user: User, ask: Ask, symbol: str, yes: bool) -> None:
     """Once: a second press finds what became of the first, also under another answer that lays the same before them
     again."""
     with transaction.atomic():
-        kept.mine(user)  # before the conversation, as everybody takes them
+        _persons(user, ask, symbol)
         ask, put = held(ask, symbol, "proposal", "This proposal is not there any more.")
         if symbol in ask.did:
             return
         if (done := _done_before(ask, symbol, put)) is None:
             done = _ACTS[put["act"]](user, put, uuid.uuid5(ask.key, symbol)) if yes else {"no": True}
         became(ask, symbol, done)
+
+
+def _persons(user: User, ask: Ask, symbol: str) -> None:
+    """Whoever presses, before the conversation as everywhere, and whoever is given the task: always in one order, so
+    that two who give each other one at the same moment do not wait for each other."""
+    put = (((ask.answer or {}).get("places") or {}).get(symbol)) or {}
+    to = (put.get("give") or {}).get("who") if put.get("act") == "task" else None
+    who = {user.pk, *([to] if isinstance(to, int) else [])}
+    list(User.objects.select_for_update(no_key=True).filter(pk__in=who).order_by("pk").values_list("pk"))
 
 
 def held(ask: Ask, symbol: str, what: str, gone: str) -> tuple[Ask, dict[str, Any]]:

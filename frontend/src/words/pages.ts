@@ -93,7 +93,7 @@ export const PAGES: Record<Route, About> = {
       part(GROUPS_OF.label, "The orders of each product group by their state, so that one sees which products are ready and which are not."),
       part(WAYS.mine, `The third view: a page of one's own, with the cards that one puts there. Each is a figure, a chart, a table or a list, and always of the plan in use. ${AI.name} puts one there when it is told what to show, such as “${BOARD.examples[0]!.toLowerCase()}”; the ready ones are put there with a press.`),
       part(BOARD.arrange, `On ${WAYS.mine}: moves the cards. ${BOARD.how} While it is on, further ready cards stand under the page. “${BOARD.done}” ends it.`),
-      part(BOARD.undo, `On ${WAYS.mine}: takes the last change back, also one that ${AI.name} made. Several can be taken back, one after the other, until the page is left.`),
+      part(BOARD.undo, `On ${WAYS.mine}: takes the last change back, also one that ${AI.name} made. Several can be taken back, one after the other. After the page was left only those of ${AI.name} can, until something is changed by hand.`),
       part(`More, at a card`, `On ${WAYS.mine}: draws it another way (${[KIND.bars, KIND.lying, KIND.line, KIND.ring, KIND.table].join(", ").toLowerCase()}, as far as its figures allow), moves it, or takes it off.`),
       part(SLICE.label, `On ${WAYS.mine}: choices over all cards at once (${Object.values(SLICER).map((x) => x.label).join(", ")}). “${SLICE.add}” puts one there while the cards are arranged. ${SLICE.missedMeans} The card then says so beside its title.`),
       part(SCREEN.button, "Shows these figures in large letters, page after page, for a television or a meeting. It is not there on a phone, for months of your own, or while your own dashboard is open."),

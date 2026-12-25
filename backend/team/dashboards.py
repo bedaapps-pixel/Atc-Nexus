@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from copy import deepcopy
 from typing import Any
@@ -74,16 +74,33 @@ def _without_excluded(value: Any) -> Any:
     return _names_left()(value)
 
 
-def _as_kept(rows: list[Row], before: list[Row]) -> list[Row]:
-    """The page sends back what it was given: a card whose words were changed on the way out (`_without_excluded`) keeps
-    its own, for the day on which the material counts again."""
-    there, left = {c["id"]: c for r in before for c in r["cards"]}, _names_left()
+def _cards_of(rows: Iterable[Row]) -> list[Card]:
+    return [c for r in rows for c in r["cards"]]
+
+
+def _as_kept(rows: list[Row], known: list[Card], left: Callable[[Any], Any]) -> list[Row]:
+    """The page sends back what it was given: a card whose words were changed on the way out (`_without_excluded`) gets
+    its own again, for the day on which the material counts again. A card may have asked several things in its time."""
 
     def own_words(card: Card) -> Card:
-        was = there.get(card["id"], {})
-        return card | {k: was[k] for k in ("of", "title") if was and card[k] == left(was[k])}
+        each = [c for c in known if c["id"] == card["id"]]
+        own = {k: next((c[k] for c in each if card[k] == left(c[k])), card[k]) for k in ("of", "title")}
+        return card | own
 
     return [r | {"cards": [own_words(c) for c in r["cards"]]} for r in rows]
+
+
+def _aside(rows: list[Row], known: list[Card], left: Callable[[Any], Any]) -> list[Card]:
+    """Of the cards that go, those that the page could not bring back by itself: their words are covered on it, or this
+    version cannot ask them any more. The newest first."""
+    stay, out = [(c["id"], c["of"], c["title"]) for c in _cards_of(rows)], []
+    for c in known:
+        if (said := (c["id"], c["of"], c["title"])) in stay:
+            continue
+        stay.append(said)
+        if left([c["of"], c["title"]]) != [c["of"], c["title"]] or not (isinstance(c["of"], str) or asks(c["of"])):
+            out.append(c)
+    return out[:CARDS_MOST]
 
 
 def _nothing() -> dict[str, Any]:
@@ -159,10 +176,11 @@ def _no_two(x: list[Any]) -> bool:
     return all(isinstance(one, str) for one in x) and len(set(x)) == len(x)
 
 
-def _held(rows: Any, slicers: Any, before: list[Row]) -> None:
-    """A dashboard as it may be, or a refusal: whoever sends it, the page or Ask AI. `before`: what stands there. A
-    question that this version of Nexus cannot ask any more may stay there, or nothing else could be changed."""
-    known = [c["of"] for r in before for c in r["cards"] if not isinstance(c["of"], str)]
+def _held(rows: Any, slicers: Any, before: list[Card]) -> None:
+    """A dashboard as it may be, or a refusal: whoever sends it, the page or Ask AI. `before`: what stands or stood
+    there. A question that this version of Nexus cannot ask any more may stay and come back, or nothing else could be
+    changed."""
+    known = [c["of"] for c in before if not isinstance(c["of"], str)]
     sound = isinstance(rows, list) and all(_is_row(r, known) for r in rows) and are_slicers(slicers)
     cards = [c["id"] for r in rows for c in r["cards"]] if sound else []
     if not sound or not _no_two(cards):
@@ -192,12 +210,23 @@ def _write(user: User, rows: list[Row], slicers: list[str], version: int, **more
 
 def keep(user: User, rows: Any, slicers: Any, version: int) -> None:
     """All of it at once. `version`: the one the page had read, so no window writes over another."""
-    _held(rows, slicers, of(user)["rows"])
+    left, known = _names_left(), _known(user)
+    _held(rows, slicers, [*known, *left(known)])  # it sends them with their words covered
     with transaction.atomic():
         mine(user)
-        now = _same(user, version)
-        before = [r for x in _past(user) for r in x["rows"]]
-        _write(user, _as_kept(rows, [*before, *now["rows"]]), slicers, version, past=[])
+        _same(user, version)
+        known = _known(user)
+        rows = _as_kept(rows, known, left)
+        _write(user, rows, slicers, version, past=[], aside=_aside(rows, known, left))
+
+
+def _known(user: User) -> list[Card]:
+    """The cards that stand there, and those that Undo can bring back, the newest first."""
+    there = Dashboard.objects.filter(user=user).first()
+    if there is None:
+        return []
+    before = [c for x in reversed(there.past) for c in _cards_of(x["rows"])]
+    return [*_cards_of(there.rows), *before, *there.aside]
 
 
 def _past(user: User) -> list[dict[str, Any]]:
@@ -218,6 +247,8 @@ def show_to(user: User, who: set[int], version: int) -> None:
             raise Stop(400, "who", "One of these people cannot sign in any more. Look at the list again.")
         if not gone and not new:
             return
+        if new:  # to take it back stays open
+            not_too_often(user.username, "dashboard_shown")
         if new and not now["rows"]:
             raise Stop(400, "empty", "There is nothing on your dashboard yet to show.")
         _write(user, now["rows"], now["slicers"], version)
@@ -246,7 +277,7 @@ def _changing(user: User, step: str) -> Iterator[dict[str, Any]]:
         before = deepcopy({"rows": now["rows"], "slicers": now["slicers"]})
         yield now
         rows = [r for r in now["rows"] if r["cards"]]
-        _held(rows, now["slicers"], before["rows"])
+        _held(rows, now["slicers"], _cards_of(before["rows"]))
         past = _past(user)
         if {"rows": rows, "slicers": now["slicers"]} != before and not (step and past and past[-1]["step"] == step):
             past = [*past, before | {"step": step}][-PAST_MOST:]
@@ -352,7 +383,6 @@ def _keep(request: HttpRequest) -> dict[str, Any]:
 def show(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     version, who = version_of(data), data.get("who")
-    not_too_often(request.user.username, "dashboard_shown")
     if not isinstance(who, list) or len(who) > SHOWN_MOST or not all(type(x) is int for x in who):
         raise Stop(400, "bad_request", UNREADABLE)
     show_to(request.user, {whole(x, "who", 1, 2**31 - 1) for x in who}, version)

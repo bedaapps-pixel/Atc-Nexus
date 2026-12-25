@@ -105,7 +105,7 @@ function Own({ keeping, others, ...props }: Props & { keeping: ReturnType<typeof
   // Once they were seen they stay read, so that Arrange opens on them.
   const [seen, setSeen] = useState(false);
   if (!seen && (empty || arrange)) setSeen(true);
-  const pictures = useLoad(seen ? `${plan} ${saidOf(reach)} gallery` : null, (signal) => look(plan, reach, { cards: GALLERY.map((of) => ({ of, kind: READY[of]!.kind })), brief: true }, signal), props.onStop);
+  const pictures = useLoad(seen ? `${plan} ${saidOf(reach)} gallery` : null, (signal) => looked(signal, () => look(plan, reach, { cards: GALLERY.map((of) => ({ of, kind: READY[of]!.kind })), brief: true }, signal)), props.onStop);
   const put = (of: string) => {
     if (cardsOf(rows).length >= CARDS_MOST) return toast(MINE.full);
     const id = crypto.randomUUID().slice(0, 8);

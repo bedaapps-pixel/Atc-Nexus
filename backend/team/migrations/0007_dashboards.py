@@ -33,6 +33,7 @@ class Migration(migrations.Migration):
                 ("version", models.PositiveIntegerField(default=1)),
                 ("at", models.DateTimeField(default=django.utils.timezone.now)),
                 ("past", models.JSONField(default=list)),
+                ("aside", models.JSONField(default=list)),
             ],
             options={
                 "abstract": False,

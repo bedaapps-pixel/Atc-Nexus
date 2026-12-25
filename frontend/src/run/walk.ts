@@ -107,8 +107,13 @@ async function carry(of: Run, step: RunStep, ground: Asks, alive: () => boolean,
   };
   switch (step.do) {
     case "open":
-    case "filter":
       return go();
+    case "filter": {
+      // The page as the person has it can stand on a view that knows nothing of this. What else was asked for can still be done.
+      if (!step.unfit?.includes(new URL(href, "http://nexus").searchParams.get("view") ?? "")) return go();
+      passes(of, RUN.unfit(step.control ?? ""));
+      return "";
+    }
     case "panel": {
       const why = await go();
       if (why !== "" || !BESIDE.includes(step.page)) return why;

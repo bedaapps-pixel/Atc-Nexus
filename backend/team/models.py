@@ -168,6 +168,8 @@ class Dashboard(OfPerson):
     # What stood there before each of the last changes of Ask AI, the newest last, so that Undo has it whenever its
     # person comes to the page. Empty again as soon as they change something there.
     past = models.JSONField(default=list)
+    # Cards that were taken off, or ask something else by now, and that the page cannot bring back by itself (R042).
+    aside = models.JSONField(default=list)
 
 
 class DashboardShown(models.Model):

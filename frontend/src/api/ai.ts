@@ -49,6 +49,8 @@ export interface RunStep {
   /** What the control is called that a person would press, and what they would choose in it. */
   control?: string;
   chosen?: string;
+  /** Views of the page that do not have this filter. */
+  unfit?: string[];
   sort?: { id: string; desc: boolean };
   form?: FormKind;
   /** `code|unit` of what is counted again, and of what is ticked. */

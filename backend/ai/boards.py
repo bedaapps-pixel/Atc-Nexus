@@ -60,12 +60,17 @@ def my_dashboard(desk: Desk, given: Mapping[str, Any]) -> str:
     return "\n".join(["The cards, in their order, each by its id:", *lines, f"Slicers over all of them: {slicers}."])
 
 
+ANOTHER = "a card of another version, which cannot be worked out any more"
+
+
 def _said(desk: Desk, card: Mapping[str, Any]) -> str:
     """A card is kept for months, and may have come from a colleague: what it is filtered by goes out as symbols also
     when no plan has it any more, and no more of its words than tell which card it is."""
     what, more = card["of"], ""
     if isinstance(what, str):
-        says = ARE.get(what, "a card of another version")
+        says = ARE.get(what, ANOTHER)
+    elif not dashboards.asks(what):
+        says = ANOTHER
     else:
         query = Query.of(what["query"])
         fields = table_of(query).by_id

@@ -18,7 +18,7 @@ The owner asked for a tab that everybody builds by words, with tables and slicer
 - `backend/ai/cards.py`: `POST /api/dashboard/look` works every card out when somebody looks, by the same questions as Ask AI (`ai/query.py`), but without the provider. Nothing of a figure is kept. `team` asks it one thing alone, whether a card can be asked at all: the only place where it knows of `ai` (D029).
 - One look has an end (`WORK_MOST`): a card that asks for more than is left is refused, and the others stand. The long report of requirements is read row by row, by one person at a time. A question that a later Nexus cannot ask any more is refused on its own card, and may stay where it is.
 - A ring is offered only where each thing counts once and none is left out, and a chart that a limit cut says how many there are. The materials cover three months where one was asked for, as on the first page.
-- **It cannot hold the server up.** One look of a person is worked out at a time, 24 cards at most. A second one waits three seconds and is then told to come again, which the page does by itself; so does a card that was refused only for the moment.
+- **It cannot hold the server up.** One look of a person is worked out at a time, 24 cards at most. A second one waits three seconds and is then told to come again, which the page does by itself. A card that was refused only for the moment comes again with its button or the next change.
 - A month in which nothing falls is 0 only between the first and the last month that the filters of the card let through.
 - `past` holds what stood there before the last changes of Ask AI, so Undo has it in any window.
 - Showing it is a change like any other: the version rises, so a window that has not heard of it neither gives nor takes.

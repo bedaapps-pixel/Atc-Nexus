@@ -379,8 +379,11 @@ class Look:
     def _every_month(self, chart: dict[str, Any], hows: Sequence[str], found: Found) -> dict[str, Any]:
         """A month in which nothing is stands there as 0, where things are counted or added up: a gap in time would
         read as if the next month followed. `where`: a card that asks for some days or months alone says nothing of the
-        others, so there only what lies between is filled; where single ones were named, or left out, nothing is."""
+        others, so there only what lies between is filled; where single ones were named, or left out, nothing is. So it
+        is under a slicer that chose some months."""
         if chart["labelKind"] != "month" or not {*hows} <= {"count", "different", "sum"}:
+            return chart
+        if "month" in self.picked and "month" not in _only(found.table, self.picked)[1]:
             return chart
         some = {
             op for f, op, _ in found.query.where if op != "known" and found.table.by_id[f].kind in ("date", "month")

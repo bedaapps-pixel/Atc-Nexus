@@ -66,7 +66,7 @@
     },
     {
      "name": "Undo",
-     "means": "On My dashboard: takes the last change back, also one that Ask AI made. Several can be taken back, one after the other, until the page is left."
+     "means": "On My dashboard: takes the last change back, also one that Ask AI made. Several can be taken back, one after the other. After the page was left only those of Ask AI can, until something is changed by hand."
     },
     {
      "name": "More, at a card",

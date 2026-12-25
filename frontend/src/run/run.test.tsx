@@ -247,6 +247,23 @@ const slowly = (way: number) => {
 };
 const ALL: Partial<RunStep> = { do: "open", at: { view: "all" } };
 
+it("a filter that the open view does not have is passed over with a word, and the address stays", async () => {
+  serve();
+  const [page, stays] = ["/shortages", true];
+  const steps = [{ do: "open", page, stays }, { do: "filter", page, stays, at: { do: "purchase" }, control: "Action", unfit: ["plans"] }] satisfies Partial<RunStep>[];
+  const { begin, where } = await plays("/shortages?view=plans", steps);
+  begin();
+  await now("done");
+  expect(Object.values(runNow()!.passed)).toEqual([RUN.unfit("Action")]);
+  expect(where()).toBe("/shortages?view=plans");
+  cleanup();
+  const other = await plays("/shortages", steps, "g8");
+  other.begin();
+  await now("done");
+  expect(Object.values(runNow()!.passed)).toEqual([]);
+  expect(other.where()).toBe("/shortages?do=purchase");
+}, 40_000);
+
 describe("a step is done only when it is", () => {
   it("the file is that of its own page, wherever the person went meanwhile", async () => {
     serve();
