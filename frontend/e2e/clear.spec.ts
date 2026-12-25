@@ -17,6 +17,14 @@ const openRowIsSeen = (page: Page) =>
     expect(row.y).toBeGreaterThanOrEqual(head.y + head.height - 1);
     expect(row.y + row.height).toBeLessThanOrEqual(list.y + list.height + 1);
   }).toPass();
+/** As a link of the pages goes there: the made-up account forgets what was set when the document begins anew. */
+const go = (page: Page, at: string) => page.evaluate((to) => { history.pushState({}, "", to); dispatchEvent(new PopStateEvent("popstate", { state: {} })); }, at);
+/** To another page and back. */
+const away = async (page: Page, back: string) => {
+  await go(page, "/reports");
+  await expect(page.locator(".hd-panel, .nx-groups")).toHaveCount(0);
+  await go(page, back);
+};
 /** From the middle of the grip, so far sideways. */
 const pull = async (page: Page, by: number) => {
   const at = (await grip(page).boundingBox())!;
@@ -37,19 +45,21 @@ test.describe("the width of a panel", () => {
     expect(usual).toBe(416);
     await pull(page, -140);
     await expect.poll(() => wide(page)).toBe(usual + 140);
-    await page.reload();
+    await away(page, OPEN);
     await expect(grip(page)).toBeVisible();
     expect(await wide(page)).toBe(usual + 140);
     await expect(grip(page)).toHaveAttribute("aria-valuenow", String(usual + 140));
     await readable(page, ".hd-beside");
     // Another page has its own.
-    await page.goto("/tasks?open=1");
-    await expect(grip(page)).toBeVisible();
+    await go(page, "/tasks?open=1");
+    await expect(page.locator(".hd-panel")).toContainText("Why does it still wait?");
     expect(await wide(page)).toBe(usual);
-    await page.goto(OPEN);
+    await go(page, OPEN);
+    await expect(page.locator(".hd-panel")).toContainText("P/MO/26003");
+    expect(await wide(page)).toBe(usual + 140);
     await grip(page).dblclick();
     await expect.poll(() => wide(page)).toBe(usual);
-    await page.reload();
+    await away(page, OPEN);
     await expect(grip(page)).toBeVisible();
     expect(await wide(page)).toBe(usual);
   });
@@ -103,8 +113,7 @@ test("the assistant beside a page is pulled too, and the page keeps its room", a
   await edge.press("End");
   await expect.poll(width).toBe(1440 - 648);
   await inside(page);
-  await page.reload();
-  if (!(await edge.isVisible())) await page.getByRole("button", { name: "Ask AI", exact: false }).first().click();
+  await go(page, "/reports");
   await expect.poll(width).toBe(1440 - 648);
   // Where it lies over the page it is pulled as well, and on a phone it has the whole screen.
   await page.setViewportSize({ width: 1100, height: 800 });
@@ -215,7 +224,7 @@ test.describe("the columns of Procurement", () => {
     const rows = page.locator(".nx-groups tbody tr:not(.nx-group)");
     const [under, over] = [(await rows.first().locator("td").nth(6).boundingBox())!, (await heads(page).nth(7).boundingBox())!];
     expect(Math.abs(under.x - over.x)).toBeLessThanOrEqual(1);
-    await page.reload();
+    await away(page, "/procurement");
     await expect.poll(() => names(page)).toEqual(now);
     await inside(page);
     await page.getByRole("button", { name: "Columns" }).click();
