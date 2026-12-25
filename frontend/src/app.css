@@ -1682,6 +1682,7 @@ a.nx-over-bar:hover {
 .nx-then dd {
   margin: 0;
   font-weight: 600;
+}
 
 /* ---------- Guide (T126): the list of the tasks beside their steps; on a phone it is folded over them ---------- */
 .nx-guide {
