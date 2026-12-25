@@ -15,6 +15,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, close_old_connections, connection, transaction
 from django.utils import timezone
 
+from ahead import reading
 from ai import provider, regular
 from ai.asker import answer
 from ai.models import KEPT_FOR, Ask, Paper, Setting, Talk
@@ -46,6 +47,7 @@ def clean_up() -> None:
     Ask.objects.filter(at__lt=now - KEPT_FOR).delete()
     Talk.objects.filter(at__lt=now - KEPT_FOR, asks=None).delete()
     Paper.objects.filter(at__lt=now - KEPT_FOR).delete()
+    reading.clean_up()
 
 
 class Assistant:
@@ -71,6 +73,8 @@ class Assistant:
         while not self.stop.is_set():
             try:
                 if one():
+                    continue
+                if reading.one(of):
                     continue
             except DatabaseError:
                 log.warning("the database did not answer as it should, trying again")

@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from planning.models import quantity
+from team.models import account
 
 
 class Learned(models.Model):
@@ -42,3 +43,59 @@ class Line(models.Model):
             models.Index(fields=["ref", "po", "code", "uom"], name="line_by_name"),
             models.Index(fields=["left"], condition=Q(left=None), name="line_still_open"),
         ]
+
+
+class Reply(models.Model):
+    """What a supplier wrote, until it is read and somebody has held it against their words. It goes after 30 days; what
+    was kept of it stays (`Promise`)."""
+
+    class State(models.TextChoices):
+        WAITING = "waiting"
+        WORKING = "working"
+        DONE = "done"
+        FAILED = "failed"
+
+    key = models.UUIDField(unique=True)  # of the press that sent it: two of them are one reply
+    user = account()
+    supplier = models.TextField()  # the key of who answers, as Procurement has it
+    source = models.TextField(blank=True)  # the name of the file. Empty: pasted
+    left_out = models.JSONField(default=list)  # what of the file was not read
+    pieces = models.JSONField()  # its sentences
+    older = models.BooleanField(default=False)  # e-mails from before stood below it, and were left out
+    at = models.DateTimeField(default=timezone.now, db_index=True)
+    state = models.CharField(max_length=7, choices=State, default=State.WAITING)
+    began_at = models.DateTimeField(null=True)
+    why = models.CharField(max_length=20, blank=True, default="")  # it failed
+    revision = models.PositiveIntegerField(default=0)  # of the plan whose deliveries it was held against
+    found = models.JSONField(default=list)  # what was read (`reading.Found`)
+    kept_by = account(null=True)
+    kept_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [  # noqa: RUF012
+            models.Index(fields=["at"], condition=Q(state__in=("waiting", "working")), name="reply_open")
+        ]
+
+
+class Promise(models.Model):
+    """What a supplier promised for a delivery, as a person confirmed it. The plan goes on counting with the files until
+    these say so themselves. For one purchase order and material the last reply holds; the ones before stay as they
+    were."""
+
+    set = models.UUIDField(db_index=True)  # the promises of one reply
+    supplier = models.TextField(db_index=True)
+    po = models.TextField(blank=True)
+    ref = models.TextField(blank=True)  # the transfer, where there is no purchase order
+    code = models.TextField()
+    uom = models.TextField()
+    name = models.TextField(blank=True)
+    qty = quantity()
+    day = models.DateField()
+    words = models.TextField()  # the sentence it was read in
+    by = account()
+    at = models.DateTimeField(default=timezone.now)
+    back_by = account(null=True)  # taken back
+    back_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["po", "code", "uom"], name="promise_of")]  # noqa: RUF012

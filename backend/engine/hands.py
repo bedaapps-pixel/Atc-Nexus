@@ -2,9 +2,10 @@
 
 `let_go`: which orders could start if this one gave its stock back. `move`: what happens to both orders and to every
 other when one gives a quantity to the other. `take_off`: the same look at a deduction before it is approved (R046).
-`gather`: all that others could hand to one order without losing by it (the owner, 25 December 2026). All
-work on copies of the materials they touch: the plan stays as it is, and nobody else is told. What an order may take,
-its state and its step come from `allocate`, `readiness` and `steps`.
+`gather`: all that others could hand to one order without losing by it (the owner, 25 December 2026). `come_on`: who
+could start when if a supplier kept what they promise. All work on copies of the materials they touch: the plan stays
+as it is, and nobody else is told. What an order may take, its state and its step come from `allocate`, `readiness` and
+`steps`.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from enum import StrEnum
 from .allocate import cover, fault_of_turns, in_turn, share, turn
 from .model import SEVERITY, ZERO, Fault, Need, Off, Order, Plan, Pool, Status
 from .readiness import Line, family_of, faults_of, judge_line, judge_orders, linked
+from .rules import usable_on
 from .steps import Kind, Step, Wait, step, waits_of
 
 type Key = tuple[str, str]  # the code and the unit of a material
@@ -304,6 +306,41 @@ def _loses(c: Change) -> bool:
     ready, then = c.before.ready, c.after.ready
     worse = SEVERITY[c.after.status] < SEVERITY[c.before.status]
     return worse or (ready is not None and (then is None or then > ready))
+
+
+@dataclass(slots=True, frozen=True)
+class Promised:
+    """So much of these lines of the deliveries comes on another day than the files say."""
+
+    material: Key
+    receipts: tuple[int, ...]  # by row: the lines it is about, one purchase order and one material
+    qty: Decimal
+    day: date
+
+
+def come_on(of: Sheet, promised: Sequence[Promised]) -> list[Change]:
+    """Everyone who would stand otherwise with these days, in their turn. What is not promised keeps its day. Of a
+    material whose figures do not agree nothing is given out, so nothing is said."""
+    by_material: dict[Key, list[Promised]] = defaultdict(list)
+    for p in promised:
+        by_material[p.material].append(p)
+    before = [pool for pool in of.pools(list(by_material)) if not pool.fault]
+    after = [_copy(pool) for pool in before]
+    for pool in after:
+        new = -1  # a part of a line is a delivery of its own, with a row that no file has
+        for p in sorted(by_material[pool.code, pool.uom], key=lambda p: p.day):
+            left = p.qty
+            for r in [r for r in pool.receipts if r.row in p.receipts]:
+                part = min(left, r.left)
+                if part <= 0:
+                    continue
+                more = replace(r, row=new, qty=part, left=part, scheduled=p.day, usable=usable_on(p.day), overdue=False)
+                pool.receipts.append(more)
+                r.left, left, new = r.left - part, left - part, new - 1
+        in_turn(pool)
+        cover(pool)
+    changes = _changes(of, before, after, []).values()
+    return [c for c in changes if c.told or c.held_otherwise]
 
 
 def free_without(of: Sheet, rows: Collection[int], excluded: Collection[Key], readable: Collection[int]) -> set[int]:
