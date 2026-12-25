@@ -170,7 +170,7 @@ def test_d040_a_copied_message_is_there_for_everybody_at_once():
 def test_d040_a_view_that_reads_more_than_it_names_is_never_kept(caplog):
     @once.once()
     def view(request):
-        return {"names": list(User.objects.values_list("username", flat=True))}
+        return {"names": list(User.objects.order_by("username").values_list("username", flat=True))}
 
     ask_, who = RequestFactory().get("/", headers={"accept-encoding": "br"}), person("ann")
     assert who and said(view(ask_)) == {"names": ["ann"]}

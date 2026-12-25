@@ -3293,7 +3293,7 @@ export const answers = {
       },
       {"id": "late", "name": "Overdue incoming", "one": "One delivery line whose day has passed", "whom": "Purchasing, to ask for new dates", "page": "Procurement, Late delivery", "rows": 7, "long": false, "views": []},
       {"id": "expedite", "name": "Expedite delivery", "one": "One dated delivery line that comes too late for an order", "whom": "Purchasing, to ask for an earlier day", "page": "Procurement, Expedite delivery", "rows": 5, "long": false, "views": []},
-      {"id": "buy", "name": "Purchase review", "one": "One material in one unit that nobody has ordered", "whom": "Purchasing, to place the orders", "page": "Procurement, Purchase required", "rows": 2, "long": false, "views": []},
+      {"id": "buy", "name": "Purchase review", "one": "One material in one unit that nobody has ordered enough of", "whom": "Purchasing, to place the orders", "page": "Procurement, Purchase required", "rows": 2, "long": false, "views": []},
     ],
   },
   "report": {
@@ -4332,7 +4332,7 @@ export const answers = {
       "id": "buy",
       "of": "",
       "name": "Purchase review",
-      "one": "One material in one unit that nobody has ordered",
+      "one": "One material in one unit that nobody has ordered enough of",
       "page": "Procurement, Purchase required",
       "noun": {"one": "material", "other": "materials"},
       "opens": "material",
