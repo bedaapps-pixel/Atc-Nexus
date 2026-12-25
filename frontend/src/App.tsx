@@ -405,7 +405,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       <FindsAgain value={false}>
       {!small && (
         <div className="nx-corner">
-          <Told value={tale}><StorySign /></Told>
+          <Written value={plan.data?.written ?? 0}><Told value={tale}><StorySign /></Told></Written>
           {mayAsk && <Button className="nx-ask" variant="quiet" icon={<Sparkles />} title={AI.open} aria-label={AI.open} aria-expanded={asks} aria-busy={asking.busy || undefined} onClick={() => openAsk(!asks)}><span>{AI.name}</span></Button>}
           {bell}
         </div>

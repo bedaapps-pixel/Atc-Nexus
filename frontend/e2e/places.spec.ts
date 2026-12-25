@@ -96,12 +96,14 @@ for (const desk of [true, false])
   });
 
 test("the corner lies on no words of a page without a bar of its own", async ({ page }) => {
-  await page.goto("/account");
-  await expect(page.getByRole("heading").first()).toBeVisible();
-  for (const width of [1024, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    const [corner, first] = await page.evaluate(() => [document.querySelector(".nx-corner")!.getBoundingClientRect().bottom, document.querySelector(".nx-me > *")!.getBoundingClientRect().top]);
-    expect(first).toBeGreaterThanOrEqual(corner!);
+  for (const at of ["/account", "/procurement/reply?supplier=Norrvik+Steel"]) {
+    await page.goto(at);
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    for (const width of [1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const [corner, first] = await page.evaluate(() => [document.querySelector(".nx-corner")!.getBoundingClientRect().bottom, document.querySelector(".nx-scroll > *")!.getBoundingClientRect().top]);
+      expect(first).toBeGreaterThanOrEqual(corner!);
+    }
   }
 });
 

@@ -113,6 +113,31 @@ test("it goes with a press, with the wheel, and stays away while a list is open"
   await page.mouse.up();
 });
 
+test("it stands beside a row that is half out of its list too", async ({ page }) => {
+  await page.goto("/materials?view=all");
+  await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");
+  await away(page);
+  // A list moved so far that a few pixels of one row are left at its end. The rows take their height as they come in sight.
+  await expect(async () => {
+    const [x, y, left] = await page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>(".nx-list .hd-scroll")!;
+      const end = box.getBoundingClientRect().top + box.clientHeight;
+      const last = [...box.querySelectorAll("tbody tr")].find((r) => r.getBoundingClientRect().bottom > end);
+      if (!last) return [0, 0, 0];
+      box.scrollTop -= end - 6 - last.getBoundingClientRect().top;
+      return [last.children[6]!.getBoundingClientRect().left + 20, end - 3, end - last.getBoundingClientRect().top];
+    });
+    expect(left).toBeCloseTo(6, 0);
+    await page.mouse.move(x!, y! - 100);
+    await page.mouse.move(x!, y!);
+    await expect(card(page)).toBeVisible({ timeout: 2_000 });
+    expect(await page.locator("tr:has([data-told])").evaluate((r) => r.closest(".hd-scroll")!.getBoundingClientRect().bottom - r.getBoundingClientRect().top)).toBeLessThan(20);
+  }).toPass({ timeout: 15_000 });
+  await beside(page);
+  const [own, row] = await page.evaluate(() => [".nx-tell", "tr:has([data-told])"].map((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+  expect(Math.abs(row!.top - own!.bottom), "it stands right over its row").toBeLessThan(16);
+});
+
 test("what lies under it stays within reach: a press goes through, and Ctrl K takes its place", async ({ page }) => {
   await page.goto("/materials?view=all");
   await rest(page, "tbody tr:nth-child(3) td:nth-child(7)");
