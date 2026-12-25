@@ -179,6 +179,8 @@ Planned on 24 December 2026; the owner said yes to the plan and its four points 
 | [T128](T128-a-page-is-filled.md) | What a page holds fills its width | T126 | own, the next one | A031 | done |
 | [T129](T129-first-page-in-two-views.md) | The first page in two views: who frees the orders, and week by week | T064, T106, T128 | own, alone | A060; P060; p17 (six figures, critical materials, overdue suppliers) | done |
 | [T130](T130-order-map-and-side-by-side.md) | The map of an order, and two of a kind side by side | T061, T063, T129 | joint, 25 December | A080, A081; P080, P081 | built |
+| [T140](T140-orders-over-dates.md) | MO Readiness as strips over dates | T061, T063, T130 | joint, waits for its turn | A082; P082 | built |
+| [T141](T141-materials-as-a-map.md) | Material Explorer as a map of colours | T106, T129, T140 | joint, waits for its turn | A083; P083 | built |
 
 ## What can be built side by side
 

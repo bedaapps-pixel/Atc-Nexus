@@ -76,4 +76,6 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A075 | Reader of the text sizes: the names under the signs of the narrow menu, the action ring and the letters in the charts do not grow with the text | 2026-12-25 | later: harmless, P072 |
 | A080 | A drawing that joins an order to its materials and their suppliers, with the piece that is stuck lit | 2026-12-25 | P080, T130; pictures agreed by the owner on 25 December |
 | A081 | Two orders, two materials or two suppliers on one page | 2026-12-25 | P081, T130; pictures agreed by the owner on 25 December |
+| A082 | Each order a strip over the dates, with the day each missing material comes: who will be late is seen, and why | 2026-12-25 | P082, T140; pictures agreed by the owner on 25 December |
+| A083 | Materials in rows, weeks in columns, red where something is missing: when the trouble comes is seen at once | 2026-12-25 | P083, T141; pictures agreed by the owner on 25 December |
 | A090 | In the charts with dates the wheel goes into the time and not only closer: months, half months, weeks, days, each worked out anew; one press leads back | 2026-12-25 | in the release of the evening of 25 December; the look agreed by the owner that day, from a film and pictures |

@@ -128,6 +128,14 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - Side by side puts the name of a fact in the middle and a figure on each side. A bar is drawn only of two figures in one unit and on one side of zero, and only where one is better is one marked. A fact that neither has is left out.
 - Neither page has an entry in the menu: one comes from the three panels, and from two ticked orders. Without anything in the address they choose for themselves, so they are never empty. They have no Excel file: the lists have those figures.
 
+## Rows over dates: the timeline and the map
+
+- MO Readiness and Material Explorer have a second way to show the same rows: List or Timeline, List or Map. The view, the filters, the search and the order of the rows stay; the choice stands in the address and in kept views.
+- `frontend/src/DateRows.tsx` holds both: names at the left, dates on top, only the rows in sight are drawn, one stop for Tab and the arrows from there. `dates.ts` says what stands where, and knows no React. On paper every row is there, and the dates stand on every sheet.
+- **Timeline.** A diamond is the Start, a dot a delivery: blue in time, amber too late, with a number where several share a place. A strip that nobody can end fades out. What has no day stands in a column of its own at the far edge, by what has to be done.
+- **Map.** Every period is as wide as the others. Red is what the first page counts too (R070): the material runs short, and its balance is below zero at the end of the period. The three reds are how much of what was asked for until then is missing: that is a depth of colour and no figure of Nexus. The map opens by week.
+- The wheel over the dates goes into the time as in the charts; over the rows it moves them.
+
 ## The story of each page
 
 | | Overview | MO Readiness | Procurement |
