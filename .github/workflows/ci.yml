@@ -12,7 +12,28 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Which of the checks below this push needs, and on main whether this very code has passed them all already
+  # (scripts/which-checks.py). Only a clear `no` leaves one out: when this job says nothing, all of them are played.
+  which:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      passed: ${{ steps.which.outputs.passed }}
+      waits: ${{ steps.which.outputs.waits }}
+      server: ${{ steps.which.outputs.server }}
+      pages: ${{ steps.which.outputs.pages }}
+      heavy: ${{ steps.which.outputs.heavy }}
+      gap: ${{ steps.which.outputs.gap }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: which
+        run: python3 scripts/which-checks.py >>"$GITHUB_OUTPUT"
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+
   calculation-and-server:
+    needs: which
+    if: "!cancelled() && needs.which.outputs.server != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -36,29 +57,27 @@ jobs:
       - run: pip-audit -r requirements.txt
 
   pages:
+    needs: which
+    if: "!cancelled() && needs.which.outputs.pages != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: frontend } }
-    outputs: { release: "${{ steps.touches.outputs.release }}" }
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 0 }
-      # Asked here, in the shortest job, so that `gap` costs nothing when it is not needed. On main it is held against
-      # `live`, not against the commit before: that one may never have passed.
-      - id: touches
-        working-directory: .
-        run: |
-          SINCE=$([ "$GITHUB_REF" = refs/heads/main ] && echo origin/live || git merge-base origin/main HEAD) || true
-          ./scripts/touches-release.sh "$SINCE" | tee "$RUNNER_TEMP/touches"
-          echo "release=$(tail -1 "$RUNNER_TEMP/touches")" >>"$GITHUB_OUTPUT"
       - uses: actions/setup-node@v5
         with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - run: npm audit --omit=dev
 
+  # From here on the heavy checks. While work goes on they wait for a commit with [ready] in its message, and must not have
+  # their own names: GitHub takes a check that was left out for passed, and the rule for main asks for these names. (It
+  # does not work out the name of a job that it leaves out and shows the line itself. A merge waits all the same.)
   # The real image with its database and worker, used the way a person uses it.
   whole:
+    name: "${{ format('{0}whole', needs.which.outputs.waits) }}"
+    needs: which
+    if: "!cancelled() && needs.which.outputs.heavy != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env: { TZ: Asia/Riyadh } # the day of the plant, as in scripts/try.env
@@ -90,6 +109,9 @@ jobs:
 
   # The specs of every page, also of one that is not released yet, beside `whole`, which walks through the image as it is released.
   every-page:
+    name: "${{ format('{0}every-page', needs.which.outputs.waits) }}"
+    needs: which
+    if: "!cancelled() && needs.which.outputs.heavy != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -127,6 +149,9 @@ jobs:
 
   # Releases that go wrong, played with a stand-in for docker, and the version before on the tables of this one.
   release:
+    name: "${{ format('{0}release', needs.which.outputs.waits) }}"
+    needs: which
+    if: "!cancelled() && needs.which.outputs.heavy != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -137,25 +162,31 @@ jobs:
       - run: ./scripts/together.sh ./scripts/try-release.sh 'pip install -r backend/requirements-dev.txt; ./scripts/try-back.sh'
 
   # Releases with real containers behind a Traefik, about eleven minutes. Only when the change can touch the server or a
-  # release (scripts/touches-release.sh); the owner said yes to that on 24 December 2026.
+  # release (scripts/touches-release.sh); the owner said yes to that on 24 December 2026. Otherwise the step is left out and
+  # not the job, whose name would be lost with it; `which` looks at the step by its name.
   gap:
-    needs: pages
-    if: needs.pages.outputs.release != 'no'
+    name: "${{ format('{0}gap', needs.which.outputs.waits) }}"
+    needs: which
+    if: "!cancelled() && needs.which.outputs.heavy != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - run: ./scripts/try-gap.sh
+      - name: Releases with real containers
+        if: needs.which.outputs.gap != 'no'
+        run: ./scripts/try-gap.sh
 
-  # Every check of main has passed: the server follows the branch `live` (docs/release.md) and takes it within a minute or two.
+  # Every check has passed on this code, now or in the run that `which` names: the server follows the branch `live`
+  # (docs/release.md) and takes it within a minute or two.
   # Each is named with its result: without that one that was skipped, or ran out of time, would pass or stop everything.
   live:
-    needs: [calculation-and-server, pages, whole, every-page, release, gap]
+    needs: [which, calculation-and-server, pages, whole, every-page, release, gap]
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && needs.calculation-and-server.result == 'success' &&
-      needs.pages.result == 'success' && needs.whole.result == 'success' &&
-      needs.every-page.result == 'success' && needs.release.result == 'success' &&
-      (needs.gap.result == 'success' || (needs.gap.result == 'skipped' && needs.pages.outputs.release == 'no'))
+      !cancelled() && github.ref == 'refs/heads/main' && needs.which.result == 'success' &&
+      (needs.which.outputs.passed == 'yes' ||
+      (needs.calculation-and-server.result == 'success' && needs.pages.result == 'success' &&
+      needs.whole.result == 'success' && needs.every-page.result == 'success' && needs.release.result == 'success' &&
+      needs.gap.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions: { contents: write }
