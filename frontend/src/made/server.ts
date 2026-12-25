@@ -185,6 +185,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
     if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
     if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
+    if (path === "/api/morning") return [200, plant.morning(revision)];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];
