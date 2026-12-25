@@ -1,10 +1,10 @@
 /** Rows over dates: the names stay on the left, the dates on top, and only the rows in sight are drawn. The timeline and the map stand in it. */
-import { Empty, Failed, Loading, Segmented } from "hadi-ui";
-import { memo, use, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
+import { Failed, Loading, Segmented } from "hadi-ui";
+import { memo, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Axis, Cell } from "./dates";
 import { useFullList } from "./full";
-import { useRoom, useStep, Wider, type Answered } from "./hooks";
+import { usePaper, useRoom, useStep, Wider, type Answered } from "./hooks";
 import { useTurns, Where, type Nearer } from "./nearer";
 import { Waits } from "./parts";
 import { SHAPES, SHOW_AS, type Shape } from "./words/dates";
@@ -33,13 +33,13 @@ export function Shapes({ value, other, onChange }: { value: Shape; other: Exclud
 }
 
 /** Columns beside the dates, by their width in px. The one after them, `none`, stays in sight at the far edge. */
-export interface Sides {
+interface Sides {
   names: number;
   before?: number;
   after?: number;
   none?: number;
 }
-export interface DateRowsProps<R> {
+interface DateRowsProps<R> {
   /** Names the whole for a screen reader. */
   label: string;
   rows: R[];
@@ -65,14 +65,12 @@ export interface DateRowsProps<R> {
   onOpen: (r: R, mark: string) => void;
   openKey?: string | null;
   leads?: (r: R) => string | undefined;
-  /** Which rows are in sight, from the first to the one after the last. */
-  onSeen?: (from: number, to: number) => void;
 }
 /** How many rows more than those in sight are drawn on each side. */
 const MORE = 6;
 const HEAD = 54;
 
-export function DateRows<R>({ label, rows, rowKey, axis, near, least: needs, sides: drawnAs, heads, under, named, high: tall, now, draw, tell, onOpen, openKey, leads, onSeen }: DateRowsProps<R>) {
+export function DateRows<R>({ label, rows, rowKey, axis, near: into, least: needs, sides: drawnAs, heads, under, named, high: tall, now, draw, tell, onOpen, openKey, leads }: DateRowsProps<R>) {
   const box = useRef<HTMLDivElement>(null);
   const { w: wide, h: room } = useRoom(box, { w: 900, h: 600 });
   /** Back finds it where it was left. */
@@ -81,6 +79,8 @@ export function DateRows<R>({ label, rows, rowKey, axis, near, least: needs, sid
   const [stop, setStop] = useState(0);
   const [tip, setTip] = useState<{ row: number; mark: string; of: DOMRect } | null>(null);
   const paper = usePaper();
+  /** Nothing where there is no step to go into and none to come back from. */
+  const near = into && (into.deeper || into.path.length > 1) ? into : undefined;
   // All of it grows with the letters that a person chose, but on paper, where they are as Nexus begins.
   const larger = use(Wider);
   const by = paper ? 1 : larger;
@@ -94,8 +94,7 @@ export function DateRows<R>({ label, rows, rowKey, axis, near, least: needs, sid
   }, []);
 
   const first = Math.max(0, Math.min(rows.length - 1, Math.floor(at.top / high)));
-  const last = Math.min(rows.length, Math.ceil((at.top + room) / high));
-  useEffect(() => onSeen?.(first, last), [onSeen, first, last]);
+  const last = Math.min(rows.length, Math.ceil((at.top + room) / high) + 1);
   const held = Math.min(stop, rows.length - 1);
   const [from, to] = paper ? [0, rows.length] : [Math.max(0, first - MORE), Math.min(rows.length, last + MORE)];
   const drawn = Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
@@ -115,6 +114,11 @@ export function DateRows<R>({ label, rows, rowKey, axis, near, least: needs, sid
     if (!it) return setTip(null);
     if (tip?.row === it.row && tip.mark === it.mark) return;
     setTip({ row: it.row, mark: it.mark, of: it.el.getBoundingClientRect() });
+  };
+  /** Nothing changes until another row comes in sight. */
+  const moved = ({ currentTarget: { scrollTop: top, scrollLeft: left } }: UIEvent) => {
+    if (Math.floor(top / high) !== Math.floor(at.top / high) || left !== at.left) setAt({ top, left });
+    if (tip) setTip(null);
   };
   const press = (e: MouseEvent) => {
     const it = whose(e.target);
@@ -163,37 +167,44 @@ export function DateRows<R>({ label, rows, rowKey, axis, near, least: needs, sid
   const closeBy = (cells: Cell[], needs: number) => track * Math.min(...cells.map((c) => c.size)) < needs;
   const [close, tight] = [closeBy(axis.months, 76 * by), closeBy(axis.cuts, 43 * by)];
   const size = { "--names": `${sides.names}px`, "--before": `${sides.before}px`, "--after": `${sides.after}px`, "--none": `${sides.none}px`, "--least": `${least * axis.cuts.length}px`, "--high": `${high}px` } as CSSProperties;
+  // They stay as they are while the rows move.
+  const head = useMemo(() => (
+    <div className="nx-dates-head" role="rowgroup">
+      <div role="row" className="nx-dates-row" aria-rowindex={1}>
+        <div role="columnheader" className="nx-dates-name">{heads.names}</div>
+        {!!drawnAs.before && <div role="columnheader" className="nx-dates-side">{heads.before}</div>}
+        <div className="nx-dates-axis" {...(named ? { role: "presentation" } : { role: "columnheader", "aria-label": `${axis.months[0]!.label} to ${axis.months.at(-1)!.label}` })}>
+          {axis.months.map((m) => <span key={m.key} className="nx-dates-month" data-close={close || undefined} style={over(m)} aria-hidden><b>{m.label}{m.year && <small> {m.year}</small>}</b></span>)}
+          {axis.cuts.map((c, i) => <span key={c.key} className="nx-dates-cut" style={over(c)} {...(named ? { role: "columnheader", "aria-label": named(i) } : { "aria-hidden": true })}>{axis.cuts.length > axis.months.length && <span>{tight ? c.short : c.label}</span>}{under?.(i)}</span>)}
+          {now !== undefined && <i className="nx-dates-now" style={{ insetInlineStart: share(now) }} aria-hidden />}
+        </div>
+        {!!drawnAs.after && <div role="columnheader" className="nx-dates-side">{heads.after}</div>}
+        {!!drawnAs.none && <div role="columnheader" className="nx-dates-none">{heads.none}</div>}
+      </div>
+    </div>
+  ), [axis, close, tight, drawnAs, heads, under, named, now]);
+  const lines = useMemo(() => (
+    <div className="nx-dates-row nx-dates-lines" aria-hidden>
+      <div className="nx-dates-axis">
+        {!named && axis.cuts.map((c) => <i key={c.key} data-month={axis.months.some((m) => m.key === c.key) || undefined} style={{ insetInlineStart: share(c.at) }} />)}
+        {now !== undefined && <i className="nx-dates-now" style={{ insetInlineStart: share(now) }} />}
+      </div>
+    </div>
+  ), [axis, named, now]);
   const said = tip && rows[tip.row] !== undefined ? tell(rows[tip.row]!, tip.mark) : null;
   return (
     <>
       {near && <Where near={near} month={() => monthAt(null)} />}
       <div
         ref={box} data-time={near ? "" : undefined} className="hd-scroll nx-dates" role="grid" aria-label={label} aria-rowcount={rows.length + 1} style={size}
-        onScroll={(e) => { setAt({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft }); setTip(null); }}
+        onScroll={moved}
         onPointerOver={(e) => { if (e.pointerType === "mouse") point(e); }} onPointerLeave={() => setTip(null)}
         onFocus={(e) => { if (e.target.matches(":focus-visible")) point(e); }} onBlur={() => setTip(null)}
         onClick={press} onKeyDown={go}
       >
-        <div className="nx-dates-head" role="rowgroup">
-          <div role="row" className="nx-dates-row" aria-rowindex={1}>
-            <div role="columnheader" className="nx-dates-name">{heads.names}</div>
-            {!!sides.before && <div role="columnheader" className="nx-dates-side">{heads.before}</div>}
-            <div className="nx-dates-axis" {...(named ? { role: "presentation" } : { role: "columnheader", "aria-label": `${axis.months[0]!.label} to ${axis.months.at(-1)!.label}` })}>
-              {axis.months.map((m) => <span key={m.key} className="nx-dates-month" data-close={close || undefined} style={over(m)} aria-hidden><b>{m.label}{m.year && <small> {m.year}</small>}</b></span>)}
-              {axis.cuts.map((c, i) => <span key={c.key} className="nx-dates-cut" style={over(c)} {...(named ? { role: "columnheader", "aria-label": named(i) } : { "aria-hidden": true })}>{axis.cuts.length > axis.months.length && <span>{tight ? c.short : c.label}</span>}{under?.(i)}</span>)}
-              {now !== undefined && <i className="nx-dates-now" style={{ insetInlineStart: share(now) }} aria-hidden />}
-            </div>
-            {!!sides.after && <div role="columnheader" className="nx-dates-side">{heads.after}</div>}
-            {!!sides.none && <div role="columnheader" className="nx-dates-none">{heads.none}</div>}
-          </div>
-        </div>
+        {head}
         <div className="nx-dates-body" role="rowgroup" style={paper ? undefined : { blockSize: rows.length * high }}>
-          <div className="nx-dates-row nx-dates-lines" aria-hidden>
-            <div className="nx-dates-axis">
-              {!named && axis.cuts.map((c) => <i key={c.key} data-month={axis.months.some((m) => m.key === c.key) || undefined} style={{ insetInlineStart: share(c.at) }} />)}
-              {now !== undefined && <i className="nx-dates-now" style={{ insetInlineStart: share(now) }} />}
-            </div>
-          </div>
+          {lines}
           {drawn.map((i) => <Row key={rowKey(rows[i]!)} r={rows[i]!} i={i} top={i * high} stop={i === held} open={rowKey(rows[i]!) === openKey} leads={leads?.(rows[i]!)} before={!!sides.before} after={!!sides.after} none={!!sides.none} draw={draw as (r: unknown) => ReturnType<typeof draw>} cells={!!named} />)}
         </div>
       </div>
@@ -244,21 +255,6 @@ function Tip({ of, children }: { of: DOMRect; children: ReactNode }) {
   });
   return <div ref={box} className="hd-tip nx-dates-tip" role="presentation">{children}</div>;
 }
-/** On paper every row stands there. */
-function usePaper(): boolean {
-  const [paper, setPaper] = useState(false);
-  useEffect(() => {
-    const [on, off] = [() => flushSync(() => setPaper(true)), () => setPaper(false)];
-    addEventListener("beforeprint", on);
-    addEventListener("afterprint", off);
-    return () => {
-      removeEventListener("beforeprint", on);
-      removeEventListener("afterprint", off);
-    };
-  }, []);
-  return paper;
-}
-
 /** What stands in place of the rows, as a list says it: they are read, they could not be read, there are none. `children` else. */
 export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar, legend, note, children }: {
   answer: Answered<unknown>;
@@ -278,10 +274,10 @@ export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar,
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
   const reading = busy || error?.code === "stale";
   const body = () => {
-    if (instead) return typeof instead === "string" ? <Empty title={instead} /> : instead;
+    if (instead) return instead;
     if (reading && (!data || old || error)) return <Loading rows={10} />;
     if (error) return <Failed title={failed} onRetry={again}>{error.message}</Failed>;
-    return empty ? (typeof empty === "string" ? <Empty title={empty} /> : empty) : null;
+    return empty;
   };
   const other = body();
   return (

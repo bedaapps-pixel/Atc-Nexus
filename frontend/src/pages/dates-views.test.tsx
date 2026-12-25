@@ -41,13 +41,12 @@ describe("the timeline", () => {
     refuse = false;
     const other = pretend();
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-      const { pathname, searchParams } = new URL(url, "http://here");
+      const { pathname } = new URL(url, "http://here");
       if (pathname === "/api/orders") return Response.json(answers.orders);
       if (pathname === "/api/orders/arrivals") {
-        asked.push(searchParams.get("n")!);
+        asked.push(url);
         if (refuse) return Response.json({ code: "fault", message: "It did not answer." }, { status: 500 });
-        const of = searchParams.get("n")!.split(",").map(Number);
-        return Response.json({ revision: 1, rows: answers.arrivals.rows.filter((r) => of.includes(r.n)) });
+        return Response.json(answers.arrivals);
       }
       const r = await other(url, init);
       if (pathname !== "/api/data") return r;
@@ -65,11 +64,12 @@ describe("the timeline", () => {
     expect(said).toHaveLength(want.length);
     want.forEach((r, i) => expect(said[i]).toContain(r.ref));
   });
-  it("asks once for the orders in sight, and marks each delivery that has a day", async () => {
+  it("asks once for the whole plan, also when another view is chosen, and marks each delivery that has a day", async () => {
     open("/orders?view=all&show=timeline&months=12");
     await waitFor(() => expect(document.querySelectorAll(".nx-comes").length).toBeGreaterThan(0));
+    await userEvent.click(screen.getByRole("tab", { name: /^Uncovered Shortage/ }));
+    await waitFor(() => expect(names(document.querySelector<HTMLElement>('[role="grid"]')!)).toHaveLength(REAL.filter((r) => r.status === "short").length));
     expect(asked).toHaveLength(1);
-    expect(asked[0]!.split(",").map(Number)).toEqual(REAL.map((r) => r.n));
   });
   it("changes from the list to the timeline and back, keeps the filters, and the focus on what was pressed", async () => {
     const router = open("/orders?view=short");
@@ -160,8 +160,11 @@ describe("the map", () => {
     const router = open("/materials?view=all");
     await screen.findByRole("table");
     await userEvent.click(screen.getByRole("radio", { name: "Map" }));
-    await waitFor(() => expect(router.state.location.search).toContain("by=week"));
+    const weeks = await grid();
+    expect(within(weeks).getAllByRole("columnheader")[1]!.getAttribute("aria-label")).toMatch(/^1–7 /);
+    expect(router.state.location.search).not.toContain("by=");
     await userEvent.click(screen.getByRole("radio", { name: "List" }));
-    await waitFor(() => expect(router.state.location.search).not.toContain("by="));
+    await screen.findByRole("table");
+    expect(router.state.location.search).not.toContain("show=");
   });
 });

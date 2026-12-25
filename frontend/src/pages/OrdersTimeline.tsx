@@ -1,14 +1,14 @@
 /** MO Readiness as strips over dates (T140): when each order starts, when what it waits for comes, and what has no day yet. The rows and their order are those of the list. */
 import { Button, useHadi, useMedia, type Format } from "hadi-ui";
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { to } from "../addresses";
-import { AT_ONCE, arrivals, type Mark } from "../api/arrivals";
-import { ApiError } from "../api/call";
+import { arrivals, type Mark } from "../api/arrivals";
+import type { ApiError } from "../api/call";
 import type { By } from "../api/materials";
 import type { OrderRow } from "../api/orders";
-import { DateRows, share } from "../DateRows";
+import { DateRows, over, share } from "../DateRows";
 import { axisOf, daysOf, shareOf, stripOf, undated, type Beside, type Strip } from "../dates";
-import { useSettled, Written } from "../hooks";
+import { useLoad } from "../hooks";
 import { useNearer } from "../nearer";
 import { quantity } from "../quantity";
 import { monthsOf } from "../sight";
@@ -16,37 +16,9 @@ import { DAYS, NO_SEC } from "../words";
 import { TIMELINE, TIMELINE_LEGEND, UNDATED } from "../words/dates";
 import { STATE, WHY } from "../words/orders";
 
-const NONE = new Map<number, Mark[]>();
-/** The marks of the orders: first of those in sight, then of the others, for paper has them all. Kept for as long as the plan is this one. */
-function useArrivals(revision: number, rows: OrderRow[], [from, until]: readonly number[], onStop: (e: ApiError) => void) {
-  const key = `${revision} ${use(Written)}`;
-  const [got, setGot] = useState({ key, by: NONE });
-  const [failed, setFailed] = useState({ of: "", message: "" });
-  const [turn, setTurn] = useState(0);
-  const by = got.key === key ? got.by : NONE;
-  const missing = (some: OrderRow[]) => some.filter((r) => !by.has(r.n)).slice(0, AT_ONCE).map((r) => r.n).join(",");
-  const asked = useSettled(missing(rows.slice(from, until)) || missing(rows));
-  const of = `${turn} ${key} ${asked}`;
-  useEffect(() => {
-    if (!asked) return;
-    const orders = asked.split(",").map(Number);
-    arrivals(revision, orders).then(
-      ({ rows }) => {
-        const there = new Map(rows.map((r) => [r.n, r.marks]));
-        setGot((was) => ({ key, by: new Map([...(was.key === key ? was.by : []), ...orders.map((n) => [n, there.get(n) ?? []] as const)]) }));
-      },
-      (e: unknown) => {
-        const error = e instanceof ApiError ? e : new ApiError("fault", TIMELINE.unread);
-        setFailed({ of, message: error.message });
-        onStop(error);
-      },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `of` holds all that the question depends on
-  }, [of]);
-  return { by, all: !asked, failed: failed.of === of ? failed.message : "", again: () => setTurn((t) => t + 1) };
-}
+const NONE: Mark[] = [];
 
-export interface TimelineProps {
+interface TimelineProps {
   revision: number;
   cutoff: string;
   /** The first day of each month that is shown. */
@@ -68,20 +40,23 @@ export function OrdersTimeline({ revision, cutoff, months, near: kept, rows, ope
   const near = useNearer({ first: months[0]!, months: months.length, by: "month" }, { kept });
   const { by: cut } = near.now;
   const sight = monthsOf(near.now).join(" ");
-  const days = useMemo(() => daysOf(sight.split(" ")), [sight]);
-  const axis = useMemo(() => axisOf(sight.split(" "), cut, format), [sight, cut, format]);
-  const [seen, setSeen] = useState([0, 0]);
-  const onSeen = useCallback((a: number, b: number) => setSeen([a, b]), []);
-  const { by, all, failed, again } = useArrivals(revision, rows, seen, onStop);
+  const [days, axis] = useMemo(() => {
+    const inSight = sight.split(" ");
+    return [daysOf(inSight), axisOf(inSight, cut, format)] as const;
+  }, [sight, cut, format]);
+  const load = useLoad(String(revision), () => arrivals(revision), onStop);
+  const by = useMemo(() => new Map(load.data?.rows.map((r) => [r.n, r.marks])), [load.data]);
 
   const least = phone ? (cut === "month" ? 38 : LEAST[cut] / 1.4) : LEAST[cut];
   // Two marks that lie on each other become one: by the narrowest the dates can be, so that it is never too few.
   const room = Math.max(least * axis.cuts.length, phone ? 0 : 560);
-  const strip = useCallback((r: OrderRow) => stripOf(r, by.get(r.n), days, cutoff, room), [by, days, cutoff, room]);
+  const strip = useCallback((r: OrderRow) => stripOf(r, by.get(r.n) ?? NONE, days, cutoff, room), [by, days, cutoff, room]);
   // A part of the time has something before it and after it. The whole only where an order says so.
   const part = near.path.length > 1;
-  const earlier = part || rows.some((r) => r.start && r.start < days.first);
-  const later = part || rows.some((r) => r.ready && r.ready >= days.until) || [...by.values()].some((marks) => marks.some((m) => m.day && m.day >= days.until));
+  const [earlier, later] = useMemo(() => {
+    const beyond = (day: string | null) => !!day && day >= days.until;
+    return [part || rows.some((r) => r.start && r.start < days.first), part || rows.some((r) => beyond(r.ready) || by.get(r.n)?.some((m) => beyond(m.day)))];
+  }, [part, rows, by, days]);
   const draw = useCallback((r: OrderRow) => {
     const s = strip(r);
     return {
@@ -97,18 +72,18 @@ export function OrdersTimeline({ revision, cutoff, months, near: kept, rows, ope
       )),
     };
   }, [strip, format]);
-  const side = phone ? 68 : 82;
+  const sides = useMemo(() => ({ names: phone ? 112 : 236, before: earlier ? (phone ? 68 : 82) : 0, after: later ? (phone ? 68 : 82) : 0, none: phone ? 48 : 172 }), [phone, earlier, later]);
+  const heads = useMemo(() => ({ names: phone ? "Order" : "SEC item, order", before: TIMELINE.before, after: TIMELINE.after, none: phone ? TIMELINE.noneShort : TIMELINE.none }), [phone]);
   return (
     <>
-      {failed && <p className="nx-dates-fault" role="alert">{TIMELINE.unread} {failed} <Button onClick={again}>{TIMELINE.again}</Button></p>}
-      {!all && <p className="nx-dates-unread">{TIMELINE.notAll}</p>}
+      {load.error && !load.busy && <p className="nx-dates-fault" role="alert">{TIMELINE.unread} {load.error.message} <Button onClick={load.again}>{TIMELINE.again}</Button></p>}
+      {!load.data && <p className="nx-dates-unread">{TIMELINE.notYet}</p>}
       <DateRows
         label="Orders over dates" rows={rows} rowKey={(r) => r.ref} axis={axis} near={near} least={least} high={phone ? 52 : 46}
-        sides={{ names: phone ? 112 : 236, before: earlier ? side : 0, after: later ? side : 0, none: phone ? 48 : 172 }}
-        heads={{ names: phone ? "Order" : "SEC item, order", before: TIMELINE.before, after: TIMELINE.after, none: phone ? TIMELINE.noneShort : TIMELINE.none }}
+        sides={sides} heads={heads}
         now={cutoff >= days.first && cutoff < days.until ? shareOf(cutoff, days) : undefined}
-        draw={draw} tell={(r, mark) => <Told r={r} s={strip(r)} marks={by.get(r.n) ?? []} mark={mark} format={format} />}
-        openKey={openKey} leads={(r) => to.order(r.ref)} onSeen={onSeen}
+        draw={draw} tell={(r, mark) => <Told r={r} s={strip(r)} marks={by.get(r.n) ?? NONE} mark={mark} format={format} />}
+        openKey={openKey} leads={(r) => to.order(r.ref)}
         onOpen={(r, mark) => onOpen(r.ref, partOf(mark, strip(r)))}
       />
     </>
@@ -138,19 +113,18 @@ const Far = ({ of: { start, ready, marks }, where, format }: { of: Beside; where
   </button>
 );
 function Drawn({ r, s: { runs, bar, start, dots }, format }: { r: OrderRow; s: Strip; format: Format }) {
-  const over = (of: { at: number; size: number }) => ({ insetInlineStart: share(of.at), inlineSize: share(of.size) });
   return (
     <>
       {runs && <i className="nx-runs" style={over(runs)} />}
       {bar && (
-        <span className="nx-strip" data-tone={bar.tone} data-open={bar.open || undefined} data-near={bar.at + bar.size > 0.86 || undefined} style={over(bar)}>
+        <span className="nx-strip" data-look={bar.look} data-open={bar.open || undefined} data-near={bar.at + bar.size > 0.86 || undefined} style={over(bar)}>
           {r.status === "late" && !!r.lateDays && <b>+{format.count(r.lateDays, DAYS)}</b>}
         </span>
       )}
       {!r.start && <span className="nx-dates-note">{TIMELINE.noStart}</span>}
       {start !== null && <i className="nx-begin" style={{ insetInlineStart: share(start) }} />}
       {dots.map((d, i) => (
-        <button key={i} type="button" data-stop data-mark={`dot ${i}`} data-late={d.late || undefined} tabIndex={-1} className="nx-comes" style={{ insetInlineStart: share(d.at) }} aria-label={d.marks.map((m) => lineOf(m, format)).join("; ")}>
+        <button key={i} type="button" data-stop data-mark={`dot ${i}`} data-look={d.late ? "unsure" : "ahead"} tabIndex={-1} className="nx-comes" style={{ insetInlineStart: share(d.at) }} aria-label={d.marks.map((m) => lineOf(m, format)).join("; ")}>
           {d.marks.length > 1 && <span aria-hidden>{d.marks.length}</span>}
         </button>
       ))}
@@ -158,12 +132,14 @@ function Drawn({ r, s: { runs, bar, start, dots }, format }: { r: OrderRow; s: S
   );
 }
 
+const startOf = (r: OrderRow, format: Format) => (r.start ? `${TIMELINE.start} ${format.date(r.start)}` : TIMELINE.noStart);
+const amount = (m: Mark) => (m.qty === null ? "" : `${quantity(m.qty)} ${m.uom}`);
 /** “12 Jan: CW-0250, 250 KG”. */
-const lineOf = (m: Mark, format: Format) => `${m.day ? `${format.dateShort(m.day)}: ` : ""}${m.code || m.name}${m.qty === null ? "" : `, ${quantity(m.qty)} ${m.uom}`}`;
+const lineOf = (m: Mark, format: Format) => [`${m.day ? `${format.dateShort(m.day)}: ` : ""}${m.code || m.name}`, amount(m)].filter(Boolean).join(", ");
 /** The rest of a row, for whoever hears it. */
 const inWords = (r: OrderRow, format: Format) =>
   [
-    STATE[r.status].label, r.start ? `${TIMELINE.start} ${format.date(r.start)}` : TIMELINE.noStart,
+    STATE[r.status].label, startOf(r, format),
     r.ready && r.status !== "ready" && TIMELINE.can(format.date(r.ready)), !!r.lateDays && `${format.count(r.lateDays, DAYS)} late`,
     ...undated(r.held).map(({ kind, many }) => `${many} ${UNDATED[kind].says}`),
   ].filter(Boolean).join(". ");
@@ -178,11 +154,11 @@ const MOST = 7;
 function Told({ r, s, marks, mark, format }: { r: OrderRow; s: Strip; marks: Mark[]; mark: string; format: Format }) {
   const undone = mark.startsWith("none ") ? (mark.slice(5) as keyof typeof UNDATED) : null;
   const these = !mark ? marks : undone ? marks.filter((m) => m.kind === undone) : marksOf(mark, s);
-  const start = r.start ? `${TIMELINE.start} ${format.date(r.start)}` : TIMELINE.noStart;
+  const start = startOf(r, format);
   const [title, line] = undone
     ? [`${undated(r.held).find((u) => u.kind === undone)?.many} ${UNDATED[undone].says}`, ""]
     : mark.startsWith("dot") && r.start
-      ? [these[0]!.day! > r.start ? TIMELINE.late : TIMELINE.inTime, start]
+      ? [these[0]!.late ? TIMELINE.late : TIMELINE.inTime, start]
       : [`${r.sec || r.ref}: ${STATE[r.status].label}`, [start, when(r, format)].filter(Boolean).join(". ")];
   return (
     <>
@@ -192,7 +168,7 @@ function Told({ r, s, marks, mark, format }: { r: OrderRow; s: Strip; marks: Mar
         <span key={i} className="nx-tip-line">
           <span>{m.day ? format.dateShort(m.day) : "—"}</span>
           <span>{[m.code || (m.kind === "comes" || m.kind === "advance" ? "" : UNDATED[m.kind].says), m.name].filter(Boolean).join(" ")}{m.supplier && <small>{m.supplier}{!m.day && m.due && `, was due ${format.date(m.due)}`}</small>}</span>
-          <span>{m.qty === null ? "" : `${quantity(m.qty)} ${m.uom}`}</span>
+          <span>{amount(m)}</span>
         </span>
       ))}
       {these.length > MOST && <span>and {these.length - MOST} more</span>}

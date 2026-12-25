@@ -3,14 +3,14 @@ import { createFormat } from "hadi-ui";
 import { describe, expect, it } from "vitest";
 import type { Mark } from "./api/arrivals";
 import type { OrderRow } from "./api/orders";
-import { axisOf, daysOf, evenly, levelOf, shareOf, stripOf, undated } from "./dates";
+import { axisOf, daysOf, evenly, levelsOf, shareOf, stripOf, undated } from "./dates";
 import { answers } from "./made/answers";
 import { materialAnswers } from "./made/materials";
 
 const format = createFormat("en-GB", "latn");
 const MONTHS = ["2026-12-01", "2027-01-01", "2027-02-01"];
 const days = daysOf(MONTHS);
-const mark = (day: string | null, more: Partial<Mark> = {}): Mark => ({ kind: "advance", code: "RM-01", name: "", uom: "KG", qty: 1, day, due: day, supplier: "", ...more });
+const mark = (day: string | null, more: Partial<Mark> = {}): Mark => ({ kind: "advance", code: "RM-01", name: "", uom: "KG", qty: 1, day, late: !!day && day > "2027-01-10", due: day, supplier: "", ...more });
 const at = (day: string) => shareOf(day, days);
 
 describe("the axis", () => {
@@ -49,21 +49,26 @@ describe("the strip of an order", () => {
   const of = (r: Partial<OrderRow>, marks: Mark[] = [], room = 900) => stripOf({ start: "2027-01-10", status: "ready", ready: null, ...r }, marks, days, files, room);
 
   it("is green up to the Start when all is in stock, and from the Start on when that has passed", () => {
-    expect(of({}).bar).toMatchObject({ tone: "good", open: false, at: at(files) });
+    expect(of({}).bar).toMatchObject({ look: "good", open: false, at: at(files) });
     expect(of({}).start).toBe(at("2027-01-10"));
     const passed = of({ start: "2026-12-05" }).bar!;
     expect([passed.at, passed.at + passed.size]).toEqual([at("2026-12-05"), expect.closeTo(at(files), 9)]);
   });
   it("runs from the last delivery to the Start when it can wait, and from the Start to it when it is late", () => {
     const ahead = of({ status: "covered", ready: "2027-01-04" }, [mark("2027-01-04", { kind: "comes" })]).bar!;
-    expect([ahead.tone, ahead.at, ahead.at + ahead.size]).toEqual(["ahead", at("2027-01-04"), expect.closeTo(at("2027-01-10"), 9)]);
+    expect([ahead.look, ahead.at, ahead.at + ahead.size]).toEqual(["ahead", at("2027-01-04"), expect.closeTo(at("2027-01-10"), 9)]);
     const late = of({ status: "late", ready: "2027-01-19" }, [mark("2027-01-19")]).bar!;
-    expect([late.tone, late.at, Math.round(late.size * days.many)]).toEqual(["unsure", at("2027-01-10"), 9]);
+    expect([late.look, late.at, Math.round(late.size * days.many)]).toEqual(["unsure", at("2027-01-10"), 9]);
+  });
+  it("is late up to its Start where only a part of it is late (R022): there is no day to count, and it is not in time", () => {
+    const { bar, dots } = of({ status: "late", ready: "2027-01-05", lateDays: 0 }, [mark("2027-01-05", { late: true })]);
+    expect([bar!.look, bar!.at, bar!.at + bar!.size]).toEqual(["unsure", at("2027-01-05"), expect.closeTo(at("2027-01-10"), 9)]);
+    expect(dots[0]!.late).toBe(true);
   });
   it("has no end where nobody knows one", () => {
-    for (const [status, tone] of [["short", "less"], ["data", "check"]] as const) {
+    for (const [status, look] of [["short", "less"], ["data", "check"]] as const) {
       const { bar } = of({ status }, [mark(null, { kind: "buy" })]);
-      expect(bar).toMatchObject({ tone, open: true, at: at("2027-01-10") });
+      expect(bar).toMatchObject({ look, open: true, at: at("2027-01-10") });
       expect(bar!.at + bar!.size).toBeCloseTo(1, 9);
     }
   });
@@ -97,7 +102,7 @@ describe("the orders that the server really answers", () => {
   it("can start when the last delivery is there, and the strip is as many days late as the list says", () => {
     const seen = new Set<string>();
     for (const r of rows) {
-      const marks = by.get(r.n)!;
+      const marks = by.get(r.n) ?? [];
       if (r.status !== "late" && r.status !== "covered") continue;
       seen.add(r.status);
       expect(marks.findLast((m) => m.day)?.day, r.ref).toBe(r.ready);
@@ -109,39 +114,46 @@ describe("the orders that the server really answers", () => {
   });
   it("have a mark for whatever has no day, by its kind", () => {
     for (const r of rows) {
-      const none = by.get(r.n)!.filter((m) => !m.day);
+      const none = (by.get(r.n) ?? []).filter((m) => !m.day);
       for (const { kind, many } of undated(r.held)) expect(none.filter((m) => m.kind === kind).length, `${r.ref} ${kind}`).toBe(many);
     }
   });
 });
 
 describe("a square of the map", () => {
-  const r = (balances: (number | null)[], demand: number[], more: object = {}) => ({ conditions: [] as never[], balances, demand, hangs: balances.map(() => false), ...more });
+  const level = (balances: (number | null)[], demand: number[], more: object = {}, conditions: string[] = ["short"], before?: number) =>
+    levelsOf({ balances, demand, hangs: balances.map(() => false), ...more }, conditions as never, before);
   it("is redder the more of the need is missing: a third, two thirds, more", () => {
-    expect([-1, -30, -31, -60, -61, -90].map((b) => levelOf(r([b], [90]), 0))).toEqual(["less1", "less1", "less2", "less2", "less3", "less3"]);
+    expect([-1, -30, -31, -60, -61, -90].map((b) => level([b], [90])[0])).toEqual(["less1", "less1", "less2", "less2", "less3", "less3"]);
   });
   it("measures by all that was asked for until then, also before these periods", () => {
-    expect(levelOf(r([-30, -30], [30, 60]), 0)).toBe("less3");
-    expect(levelOf(r([-30, -30], [30, 60]), 1)).toBe("less1");
-    expect(levelOf(r([-30], [30]), 0, 60)).toBe("less1");
+    expect(level([-30, -30], [30, 60])).toEqual(["less3", "less1"]);
+    expect(level([-30], [30], {}, ["short"], 60)).toEqual(["less1"]);
+    expect(level([-30], [30], { carried: -60 })).toEqual(["less1"]);
   });
   it("says a day below zero in a period that ends well, a balance that hangs on a late delivery, and what nobody knows", () => {
-    expect(levelOf(r([5], [1], { missed: [{ day: "2027-01-04", qty: -2 }] }), 0)).toBe("dip");
-    expect(levelOf(r([5], [1], { hangs: [true] }), 0)).toBe("hangs");
-    expect(levelOf(r([0], [1]), 0)).toBe("enough");
-    expect(levelOf(r([null], [1]), 0)).toBe("unknown");
+    expect(level([5], [1], { missed: [{ day: "2027-01-04", qty: -2 }] })).toEqual(["dip"]);
+    expect(level([5], [1], { hangs: [true] })).toEqual(["hangs"]);
+    expect(level([0, null], [1, 1])).toEqual(["enough", "unknown"]);
+  });
+  it("is not red for a week below zero in a month that ends with enough: such a material does not run short (R070)", () => {
+    expect(level([-4, 3], [5, 0], {}, ["enough"])).toEqual(["dip", "enough"]);
   });
   it("raises no alert for a material that is left out (R042)", () => {
-    expect(levelOf(r([-5], [5], { conditions: ["excluded"] }), 0)).toBe("out");
+    expect(level([-5], [5], {}, ["excluded"])).toEqual(["out"]);
   });
-  it("is red in the real answers exactly where the list has a balance below zero", () => {
+  it("is red in as many materials as the first page counts, week by week (R070)", () => {
+    const list = new Map(materialAnswers.list.rows.map((r) => [r.n as number, r]));
+    const weeks = materialAnswers.cut.week.list;
     let red = 0;
-    for (const m of materialAnswers.list.rows)
-      m.balances.forEach((b, i) => {
-        const is = levelOf(m as never, i).startsWith("less");
-        expect(is, `${m.code} ${i}`).toBe(b !== null && b < 0 && !(m.conditions as readonly string[]).includes("excluded"));
-        if (is) red++;
+    weeks.rows.forEach((r) => {
+      const { conditions } = list.get(r.n)!;
+      levelsOf(r as never, conditions as never).forEach((l, i) => {
+        const counts = (conditions as readonly string[]).includes("short") && r.balances[i] !== null && r.balances[i]! < 0;
+        expect(l.startsWith("less"), `${r.code} ${i}`).toBe(counts);
+        if (counts) red++;
       });
+    });
     expect(red).toBeGreaterThan(0);
   });
 });

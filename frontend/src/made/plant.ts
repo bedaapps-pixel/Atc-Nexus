@@ -343,19 +343,17 @@ export class Plant {
   }
 
   /** What each of these orders waits for with its first usable day, and what stock does not cover and comes in time. */
-  arrivals(orders: number[]): { n: number; marks: Mark[] }[] {
-    return orders.flatMap((n) => {
-      const o = this.orders.find((x) => x.row.n === n);
-      if (!o) return [];
-      const waits = o.waits.map((w): Mark => ({
-        kind: w.kind, code: w.material?.code ?? "", name: w.material?.name ?? "", uom: w.material?.uom ?? "", qty: w.kind === "check" || w.kind === "start" ? null : w.qty,
-        day: w.delivery && !lateBy(w.delivery) ? usableOn(w.delivery.due) : null, due: w.delivery?.due ?? null, supplier: w.delivery ? SUPPLIERS[w.delivery.material.supplier]!.name : "",
+  arrivals(): { n: number; marks: Mark[] }[] {
+    return this.orders.flatMap((o) => {
+      const { n, start } = o.row;
+      const mark = (kind: Mark["kind"], m: Partial<Mark>): Mark => ({ kind, code: "", name: "", uom: "", qty: null, day: null, due: null, supplier: "", ...m, late: kind === "advance" || (!!m.day && !!start && m.day > start) });
+      const waits = o.waits.map(({ kind, material: m, delivery: d, qty }) => mark(kind, {
+        ...(m && { code: m.code, name: m.name, uom: m.uom }), ...(kind !== "check" && kind !== "start" && { qty }),
+        ...(d && { day: lateBy(d) ? null : usableOn(d.due), due: d.due, supplier: SUPPLIERS[d.material.supplier]!.name }),
       }));
-      const comes = this.lines(o).filter((l) => l.dated && !l.holds && l.last).map((l): Mark => {
-        const { supplier } = MATERIALS.find((m) => m.code === l.code)!;
-        return { kind: "comes", code: l.code, name: l.name, uom: l.uom, qty: l.dated, day: l.last, due: addDays(l.last!, -1), supplier: SUPPLIERS[supplier]!.name };
-      });
-      return [{ n, marks: [...waits, ...comes].sort((a, b) => (a.day ?? "9999").localeCompare(b.day ?? "9999")) }];
+      const comes = this.lines(o).filter((l) => l.dated && !l.holds && l.last).map((l) => mark("comes", { code: l.code, name: l.name, uom: l.uom, qty: l.dated, day: l.last, due: addDays(l.last!, -1), supplier: SUPPLIERS[find(l.code).supplier]!.name }));
+      const marks = [...waits, ...comes].sort((a, b) => (a.day ?? "9999").localeCompare(b.day ?? "9999"));
+      return marks.length ? [{ n, marks }] : [];
     });
   }
 

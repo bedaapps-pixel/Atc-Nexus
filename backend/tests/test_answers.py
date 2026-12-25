@@ -178,7 +178,7 @@ def asked(monkeypatch):
     out = {
         "orders": orders,
         "order": [get(f"/api/orders/{r['n']}?revision=1") for r in orders["rows"]],
-        "arrivals": get(f"/api/orders/arrivals?revision=1&n={','.join(str(r['n']) for r in orders['rows'][:60])}"),
+        "arrivals": get("/api/orders/arrivals?revision=1"),
         "buying": buying,
         "supplier": {x["key"]: get(f"/api/buying/supplier?key={x['key']}&{plan}") for x in buying["calls"]},
         "toBuy": {

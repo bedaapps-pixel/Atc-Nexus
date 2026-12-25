@@ -152,6 +152,9 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const show = (m: string | null) => view.set(inAddress(m));
   useOffer("months", { at: months, show });
   const timeline = view.get("show") === "timeline";
+  // `columns` are others each time and always say the same of a row.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const drawn = useMemo(() => (timeline ? shown(rows, columns, list.state).rows : []), [timeline, rows, list.state]);
   const shapes = <Shapes value={timeline ? "timeline" : "list"} other="timeline" onChange={(s) => view.set({ show: s === "list" ? null : s, near: null })} />;
   const filters = (
     <>
@@ -242,7 +245,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
               answer={answered} failed="The orders could not be read" instead={instead} empty={rows.length ? null : nothing} mayPublish={user.mayPublish}
               toolbar={phone ? undefined : <><Bar>{shapes}{filters}</Bar>{kept.button}</>} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
             >
-              {data && <OrdersTimeline key={tab.id} {...{ revision, cutoff, onStop }} months={data.months} near={{ said: view.get("near"), say: (near) => view.set({ near }) }} rows={shown(rows, columns, list.state).rows} openKey={view.open} onOpen={view.show} />}
+              {data && <OrdersTimeline key={tab.id} {...{ revision, cutoff, onStop }} months={data.months} near={{ said: view.get("near"), say: (near) => view.set({ near }) }} rows={drawn} openKey={view.open} onOpen={view.show} />}
             </DateFrame>
           ) : <List
             key={tab.id}

@@ -3,6 +3,8 @@ import { addDays, daysBetween, type Format } from "hadi-ui";
 import type { Mark } from "./api/arrivals";
 import type { By, Figures, PeriodRow, Span } from "./api/materials";
 import type { Held, OrderRow } from "./api/orders";
+import { keyIn } from "./pages/periods";
+import type { Look } from "./Plot";
 import { NO_DATE_SHORT, type Level } from "./words/dates";
 
 /** Something on the axis. `at` and `size` are shares of its whole length, from 0 to 1. */
@@ -37,7 +39,7 @@ export const shareOf = (day: string, { first, many }: Days) => daysBetween(first
 
 /** The days on which a cut begins (R040): half months on the 16th, weeks on the 8th, the 15th and the 22nd. */
 const BEGIN: Record<Exclude<By, "day">, number[]> = { month: [1], half: [1, 16], week: [1, 8, 15, 22] };
-export const cutsOf = (by: By, month: string): number[] => (by === "day" ? Array.from({ length: daysBetween(month, after(month)) }, (_, i) => i + 1) : BEGIN[by]);
+const cutsOf = (by: By, month: string): number[] => (by === "day" ? Array.from({ length: daysBetween(month, after(month)) }, (_, i) => i + 1) : BEGIN[by]);
 
 export function axisOf(months: string[], by: By, format: Format): Axis {
   const days = daysOf(months);
@@ -64,34 +66,42 @@ export function evenly(periods: (Span | { first: string; last?: undefined })[], 
     const there = months.at(-1);
     if (there?.key === month) there.size += size;
     else months.push({ key: month, label: format.monthShort(month), year: yearOf(month, months.length), at: i * size, size });
-    return { key: t.last === null ? "late" : t.first, label: t.last === null ? NO_DATE_SHORT : t.last ? `${Number(t.first.slice(8))}–${Number(t.last.slice(8))}` : "", short: t.last === null ? "?" : String(Number(t.first.slice(8))), at: i * size, size };
+    return { key: keyIn(t), label: t.last === null ? NO_DATE_SHORT : t.last ? `${Number(t.first.slice(8))}–${Number(t.last.slice(8))}` : "", short: t.last === null ? "?" : String(Number(t.first.slice(8))), at: i * size, size };
   });
   return { months, cuts };
 }
 
 // ------------------------------------------------------------------ a square of the map
 
-/** `before`: what was asked for before the first of these periods and is not in `r.demand`. */
-export function levelOf(r: Pick<Figures, "conditions" | "balances" | "demand" | "hangs"> & Partial<Pick<PeriodRow, "carried" | "missed">>, i: number, before = 0): Level {
-  const balance = r.balances[i];
-  if (balance == null) return "unknown";
-  if (r.conditions.includes("excluded")) return "out"; // it raises no alert (R042)
-  if (balance < 0) {
-    const asked = Math.max(before, -(r.carried ?? 0)) + r.demand.slice(0, i + 1).reduce<number>((sum, q) => sum + (q ?? 0), 0);
-    const part = asked > 0 ? -balance / asked : 1;
-    return part <= 1 / 3 ? "less1" : part <= 2 / 3 ? "less2" : "less3";
-  }
-  return r.missed?.[i] ? "dip" : r.hangs[i] ? "hangs" : "enough";
+export const sum = (of: (number | null)[]) => of.reduce<number>((all, q) => all + (q ?? 0), 0);
+/**
+ * Red is what the first page counts too (R070): a material that runs short in the months of the page, in each period that
+ * ends below zero. One that is below zero for some days, and not at the end of a month, does not run short.
+ * `conditions`: judged by all months of the page, however near one of them is looked at. `before`: what was asked for
+ * before the first of these periods and is not in `r.demand`.
+ */
+export function levelsOf(r: Pick<Figures, "balances" | "demand" | "hangs"> & Partial<Pick<PeriodRow, "carried" | "missed">>, conditions: Figures["conditions"], before = 0): Level[] {
+  let asked = Math.max(before, -(r.carried ?? 0));
+  return r.balances.map((balance, i) => {
+    asked += r.demand[i] ?? 0;
+    if (balance == null) return "unknown";
+    if (conditions.includes("excluded")) return "out"; // it raises no alert (R042)
+    if (balance < 0) {
+      if (!conditions.includes("short")) return "dip";
+      const part = asked > 0 ? -balance / asked : 1;
+      return part <= 1 / 3 ? "less1" : part <= 2 / 3 ? "less2" : "less3";
+    }
+    return r.missed?.[i] ? "dip" : r.hangs[i] ? "hangs" : "enough";
+  });
 }
 
 // ------------------------------------------------------------------ the strip of an order
 
-export type Tone = "good" | "ahead" | "unsure" | "less" | "check";
 export interface Strip {
   /** The line under it all: from the day of the files to its Start, and on to a delivery that comes after it. */
   runs: { at: number; size: number } | null;
   /** The part with a meaning: all is there and it can wait, or it is late. `open`: nobody knows its end. */
-  bar: { at: number; size: number; tone: Tone; open: boolean } | null;
+  bar: { at: number; size: number; look: Look; open: boolean } | null;
   /** Null: it has none, or it is not among these days. */
   start: number | null;
   /** What of it lies before these days, and after them. Null: nothing. */
@@ -107,7 +117,7 @@ export interface Beside {
   marks: Mark[];
 }
 /** Deliveries that would lie on each other are one mark. */
-export interface Dot {
+interface Dot {
   at: number;
   late: boolean;
   marks: Mark[];
@@ -127,21 +137,22 @@ export function stripOf(r: Pick<OrderRow, "start" | "status" | "ready">, marks: 
   const dots: Dot[] = [];
   for (const m of dated) {
     if (m.day < days.first || m.day >= days.until) continue;
-    const [here, late] = [at(m.day), !!r.start && m.day > r.start];
+    const here = at(m.day);
     const there = dots.at(-1);
-    if (there && there.late === late && (here - there.at) * room < APART) there.marks.push(m);
-    else dots.push({ at: here, late, marks: [m] });
+    if (there && there.late === m.late && (here - there.at) * room < APART) there.marks.push(m);
+    else dots.push({ at: here, late: m.late, marks: [m] });
   }
   const strip: Strip = { runs: null, bar: null, start: null, before: beside((d) => d < days.first), after: beside((d) => d >= days.until), dots };
   if (!r.start) return strip;
   const [start, from] = [at(r.start), at(cutoff)];
   const between = (a: number, b: number) => (b > a && b > 0 && a < 1 ? { at: inside(a), size: inside(b) - inside(a) } : null);
-  const bar = (a: number, b: number, tone: Tone, open = false) => ((of) => of && { ...of, tone, open })(between(a, b));
+  const bar = (a: number, b: number, look: Look, open = false) => ((of) => of && { ...of, look, open })(between(a, b));
   const of = {
     // Whoever has everything can begin at once: up to the Start it can wait, and after it, it waits already.
     ready: () => bar(Math.min(from, start), Math.max(from, start), "good"),
     covered: () => (r.ready ? bar(at(r.ready), start, "ahead") : null),
-    late: () => (r.ready ? bar(start, at(r.ready), "unsure") : null),
+    // Late for a part of it alone, it is there before its own Start (R022).
+    late: () => (r.ready ? bar(Math.min(start, at(r.ready)), Math.max(start, at(r.ready)), "unsure") : null),
     short: () => bar(start, Infinity, "less", true),
     data: () => bar(start, Infinity, "check", true),
     none: () => null,

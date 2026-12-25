@@ -1,6 +1,6 @@
 import { Button, Empty, Facts, SearchInput, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { may } from "../api/session";
@@ -21,7 +21,7 @@ import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from 
 import { MaterialPanel, partOf } from "./MaterialPanel";
 import { MapLegend, MaterialsMap } from "./MaterialsMap";
 import { TasksAbout } from "./TasksAbout";
-import { MissedOn, Periods, begins, keyIn, named, viewOf } from "./periods";
+import { MissedOn, Periods, begins, keyIn, missedAt, named, viewOf } from "./periods";
 
 /** A row, with what it says only by half month or week, or from a later month on. */
 type Row = Figures & Partial<Pick<PeriodRow, "carried" | "missed">>;
@@ -101,17 +101,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
 
   useOffer("months", idle ? undefined : { at: range.reach, show: (m) => set(inAddress(m)) });
   const map = !idle && get("show") === "map";
-  /** The map opens by week, where nobody chose another cut, and the list finds its own again. */
-  const [cutBefore, setCutBefore] = useState("");
-  const shapes = !idle && (
-    <Shapes
-      value={map ? "map" : "list"} other="map"
-      onChange={(s) => {
-        setCutBefore(get("by"));
-        set(s === "map" ? { show: s, near: null, by: get("by") || "week" } : { show: null, near: null, by: cutBefore || null });
-      }}
-    />
-  );
+  const drawn = useMemo(() => (map ? shown(rows, columns, list.state).rows : []), [map, rows, columns, list.state]);
+  const shapes = !idle && <Shapes value={map ? "map" : "list"} other="map" onChange={(s) => set({ show: s === "map" ? s : null, near: null })} />;
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
@@ -154,7 +145,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           shows={words}
           ticks={ticked(columns, list.state, format.monthShort)}
           months={idle ? undefined : months}
-          on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(cut || months !== plan.defaultMonths) ? 0 : 1)}
+          on={(category ? 1 : 0) + (todo ? 1 : 0) + (text ? 1 : 0) + (idle || !(range.skip || range.by !== range.usual || months !== plan.defaultMonths) ? 0 : 1)}
           filters={filters}
           plan={plan}
           active={active}
@@ -183,7 +174,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             />
           ) : map ? (
             <DateFrame answer={answer} failed="The materials could not be read" empty={rows.length ? null : nothing} mayPublish={user.mayPublish} toolbar={shared.toolbar} legend={<MapLegend />} note={`${tab.means} ${MAP.means}`}>
-              {data && <MaterialsMap key={view} revision={data.revision} by={data.by} months={data.months} periods={data.periods} near={{ said: get("near"), say: (near) => set({ near }) }} rows={shown(rows, columns, list.state).rows} openKey={open} onOpen={show} onStop={onStop} />}
+              {data && <MaterialsMap key={view} revision={data.revision} by={data.by} months={data.months} periods={data.periods} near={{ said: get("near"), say: (near) => set({ near }) }} rows={drawn} openKey={open} onOpen={show} onStop={onStop} />}
             </DateFrame>
           ) : (
             <List
@@ -367,8 +358,6 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, onO
 }
 /** Room for “−2,639 on 13 Jan” in one line. */
 const MISSED = 116;
-/** What was missing on a day stands under a balance that ends with enough; under one below zero it would say less than that. */
-const missedAt = (r: Row, i: number) => ((r.balances[i] ?? -1) >= 0 ? r.missed?.[i] : null);
 const Below = ({ r, i, format }: { r: Row; i: number; format: Format }) => {
   const missed = missedAt(r, i);
   return missed ? <MissedOn of={missed} format={format} say={inList} /> : r.hangs[i] ? <small className="hd-note">{HANGS.short}</small> : null;

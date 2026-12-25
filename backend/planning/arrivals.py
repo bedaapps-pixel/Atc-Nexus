@@ -4,81 +4,75 @@ can be used. It reads the shares that were given out with the plan, and works ou
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Collection, Mapping
 from datetime import date
 from typing import Any
+
+from django.db.models import OuterRef, Subquery
 
 from engine.steps import Kind
 
 from .models import Batch, Material, Need, Order, Part, Receipt, Take, Wait
 from .order import below as family_of
+from .orders import turn
 from .store import number
-from .web import Stop, call, whole, with_steps
+from .web import call, with_steps
 
-ROWS_MOST = 400  # orders at once: as many as an address can name
-COMES = "comes"  # beside the kinds of `Kind`: it holds nothing, and is there on its day
+COMES = "comes"  # beside the kinds of `Kind`: a delivery that serves the order and holds nothing
 
 
 @call("GET", right="read")
 def arrivals(request):
-    """By the `n` of each order: `n=7,12`."""
+    """Of the whole plan at once: in blocks each would read most of it again. An order without a mark is left out."""
     site = with_steps(request.GET.get("revision"))
-    asked = [whole(n, "n", 0, 10**9) for n in request.GET.get("n", "").split(",") if n]
-    if len(asked) > ROWS_MOST:
-        raise Stop(400, "bad_request", f"Ask for {ROWS_MOST} orders at most.")
-    there = set(Order.objects.filter(batch=site.active, n__in=asked).values_list("n", flat=True))
-    found = marks(site.active, there)
-    return {"revision": site.revision, "rows": [{"n": n, "marks": found.get(n, [])} for n in asked if n in there]}
+    return {"revision": site.revision, "rows": [{"n": n, "marks": some} for n, some in marks(site.active).items()]}
 
 
-def marks(batch: Batch, orders: Collection[int]) -> dict[int, list[dict[str, Any]]]:
+def marks(batch: Batch) -> dict[int, list[dict[str, Any]]]:
     """What holds an order stands there as MO Readiness has it (`Wait`), and beside it every dated delivery that serves
     a line of the order or of its parts. Of a line whose figures are to be checked no delivery is said: no day can be
     promised on them (R033)."""
-    waits = list(Wait.objects.filter(batch=batch, order_n__in=orders).order_by("n"))
+    line = Need.objects.filter(batch=batch, n=OuterRef("need_n")).values("status")
+    waits = Wait.objects.filter(batch=batch).annotate(line=Subquery(line))
+    waits = sorted(waits, key=lambda w: turn(w.kind, w.line, w.n))
     checked = {(w.order_n, w.need_n) for w in waits if w.kind == Kind.CHECK and w.need_n}
     said = {(w.order_n, w.need_n, w.receipt_n) for w in waits if w.receipt_n}
-    takes = _takes(batch, orders)
-    materials = Material.objects.filter(
-        batch=batch, n__in={w.material_n for w in waits} | {t.material_n for some in takes.values() for t in some}
-    )
-    materials = {m.n: m for m in materials.only("code", "name", "uom", "excluded")}
-    receipts = Receipt.objects.filter(
-        batch=batch, n__in={w.receipt_n for w in waits} | {t.receipt_n for some in takes.values() for t in some}
-    )
-    receipts = {r.n: r for r in receipts.only("scheduled", "usable", "overdue", "supplier")}
+    materials = {m.n: m for m in Material.objects.filter(batch=batch).only("n", "code", "name", "uom", "excluded")}
+    receipts = Receipt.objects.filter(batch=batch).only("n", "scheduled", "usable", "overdue", "supplier")
+    receipts = {r.n: r for r in receipts}
+    starts = dict(Order.objects.filter(batch=batch).values_list("n", "start"))
     out: dict[int, list[dict[str, Any]]] = defaultdict(list)
+
+    def add(order: int, kind: str, material: int | None, receipt: int | None, qty: Any) -> None:
+        out[order].append(_mark(kind, starts[order], materials.get(material), receipts.get(receipt), qty))
+
     for w in waits:
-        out[w.order_n].append(_mark(w.kind, materials.get(w.material_n), receipts.get(w.receipt_n), w.qty))
-    for order, some in takes.items():
+        add(w.order_n, w.kind, w.material_n, w.receipt_n, w.qty)
+    for order, some in _takes(batch, starts).items():
         for t in some:
-            r, m = receipts[t.receipt_n], materials[t.material_n]
             known = (order, t.need_n, t.receipt_n) in said or (order, t.need_n) in checked
-            if not (known or r.overdue or m.excluded):
-                out[order].append(_mark(COMES, m, r, t.qty))
+            if not (known or receipts[t.receipt_n].overdue or materials[t.material_n].excluded):
+                add(order, COMES, t.material_n, t.receipt_n, t.qty)
     for of in out.values():  # sorted keeps the turn of what has no day: what holds the order most comes first
         of.sort(key=lambda x: x["day"] or date.max)
-    return out
+    return dict(out)
 
 
-def _takes(batch: Batch, orders: Collection[int]) -> Mapping[int, list[Take]]:
+def _takes(batch: Batch, orders: dict[int, date | None]) -> dict[int, list[Take]]:
     """By order: what its lines, and those of the orders that make its parts, have of the deliveries."""
     children = defaultdict(list)
     for parent, child in Part.objects.filter(batch=batch).order_by("n").values_list("parent_n", "child_n"):
         children[parent].append(child)
-    families = {n: family_of(n, children) for n in orders}
-    every = {member for family in families.values() for member in family}
-    lines = Need.objects.filter(batch=batch, order_n__in=every, from_dated__gt=0)
-    of = {n: (order, material) for n, order, material in lines.values_list("n", "order_n", "material_n")}
+    whose = dict(Need.objects.filter(batch=batch, from_dated__gt=0).values_list("n", "order_n"))
     by_order: dict[int, list[Take]] = defaultdict(list)
-    # The material is asked for too since the index begins with it.
-    served = Take.objects.filter(batch=batch, material_n__in={m for _, m in of.values()}, need_n__in=of)
-    for t in served.order_by("n"):
-        by_order[of[t.need_n][0]].append(t)
-    return {n: [t for member in family for t in by_order.get(member, ())] for n, family in families.items()}
+    for t in Take.objects.filter(batch=batch).order_by("n"):
+        if t.need_n in whose:  # else only an overdue delivery serves it
+            by_order[whose[t.need_n]].append(t)
+    of = {n: [t for member in family_of(n, children) for t in by_order.get(member, ())] for n in orders}
+    return {n: some for n, some in of.items() if some}
 
 
-def _mark(kind: str, m: Material | None, r: Receipt | None, qty: Any) -> dict[str, Any]:
+def _mark(kind: str, start: date | None, m: Material | None, r: Receipt | None, qty: Any) -> dict[str, Any]:
+    day = None if r is None or r.overdue else r.usable
     return {
         "kind": kind,
         "code": m.code if m else "",
@@ -86,7 +80,9 @@ def _mark(kind: str, m: Material | None, r: Receipt | None, qty: Any) -> dict[st
         "uom": m.uom if m else "",
         "qty": number(qty),
         # The first day on which it can be used. None: nobody knows one.
-        "day": None if r is None or r.overdue else r.usable,
+        "day": day,
+        # After the Start of the order (R022), or of the part that waits for it (R023).
+        "late": kind == Kind.ADVANCE or bool(day and start and day > start),
         # The day the supplier named, also when it has passed.
         "due": r and r.scheduled,
         "supplier": r.supplier if r else "",

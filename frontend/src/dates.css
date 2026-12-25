@@ -82,14 +82,12 @@
 .nx-dates-cut {
   position: absolute;
   box-sizing: border-box;
-  overflow: clip;
   white-space: nowrap;
 }
 .nx-dates-month {
   inset-block: 0;
   padding: 6px 0 0 6px;
   border-inline-start: 1px solid var(--hd-edge);
-  overflow: visible;
 }
 /* The name of a month stays in sight for as long as something of it does. */
 .nx-dates-month > b {
@@ -109,6 +107,7 @@
 .nx-dates-cut {
   inset-block: calc(26px * var(--nx-wider, 1)) 0;
   padding: 2px 0 0;
+  overflow: clip;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -196,7 +195,6 @@
   background: var(--hd-edge);
 }
 .nx-strip {
-  --fill: var(--hd-success-fill);
   position: absolute;
   inset-block-start: calc(50% - 8px);
   box-sizing: border-box;
@@ -205,18 +203,6 @@
   border: 1px solid var(--fill);
   border-radius: 4px;
   background: color-mix(in srgb, var(--fill) 32%, var(--hd-surface));
-}
-[data-tone="ahead"].nx-strip {
-  --fill: var(--hd-info-fill);
-}
-[data-tone="unsure"].nx-strip {
-  --fill: var(--hd-warning-fill);
-}
-[data-tone="less"].nx-strip {
-  --fill: var(--hd-danger-fill);
-}
-[data-tone="check"].nx-strip {
-  --fill: var(--hd-unknown-fill);
 }
 /* Nobody knows where it ends: so it fades, and has no far edge. */
 .nx-strip[data-open],
@@ -266,7 +252,6 @@
   margin-inline-start: -6.5px;
 }
 .nx-dates .nx-comes {
-  --fill: var(--hd-info-fill);
   position: absolute;
   z-index: 2;
   inset-block: 0;
@@ -279,9 +264,6 @@
   background: none;
   font: inherit;
   cursor: pointer;
-}
-.nx-dates .nx-comes[data-late] {
-  --fill: var(--hd-warning-fill);
 }
 .nx-comes::before {
   content: "";

@@ -1,13 +1,16 @@
 """The strips of MO Readiness (T140): what stands on each, held against the list, the panel and the calculation."""
 
 import random
+import re
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
+from engine.rules import _BEGINS
 from planning.models import Batch, Excluded, Material, Order, Site
 from tests.make import CUTOFF, day, line, order, receipt, stock
 from tests.test_buying import NOV, c, clock, family, keep, use  # noqa: F401
@@ -20,12 +23,11 @@ from tests.test_steps import by, made_up
 pytestmark = pytest.mark.django_db
 
 
-def strips(c, ns=None):
+def strips(c):
     """By the name of the order: what stands on its strip."""
-    rows = asked(c, "orders", months=12)["rows"]
-    of = {r["n"]: r["ref"] for r in rows if ns is None or r["n"] in ns}
-    said = asked(c, "orders/arrivals", n=",".join(map(str, of)))
-    return {of[r["n"]]: r["marks"] for r in said["rows"]}
+    marks = {r["n"]: r["marks"] for r in asked(c, "orders/arrivals")["rows"]}
+    assert all(marks.values()), "an order without a mark is left out"
+    return {r["ref"]: marks.get(r["n"], []) for r in asked(c, "orders", months=12)["rows"]}
 
 
 def short(marks):
@@ -69,6 +71,8 @@ def test_t140_r022_a_part_that_starts_later_brings_its_delivery_after_the_start_
     use(family(day(5), day(12), 5), [stock(0)], [receipt(5, day(9))])
     kinds = {ref: {(m["kind"], m["day"]) for m in marks} for ref, marks in strips(c).items()}
     assert kinds == {"MO/1": {("start", None), ("comes", "2026-12-10")}, "MO/2": {("comes", "2026-12-10")}}
+    late = {ref: [m["late"] for m in marks if m["day"]] for ref, marks in strips(c).items()}
+    assert late == {"MO/1": [True], "MO/2": [False]}
 
 
 def test_t140_r033_no_day_is_said_where_the_figures_differ(c):
@@ -101,6 +105,12 @@ def test_t140_the_strips_of_many_plans_end_where_the_list_says_that_the_order_ca
             holding = [m for m in marks if m["kind"] != "comes"]
             assert Counter(m["kind"] for m in holding) == Counter(h["kind"] for h in r["held"]), (seed, r["ref"])
             days = [m["day"] for m in marks if m["day"]]
+            after = [bool(m["day"] and r["start"] and m["day"] > r["start"]) for m in marks]
+            assert [m["late"] for m in marks] == [
+                a or m["kind"] == "advance" for a, m in zip(after, marks, strict=True)
+            ]
+            if r["status"] in ("covered", "late") and not any(m["kind"] == "start" for m in marks):
+                assert any(m["late"] for m in marks) == (r["status"] == "late"), (seed, r["ref"])
             assert days == sorted(days) and all(m["day"] is None for m in marks[len(days) :])
             if r["ready"]:
                 assert len(days) == len(marks) - sum(m["kind"] == "start" for m in marks)
@@ -111,15 +121,14 @@ def test_t140_the_strips_of_many_plans_end_where_the_list_says_that_the_order_ca
 
 
 def test_t140_who_may_ask_and_what_is_refused(c):
-    def code(n="1", who=c, **what):
-        r = who.get("/api/orders/arrivals", {"n": n, **what})
+    def code(who=c, **what):
+        r = who.get("/api/orders/arrivals", what)
         return r.status_code, r.json().get("code")
 
     assert code() == (404, "no_plan")
     batch = use([order("MO/1", day(5), 5)], [stock(0)])
-    assert code() == code(who=person("reader", publish=False)) == code("") == code("999999") == (200, None)
+    assert code() == code(who=person("reader", publish=False)) == (200, None)
     assert code(who=Client()) == (401, "sign_in")
-    assert code("x") == code(",".join(map(str, range(401)))) == (400, "bad_request")
     assert code(revision=9) == (409, "stale")
     Order.objects.filter(batch=batch).update(step="")
     assert code() == (409, "steps_pending")
@@ -133,9 +142,16 @@ def test_t140_the_number_of_questions_to_the_database_does_not_grow(c):
             [by(receipt(3, day(20 + i % 9), f"RM-{i}"), f"S{i}") for i in range(n)],
         )
         Batch.objects.exclude(pk=Site.objects.get().active_id).delete()
-        ns = ",".join(map(str, Order.objects.values_list("n", flat=True)))
         with CaptureQueriesContext(connection) as seen:
-            asked(c, "orders/arrivals", n=ns)
+            asked(c, "orders/arrivals")
         return len(seen)
 
     assert count(2) == count(40)
+
+
+def test_t140_the_strips_cut_a_month_where_the_calculation_does():
+    """R040 stands on both sides: a step into the timeline asks the server for nothing."""
+    source = (Path(__file__).parents[2] / "frontend/src/dates.ts").read_text("utf-8")
+    (block,) = re.findall(r"BEGIN[^=]*= \{(.*?)\};", source)
+    there = {k: tuple(map(int, re.findall(r"\d+", v))) for k, v in re.findall(r"(\w+): \[(.*?)\]", block)}
+    assert there == {str(k): tuple(v) for k, v in _BEGINS.items()}

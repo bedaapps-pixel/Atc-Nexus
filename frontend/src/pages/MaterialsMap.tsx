@@ -5,7 +5,7 @@ import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import { keyOf, materialPeriods, type By, type Figures, type PeriodRow, type Span } from "../api/materials";
 import { DateRows, over } from "../DateRows";
-import { evenly, levelOf } from "../dates";
+import { evenly, levelsOf, sum } from "../dates";
 import { useLoad } from "../hooks";
 import { useNearer } from "../nearer";
 import { inList, quantity } from "../quantity";
@@ -13,10 +13,10 @@ import { written } from "../sight";
 import { CONDITION, HANGS } from "../words";
 import { MAP, MAP_LEGEND } from "../words/dates";
 import { NO_DATE_MEANS } from "../words/periods";
-import { keyIn, named } from "./periods";
+import { begins, keyIn, missedAt, named } from "./periods";
 
-export type MapRow = Figures & Partial<Pick<PeriodRow, "carried" | "missed">>;
-export interface MapProps {
+type MapRow = Figures & Partial<Pick<PeriodRow, "carried" | "missed">>;
+interface MapProps {
   revision: number;
   by: By;
   months: string[];
@@ -48,11 +48,12 @@ export function MaterialsMap({ revision, by: whole, months, periods: all, near: 
   const figures = useCallback((r: MapRow) => (closer ? closer.get(r.n) : r), [closer]);
 
   const axis = useMemo(() => evenly(periods, format), [periods, format]);
+  const columns = useMemo(() => periods.map((t, i) => ({ key: keyIn(t), name: named(t, by, format, true), begins: begins(t), style: over(axis.cuts[i]!) })), [periods, by, format, axis]);
   const many = phone || periods.length > 13;
   const least = many ? NARROW : WIDE;
   const levels = useCallback((r: MapRow) => {
     const f = figures(r);
-    return periods.map((_, i) => (f ? levelOf(f, i, sum(r.demand.slice(0, skipped))) : "unknown"));
+    return f ? levelsOf(f, r.conditions, sum(r.demand.slice(0, skipped))) : periods.map(() => "unknown" as const);
   }, [figures, periods, skipped]);
   const short = useMemo(() => {
     const count = periods.map(() => 0);
@@ -66,24 +67,25 @@ export function MaterialsMap({ revision, by: whole, months, periods: all, near: 
     const of = levels(r);
     return {
       name: <><strong className="nx-one">{r.code}</strong><span className="hd-sr">, </span><small className="nx-one">{r.conditions.includes("excluded") ? `${CONDITION.excluded.label}, ${r.name}` : r.name}</small></>,
-      dates: periods.map((t, i) => (
-        <span key={keyIn(t)} role="gridcell" className="nx-square" data-month={t.first.endsWith("-01") && t.last !== null || undefined} style={over(axis.cuts[i]!)}>
-          <button type="button" data-stop data-mark={i} data-level={of[i]} tabIndex={-1} aria-label={`${many ? "" : `${inList(f?.balances[i])}. `}${named(t, by, format, true)}: ${f ? inWords(f, i, r.uom) : "—"}`}>
+      dates: columns.map(({ key, name, begins, style }, i) => (
+        <span key={key} role="gridcell" className="nx-square" data-month={begins || undefined} style={style}>
+          <button type="button" data-stop data-mark={i} data-level={of[i]} tabIndex={-1} aria-label={`${many ? "" : `${inList(f?.balances[i])}. `}${name}: ${f ? inWords(f, i, r.uom, format) : "—"}`}>
             {!many && <span>{inList(f?.balances[i])}</span>}
             {!!f?.incoming[i] && <i />}
           </button>
         </span>
       )),
     };
-  }, [figures, levels, periods, axis, by, many, format]);
+  }, [figures, levels, columns, many, format]);
+  const under = useCallback((i: number) => <span className="nx-dates-short" title={`${MAP.short}: ${short[i]}`}><i style={{ blockSize: `${Math.round((short[i]! / most) * 20)}px` }} /><b>{short[i]}</b></span>, [short, most]);
+  const nameOf = useCallback((i: number) => `${columns[i]!.name}, ${MAP.short}: ${short[i]}`, [columns, short]);
+  const [sides, heads] = useMemo(() => [{ names: phone ? 116 : 236 }, { names: phone ? "Material" : "Code, description" }] as const, [phone]);
   return (
     <>
       {load.error && !load.busy && <p className="nx-dates-fault" role="alert">{MAP.unread} {load.error.message} <Button onClick={load.again}>{MAP.again}</Button></p>}
       <DateRows
-        label="Materials over dates" rows={rows} rowKey={keyOf} axis={axis} near={whole === "week" ? undefined : near} least={least} high={phone ? 48 : 40}
-        sides={{ names: phone ? 116 : 236 }} heads={{ names: phone ? "Material" : "Code, description" }}
-        named={(i) => `${named(periods[i]!, by, format, true)}, ${MAP.short}: ${short[i]}`}
-        under={(i) => <span className="nx-dates-short" title={`${MAP.short}: ${short[i]}`}><i style={{ blockSize: `${Math.round((short[i]! / most) * 20)}px` }} /><b>{short[i]}</b></span>}
+        label="Materials over dates" rows={rows} rowKey={keyOf} axis={axis} near={near} least={least} high={phone ? 48 : 40}
+        sides={sides} heads={heads} named={nameOf} under={under}
         draw={draw} tell={(r, mark) => <Told r={r} f={figures(r)} at={mark === "" ? null : Number(mark)} periods={periods} by={by} format={format} />}
         openKey={openKey} leads={to.material}
         // A press opens what makes the balance. In a finer cut than that of the page its name says which.
@@ -92,15 +94,14 @@ export function MaterialsMap({ revision, by: whole, months, periods: all, near: 
     </>
   );
 }
-const sum = (of: (number | null)[]) => of.reduce<number>((all, q) => all + (q ?? 0), 0);
-function inWords(f: MapRow, i: number, uom: string): string {
-  const missed = (f.balances[i] ?? -1) >= 0 ? f.missed?.[i] : null;
-  return [`${MAP.balance} ${quantity(f.balances[i])} ${uom}`, missed && MAP.dip(`${quantity(missed.qty)} ${uom}`, missed.day), !!f.incoming[i] && `${MAP.incoming} ${quantity(f.incoming[i])}`].filter(Boolean).join(", ");
+function inWords(f: MapRow, i: number, uom: string, format: Format): string {
+  const missed = missedAt(f, i);
+  return [`${MAP.balance} ${quantity(f.balances[i])} ${uom}`, missed && MAP.dip(`${quantity(missed.qty)} ${uom}`, format.dateShort(missed.day)), !!f.incoming[i] && `${MAP.incoming} ${quantity(f.incoming[i])}`].filter(Boolean).join(", ");
 }
 function Told({ r, f, at, periods, by, format }: { r: MapRow; f?: MapRow; at: number | null; periods: MapProps["periods"]; by: By; format: Format }) {
   if (at === null || !f) return <><b>{r.code}</b><span>{r.name}</span><span>{r.shortFrom ? MAP.from(format.month(r.shortFrom)) : CONDITION[r.conditions[0] ?? "enough"].label}</span></>;
   const t = periods[at]!;
-  const missed = (f.balances[at] ?? -1) >= 0 ? f.missed?.[at] : null;
+  const missed = missedAt(f, at);
   const lines = [[MAP.demand, f.demand[at]], [MAP.incoming, f.incoming[at]], [MAP.balance, f.balances[at]]] as const;
   return (
     <>
