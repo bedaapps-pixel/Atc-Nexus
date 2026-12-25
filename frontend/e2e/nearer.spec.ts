@@ -150,6 +150,6 @@ test("on the paper the days stand whole, without the buttons", async ({ page }) 
   await page.goto("/overview?view=weeks&near=2027-01.1.day");
   await expect(page.getByRole("slider", { name: "Day" })).toBeVisible();
   await page.emulateMedia({ media: "print" });
-  await expect(page.getByRole("button", { name: "Closer: into this time" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Into this time" })).toBeHidden();
   await expect(page.getByRole("group", { name: "Time in sight" })).toContainText("Jan 2027");
 });

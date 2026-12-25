@@ -78,7 +78,7 @@ describe("the chart of a material", () => {
   it("goes into a month by half month, week and day, and each step draws what the server says of it", async () => {
     const near = materialAnswers.near;
     const router = open("/materials?view=all&open=RM-01|KG");
-    const deeper = async () => userEvent.click(within(await chart()).getByRole("button", { name: "Closer: into this time" }));
+    const deeper = async () => userEvent.click(within(await chart()).getByRole("button", { name: "Into this time" }));
     within(await chart()).getByRole("button", { name: /^Feb: / }).focus();
     for (const [i, step] of (["2027-01.4.half", "2027-02.2.week", "2027-02.1.day"] as const).entries()) {
       // By the key first, and the next ones by the button: it goes on into the month that was pointed at.
@@ -121,13 +121,13 @@ describe("the chart of a material", () => {
     const answer = book();
     vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (fails && url.includes("/near") ? Promise.resolve(new Response("{}", { status: 500 })) : answer(url, init)));
     open("/materials?view=all&open=RM-01|KG");
-    await userEvent.click(within(await chart()).getByRole("button", { name: "Closer: into this time" }));
+    await userEvent.click(within(await chart()).getByRole("button", { name: "Into this time" }));
     expect((await screen.findByText(/could not be read/)).closest("figure")).toBe(await chart());
     expect(await said()).toHaveLength(6);
     // The whole is there: on the way back nothing is wrong any more.
     await userEvent.click(within(await chart()).getByRole("button", { name: "All 6 months" }));
     expect(screen.queryByText(/could not be read/)).toBeNull();
-    await userEvent.click(within(await chart()).getByRole("button", { name: "Closer: into this time" }));
+    await userEvent.click(within(await chart()).getByRole("button", { name: "Into this time" }));
     await screen.findByText(/could not be read/);
     fails = false;
     await userEvent.click(within(await chart()).getByRole("button", { name: "Try again" }));
