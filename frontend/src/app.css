@@ -1449,7 +1449,7 @@ a.nx-over-bar:hover {
 }
 @container (max-width: 640px) {
   .nx-balance .hd-plot-tip {
-    left: 50% !important;
+    inset-inline-start: 50% !important;
     translate: -50% -96%;
   }
 }
