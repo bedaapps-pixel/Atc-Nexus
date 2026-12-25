@@ -84,6 +84,18 @@ ADDRESSES = {
     ("POST", "/api/views"): (SIGNED_IN, "read"),
     ("POST", "/api/views/open"): (SIGNED_IN, "read"),
     ("POST", "/api/views/delete"): (SIGNED_IN, "read"),
+    # New with T118: before, only a command at the server could do this.
+    ("GET", "/api/accounts"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts/9999"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts/9999/password"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts/9999/close"): (PUBLISHES, "accounts"),
+    ("POST", "/api/accounts/9999/open"): (PUBLISHES, "accounts"),
+    ("GET", "/api/me/profile"): (SIGNED_IN, "read"),
+    ("POST", "/api/me/profile"): (SIGNED_IN, "read"),
+    ("POST", "/api/me/photo"): (SIGNED_IN, "read"),
+    ("GET", "/api/people"): (SIGNED_IN, "read"),
+    ("GET", "/api/people/7/photo"): (SIGNED_IN, "read"),
     ("GET", "/api/health"): (OPEN, OPEN),
     ("GET", "/api/anything-else"): (OPEN, OPEN),
 }

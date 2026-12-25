@@ -20,6 +20,8 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS
+from team.acts import ACTS
+from team.acts import known as an_act
 from team.rights import REFUSED, known, may
 
 from .models import Event, SignInTry, Site, User
@@ -38,6 +40,7 @@ UNREADABLE = "The request could not be read."
 TOO_LARGE = "This is larger than Nexus takes: five files of 32 MB at most."
 TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again."
 OTHER_PLAN = "The plan in use changed after this page was opened, so nothing was done. Look at the new one first."
+REFUSED_MOST = 60  # lines in an hour about what one person was refused in one act: nobody can fill the activity
 OPEN = "open"  # in place of a right: whoever asks, also without a sign-in
 WRITTEN = "Nexus-Written"  # the header with which a page says which writing of the plan it shows (`Batch.written`)
 
@@ -69,10 +72,13 @@ def call(
     new_password: bool = False,
     reads: bool = False,
     most: int = BODY_MOST,
+    act: str = "",
+    too_much: str = "",
 ):
     """Every address of the API goes through here, and names the `right` it asks for (`team/rights.py`), or says that it
     is open. One that does neither stops the start (`every_one_asks`). `reads`: the answer is read from a plan although
-    it is asked for with a POST, as a file is.
+    it is asked for with a POST, as a file is. `act`: what somebody does who asks for this (`team/acts.py`). When it is
+    done the view writes it down (`note`); when it is refused that is written here, once nothing of it is left (R062).
 
     Who asks and how much they send comes first. Then the form token is looked for, and that reads the whole request.
     """
@@ -80,6 +86,8 @@ def call(
         raise ImproperlyConfigured("An address is open to all, or it asks for a right.")
     if right is not None:
         known(right)
+    if act:
+        an_act(act)
 
     def wrap(view: Callable[..., Any]):
         @csrf_protect
@@ -101,17 +109,19 @@ def call(
                         raise Stop(403, "new_password", "Choose your own password first.")
                     needs(user, inner.asks[method])
                 if int(request.META.get("CONTENT_LENGTH") or 0) > most:
-                    raise Stop(413, "too_large", TOO_LARGE if most > LIST_MOST else TOO_LONG)
+                    raise Stop(413, "too_large", too_much or (TOO_LARGE if most > LIST_MOST else TOO_LONG))
                 if not all(map(readable, request.GET.values())):
                     raise Stop(400, "bad_request", UNREADABLE)
                 response = do(request, *args, **kwargs)
             except Stop as e:
                 response = JsonResponse(e.body, status=e.status)
+                _not_done(request, inner.act, e.body["code"], kwargs)
             except (SuspiciousOperation, MultiPartParserError, RecursionError):  # too many files, too deep, no form
                 response = JsonResponse({"code": "bad_request", "message": UNREADABLE}, status=400)
             except Exception:
                 log.exception("%s %s", request.method, request.path)
                 response = JsonResponse({"code": "fault", "message": "Nexus could not do that. Try again."}, status=500)
+                _not_done(request, inner.act, "fault", kwargs)
             finally:
                 for handler in request.upload_handlers:  # what came of a file that was cut off would stay in /tmp
                     handler.upload_interrupted()
@@ -119,16 +129,18 @@ def call(
             return response
 
         inner.asks = {method: OPEN if open_to_all else right}
+        inner.act = act
         return inner
 
     return wrap
 
 
-def asks(right: str, view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
-    """Names in `urls.py` the right of a view that names none itself."""
+def asks(right: str, view: Callable[..., HttpResponse], act: str = "") -> Callable[..., HttpResponse]:
+    """Names in `urls.py` the right of a view that names none itself, and its act."""
     if [*getattr(view, "asks", {}).values()] != [None]:
         raise ImproperlyConfigured(f"{view.__module__}.{view.__name__} is no call, or names its right itself.")
     view.asks = dict.fromkeys(view.asks, known(right))
+    view.act = act and an_act(act)
     return view
 
 
@@ -237,8 +249,52 @@ def let_try(name: str, where: str, *, own: bool) -> None:
     SignInTry.objects.create(name=name, address=where)
 
 
-def note(who: str, what: str, target: str = "", **detail: Any) -> None:
-    Event.objects.create(who=who[:150], what=what, target=target[:200], detail=detail)
+def line(
+    who: str, what: str, target: str = "", *, ref: Any = "", result: str = Event.Result.DONE, **detail: Any
+) -> Event:
+    """One line of the activity, not written yet. `ref`: the number of what it speaks of, such as an account or a plan.
+    It is never changed afterwards (D024), so whoever writes it knows all of it. Never in it: a password, a session,
+    what a file holds, the words of a comment."""
+    act = ACTS[what]
+    return Event(
+        who=who[:150], what=what, kind=act.kind, target=target[:200], ref=str(ref), result=result, detail=detail
+    )
+
+
+def note(who: str, what: str, target: str = "", **more: Any) -> None:
+    line(who, what, target, **more).save(force_insert=True)
+
+
+def speaks_of(request: HttpRequest, target: str = "", *, ref: Any = "", what: str = "") -> None:
+    """Said by a view before it looks at anything else: what the line of a refusal is about. `what`, where one address
+    stands for several acts."""
+    request.spoken = {"target": target, "ref": ref} | ({"what": what} if what else {})
+
+
+def not_done(who: str, what: str, why: str, target: str = "", *, ref: Any = "") -> None:
+    """What was refused stands in the activity too (R062): `why` is the code of the refusal and never its words. The
+    last line of an hour that has too many says that more are not written. Whatever happens here, the person gets their
+    answer."""
+    try:
+        with transaction.atomic():
+            since = timezone.now() - timedelta(hours=1)
+            there = Event.objects.filter(at__gt=since, who=who, what=what, result=Event.Result.REFUSED).count()
+            if there < REFUSED_MOST:
+                last = {"last": True} if there == REFUSED_MOST - 1 else {}
+                note(who, what, target, ref=ref, result=Event.Result.REFUSED, why=why, **last)
+    except Exception:
+        log.exception("a refusal could not be written down")
+
+
+def _not_done(request: HttpRequest, act: str, why: str, at: dict[str, Any]) -> None:
+    """Of an address that stands for an act; and of every other one, when somebody asked for what they may not do."""
+    if not (act or why == "not_allowed") or not request.user.is_authenticated:
+        return
+    if act:
+        said = {"what": act, "ref": at.get("pk", "")} | getattr(request, "spoken", {})
+    else:
+        said = {"what": "asked", "target": str(request.resolver_match.route) if request.resolver_match else ""}
+    not_done(request.user.username, why=why, **said)
 
 
 def same_plan(site: Site, revision: Any) -> None:

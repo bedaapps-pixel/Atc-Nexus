@@ -1,0 +1,72 @@
+"""What is written down when somebody does something (R062): the name of each act in `Event`, what kind it is, and how
+the page and the file of the activity say it. An act that does not stand here cannot be written."""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from django.core.exceptions import ImproperlyConfigured
+
+NEXUS = "Nexus"  # who did it, when it was the worker by itself
+AT_THE_SERVER = "at the server"  # who did it, when it was a command there: a blank stands in no name of an account
+
+KINDS = {
+    "sign_in": "Signing in",
+    "accounts": "Accounts",
+    "rights": "Rights",
+    "plan": "Files and plans",
+    "materials": "Excluded materials",
+    "twice": "Written twice",
+    "notes": "Reasons and messages",
+    "files": "Excel files",
+    "tasks": "Tasks",
+    "refused": "Not allowed",
+}
+
+
+class Act(NamedTuple):
+    kind: str
+    words: str
+
+
+ACTS = {
+    "signed_in": Act("sign_in", "Signed in"),
+    "signed_out": Act("sign_in", "Signed out"),
+    "changed_password": Act("sign_in", "Changed their password"),
+    "account_made": Act("accounts", "Made an account"),
+    "account_changed": Act("accounts", "Changed an account"),
+    "account_closed": Act("accounts", "Closed an account"),
+    "account_opened": Act("accounts", "Opened an account again"),
+    "password_given": Act("accounts", "Gave a new temporary password"),
+    "let_in": Act("accounts", "Forgot the wrong tries for a name"),
+    "profile_changed": Act("accounts", "Changed what is said of themselves"),
+    "photo_changed": Act("accounts", "Changed their photo"),
+    "rights_changed": Act("rights", "Changed a role or rights"),
+    "uploaded": Act("plan", "Uploaded files"),
+    "withdrew": Act("plan", "Dropped an upload"),
+    "published": Act("plan", "Published a plan"),
+    "used_again": Act("plan", "Went back to another plan"),
+    "worked_again": Act("plan", "Worked out the steps of a plan"),
+    "judged_again": Act("materials", "Judged a plan again"),
+    "excluded": Act("materials", "Excluded materials"),
+    "counted_again": Act("materials", "Counted materials again"),
+    "taken_off": Act("twice", "Took off a need that is written twice"),
+    "two_needs": Act("twice", "Kept both needs"),
+    "undone": Act("twice", "Undid a decision"),
+    "taken_off_worked": Act("twice", "Worked the deductions into a plan"),
+    "taken_back": Act("twice", "Took a deduction back"),
+    "wrote_reason": Act("notes", "Wrote a reason"),
+    "copied_message": Act("notes", "Copied a message"),
+    "exported": Act("files", "Took an Excel file"),
+    "task_given": Act("tasks", "Gave a task"),
+    "task_handed": Act("tasks", "Handed over a task"),
+    "task_changed": Act("tasks", "Changed a task"),
+    "task_done": Act("tasks", "Completed a task"),
+    "asked": Act("refused", "Asked for what their account may not do"),
+}
+
+
+def known(act: str) -> str:
+    if act not in ACTS:
+        raise ImproperlyConfigured(f"There is no act “{act}”. The list is in team/acts.py.")
+    return act
