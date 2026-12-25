@@ -9,6 +9,17 @@
       "at": "2026-12-25T04:02:12.684Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-25T04:20:45.734Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A limit for one name from everywhere together that does not hold a browser known from before, one password looked at after the other, a ceiling of two processors, and a limit of requests from one address."
+    },
+    {
+      "at": "2026-12-25T04:20:45.982Z",
+      "do": "start",
+      "station": 7
     }
   ]
 }
