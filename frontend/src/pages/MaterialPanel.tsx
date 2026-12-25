@@ -13,7 +13,7 @@ import { TAKEN } from "../words/data";
 import { LATE, NOTHING_OPEN, REASON, namesOf } from "../words/materials";
 import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
-import type { Months as Reach } from "../range";
+import { monthOf, type Months as Reach } from "../range";
 import { BalanceChart, nearOf } from "./BalanceChart";
 import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 import { MissedOn, keyIn, named, type View } from "./periods";
@@ -31,8 +31,6 @@ export function partOf(text: string): Pressed | null {
   const [, what, month, by] = /^(demand|incoming|balance):(\d{4}-\d\d-\d\d|late)(?::(half|week|day))?$/.exec(text) ?? [];
   return what && month ? { what: what as Pressed["what"], month, ...(by && { by: by as By }) } : null;
 }
-/** The month that a day is in, as the months of the server are written. */
-export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
 
 /** How the panel speaks of its periods. */
 interface Speak {
@@ -96,6 +94,9 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
       </SidePanel>
     );
   const as = speak(data, view.skip > 0, format);
+  // A part of a month, from the chart. One of a month that the period does not hold is an address of another plan.
+  const near = at?.by && at.by !== as.by ? { by: at.by, month: at.month === "late" ? view.every[0]! : monthOf(at.month) } : null;
+  const held = near && data.months.some((t) => monthOf(t.first) === near.month);
   return (
     <SidePanel
       title={data.code}
@@ -108,9 +109,9 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
       onClose={onClose}
       panelKey={`${data.code} ${key}`}
     >
-      {at && <div ref={opened} className="nx-opened">{at.by && at.by !== as.by ? <BehindNear m={data} at={at} by={at.by} since={view.every[0]!} revision={revision} period={reach} onStop={onStop} /> : <Behind m={data} at={at} as={as} period={reach} />}</div>}
+      {at && <div ref={opened} className="nx-opened">{near ? held && <BehindNear m={data} at={at} by={near.by} month={near.month} since={view.every[0]!} revision={revision} period={reach} onStop={onStop} /> : <Behind m={data} at={at} as={as} period={reach} />}</div>}
       <Story m={data} />
-      <BalanceChart m={data} revision={revision} at={at?.by && at.by !== as.by ? { day: at.month === "late" ? data.months[0]!.first : at.month, by: at.by } : null} onStop={onStop} onOpen={onPart} />
+      <BalanceChart m={data} revision={revision} at={at && near && held ? { day: at.month === "late" ? data.months[0]!.first : at.month, by: near.by } : null} onStop={onStop} onOpen={onPart} />
       <WhatToDo m={data} period={reach} />
       <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />
       <Months m={data} as={as} period={reach} />
@@ -123,9 +124,8 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
 }
 
 /** The same of a period that the page does not have, from the chart: its balance, and what comes and what starts in it. `since`: the month of the files. */
-function BehindNear({ m, at, by, since, revision, period, onStop }: { m: MaterialDetail; at: Pressed; by: By; since: string; revision: number; period: Reach; onStop: (e: ApiError) => void }) {
+function BehindNear({ m, at, by, month, since, revision, period, onStop }: { m: MaterialDetail; at: Pressed; by: By; month: string; since: string; revision: number; period: Reach; onStop: (e: ApiError) => void }) {
   const { format } = useHadi();
-  const month = at.month === "late" ? since : monthOf(at.month);
   const { data, error, busy, again } = useLoad(`${revision} ${m.n} ${month} ${by}`, () => nearOf(m.n, revision, { first: month, months: 1, by }), onStop);
   if (error && !busy) return <Failed title="The period could not be read" onRetry={again}>{error.message}</Failed>;
   if (!data) return <Loading rows={3} />;

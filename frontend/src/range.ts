@@ -31,6 +31,8 @@ export function monthsIn(get: Get, otherwise: number): Months {
   return get("from") ? rangeOf(get("from"), count) : count;
 }
 
+/** The month that a day is in, as the months of the server are written. */
+export const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
 /** The twelve months of a plan, by their first days. */
 export function monthsAfter(day: string): string[] {
   const [year, month] = day.split("-").map(Number) as [number, number];

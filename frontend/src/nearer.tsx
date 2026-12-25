@@ -2,7 +2,7 @@
  * Into the time of a chart, and out again: by the wheel, two fingers, + and − or the two buttons. No drawing is in it and
  * no figure: a chart says what its whole is, asks for the figures of `now` and draws them.
  */
-import { IconButton, useHadi, type Format } from "hadi-ui";
+import { IconButton, useHadi, useMedia, type Format } from "hadi-ui";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 import type { By } from "./api/materials";
@@ -145,6 +145,11 @@ export function spanOf(s: Sight, format: Format): string {
 }
 /** “Jan–Apr 2027 by half month”, “Feb 2027 by day”. */
 export const saysOf = (s: Sight, format: Format) => `${spanOf(s, format)} ${NEAR.by(BY[s.by].one)}`;
+/** Says how one goes in, and how out where there is no further step. */
+export function useHint(near: Nearer): string {
+  const touch = useMedia("(hover: none)");
+  return near.deeper ? (touch ? NEAR.fingers : NEAR.wheel) : touch ? NEAR.fingersOut : NEAR.wheelOut;
+}
 /** Where one stands, each step before it one press away, and the way in and out for whoever has no wheel. `month`: the one that the button goes into. */
 export function Where({ near, month }: { near: Nearer; month: () => string }) {
   const { format } = useHadi();

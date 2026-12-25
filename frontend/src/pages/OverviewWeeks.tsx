@@ -3,28 +3,23 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, 
 import { to } from "../addresses";
 import { week as readWeek, weeks as readWeeks, type Board, type Week, type Weeks } from "../api/board";
 import type { ApiError } from "../api/call";
-import { answersOf, chosen, count, lacks, nameOf, partOf, PARTS, setOf, shownOf, type Lanes } from "../board";
+import { answersOf, chosen, count, lacks, lanesOf, nameOf, partOf, PARTS, setOf, shownOf, type Lanes } from "../board";
 import { dims, useLoad, useRoom, useSettled } from "../hooks";
-import { useNearer, useTurns, Where, type Nearer } from "../nearer";
+import { useHint, useNearer, useTurns, Where, type Nearer } from "../nearer";
 import { ticksOf } from "../Plot";
 import { To } from "../parts";
 import { inList } from "../quantity";
-import type { Months } from "../range";
+import { monthOf, type Months } from "../range";
+import { wholeOf } from "../sight";
 import { GROUP, ORDERS } from "../words";
 import { BY_DAY, ONE_WEEK, PART, WEEKS, WHOLE_PLANT } from "../words/overview";
-import { NEAR } from "../words/periods";
 import { cut, who, type ViewProps } from "./OverviewFlow";
 import { OrderLine, OrderList, useNamed, type Behind } from "./OverviewOrders";
 import { named } from "./periods";
 
 const nameWeek = ({ first, last }: Week, format: Format): string => (first ? named({ first, last }, "week", format) : WEEKS.first(format.date(addDays(last, 1))));
-const monthOf = (day: string) => `${day.slice(0, 7)}-01`;
 const DAYS_ONLY = ["day"] as const;
-interface Words {
-  week: string;
-  heads: string[];
-  lanes: { below: readonly [string, string] };
-}
+const wordsOf = (days: boolean) => (days ? BY_DAY : WEEKS);
 /** The first one, of what is from before the others, has no day of its own. */
 const keyOf = (w: Week) => w.first ?? "before";
 
@@ -32,29 +27,29 @@ const keyOf = (w: Week) => w.first ?? "before";
 export function ByWeek({ board: all, group, months, view, pressed, onStop }: ViewProps) {
   const { format, t } = useHadi();
   const id = useId();
-  const touch = useMedia("(hover: none)");
   const { revision, cutoff } = all;
   const [table, setTable] = useState(false);
 
   // By week over all months, and from there into one of them by day.
-  const every = [...new Set(all.weeks.flatMap((w) => (w.first ? [monthOf(w.first)] : [])))];
   const pointed = useRef<string | null>(null);
-  const near = useNearer({ first: every[0]!, months: every.length, by: "week" }, {
+  const near = useNearer(wholeOf(all.weeks.flatMap((w) => w.first ?? []), "week"), {
     cuts: DAYS_ONLY,
     // The week that was gone into is looked at by its first day, and the way out leads to the week of the day.
     kept: { said: view.get("near"), say: (sight) => view.set({ near: sight, week: sight && inside ? null : (sight && pointed.current) || keyOf(weeks[at]!), open: null }) },
   });
+  const hint = useHint(near);
   const inside = near.path.length > 1;
   const month = inside ? near.now.first.slice(0, 7) : undefined;
   const of = `${revision} ${months}`;
-  const { data, error, busy, old, again } = useLoad(`${of} ${month}`, () => readWeeks(revision, months, month).then((come) => ({ of, come })), onStop);
-  // Until those of a step are there, those of the one before stay.
-  const read = data?.of === of ? data.come : null;
+  const { data, error, busy, old, again } = useLoad(`${of} ${month}`, () => readWeeks(revision, months, month).then((come) => ({ of, month, come })), onStop);
+  // Until those of a step are there, those of the one before stay. The board is read apart, and can be of another period already.
+  const fits = data?.of === of && (data.come.orders ? data.come.orders.week.length === all.orders.week.length : data.come.weeks.length === all.weeks.length);
+  const read = fits ? data.come : null;
   const rows = useMemo(() => chosen(all, group), [all, group]);
-  const { board, lanes, come, before, left } = useMemo(() => shownOf(all, rows, read), [all, rows, read]);
+  const whole = useMemo(() => lanesOf(all, rows), [all, rows]);
+  const { board, lanes, come, before, left, from } = useMemo(() => shownOf(all, rows, whole, read), [all, rows, whole, read]);
   const { weeks } = board;
   const days = !!read?.orders;
-  const words = days ? BY_DAY : WEEKS;
   const wanted = view.get("week");
   const said = weeks.findIndex((w) => (w.first ? w.first <= wanted && wanted <= w.last : keyOf(w) === wanted));
   const at = said < 0 ? Math.max(0, weeks.findIndex((w) => w.first !== null && cutoff <= w.last)) : said;
@@ -77,22 +72,23 @@ export function ByWeek({ board: all, group, months, view, pressed, onStop }: Vie
         ) : !come ? (
           <div className="nx-hz" style={{ minBlockSize: LEAST }}><Loading rows={12} /></div>
         ) : table ? (
-          <Table weeks={weeks} lanes={lanes} come={come} words={words} />
+          <Table weeks={weeks} lanes={lanes} come={come} days={days} />
         ) : (
-          <Horizon board={board} lanes={lanes} come={come} at={at} onAt={go} plant={group ? WHOLE_PLANT : ""} days={days} words={words} near={near} busy={busy && old} onPoint={(i) => { pointed.current = keyOf(weeks[i]!); }} />
+          <Horizon board={board} lanes={lanes} come={come} at={at} onAt={go} plant={group ? WHOLE_PLANT : ""} days={days} near={near} busy={busy && old} onPoint={(i) => { pointed.current = keyOf(weeks[i]!); }} />
         )}
-        <p className="hd-note nx-hz-note">{near.deeper ? (touch ? NEAR.fingers : NEAR.wheel) : touch ? NEAR.fingersOut : NEAR.wheelOut}</p>
+        <p className="hd-note">{hint}</p>
       </section>
       {behind ? (
         <OrderList key={`${view.open} ${group} ${months} ${at}`} behind={behind} board={board} months={months} onClose={view.close} onStop={onStop} />
       ) : (
-        <OneWeek board={board} starts={starts} at={at} day={days ? month : undefined} months={months} late={come?.late ?? 0} plant={group ? WHOLE_PLANT : ""} ready={!!come || !!error} onAt={go} onAll={() => view.show("starts")} onStop={onStop} />
+        <OneWeek board={board} starts={starts} at={at} day={days ? data?.month : undefined} from={from} months={months} late={come?.late ?? 0} plant={group ? WHOLE_PLANT : ""} ready={!!come || !!error} onAt={go} onAll={() => view.show("starts")} onStop={onStop} />
       )}
     </div>
   );
 }
 
-function Table({ weeks, lanes, come, words }: { weeks: Week[]; lanes: Lanes; come: Weeks; words: Words }) {
+function Table({ weeks, lanes, come, days }: { weeks: Week[]; lanes: Lanes; come: Weeks; days: boolean }) {
+  const words = wordsOf(days);
   const { format } = useHadi();
   return (
     <div className="hd-scroll nx-over-rows nx-hz" tabIndex={0} role="group" aria-label={words.week}>
@@ -147,13 +143,13 @@ interface HorizonProps {
   /** Said beside what no product group chooses. */
   plant: string;
   days: boolean;
-  words: Words;
   near: Nearer;
   busy: boolean;
   /** One that is gone into. */
   onPoint: (i: number) => void;
 }
-function Horizon({ board, lanes, come, at, onAt, plant, days, words, near, busy, onPoint }: HorizonProps) {
+function Horizon({ board, lanes, come, at, onAt, plant, days, near, busy, onPoint }: HorizonProps) {
+  const words = wordsOf(days);
   const { format } = useHadi();
   const tight = useMedia("(max-width: 900px)");
   const box = useRef<HTMLDivElement>(null);
@@ -341,6 +337,8 @@ interface OneWeekProps {
   at: number;
   /** It is a day of this month, 2027-02. */
   day?: string;
+  /** So many periods the server has before the first one here. */
+  from: number;
   months: Months;
   late: number;
   plant: string;
@@ -350,17 +348,17 @@ interface OneWeekProps {
   onAll: () => void;
   onStop: (e: ApiError) => void;
 }
-function OneWeek({ board, starts, at, day, months, late, plant, ready, onAt, onAll, onStop }: OneWeekProps) {
+function OneWeek({ board, starts, at, day, from, months, late, plant, ready, onAt, onAll, onStop }: OneWeekProps) {
   const id = useId();
   const { format } = useHadi();
   const { weeks } = board;
   const held = useMemo(() => starts.filter((i) => lacks(board, i)), [board, starts]);
   const asked = useMemo(() => answersOf(board, held).sort((a, b) => b.holds - a.holds || b.frees - a.frees), [board, held]);
   // Whoever goes through the weeks asks for the one they stop at.
-  const now = useMemo(() => ({ board, held, months, at, day }), [board, held, months, at, day]);
+  const now = useMemo(() => ({ board, held, months, at, day, from }), [board, held, months, at, day, from]);
   const then = useSettled(now);
   const names = useNamed(then.board, then.held, FEW, onStop);
-  const week = useLoad(ready ? `${then.board.revision} ${then.months} ${then.day} ${then.at}` : null, () => readWeek(then.board.revision, then.months, then.day ? then.at + 1 : then.at, then.day), onStop);
+  const week = useLoad(ready ? `${then.board.revision} ${then.months} ${then.day} ${then.at}` : null, () => readWeek(then.board.revision, then.months, then.at + then.from, then.day), onStop);
   const { data, error, busy, again } = week;
   const code = (m: { code: string; uom: string }, wanted = true) => (wanted ? <To href={to.short(m, months)} or={<b>{m.code}</b>}><b>{m.code}</b></To> : <b>{m.code}</b>);
   const before = !weeks[at]!.first;

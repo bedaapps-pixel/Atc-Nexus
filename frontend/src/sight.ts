@@ -3,7 +3,7 @@
  * with dates goes by these steps, so that the wheel means one thing everywhere. The figures of each step are the server's.
  */
 import type { By } from "./api/materials";
-import { isMonth, monthsAfter } from "./range";
+import { isMonth, monthOf, monthsAfter } from "./range";
 
 export interface Sight {
   /** The first day of its first month. */
@@ -22,6 +22,12 @@ const STEPS: { by: By; shows: number; from: number }[] = [
 export const monthsOf = (s: Sight): string[] => monthsAfter(s.first).slice(0, s.months);
 export const same = (a: Sight, b: Sight) => a.first === b.first && a.months === b.months && a.by === b.by;
 export const holds = (s: Sight, month: string) => monthsOf(s).includes(month);
+
+/** All that a chart has, by the days that its periods begin on. */
+export function wholeOf(days: string[], by: By): Sight {
+  const every = new Set(days.map(monthOf));
+  return { first: [...every][0]!, months: every.size, by };
+}
 
 /** One step further into `month`. Null: it is cut as fine as it can be. `cuts`: those that the chart can ask for. */
 export function into(now: Sight, month: string, cuts: readonly By[] = CUTS): Sight | null {
@@ -70,7 +76,7 @@ export function sightOf(said: string, whole: Sight, cuts: readonly By[] = CUTS):
 }
 /** What shows the days around `day` in this cut: for a link to one period. */
 export function sightAt(whole: Sight, day: string, by: By): Sight {
-  const month = `${day.slice(0, 7)}-01`;
+  const month = monthOf(day);
   for (let now = into(whole, month); now; now = into(now, month)) if (now.by === by) return now;
   return whole;
 }

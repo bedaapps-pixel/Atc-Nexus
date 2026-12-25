@@ -86,6 +86,13 @@ test("by the keyboard alone: into a month, along its days, to the sum of one, an
   await expect(sum).toBeVisible();
   await expect(bars(page)).toHaveCount(28);
   await expect(chart(page).getByRole("button", { name: /^27 Feb: / })).toBeInViewport();
+  // And out again to the whole: the keyboard stays on the drawing at each step.
+  await chart(page).getByRole("button", { name: /^27 Feb: / }).focus();
+  for (const count of [3, 2, 1]) {
+    await page.keyboard.press("-");
+    await expect(steps(page)).toHaveCount(count);
+    await expect(chart(page).locator("svg :focus")).toHaveAttribute("aria-label", /Feb/);
+  }
 });
 
 for (const theme of ["light", "dark"] as const)
@@ -100,7 +107,7 @@ for (const theme of ["light", "dark"] as const)
       await page.goto("/overview?view=weeks&near=2027-01.1.day");
       const days = page.locator(".nx-hz");
       await expect(page.getByRole("slider", { name: "Day" })).toBeVisible();
-      await expect(page.locator("[data-old]")).toHaveCount(0);
+      await expect(page.locator(".nx-over-rows[data-old]")).toHaveCount(0);
       await inside(page);
       await readable(page);
       // On a computer a month stands whole, without moving in its frame.

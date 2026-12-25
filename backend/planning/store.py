@@ -625,9 +625,10 @@ def material_near(batch: Batch, n: int, view: View) -> list[dict[str, Any]] | No
     orders = {o.n: o for o in starts.only("ref", "start", "sec", "product")}
     needed = {x.n: _need(x, orders[x.order_n], m) for x in rows.values() if x.order_n in orders}
     receipts = {r.n: r for r in Receipt.objects.filter(batch=batch, material_n=n)}
-    for t in Take.objects.filter(batch=batch, need_n__in=needed).order_by("n"):
-        need, r = needed[t.need_n], receipts[t.receipt_n]
-        (need.overdue if r.overdue else need.dated).append((r, t.qty))
+    for t in Take.objects.filter(batch=batch, material_n=n).order_by("n"):
+        if need := needed.get(t.need_n):
+            r = receipts[t.receipt_n]
+            (need.overdue if r.overdue else need.dated).append((r, t.qty))
     series, used = periods.of_one(m, batch.cutoff, view, list(needed.values()), receipts.values())
     blind = _blind(m)
     return _in_periods(not m.fault and not blind, _unknown(series) if blind else series, used)

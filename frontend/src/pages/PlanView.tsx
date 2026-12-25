@@ -10,7 +10,7 @@ import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
-import { inAddress, monthsIn, rangeOf, reaching } from "../range";
+import { monthOf, inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
 import { finder } from "../search";
 import { isOn } from "../switches";
@@ -23,7 +23,7 @@ import { NOTHING_OPEN, REASON } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
 import { BEGINS, DELIVERY, DIFFER, DOUBT, LINES_UNREAD, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
 import { BalanceChart } from "./BalanceChart";
-import { Older, TakenOnce, monthOf, overdue } from "./MaterialPanel";
+import { Older, TakenOnce, overdue } from "./MaterialPanel";
 
 /**
  * Material Plan (p18): what the balance of a material is made of, side by side. Every figure is one that the server kept;
