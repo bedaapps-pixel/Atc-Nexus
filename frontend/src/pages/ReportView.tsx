@@ -1,5 +1,5 @@
-import { ChevronLeft, SlidersHorizontal } from "lucide-react";
-import { Badge, Button, Empty, Field, Link as HadiLink, Notice, Popover, SearchInput, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { SlidersHorizontal } from "lucide-react";
+import { Badge, Button, Empty, Field, Notice, Popover, SearchInput, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
@@ -10,7 +10,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView, type Begins } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
 import { useKept } from "../KeptViews";
-import { Bar, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
+import { Bar, List, outside, Period, Top, Up, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
 import { useOffer } from "../ring/offers";
@@ -128,7 +128,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   }, [there, focus]);
   const views = (
     <>
-      <HadiLink className="hd-link nx-up" href={to.reports()} aria-label={REPORTS.all}><ChevronLeft aria-hidden /><span>{REPORTS.all}</span></HadiLink>
+      <Up href={to.reports()}>{REPORTS.all}</Up>
       <Chooser ref={pick} className="nx-report" label={REPORTS.choose} value={whole?.id ?? ""} onChange={(v) => lead(v, "report")} options={heads?.map((r) => ({ value: r.id, label: r.name })) ?? [{ value: "", label: data?.name ?? "" }]} />
       {tabs && <Views ref={strip} label={REPORTS.ofIt(whole.name)} value={kept.on ? `${id} ${kept.on.id}` : id} onChange={choose} tabs={tabs} />}
     </>

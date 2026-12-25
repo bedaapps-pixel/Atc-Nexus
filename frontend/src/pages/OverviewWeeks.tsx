@@ -5,36 +5,58 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, 
 import { to } from "../addresses";
 import { week as readWeek, weeks as readWeeks, type Board, type Week, type Weeks } from "../api/board";
 import type { ApiError } from "../api/call";
-import { answersOf, chosen, count, lacks, lanesOf, nameOf, partOf, partsOf, PARTS, setOf, thingOf, type Lanes } from "../board";
+import { answersOf, chosen, lacks, lanesOf, nameOf, partsOf, PARTS, setOf, shownOf, thingOf, type Lanes } from "../board";
 import { dims, useLoad, useRoom, useSettled } from "../hooks";
+import { useHint, useNearer, useTurns, Where, type Nearer } from "../nearer";
 import { ticksOf } from "../Plot";
 import { To } from "../parts";
 import { inList } from "../quantity";
-import type { Months } from "../range";
+import { monthOf, type Months } from "../range";
+import { wholeOf } from "../sight";
 import { GROUP, ORDERS } from "../words";
-import { ONE_WEEK, PART, WEEKS, WHOLE_PLANT } from "../words/overview";
+import { BY_DAY, ONE_WEEK, PART, WEEKS, WHOLE_PLANT } from "../words/overview";
 import { cut, who, type ViewProps } from "./OverviewFlow";
 import { OrderLine, OrderList, useNamed, type Behind } from "./OverviewOrders";
 import { named } from "./periods";
 
 const nameWeek = ({ first, last }: Week, format: Format): string => (first ? named({ first, last }, "week", format) : WEEKS.first(format.date(addDays(last, 1))));
+const DAYS_ONLY = ["day"] as const;
+const wordsOf = (days: boolean) => (days ? BY_DAY : WEEKS);
 /** The first one, of what is from before the others, has no day of its own. */
 const keyOf = (w: Week) => w.first ?? "before";
 
 /** Second view (T129): what is due, what starts, what arrives and what runs out, over one line of weeks, and one week in full. */
-export function ByWeek({ board, group, months, view, pressed, onStop }: ViewProps) {
+export function ByWeek({ board: all, group, months, view, pressed, onStop }: ViewProps) {
   const { format, t } = useHadi();
   const id = useId();
-  const { revision, weeks, cutoff } = board;
-  const { data: come, error, busy, old: older, again } = useLoad(`${revision} ${months}`, () => readWeeks(revision, months), onStop);
-  const rows = useMemo(() => chosen(board, group), [board, group]);
-  const lanes = useMemo(() => lanesOf(board, rows), [board, rows]);
+  const { revision, cutoff } = all;
   const [table, setTable] = useState(false);
-  const said = weeks.findIndex((w) => keyOf(w) === view.get("week"));
+
+  // By week over all months, and from there into one of them by day.
+  const pointed = useRef<string | null>(null);
+  const near = useNearer(wholeOf(all.weeks.flatMap((w) => w.first ?? []), "week"), {
+    cuts: DAYS_ONLY,
+    // The week that was gone into is looked at by its first day, and the way out leads to the week of the day.
+    kept: { said: view.get("near"), say: (sight) => view.set({ near: sight, week: sight && inside ? null : (sight && pointed.current) || keyOf(weeks[at]!), open: null }) },
+  });
+  const hint = useHint(near);
+  const inside = near.path.length > 1;
+  const month = inside ? near.now.first.slice(0, 7) : undefined;
+  const of = `${revision} ${months}`;
+  const { data, error, busy, old, again } = useLoad(`${of} ${month}`, () => readWeeks(revision, months, month).then((come) => ({ of, month, come })), onStop);
+  // Until those of a step are there, those of the one before stay. The board is read apart, and can be of another period already.
+  const fits = data?.of === of && (data.come.orders ? data.come.orders.week.length === all.orders.week.length : data.come.weeks.length === all.weeks.length);
+  const read = fits ? data.come : null;
+  const rows = useMemo(() => chosen(all, group), [all, group]);
+  const whole = useMemo(() => lanesOf(all, rows), [all, rows]);
+  const { board, lanes, come, before, left, from } = useMemo(() => shownOf(all, rows, whole, read), [all, rows, whole, read]);
+  const { weeks } = board;
+  const days = !!read?.orders;
+  const wanted = view.get("week");
+  const said = weeks.findIndex((w) => (w.first ? w.first <= wanted && wanted <= w.last : keyOf(w) === wanted));
   const at = said < 0 ? Math.max(0, weeks.findIndex((w) => w.first !== null && cutoff <= w.last)) : said;
   const last = weeks.length - 1;
-  const [due, able, before] = [lanes.due[last]!, lanes.able[last]!, weeks[0]!.first ? 0 : count(rows, (i) => board.orders.week[i] === 0 && board.orders.ready[i]! < 0 && partOf(board, i) !== "none")];
-  const left = count(rows, (i) => board.orders.week[i]! >= 0 && partOf(board, i) === "none");
+  const [due, able] = [lanes.due[last]!, lanes.able[last]!];
   const starts = lanes.starts[at]!;
   const behind: Behind | null = pressed ?? (view.open === "starts" && starts.length ? { title: ONE_WEEK.start(nameWeek(weeks[at]!, format)), rows: starts } : null);
   const go = (i: number) => view.set({ week: keyOf(weeks[i]!), open: null });
@@ -44,33 +66,36 @@ export function ByWeek({ board, group, months, view, pressed, onStop }: ViewProp
         <header>
           <h2 id={id}>{due ? WEEKS.title(format.date(weeks[last]!.last), format.count(due, ORDERS), due === 1, format.number(able)) : WEEKS.none}</h2>
           <span className="hd-end"><Button variant="quiet" onClick={() => setTable(!table)}>{table ? t.showChart : t.showTable}</Button></span>
-          <span className="hd-note">{[before > 0 && WEEKS.before(format.number(before), before === 1, format.date(addDays(weeks[0]!.last, 1))), left > 0 && WEEKS.left(format.count(left, ORDERS), left === 1)].filter(Boolean).join(" ")}</span>
+          <span className="hd-note">{[before > 0 && WEEKS.before(format.number(before), before === 1, format.date(weeks[0]!.first ?? addDays(weeks[0]!.last, 1))), left > 0 && WEEKS.left(format.count(left, ORDERS), left === 1)].filter(Boolean).join(" ")}</span>
         </header>
+        <Where near={near} month={() => ((pointed.current = keyOf(weeks[at]!)), monthOf(weeks[at]!.first ?? cutoff))} />
         {error && !busy ? (
-          <Failed title="The weeks could not be read" onRetry={again}>{error.message}</Failed>
-        ) : !come || older || come.weeks.length !== weeks.length ? (
+          <Failed title={inside ? "The days could not be read" : "The weeks could not be read"} onRetry={again}>{error.message}</Failed>
+        ) : !come ? (
           <div className="nx-hz" style={{ minBlockSize: LEAST }}><Loading rows={12} /></div>
         ) : table ? (
-          <Table weeks={weeks} lanes={lanes} come={come} label={WEEKS.week} />
+          <Table weeks={weeks} lanes={lanes} come={come} days={days} />
         ) : (
-          <Horizon board={board} lanes={lanes} come={come} at={at} onAt={go} plant={group ? WHOLE_PLANT : ""} />
+          <Horizon board={board} lanes={lanes} come={come} at={at} onAt={go} plant={group ? WHOLE_PLANT : ""} days={days} near={near} busy={busy && old} onPoint={(i) => { pointed.current = keyOf(weeks[i]!); }} />
         )}
+        <p className="hd-note">{hint}</p>
       </section>
       {behind ? (
         <OrderList key={`${view.open} ${group} ${months} ${at}`} behind={behind} board={board} months={months} onClose={view.close} onStop={onStop} />
       ) : (
-        <OneWeek board={board} starts={starts} at={at} months={months} late={come?.late ?? 0} plant={group ? WHOLE_PLANT : ""} ready={!!come || !!error} onAt={go} onAll={() => view.show("starts")} onStop={onStop} />
+        <OneWeek board={board} starts={starts} at={at} day={days ? data?.month : undefined} from={from} months={months} late={come?.late ?? 0} plant={group ? WHOLE_PLANT : ""} ready={!!come || !!error} onAt={go} onAll={() => view.show("starts")} onStop={onStop} />
       )}
     </div>
   );
 }
 
-function Table({ weeks, lanes, come, label }: { weeks: Week[]; lanes: Lanes; come: Weeks; label: string }) {
+function Table({ weeks, lanes, come, days }: { weeks: Week[]; lanes: Lanes; come: Weeks; days: boolean }) {
+  const words = wordsOf(days);
   const { format } = useHadi();
   return (
-    <div className="hd-scroll nx-over-rows nx-hz" tabIndex={0} role="group" aria-label={label}>
+    <div className="hd-scroll nx-over-rows nx-hz" tabIndex={0} role="group" aria-label={words.week}>
       <table className="hd-table hd-table-auto">
-        <thead><tr>{WEEKS.heads.map((h, i) => <th key={h} scope="col" data-kind={i ? "number" : undefined}>{h}</th>)}</tr></thead>
+        <thead><tr>{words.heads.map((h, i) => <th key={h} scope="col" data-kind={i ? "number" : undefined}>{h}</th>)}</tr></thead>
         <tbody>
           {weeks.map((w, i) => (
             <tr key={w.last}>
@@ -106,8 +131,10 @@ function roomFor(places: number[], from: number): ReadonlySet<number> {
 }
 /** The drawing is as high as the one of the other view, so that nothing under it moves when it comes. */
 const LEAST = 600;
-/** No week is narrower, however many there are: then they move in their own frame. */
-const NARROW = 22;
+/** No week is narrower, however many there are: then they move in their own frame. A month by day stands whole on a computer. */
+const [NARROW, NARROW_DAY] = [22, 14];
+/** Where the number of each day has room; else every other one stands there. */
+const NUMBER = 18;
 
 interface HorizonProps {
   board: Board;
@@ -117,14 +144,22 @@ interface HorizonProps {
   onAt: (i: number) => void;
   /** Said beside what no product group chooses. */
   plant: string;
+  days: boolean;
+  near: Nearer;
+  busy: boolean;
+  /** One that is gone into. */
+  onPoint: (i: number) => void;
 }
-function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
+function Horizon({ board, lanes, come, at, onAt, plant, days, near, busy, onPoint }: HorizonProps) {
+  const words = wordsOf(days);
   const { format } = useHadi();
   const tight = useMedia("(max-width: 900px)");
   const box = useRef<HTMLDivElement>(null);
   const { w: room, h: high } = useRoom(box, { w: 1200, h: 660 });
-  const [over, setOver] = useState<number | null>(null);
   const { weeks } = board;
+  // Which one the pointer rests on: of these, and not of the step before.
+  const [rests, setRests] = useState<{ on: number; of: Week[] } | null>(null);
+  const over = rests?.of === weeks ? rests.on : null;
   const { due, able, starts, never, groups } = lanes;
   const last = weeks.length - 1;
 
@@ -138,7 +173,7 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   const least = Math.max(LEAST, fixed + 330);
   const height = Math.max(high, least);
   const rest = height - fixed;
-  const width = Math.max(room, SIDE + PEN + weeks.length * NARROW + END);
+  const width = Math.max(room, SIDE + PEN + weeks.length * (days && !tight ? NARROW_DAY : NARROW) + END);
   const step = (width - SIDE - PEN - END) / weeks.length;
   const x = (i: number) => SIDE + PEN + step * i;
   const mid = (i: number) => x(i) + step / 2;
@@ -161,14 +196,28 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   const between = `${line(due)}${able.map((n, i) => `L${mid(i).toFixed(1)} ${sum(n).toFixed(1)}`).toReversed().join("")}Z`;
   const shown = over ?? at;
   // Where the weeks move in their frame, the one that is chosen is moved into sight: also by the arrows, a link or the way back.
-  const near = x(at);
+  const chosenAt = x(at);
   useLayoutEffect(() => {
     const frame = box.current!;
     const [from, sight] = [frame.scrollLeft + first, frame.clientWidth - first];
-    if (near < from || near + step > from + sight) frame.scrollLeft = near - first - (sight - step) / 2;
-  }, [near, step, first, room]);
-  const months = weeks.flatMap((w, i) => (w.first && (i === 0 || w.first.slice(0, 7) !== weeks[i - 1]!.first?.slice(0, 7)) ? [{ day: w.first, i }] : []));
-  const fits = roomFor(months.map(({ i }) => x(i)), weeks[0]!.first ? 0 : x(0) + OLDER);
+    if (chosenAt < from || chosenAt + step > from + sight) frame.scrollLeft = chosenAt - first - (sight - step) / 2;
+  }, [chosenAt, step, first, room]);
+  // Into the month under the pointer: `from` is its place, for the movement. What is from before the files has none.
+  const [from, setFrom] = useState(0);
+  useTurns(box, near, (place) => {
+    const i = place === null ? at : Math.floor((place - box.current!.getBoundingClientRect().left + box.current!.scrollLeft - first) / step);
+    if (!weeks[i]) return undefined;
+    onPoint(i);
+    setFrom(mid(i));
+    return monthOf(weeks[i].first ?? board.cutoff);
+  }, { busy });
+  // Over the weeks the months, and over the days their numbers, with a line where a week of R040 begins.
+  const months = weeks.flatMap(({ first: day }, i) => {
+    if (!day) return [];
+    if (days) return [{ day, i, name: String(Number(day.slice(8))), line: /-(08|15|22)$/.test(day) }];
+    return i === 0 || day.slice(0, 7) !== weeks[i - 1]!.first?.slice(0, 7) ? [{ day, i, name: format.monthShort(day), line: true }] : [];
+  });
+  const fits = days ? new Set(months.filter(({ i }) => step >= NUMBER || i % 2 === 0).map(({ i }) => x(i))) : roomFor(months.map(({ i }) => x(i)), weeks[0]!.first ? 0 : x(0) + OLDER);
   const pen = SIDE + PEN / 2 - 6;
   const parts = useMemo(() => starts.map((rows) => partsOf(board, rows)), [board, starts]);
   const says = (i: number) => `${nameWeek(weeks[i]!, format)}. ${WEEKS.says(format.count(starts[i]!.length, ORDERS), format.number(due[i]), format.number(able[i]))}. ${WEEKS.also(format.number(come.deliveries[i]), come.below[i] == null ? "—" : format.number(come.below[i]))}`;
@@ -180,9 +229,10 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
     onAt(next);
   };
   const sums = { parts, late: come.late, dated: come.deliveries.reduce((a, b) => a + b, 0), due: due[last]!, able: able[last]! };
-  const lane = (of: keyof typeof WEEKS.lanes, n: number) => ({ ref: telling(() => ofLane(of, n, sums, format)), className: "nx-lane-of" });
-  const head = (of: keyof typeof WEEKS.lanes, count: number, y: number, whose = "", note: string = WEEKS.lanes[of][1]) => {
-    const [name, n] = [WEEKS.lanes[of][0], format.number(count)];
+  const lane = (of: keyof typeof WEEKS.lanes, n: number) => ({ ref: telling(() => ofLane(of, n, sums, format, days ? "day" : "week")), className: "nx-lane-of" });
+  const head = (of: keyof typeof WEEKS.lanes, count: number, y: number, whose = "", said?: string) => {
+    const [name, means] = days && of === "below" ? BY_DAY.lanes.below : WEEKS.lanes[of];
+    const [note, n]: [string, string] = [said ?? means, format.number(count)];
     return tight ? (
       <g {...lane(of, count)}><text x={0} y={y - 26} className="nx-lane">{name}{whose && <tspan dx={6} className="nx-says">{whose}</tspan>}</text><text x={0} y={y - 10} className="nx-says"><tspan className="nx-n">{n}</tspan><tspan dx={6}>{note.replace(/\n(?=[A-Z])/g, ". ").replaceAll("\n", " ")}</tspan></text></g>
     ) : (
@@ -196,10 +246,11 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
   const bar = (i: number, top: number, h: number, high: number) => ({ x: mid(i) - wide / 2, width: wide, y: top + h - high, height: high });
   return (
     <>
-      <div className="nx-hz" ref={box} style={{ minBlockSize: least, "--nx-shape": width / height, "--nx-side": first / width } as CSSProperties}>
-        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0} aria-label={WEEKS.week} aria-valuemin={0} aria-valuemax={last} aria-valuenow={at} aria-valuetext={says(at)} onKeyDown={key} onPointerLeave={() => setOver(null)}>
-          {months.map(({ day, i }) => (
-            <g key={day}>{fits.has(x(i)) && <text className="nx-says" x={x(i) + 2} y={12}>{format.monthShort(day)}</text>}{i > 1 && <line className="nx-month" x1={x(i)} x2={x(i)} y1={2} y2={foot} />}</g>
+      <div className="nx-hz" ref={box} data-time aria-busy={busy || undefined} style={{ minBlockSize: least, "--nx-shape": width / height, "--nx-side": first / width } as CSSProperties}>
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0} aria-label={words.week} aria-valuemin={0} aria-valuemax={last} aria-valuenow={at} aria-valuetext={says(at)} onKeyDown={key} onPointerLeave={() => setRests(null)}>
+          <g key={days ? weeks[0]!.first : "whole"} data-turned={near.turned ?? undefined} style={{ "--from": `${from}px` } as CSSProperties}>
+          {months.map(({ day, i, name, line }) => (
+            <g key={day}>{fits.has(x(i)) && (days ? <text className="nx-says" x={mid(i)} y={12} textAnchor="middle">{name}</text> : <text className="nx-says" x={x(i) + 2} y={12}>{name}</text>)}{i > 1 && line && <line className="nx-month" x1={x(i)} x2={x(i)} y1={2} y2={foot} />}</g>
           ))}
           {!weeks[0]!.first && <text className="nx-says" x={x(0) + 2} y={12}>{WEEKS.head}</text>}
           <rect className="nx-now" x={x(shown)} width={step} y={18} height={foot - 14} rx={6} />
@@ -245,7 +296,8 @@ function Horizon({ board, lanes, come, at, onAt, plant }: HorizonProps) {
           {groups.map(({ group, weeks: cells }, r) => (
             <g key={group}>{cells.map((c, i) => c.rows.length > 0 && <rect key={i} className="nx-heat" data-step={stepOf(c.lack / c.rows.length)} x={x(i) + 1} width={step - 2} y={Y5 + r * row + (tight ? 17 : 1)} height={tight ? 20 : row - 3} rx={3} />)}</g>
           ))}
-          {weeks.map((w, i) => <rect key={w.last} className="nx-week" x={x(i)} width={step} y={18} height={foot - 14} onPointerEnter={() => setOver(i)} onClick={() => onAt(i)} ref={telling(() => ofWeek(nameWeek(w, format), { due: due[i]!, able: able[i]!, parts: parts[i]!, deliveries: come.deliveries[i]!, below: come.below[i] ?? null }, format))}><title>{says(i)}</title></rect>)}
+          {weeks.map((w, i) => <rect key={w.last} className="nx-week" x={x(i)} width={step} y={18} height={foot - 14} onPointerEnter={() => setRests({ on: i, of: weeks })} onClick={() => onAt(i)} ref={telling(() => ofWeek(nameWeek(w, format), { due: due[i]!, able: able[i]!, parts: parts[i]!, deliveries: come.deliveries[i]!, below: come.below[i] ?? null }, format, days ? "day" : "week"))}><title>{says(i)}</title></rect>)}
+          </g>
         </svg>
         {/* What has no week stays in sight where the weeks move under it. */}
         <div className="nx-hz-side" aria-hidden>
@@ -290,6 +342,10 @@ interface OneWeekProps {
   /** The orders that start in it. */
   starts: number[];
   at: number;
+  /** It is a day of this month, 2027-02. */
+  day?: string;
+  /** So many periods the server has before the first one here. */
+  from: number;
   months: Months;
   late: number;
   plant: string;
@@ -299,17 +355,17 @@ interface OneWeekProps {
   onAll: () => void;
   onStop: (e: ApiError) => void;
 }
-function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, onStop }: OneWeekProps) {
+function OneWeek({ board, starts, at, day, from, months, late, plant, ready, onAt, onAll, onStop }: OneWeekProps) {
   const id = useId();
   const { format } = useHadi();
   const { weeks } = board;
   const held = useMemo(() => starts.filter((i) => lacks(board, i)), [board, starts]);
   const asked = useMemo(() => answersOf(board, held).sort((a, b) => b.holds - a.holds || b.frees - a.frees), [board, held]);
   // Whoever goes through the weeks asks for the one they stop at.
-  const now = useMemo(() => ({ board, held, months, at }), [board, held, months, at]);
+  const now = useMemo(() => ({ board, held, months, at, day, from }), [board, held, months, at, day, from]);
   const then = useSettled(now);
   const names = useNamed(then.board, then.held, FEW, onStop);
-  const week = useLoad(ready ? `${then.board.revision} ${then.months} ${then.at}` : null, () => readWeek(then.board.revision, then.months, then.at), onStop);
+  const week = useLoad(ready ? `${then.board.revision} ${then.months} ${then.day} ${then.at}` : null, () => readWeek(then.board.revision, then.months, then.at + then.from, then.day), onStop);
   const { data, error, busy, again } = week;
   const code = (m: { code: string; uom: string }, wanted = true) => (wanted ? <To href={to.short(m, months)} or={<b>{m.code}</b>}><b>{m.code}</b></To> : <b>{m.code}</b>);
   const before = !weeks[at]!.first;
@@ -335,12 +391,12 @@ function OneWeek({ board, starts, at, months, late, plant, ready, onAt, onAll, o
           </ul>
         </Block>
         {error && !busy ? (
-          <Failed title="The week could not be read" onRetry={again}>{error.message}</Failed>
+          <Failed title={day ? "The day could not be read" : "The week could not be read"} onRetry={again}>{error.message}</Failed>
         ) : !data ? (
           <Loading rows={3} />
         ) : (
           <>
-            <Block title={ONE_WEEK.deliveries} plant={plant} n={data.deliveries.count} none={ONE_WEEK.noDelivery} foot={late > 0 && <To href={to.procurement({ action: "late", months })}>{ONE_WEEK.late(format.number(late))}</To>}>
+            <Block title={ONE_WEEK.deliveries} plant={plant} n={data.deliveries.count} none={ONE_WEEK.noDelivery(!!day)} foot={late > 0 && <To href={to.procurement({ action: "late", months })}>{ONE_WEEK.late(format.number(late))}</To>}>
               <Few key={at} of={data.deliveries}>{(d) => <li key={d.n}><span className="nx-over-who">{code(d, d.asked)}<small title={d.supplier}>{d.supplier || d.name}</small></span><span className="nx-over-day">{d.qty === null ? "—" : `${inList(d.qty)} ${d.uom}`}<small>{format.date(d.usable)}</small></span></li>}</Few>
             </Block>
             <Block title={ONE_WEEK.below} plant={plant} n={data.below.count} none={before ? ONE_WEEK.unknown : ONE_WEEK.noneBelow} unknown={before}>

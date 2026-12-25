@@ -327,6 +327,17 @@ def kept_plans(active: int | None) -> list[int]:
     return [p for p in (*published.values_list("pk", flat=True)[:PUBLICATIONS_KEPT], active, before) if p]
 
 
+def plans_in_line(active: int) -> QuerySet[Batch]:
+    """The plans that are kept and led to the one in use, the oldest first. Back from it stands the plan over which it
+    was published, and so on: one that was taken back is not among them, also after the next was published (R069)."""
+    under = {of: d.get("before") for of, d in plan_changes().filter(what="published").values_list("target", "detail")}
+    line, at = {active}, under.get(str(active))
+    while at and at not in line:
+        line.add(at)
+        at = under.get(str(at))
+    return Batch.objects.filter(pk__in=line.intersection(kept_plans(active))).order_by("published_at", "pk")
+
+
 def clean_up() -> None:
     """Uploads nobody published within the hour, and plans that are not kept any more."""
     now = timezone.now()

@@ -10,6 +10,7 @@ import type { Batch, Data } from "../api/data";
 import type { Right, User } from "../api/session";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
+import { TICKS } from "../words/ticks";
 import { ACTIONS } from "../words/actions";
 import { ACTIVITY } from "../words/activity";
 import { COPY, UNASSIGNED, VIEWS } from "../words/buying";
@@ -24,8 +25,10 @@ import { MORNING } from "../words/morning";
 import { ODD } from "../words/odd";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "../words/orders";
 import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "../words/overview";
+import { MOVE, STRIP, VIEW as SHORTAGES_OF } from "../words/plans";
 import { REPLY } from "../words/reply";
 import { RESCUE } from "../words/rescue";
+import { SCREEN } from "../words/screen";
 import { TITLE as RULES } from "../words/rules";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
@@ -136,6 +139,9 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     },
     press: [ASK_WHY.other, SAY_WHY("…")],
   },
+  { it: "the earlier plans", go: () => open(to.shortages({ view: "plans" })), press: [SHORTAGES_OF.plans, STRIP.play, MOVE.solved.label] },
+  { it: "the large screen", go: () => open(to.overview()), press: [SCREEN.button] },
+  { it: "its settings", go: () => open(to.screen()), press: [SCREEN.setUp] },
   { it: "Procurement", go: () => open("/procurement"), press: [VIEWS[0].label, ACTIONS.late.label, ACTIONS.purchase.label, COPY.open, COPY.request, UNASSIGNED.label], stands: [ACTIONS.verify.label] },
   { it: "the panel of a supplier", go: async () => { open("/procurement"); await userEvent.click((await screen.findAllByRole("button", { name: like(COPY.open) }))[0]!); }, press: [COPY.message, REPLY.open] },
   { it: "Likely late", go: () => open(to.procurement({ view: "likely" })), press: [LIKELY.tab], stands: [LIKELY.risk, HABITS.title] },
@@ -185,6 +191,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     stands: Object.values(ROLE),
     press: [UPLOAD.drop, UPLOAD.publish("…")],
   },
+  { it: "a list with ticked rows", go: async () => { open("/shortages"); await waitFor(() => expect(document.querySelector("tbody .hd-box")).toBeTruthy()); await userEvent.click(document.querySelector("tbody .hd-box")!); }, press: [TICKS.excel, TICKS.task] },
   { it: "Errors", go: () => open("/settings/errors"), press: [FAULTS.look] },
   { it: "Activity", go: () => open("/settings/activity"), press: [EXPORT] },
   ...[

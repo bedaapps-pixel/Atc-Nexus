@@ -64,6 +64,8 @@ export interface Weeks {
   below: (number | null)[];
   /** Those of them that were not below zero a week before. */
   fresh: (number | null)[];
+  /** By day in one month (`near`): where each order of the board stands among the days, in its turn there. A Start after them is one more than the last. */
+  orders?: Pick<Placed, "week" | "ready">;
 }
 export interface OneWeek {
   revision: number;
@@ -75,7 +77,8 @@ export interface OneWeek {
 /** The reasons in the lists are written by other people too. The rest changes with the plan alone, and then all is asked again. */
 const FRESH = 120_000;
 export const board = (revision: number, months: Months) => untilJudged<Board>(`/api/overview/board?${query({ revision, ...asked(months) })}`, revision, (said) => said.pending);
-export const weeks = (revision: number, months: Months) => once<Weeks>(`/api/overview/weeks?${query({ revision, ...asked(months) })}`, revision);
-export const week = (revision: number, months: Months, at: number) => once<OneWeek>(`/api/overview/week?${query({ revision, ...asked(months), at })}`, revision);
+/** `near`: one of the months, 2027-02, by day in place of all of them by week. */
+export const weeks = (revision: number, months: Months, near?: string) => once<Weeks>(`/api/overview/weeks?${query({ revision, ...asked(months), near })}`, revision);
+export const week = (revision: number, months: Months, at: number, near?: string) => once<OneWeek>(`/api/overview/week?${query({ revision, ...asked(months), at, near })}`, revision);
 /** Some orders by their `n`, sixty at most, as MO Readiness lists them. */
 export const ordersNamed = (revision: number, n: number[]) => once<{ rows: OrderRow[] }>(`/api/overview/orders?${query({ revision, n: n.join(",") })}`, revision, FRESH);

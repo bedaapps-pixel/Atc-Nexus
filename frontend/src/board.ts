@@ -3,9 +3,10 @@
  * only counted by where it stands. An order is its place in the columns of `Board`, and a list of orders their places.
  */
 import type { Thing } from "./addresses";
-import type { Board, Who } from "./api/board";
+import type { Board, Weeks, Who } from "./api/board";
 import { keyOf } from "./api/materials";
 import type { OrderRow, State } from "./api/orders";
+import type { Overview } from "./api/overview";
 import { among } from "./several";
 import { NONE } from "./words";
 import { HELD } from "./words/orders";
@@ -29,6 +30,21 @@ export const lacks = (b: Board, i: number) => !FINE.has(partOf(b, i));
 export const setOf = ({ sets, orders }: Board, i: number) => sets[orders.waits[i]!]!;
 /** A product group as the server names it: the orders without one have a sign of their own in the address. */
 export const groupOf = (group: string) => (group === NONE ? "" : group);
+/** Ready Now in each plan that is kept, of these product groups or of all. */
+export function readyOver(b: Board | null, group: string) {
+  const inGroup = among(group);
+  return (b?.plans ?? []).map((p) => ({ day: p.cutoff, n: Object.entries(p.ready).reduce((sum, [g, n]) => (inGroup(g || NONE) ? sum + n : sum), 0) }));
+}
+/** Each product group with its orders by where they stand. */
+export function groupsOf(rows: Overview["readiness"]) {
+  return [...new Set(rows.map((x) => x.group))].map((name) => {
+    const mine = rows.filter((x) => x.group === name);
+    const of = (state?: State) => mine.reduce((sum, x) => sum + (!state || x.state === state ? x.orders : 0), 0);
+    const waits = mine.reduce((sum, x) => sum + x.unconfirmed, 0);
+    const parts: Record<Part, number> = { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
+    return { name, all: of(), parts };
+  });
+}
 /** The orders of these product groups, or all of them. */
 export function chosen(b: Board, group: string): number[] {
   const inGroup = among(group);
@@ -188,4 +204,40 @@ export function lanesOf(b: Board, rows: number[]): Lanes {
     return weeks.some((w) => w.rows.length) ? [{ group, lack: weeks.reduce((sum, w) => sum + w.lack, 0), weeks }] : [];
   });
   return { due: summed(due), able: summed(able), starts, never, groups };
+}
+
+/** What the drawing of the weeks shows: all months by week, or one of them by day. */
+export interface Shown {
+  board: Board;
+  lanes: Lanes;
+  come: Weeks | null;
+  /** So many periods of the server stand before the first of them. */
+  from: number;
+  /** The orders that were due before the first of them, and that nothing says will have their material by the last one. Then those without material lines. */
+  before: number;
+  left: number;
+}
+export function shownOf(all: Board, rows: number[], whole: Lanes, come: Weeks | null): Shown {
+  const beside = ({ weeks, orders }: Board, rows: number[]) => ({
+    before: weeks[0]!.first ? 0 : count(rows, (i) => orders.week[i] === 0 && orders.ready[i]! < 0 && partOf(all, i) !== "none"),
+    left: count(rows, (i) => orders.week[i]! >= 0 && partOf(all, i) === "none"),
+  });
+  if (!come?.orders) return { board: all, lanes: whole, come, from: 0, ...beside(all, rows) };
+  const board = { ...all, weeks: come.weeks, orders: { ...all.orders, ...come.orders } };
+  const inside = rows.filter((i) => board.orders.week[i]! < board.weeks.length);
+  const lanes = lanesOf(board, inside);
+  // The two lines go on from what was before the month; that itself has no place among its days. And a product group
+  // without an order in it keeps its row, so that no step moves the drawing.
+  const days = lanes.starts.slice(1);
+  const groups = whole.groups.map(({ group }) => {
+    const weeks = lanes.groups.find((g) => g.group === group)?.weeks.slice(1) ?? days.map(() => ({ rows: [], lack: 0 }));
+    return { group, weeks, lack: weeks.reduce((sum, w) => sum + w.lack, 0) };
+  });
+  return {
+    ...beside(board, inside),
+    from: 1,
+    board: { ...board, weeks: board.weeks.slice(1) },
+    lanes: { due: lanes.due.slice(1), able: lanes.able.slice(1), starts: days, never: lanes.never, groups },
+    come: { ...come, weeks: come.weeks.slice(1), deliveries: come.deliveries.slice(1), below: come.below.slice(1), fresh: come.fresh.slice(1) },
+  };
 }

@@ -67,14 +67,14 @@ BESIDE: dict[str, Beside] = {
             ),
         ),
     ),
-    # Whichever line says that another plan was in use, `Site.revision` grew with it. One that cannot be judged again is
-    # not written again either.
+    # Whichever line says that another plan was in use, `Site.revision` grew with it.
     "plans": (
         _tables(Event),
         lambda _: tuple(
+            # Those before it are judged again after an exclusion, or cannot be: `steps.judging`.
             Batch.objects.filter(state=Batch.State.PUBLISHED)
             .order_by("pk")
-            .values_list("pk", "written", "judged", "rules")
+            .values_list("pk", "written", "judged", "rules", "due")
         ),
     ),
 }

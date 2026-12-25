@@ -22,11 +22,14 @@ import { HANDS } from "./hands";
 import { KEPT } from "./kept";
 import { ACCOUNT, EXPORT, PAGE, SHORT } from "./menu";
 import { NOTICES } from "./notices";
+import { TICKS } from "./ticks";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
 import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "./overview";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
 import { BACK, FORM, LIST } from "./settings";
+import { SCREEN } from "./screen";
+import { MOVE, STRIP, VIEW as SHORTAGES_OF } from "./plans";
 import { FORM as TASK, PANEL as TASK_PANEL, TASK_VIEWS, TASKS } from "./tasks";
 import { ACCOUNTS, CLOSE, MAKE, ME, OPEN, PANEL as ACCOUNT_PANEL, PASSWORD, TABLE } from "./team";
 import { SIZE } from "./size";
@@ -63,6 +66,7 @@ const at = {
   materials: { is: PAGE.materials, href: to.materials() },
   plan: { is: PAGE.plan, href: to.plan() },
   orders: { is: PAGE.orders, href: to.orders() },
+  shortages: { is: PAGE.shortages, href: to.shortages() },
   procurement: { is: PAGE.procurement, href: to.procurement() },
   reports: { is: PAGE.reports, href: to.reports() },
   data: { is: PAGE.data, href: to.data() },
@@ -179,6 +183,26 @@ export const EVERYONE: Topic[] = [
     ],
   },
   {
+    id: "better",
+    title: "See whether the shortages get better",
+    steps: [
+      step`Open ${at.shortages} and choose ${w(SHORTAGES_OF.plans)}. Each bar is a plan: what was short before too, what came to it, and under the line what was solved.`,
+      step`Move the slider under the bars from plan to plan, or press ${w(STRIP.play)}. The list below is that of the chosen plan.`,
+      step`Choose ${w(MOVE.solved.label)} to see what is no longer short, or one of the others beside it.`,
+      step`Press the code of a material to see how much of it was missing in each plan. The last ten plans are kept.`,
+    ],
+  },
+  {
+    id: "wall",
+    title: "Show the figures on a large screen",
+    steps: [
+      step`On the computer of the television open ${at.overview} and press ${w(SCREEN.button)}. The pages turn by themselves.`,
+      step`Move the mouse and the buttons appear. Under ${w(SCREEN.setUp)} choose the pages, how long each stands and the colours. It stays like that on this computer.`,
+      step`The arrow keys turn the page, the space bar holds it and Escape ends it. The figures follow each plan that is published.`,
+      step`A sign-in lasts eight hours. Then sign in there again.`,
+    ],
+  },
+  {
     id: "exclude",
     title: "Leave a material out",
     right: "leave_out",
@@ -223,6 +247,7 @@ export const EVERYONE: Topic[] = [
       step`Choose the months and the filters. The file has the rows that you see on the page.`,
       step`Press ${w(EXPORT)} under the list, beside the number of its rows. The file is saved where your browser saves files.`,
       step`The other lists have ${w(EXPORT)} too, such as ${at.orders} and ${at.procurement}.`,
+      step`Only some rows? On a computer, tick them in the list and press ${w(TICKS.excel)}. Over the list stands what they add up to, each unit by itself.`,
     ],
   },
   {
@@ -282,6 +307,7 @@ export const EVERYONE: Topic[] = [
     right: "tasks",
     steps: [
       step`Open the order, the material or the supplier it is about, and press ${w(TEAM.give)}. In a line of a delivery and in an opened report it stands under ${w(TEAM.tasks)}. For anything else, press it on the page ${w(TEAM.tasks)}.`,
+      step`One task about several rows of a list? On a computer, tick them and press ${w(TICKS.task)}. Each row is written into it.`,
       step`Say in a few words what has to be done, and choose one person. A day is not needed.`,
       step`Press ${w(TEAM.giveIt)}. The person is told in Nexus, and nowhere else.`,
       step`A task changes no figure. When a new plan settles the matter, the task says so and stays open until a person completes it.`,

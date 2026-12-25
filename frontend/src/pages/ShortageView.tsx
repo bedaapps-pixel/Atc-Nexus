@@ -12,15 +12,26 @@ import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, joined, known, partsOf } from "../several";
+import { isOn } from "../switches";
 import { shown, ticked, ticksIn, unticked } from "../table";
+import { Ticks, toBuy, useOneTask } from "../Ticks";
 import { OF_THESE, ofShortage } from "../tells/figures";
 import { HEAD } from "../words/tells";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
+import { TICKS } from "../words/ticks";
+import { EarlierPlans } from "./EarlierPlans";
+import { Among, ShortagesOf } from "./ShortagesOf";
+
+/** The shortages of the plan in use, or those of the plans before it. */
+export function ShortageView(props: PageProps) {
+  const { get } = useView();
+  return get("view") === "plans" && isOn("plans") ? <EarlierPlans {...props} /> : <ThisPlan {...props} />;
+}
 
 /** How much is missing of each material in all, and how much by which action (p18). A filter chooses rows; no quantity follows it. */
-export function ShortageView({ plan, active, user, onStop }: PageProps) {
+function ThisPlan({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
   const { get, set, typed, type } = useView();
   const go = useNavigate();
@@ -59,10 +70,29 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
   const clear = () => set({ q: null, category: null, group: null, sec: null, action: null });
   const shows = [either(partsOf(action).map((a) => TO_DO[a as ToDo].label)), category && `Category ${either(partsOf(category))}`, either(partsOf(group).map((g) => (g === NONE ? GROUP.none : `Product group ${g}`))), either(partsOf(sec).map((s) => (s === NONE ? NO_SEC : `SEC item ${s}`))), text && `“${text}”`, ...ticked(columns, list.state, format.date)].filter(Boolean).join(", ");
   const write = () => {
-    const now = shown(rows, columns, list.state).rows;
+    // The rows of one plan have other numbers in the next one.
+    const now = answer.old ? [] : shown(rows, columns, list.state).rows;
     excel.write(now.length, MATERIALS, () => shortagesExcel(plan.revision, months, now.map((r) => r.n), shows || "All materials that need something"));
   };
 
+  /** The ticked ones, in the order of the list. One that a filter in a head hides stays ticked: the bar counts it and says that it is not in sight. */
+  const inOrder = (of: ShortageRow[]) => { const on = new Set(of); return shown(rows, columns, { ...list.state, filters: {} }).rows.filter((r) => on.has(r)); };
+  const onGive = useOneTask(MATERIALS);
+  const over = (of: ShortageRow[], clear: () => void) => {
+    const these = inOrder(of);
+    return (
+      <Ticks
+        sums={[
+          { label: "Demand", parts: these.map((r) => ({ qty: r.demand, uom: r.uom })) },
+          { label: "Shortage", parts: these.map((r) => ({ qty: r.shortage, uom: r.uom })) },
+          { ...TO_DO.purchase, parts: these.flatMap((r) => toBuy(r.uom, r.actions.find((a) => a.kind === "purchase"), r.actions.some((a) => a.kind === "data" || a.kind === "verify"))) },
+        ]}
+        onExcel={() => excel.write(these.length, MATERIALS, () => shortagesExcel(plan.revision, months, these.map((r) => r.n), TICKS.only(format.count(these.length, MATERIALS), "Shortage Analysis")))}
+        busy={excel.busy}
+        onTask={these[0] && onGive && (() => onGive(these[0]!.code, these.map((r) => [`${r.code} ${r.name}`, r.shortage !== null && `shortage ${quantity(r.shortage)} ${r.uom}`, ...inTurn(r.actions).map((a) => TO_DO[a.kind].label), r.first && `first affected start ${format.date(r.first)}`].filter(Boolean).join(", ")), clear))}
+      />
+    );
+  };
   const absent = !data ? [] : [
     ...partsOf(category).map((c) => !all.some((r) => r.category === c) && `the category “${c}”`),
     ...partsOf(group).map((g) => !data.asks.some((a) => (a.group || NONE) === g) && `the product group “${named(g, GROUP.none)}”`),
@@ -92,13 +122,13 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
           <Top
             title="Shortage Analysis"
             views={
-              <p>
+              <><ShortagesOf /><p>
                 {data && !answer.busy && !answer.error && (
                   <>
                     <b>{format.count(rows.length, MATERIALS)}</b> that {rows.length === 1 ? "needs" : "need"} something, {format.month(data.months[0])} to {format.month(data.months.at(-1))}
                   </>
                 )}
-              </p>
+              </p></>
             }
             filters={filters}
             shows={shows}
@@ -136,6 +166,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             means={(column) => (column === "Demand" ? { ...HEAD.Demand!, title: column, counts: OF_THESE } : null)}
             noun={MATERIALS}
             onOpen={(r) => void go(to.short(r, months))}
+            bulk={phone ? undefined : over}
             note={
               <>
                 {SHORTAGE}
@@ -158,12 +189,6 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
       }
     />
   );
-}
-
-/** A filter with what the plan has, each once. What the address asks for stands in it also when the plan does not have it: a filter that is on is seen. */
-function Among({ label, several, all, value, of, name = (v) => v, many, onChange }: { label: string; several: string; all: string; value: string; of: string[]; name?: (value: string) => string; /** How many materials it leaves. */ many: (value: string) => number; onChange: (value: string) => void }) {
-  const each = [...new Set([...of, ...partsOf(value)])].sort((a, b) => Number(a === NONE) - Number(b === NONE) || a.localeCompare(b, undefined, { numeric: true }));
-  return <Chooser label={label} several={several} all={all} value={value} onChange={(v) => onChange(v)} options={each.map((v) => ({ value: v, label: name(v), count: many(v) }))} />;
 }
 
 /** Every column stands in sight on a screen of 1440. On a phone what to do and what is missing come right after the code. */

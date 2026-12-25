@@ -26,4 +26,6 @@ export const TO_DO: Record<ToDo, Word> = {
 };
 /** The order wherever several stand together: first what stops the others, then as page 14 has them. The first is the one in full where there is room for one. */
 export const FIRST: ToDo[] = ["data", "verify", "purchase", "expedite", "late", "hold"];
+/** Of one material the most urgent first: what asks for no quantity now, such as a late delivery that nobody needs, comes after what does. */
+export const urgent = <T extends { kind: ToDo; qty: number | null }>(actions: T[]) => actions.toSorted((a, b) => Number(a.qty === 0) - Number(b.qty === 0) || FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));
 export const inTurn = <T extends { kind: ToDo }>(actions: T[]) => actions.toSorted((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));

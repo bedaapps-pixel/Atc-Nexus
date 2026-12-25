@@ -347,13 +347,19 @@ describe("why an order did not start", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Write it over that, for 2 orders" }));
     expect(await screen.findByText("The reason of 2 orders is written.")).toBeTruthy();
   });
-  it("shows whoever only reads the reasons, and no button and no tick", async () => {
+  it("shows whoever only reads the reasons, and no button, also of ticked orders", async () => {
     made("reads");
     open("/orders?view=ready");
     await table();
-    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Say why|Still needed)/ })).toBeNull();
     expect(screen.getByText("Waits for a part or a machine")).toBeTruthy();
+    const ticks = (await table()).querySelectorAll<HTMLElement>("tbody input[type=checkbox]");
+    await userEvent.click(ticks[0]!);
+    expect(screen.getByText("1 chosen")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Compare the two" })).toBeNull();
+    await userEvent.click(ticks[1]!);
+    expect(screen.getByRole("link", { name: "Compare the two" }).getAttribute("href")).toMatch(/^\/orders\/compare\?.*a=.+&b=.+/);
+    expect(screen.queryByRole("button", { name: /^(Say why|Still needed)/ })).toBeNull();
   });
 });
 
