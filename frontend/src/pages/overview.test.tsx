@@ -12,6 +12,7 @@ import { answers } from "../made/answers";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
 import { UNCONFIRMED } from "../words/orders";
+import { choicesOf, choose } from "../test-choose";
 
 const asked: { url: string; body?: string }[] = [];
 const serve = (scenes: Scene[] = [], instead?: Overview) => {
@@ -104,8 +105,8 @@ describe("each figure opens exactly the rows it counts", () => {
     expect((await chart()).querySelector("h2")!.textContent).toBe(`Readiness of ${all} orders`);
     const pick = screen.getByRole("combobox", { name: "Product group of this chart" });
     let groups = 0;
-    for (const o of within(pick).getAllByRole("option").slice(1)) {
-      await userEvent.selectOptions(pick, o);
+    for (const o of (await choicesOf(pick)).slice(1)) {
+      await choose(pick, o);
       groups += await sum();
     }
     expect(groups).toBe(all);
@@ -122,7 +123,7 @@ describe("each figure opens exactly the rows it counts", () => {
     open(`${at}${at.includes("?") ? "&" : "?"}months=1`);
     await screen.findByRole("table", { name });
     expect(asked.some(({ url }) => /months=1(&|$)/.test(url))).toBe(true);
-    expect((screen.getByRole("combobox", { name: "Period" }) as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("1 month");
+    expect((screen.getByRole("combobox", { name: "Period" }) as HTMLButtonElement).textContent).toBe("1 month");
   });
 });
 
@@ -154,7 +155,7 @@ describe("what the page says", () => {
     const router = open("/overview");
     const rest = async () => [...(await cards()), screen.getByRole("table", { name: "Overdue suppliers" }), screen.getByRole("table", { name: "Critical materials" })].map((e) => e.outerHTML);
     const [before, chartBefore] = [await rest(), await bars()];
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Product group of this chart" }), "Power transformers");
+    await choose(screen.getByRole("combobox", { name: "Product group of this chart" }), "Power transformers");
     expect(router.state.location.search).toBe("?group=Power+transformers");
     expect(await bars()).not.toEqual(chartBefore);
     expect(await rest()).toEqual(before);
@@ -260,7 +261,7 @@ describe("in every state", () => {
   it("says that a group of the address has no order, and keeps it chosen", async () => {
     open("/overview?group=Nobody");
     expect(await screen.findByText("No order of this product group is open in these months")).toBeTruthy();
-    expect((screen.getByRole("combobox", { name: "Product group of this chart" }) as HTMLSelectElement).value).toBe("Nobody");
+    expect((screen.getByRole("combobox", { name: "Product group of this chart" }) as HTMLButtonElement).value).toBe("Nobody");
   });
   it("reads the new plan when somebody published another one", async () => {
     serve(["stale"]);

@@ -1,10 +1,11 @@
-import { Badge, Button, Empty, Failed, Link, Loading, Segmented, Select, Tooltip, useHadi, useMedia } from "hadi-ui";
+import { Badge, Button, Empty, Failed, Link, Loading, Segmented, Tooltip, useHadi, useMedia } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { CircleCheck, CircleX, ClockAlert, FastForward, ShieldQuestionMark, ShoppingCart } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { isOpen, to } from "../addresses";
 import { overview, type Critical, type LateSupplier, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
+import { Chooser } from "../Chooser";
 import { useAnswer, useView } from "../hooks";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
@@ -109,8 +110,8 @@ function Own({ of, cutoff, onChange }: { of: Months; cutoff: string; onChange: (
   };
   return (
     <span className="nx-over-own">
-      <Select className="nx-pick" aria-label={OWN.first} placeholder={first < 0 ? OWN.first : undefined} value={first < 0 ? "" : String(first)} onChange={(e) => e.target.value && choose(Number(e.target.value), last < 0 ? 0 : Math.min(last, every.length - 1))} options={every.map((m, i) => ({ value: String(i), label: OWN.from(month(m)) }))} />
-      <Select className="nx-pick" aria-label={OWN.last} placeholder={every[last] ? undefined : OWN.last} value={every[last] ? String(last) : ""} onChange={(e) => e.target.value && choose(Math.max(0, first), Number(e.target.value))} options={every.flatMap((m, i) => (i < first ? [] : [{ value: String(i), label: OWN.to(month(m)) }]))} />
+      <Chooser label={OWN.first} all={first < 0 ? OWN.first : undefined} value={first < 0 ? "" : String(first)} onChange={(v) => v && choose(Number(v), last < 0 ? 0 : Math.min(last, every.length - 1))} options={every.map((m, i) => ({ value: String(i), label: OWN.from(month(m)) }))} />
+      <Chooser label={OWN.last} all={every[last] ? undefined : OWN.last} value={every[last] ? String(last) : ""} onChange={(v) => v && choose(Math.max(0, first), Number(v))} options={every.flatMap((m, i) => (i < first ? [] : [{ value: String(i), label: OWN.to(month(m)) }]))} />
     </span>
   );
 }
@@ -206,11 +207,12 @@ function Readiness({ of, group, count, onGroup }: { of: Overview; group: string;
       id={id}
       title={CHART.title(all)}
       end={
-        <Select
-          aria-label={CHART.pick}
+        <Chooser
+          label={CHART.pick}
           value={group}
-          onChange={(e) => onGroup(e.target.value)}
-          options={[{ value: "", label: GROUP.all }, ...groups.map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))]}
+          onChange={onGroup}
+          all={GROUP.all}
+          options={groups.map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))}
         />
       }
     >

@@ -7,6 +7,7 @@ import { forget } from "../api/call";
 import { App } from "../App";
 import { book } from "../made/book";
 import { materialAnswers } from "../made/materials";
+import { choicesOf, choose } from "../test-choose";
 
 const { list, detail, idle } = materialAnswers;
 const asked: string[] = [];
@@ -69,9 +70,9 @@ describe("the list", () => {
   it("T072: names the actions as page 14 does, and asks Verify Supply only where two totals differ", async () => {
     open("/materials?view=all");
     await rowOf("RM-01");
-    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: "Action" });
-    expect([...box.options].map((o) => o.text)).toEqual(["All actions", "Purchase required", "Expedite delivery", "Late delivery", "QC hold review", "Verify Supply"]);
-    await userEvent.selectOptions(box, "Verify Supply");
+    const box = screen.getByRole<HTMLButtonElement>("combobox", { name: "Action" });
+    expect(await choicesOf(box)).toEqual(["All actions", "Purchase required", "Expedite delivery", "Late delivery", "QC hold review", "Verify Supply"]);
+    await choose(box, "Verify Supply");
     await waitFor(() => expect(screen.queryByRole("button", { name: "RM-01" })).toBeNull());
     expect(screen.getAllByRole("row").slice(1).map((r) => r.querySelector("strong")!.textContent)).toEqual(["DIFFER"]);
     cleanup();

@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, Combobox, DataTable, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
+import { Button, DataTable, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "react";
 import { to } from "../addresses";
 import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
@@ -119,7 +120,7 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
   const options = useMemo(() => rows.map((r) => ({ value: keyOf(r), label: `${r.code}  ${r.name}, in ${r.uom}` })), [rows]);
   const before = rows[at - 1];
   const after = rows[at + 1];
-  const choose = (key: string | null) => {
+  const choose = (key: string) => {
     const r = rows.find((x) => keyOf(x) === key);
     if (r) onOpen(r);
   };
@@ -127,7 +128,7 @@ function One({ rows, open, months, revision, period, onStop, onOpen, onList }: O
     <>
       <div className="hd-row nx-which">
         <Field label="Material" hideLabel>
-          <Combobox label="Material" value={row ? open : null} onChange={choose} placeholder="Choose a material" options={options} />
+          <Chooser form label="Material" value={row ? open : ""} says="Choose a material" onChange={choose} options={options} />
         </Field>
         {period}
         <span className="hd-row">

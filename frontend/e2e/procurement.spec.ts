@@ -3,6 +3,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { BAR, inside, PHONE, readable, SCREENS, test } from "./made";
+import { choose } from "./choose";
 
 test.use({ menu: "open" });
 
@@ -186,10 +187,10 @@ test.describe("on a phone", () => {
 
   test("the filters stand in a sheet, and what a thumb has to meet is large enough", async ({ page }) => {
     await open(page, "/procurement");
-    await page.getByRole("combobox", { name: "Action" }).selectOption({ label: "QC hold review (4)" });
+    await choose(page.getByRole("combobox", { name: "Action" }), "QC hold review");
     await expect(rows(page)).toHaveCount(4);
     await page.getByRole("button", { name: /^Filters/ }).click();
-    for (const f of ["Supplier", "Purchase type", "Country", "Material", "Period"]) await expect(page.getByRole("combobox", { name: f }).or(page.getByLabel(f, { exact: true })).first()).toBeVisible();
+    for (const f of ["Supplier", "Purchase type", "Country", "Material", "Period"]) await expect(page.getByRole("combobox", { name: f, exact: true })).toBeVisible();
     await readable(page);
     await inside(page);
     await page.keyboard.press("Escape");

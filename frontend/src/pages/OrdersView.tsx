@@ -1,10 +1,11 @@
-import { Button, Checkbox, Combobox, Empty, Field, Popover, SearchInput, Select, SidePanel, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
+import { Button, Checkbox, Empty, Popover, SearchInput, SidePanel, Status, addDays, useHadi, useMedia, type Column, type Format, type Option } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { ChevronLeft, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { OF_MATERIAL } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Views, useExcel, type PageProps } from "../parts";
@@ -78,21 +79,29 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const using = asks.old ? null : asks.data;
 
   const all = useMemo(() => data?.rows ?? [], [data]);
-  /** All that is chosen but what holds it, whose choices are counted from these. */
-  const near = useMemo(() => {
+  /** All that is chosen but `out`: the choices of a filter are counted from what the others leave. */
+  const but = useMemo(() => {
     const says = saysOf(text);
     const asked = new Set(using?.rows.map((r) => r.n));
     const starts = start ? startsIn(start, cutoff) : () => true;
-    return all.filter(
-      (r) => (says(r) || asked.has(r.n)) && starts(r) && (!group || r.group === (group === NONE ? "" : group)) && (!odoo || r.state === odoo) && (!unconfirmed || r.unconfirmed),
-    );
-  }, [all, text, using, start, cutoff, group, odoo, unconfirmed]);
-  const found = useMemo(() => {
     const by = held ? heldBy(held, kind) : () => true;
     const answers = held && !held.startsWith(OF_MATERIAL) && !held.startsWith(CAUSE);
-    return near.filter((r) => by(r) && (!alone || (answers ? r.alone === held : !!r.alone)));
-  }, [near, held, kind, alone]);
-  const inTab = (r: OrderRow) => tab.id === "all" || r.status === tab.id;
+    return (out?: "start" | "group" | "odoo" | "held") => all.filter(
+      (r) =>
+        (says(r) || asked.has(r.n)) &&
+        (out === "start" || starts(r)) &&
+        (out === "group" || !group || (r.group || NONE) === group) &&
+        (out === "odoo" || !odoo || r.state === odoo) &&
+        (!unconfirmed || r.unconfirmed) &&
+        (out === "held" || (by(r) && (!alone || (answers ? r.alone === held : !!r.alone)))),
+    );
+  }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone]);
+  const found = useMemo(() => but(), [but]);
+  /** What each choice of a filter would leave on this view. */
+  const near = useMemo(() => {
+    const seen = (out: "start" | "group" | "odoo" | "held") => but(out).filter((r) => tab.id === "all" || r.status === tab.id);
+    return { start: seen("start"), group: seen("group"), odoo: seen("odoo"), held: seen("held") };
+  }, [but, tab]);
   const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
   /** Rows that say nothing of what was typed: they are here for a component. */
   const through = useMemo(() => {
@@ -121,11 +130,11 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   // On a phone the list has one column, and what a view says of the others stays as it is.
   const kept = useKept({ page: "orders", view: keptIn(view, plan.defaultMonths), table: list, columns: phone ? null : columns, absent, first: cutoff, onStop });
 
-  const sets = (name: string) => (e: { target: { value: string } }) => view.set({ [name]: e.target.value });
+  const sets = (name: string) => (value: string) => view.set({ [name]: value });
   const more = (
     <>
-      <Select className="nx-pick" aria-label="Product group" placeholder={GROUP.all} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NONE), group).map((g) => ({ value: g, label: g === NONE ? GROUP.none : g }))} />
-      <Select className="nx-pick" aria-label="State in Odoo" placeholder={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s }))} />
+      <Chooser label="Product group" all={GROUP.all} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NONE), group).map((g) => ({ value: g, label: g === NONE ? GROUP.none : g, count: near.group.filter((r) => (r.group || NONE) === g).length }))} />
+      <Chooser label="State in Odoo" all={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s, count: near.odoo.filter((r) => r.state === s).length }))} />
       <Checkbox label={ALONE.label} hint={ALONE.means} checked={alone} onChange={(e) => view.set({ alone: e.target.checked ? "1" : null })} />
     </>
   );
@@ -139,18 +148,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
       <Period months={months} plan={plan} onChange={(m) => view.set(inAddress(m))} />
-      <Select className="nx-pick nx-start" aria-label="Start" placeholder={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format)} />
-      <span className="nx-held" data-on={!!held || undefined}>
-        <Field label="What holds it" hideLabel>
-          <Combobox
-            label="What holds it"
-            value={held ? valueOf(held, kind) : ""}
-            // Pressed once more, the one that is on goes off.
-            onChange={(v) => view.set({ held: v || null, kind: null })}
-            options={heldChoices(near.filter(inTab), all, held, kind)}
-          />
-        </Field>
-      </span>
+      <Chooser className="nx-start" label="Start" all={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format).map((o) => ({ ...o, count: near.start.filter(startsIn(o.value, cutoff)).length }))} />
+      <Chooser className="nx-held" label="What holds it" all={FILTER.held} value={held ? valueOf(held, kind) : ""} onChange={(v) => view.set({ held: v || null, kind: null })} options={heldChoices(near.held, all, held, kind)} />
       {small ? more : (
         <Popover label="More filters" trigger={<Button icon={<SlidersHorizontal />}>Filters{inMore > 0 && <b className="hd-pagebar-on">{inMore}</b>}</Button>}>
           <div className="hd-pagebar-sheet">{more}</div>
@@ -306,7 +305,7 @@ function heldChoices(rows: OrderRow[], all: OrderRow[], on: string, kind: string
   const out: Option[] = [...by].map(([value, o]) => ({ value, ...o })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   const now = on && valueOf(on, kind);
   if (now && !by.has(now)) out.unshift({ value: now, label: nameOf(all, on, kind), count: rows.filter(heldBy(on, kind)).length });
-  return [{ value: "", label: FILTER.held }, ...out];
+  return out;
 }
 
 // ------------------------------------------------------------------ the row

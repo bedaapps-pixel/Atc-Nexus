@@ -11,6 +11,7 @@ import { materialAnswers } from "../made/materials";
 import { pretend, type Scene } from "../made/server";
 import { inList } from "../quantity";
 import { TO_DO } from "../words/actions";
+import { choicesOf, choose } from "../test-choose";
 
 const real: Shortages = materialAnswers.shortages;
 /** One that nothing is to be done about: every order has it in time. */
@@ -53,8 +54,8 @@ const row = async (code: string) => {
   const found = (await drawn()).map(cells).find((c) => c[0] === code)!;
   return Object.fromEntries(heads.map((h, i) => [h, found[i]]));
 };
-const pick = async (name: string, label: string) => userEvent.selectOptions(await screen.findByRole("combobox", { name }), label);
-const choices = (name: string) => within(screen.getByRole("combobox", { name })).getAllByRole("option").map((o) => o.textContent);
+const pick = async (name: string, label: string) => choose(await screen.findByRole("combobox", { name }), label);
+const choices = (name: string) => choicesOf(screen.getByRole("combobox", { name }));
 
 describe("Shortage Analysis", () => {
   it("has a row for each code and unit that needs something, in the order of the server, with every field of page 18", async () => {
@@ -112,17 +113,34 @@ describe("Shortage Analysis", () => {
 });
 
 describe("its filters", () => {
+  it("say beside each choice how many materials it leaves, with all else that is chosen", async () => {
+    open();
+    await table();
+    for (const name of ["Action", "Category", "Product group", "SEC item"]) {
+      await userEvent.click(screen.getByRole("combobox", { name }));
+      const many = screen.getAllByRole("option").flatMap((o) => (o.dataset.value ? [[o.dataset.value, Number(o.querySelector("b")!.textContent)] as const] : []));
+      await userEvent.keyboard("{Escape}");
+      expect(many.length).toBeGreaterThan(0);
+      for (const [value, n] of many) {
+        await pick(name, value);
+        const seen = () => screen.queryByRole("table", { name: "Shortage Analysis" })?.querySelectorAll("tbody tr").length ?? 0;
+        await waitFor(() => expect([name, value, seen()]).toEqual([name, value, n]));
+      }
+      // The one that leaves most stays, so that the next filter counts under it.
+      await pick(name, many.toSorted((a, b) => b[1] - a[1])[0]![0]);
+    }
+  });
   it("choose rows by product group and SEC item, change no quantity, and say so", async () => {
     const router = open();
     const before = await row("RM-01");
     const all = await codes();
     expect(screen.queryByText("Plant-wide quantities.")).toBeNull();
-    expect(choices("SEC item")).toEqual(["All SEC items", "TEST-01", "TEST-02", "No SEC item"]);
+    expect(await choices("SEC item")).toEqual(["All SEC items", "TEST-01", "TEST-02", "No SEC item"]);
     await pick("Product group", "SUB");
     await waitFor(async () => expect((await codes()).length).toBeLessThan(all.length));
     expect(await row("RM-01")).toEqual(before);
     expect(screen.getByText("Plant-wide quantities.").parentElement!.textContent).toBe("Plant-wide quantities. The rows are what orders of product group SUB ask for. Each quantity is that of all orders of the plant.");
-    expect(choices("SEC item")).toEqual(["All SEC items", "TEST-02"]);
+    expect(await choices("SEC item")).toEqual(["All SEC items", "TEST-02"]);
     await pick("SEC item", "TEST-02");
     expect(router.state.location.search).toBe("?group=SUB&sec=TEST-02");
     expect(screen.getByText(/what orders of product group SUB with SEC item TEST-02 ask for/)).toBeTruthy();
@@ -139,7 +157,7 @@ describe("its filters", () => {
     const at = to.shortages({ group: "SUB", sec: "TEST-01" }); // each is there, and no order has both
     open(at);
     expect(await screen.findByText("No material fits")).toBeTruthy();
-    expect((screen.getByRole("combobox", { name: "SEC item" }) as HTMLSelectElement).value).toBe("TEST-01"); // a filter that is on is seen
+    expect((screen.getByRole("combobox", { name: "SEC item" }) as HTMLButtonElement).value).toBe("TEST-01"); // a filter that is on is seen
   });
   it("an excluded material that is searched for is in Material Explorer, and the link searches there (R043)", async () => {
     serve("plant", "excluded");

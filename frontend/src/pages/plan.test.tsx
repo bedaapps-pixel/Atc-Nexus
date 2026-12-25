@@ -133,9 +133,8 @@ describe("one material", () => {
     await userEvent.click(await screen.findByRole("button", { name: "The next material" }));
     await screen.findByRole("table", { name: `${rows[1]!.code} month by month` });
     expect(screen.getByText(`2 of ${rows.length} that open orders ask for`)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Material" }));
-    await userEvent.type(screen.getByRole("combobox", { name: "Search: Material" }), "zero");
-    await userEvent.click(await screen.findByRole("option", { name: /^ZERO/ }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Material" }));
+    await userEvent.keyboard("zero{Enter}");
     await waitFor(() => expect(router.state.location.search).toBe("?open=ZERO%7CKG"));
   });
   it("T101: says so when the material of the address is not in the plan, and when it could not be read", async () => {
