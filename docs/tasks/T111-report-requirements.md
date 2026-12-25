@@ -1,5 +1,5 @@
 # T111 · Requirements: every need, and where it comes from
-State: planned. After: T110. Feature: P051. Rules: R050. Batch: 4.
+State: done. After: T110. Feature: P051. Rules: R050. Batch: 4.
 Release: own, the eight reports (T115). Book: C1, C4, C5; p13, p19, p23 (source row).
 
 ## What
@@ -55,3 +55,4 @@ Chosen, or other than the task says:
 Run: `backend/tests/test_report_requirements.py`, 14 tests with each line of “Done when”, the last ones at the size of the plant (the first part under 2 s, the file under 30 s); on a running Nexus the page against the file, `e2e/xlsx.spec.ts`. LibreOffice opened the file with its three sheets. Not run: desktop Excel, by a person; and nothing was measured on the owner's server.
 
 ## Review
+ok: read and tried by a separate agent who built none of it, 25 December 2026: every figure worked out again on 110 random plans and one of the plant's size, no difference. What it found (a tab of the version before, a cut year) is repaired. Not opened in Excel on Windows.

@@ -1,5 +1,5 @@
 # T113 · Procurement meeting, Expedite delivery, QC hold impact, Verify supply
-State: planned. After: T110, T055. Feature: P051. Rules: R033, R048, R052. Batch: 4.
+State: done. After: T110, T055. Feature: P051. Rules: R033, R048, R052. Batch: 4.
 Release: own, the eight reports (T115). Book: C21 to C27, C36, C43, A28 to A32, A46, A50, A52; p14, p19.
 
 ## What
@@ -46,3 +46,4 @@ Both views stand in `docs/tests.md` with what a person looks at to accept them. 
 Run: `backend/tests/test_report_buying.py`: every row and figure against Procurement and the balances of Material Explorer on made-up plans, for every month end, and once at the size of the plant; that no report says buy or expedite where two totals differ; 34 short with 7 held, and 5 short at another month end. In a browser at 1440, 1280 and 390, light and dark. Not run: desktop Excel.
 
 ## Review
+ok: read and tried by a separate agent who built none of it, 25 December 2026: every figure worked out again on 110 random plans and one of the plant's size, no difference. What it found (a tab of the version before, a cut year) is repaired. Not opened in Excel on Windows.

@@ -1,5 +1,5 @@
 # T110 · One frame for eight reports, from the server
-State: planned. After: T089. Feature: P051. Rules: R047, R048. Batch: 4.
+State: done. After: T089. Feature: P051. Rules: R047, R048. Batch: 4.
 Release: own, the eight reports (T115). Book: C5, C46; p19, p20.
 
 ## What
@@ -54,3 +54,4 @@ A field in `Report` for each of the three leaves the other reports as they are.
 Run: `backend/tests/test_reports_all.py`: Monthly shortages cell by cell against the file of its page on made-up plans, with materials left out, needs taken off and later months, and once at the size of the plant; `test_reports.py` unchanged but for one name. `frontend/src/pages/reports.test.tsx`, `frontend/e2e/reports.spec.ts` and `letters.spec.ts` with every report. On made-up files of the plant's size, twelve months, by a browser on this machine: a report is drawn within 2.5 seconds, its file is there within 2, the list with its counts takes up to 3. Not run: desktop Excel.
 
 ## Review
+ok: read and tried by a separate agent who built none of it, 25 December 2026: every figure worked out again on 110 random plans and one of the plant's size, no difference. What it found (a tab of the version before, a cut year) is repaired. Not opened in Excel on Windows.

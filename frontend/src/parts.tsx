@@ -10,6 +10,7 @@ import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
 import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
+import { Mark } from "./Mark";
 import { useWholeColumns } from "./whole";
 import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
@@ -86,7 +87,7 @@ export function Paper({ title, plan, active, shows, months, part }: Pick<TopProp
     return () => print.removeEventListener("change", measure);
   }, []);
   const says = ["Nexus", title, shows, typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`, part];
-  return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden />;
+  return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} /></p>;
 }
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
 export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, months, excel, part, fault, notice }: TopProps) {

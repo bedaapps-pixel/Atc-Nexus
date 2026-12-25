@@ -1457,6 +1457,92 @@ a.nx-over-bar:hover {
   color: var(--hd-muted);
 }
 
+/* ---------- The mark (Mark.tsx): one way in the shape of an N, from what comes in to the orders ---------- */
+.nx-mark {
+  --from: #0f5f39; /* hadi-ok: a colour of the mark */
+  --over: #1a8150; /* hadi-ok: a colour of the mark */
+  --to: #35c486; /* hadi-ok: a colour of the mark */
+  --light: #fff; /* hadi-ok: a colour of the mark */
+  flex: none;
+  overflow: visible;
+}
+.hd-root[data-theme="dark"] .nx-mark {
+  --from: #1f9b61; /* hadi-ok: a colour of the mark */
+  --over: #38c182; /* hadi-ok: a colour of the mark */
+  --to: #8bf0c0; /* hadi-ok: a colour of the mark */
+  --light: #0b1f15; /* hadi-ok: a colour of the mark */
+}
+.nx-mark-from {
+  stop-color: var(--from);
+}
+.nx-mark-over {
+  stop-color: var(--over);
+}
+.nx-mark-to {
+  stop-color: var(--to);
+}
+circle.nx-mark-from {
+  stroke: var(--from);
+}
+circle.nx-mark-to {
+  stroke: var(--to);
+}
+.nx-mark-light {
+  stroke: var(--light);
+  stroke-dasharray: 0.12 2;
+  opacity: 0;
+}
+.nx-opens {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+}
+/* Nothing moves beside the figures: once when Nexus opens, once under the pointer, and while it is awaited. Where the computer asks for less, nothing moves at all. */
+@media (prefers-reduced-motion: no-preference) {
+  .nx-mark[data-moves="draws"] .nx-mark-way {
+    stroke-dasharray: 1;
+    animation: nx-draw 0.8s 0.1s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+  }
+  .nx-mark[data-moves="draws"] circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nx-ring 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+  }
+  .nx-mark[data-moves="draws"] circle.nx-mark-to {
+    animation-delay: 0.75s;
+  }
+  .nx-mark[data-moves="runs"] .nx-mark-light {
+    animation: nx-run 1.4s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
+  }
+  :is(.nx-mark:hover, .hd-row:hover > .nx-mark):not([data-moves]) .nx-mark-light {
+    animation: nx-run 0.9s cubic-bezier(0.5, 0.1, 0.5, 0.9);
+  }
+}
+@keyframes nx-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes nx-ring {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes nx-run {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 0.95;
+  }
+  to {
+    stroke-dashoffset: -0.88;
+    opacity: 0;
+  }
+}
+
 .nx-paper {
   display: none;
 }
@@ -1471,8 +1557,15 @@ a.nx-over-bar:hover {
   }
   .nx-paper {
     display: block;
+    position: relative;
+    padding-inline-start: 26px;
     margin: 0 0 var(--hd-space-2);
     font-weight: 600;
+  }
+  .nx-paper .nx-mark {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
   }
   .nx-paper::before {
     content: attr(data-says);

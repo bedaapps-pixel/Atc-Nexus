@@ -1,5 +1,5 @@
 # T117 · Rights in one place, and every address looks
-State: planned. After: T116. Feature: P052. Rules: R053, R054, R066. Batch: 4.
+State: done. After: T116. Feature: P052. Rules: R053, R054, R066. Batch: 4.
 Release: own, the team (T127). Book: p21 (matrix, server-side authorization); I08.
 
 ## What
@@ -119,3 +119,4 @@ Two specs fail and neither file was changed here:
 - `nexus.spec.ts`, “holds as many materials as a plant has”, looks for a figure that the large made-up sample no longer has when it is made afresh; it passes with an older one. Not tried on the version before.
 
 ## Review
+ok: read and tried by separate agents who built none of it, 25 December 2026: every address with every kind of account, two people at once, the accounts of before; and the pages walked as each person at 1440, 1280 and 390. One fault stopped the release (a new password written over in the same second); it is repaired and was tried again. Noted for later: names that look alike, no hourly limit on changes of a task, no way back to an earlier plan for an Engineer who published.

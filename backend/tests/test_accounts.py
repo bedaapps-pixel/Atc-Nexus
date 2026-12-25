@@ -596,6 +596,14 @@ def test_r057_who_may_publish_at_the_server_becomes_no_super_admin():
     )
 
 
+def test_r053_a_super_admin_of_the_server_has_no_rows_that_count_again_later():
+    account("ann", "--super-admin")
+    ben, _ = account("ben", "--may-publish")
+    Grant.objects.create(user=ben, right="deduct")
+    account("ben", "--super-admin", password="Another-Word-2031")
+    assert not Grant.objects.filter(user=ben).exists()
+
+
 def test_r054_a_new_password_from_a_super_admin_is_not_written_over_by_the_old_one():
     """Both in the same second: the password that was checked is not the one of now, so nothing is changed."""
     account("ann", "--super-admin")

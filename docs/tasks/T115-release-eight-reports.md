@@ -1,5 +1,5 @@
 # T115 · The eight reports held against their pages, and released
-State: planned. After: T111, T112, T113, T114, T096. Feature: P051. Rules: none of its own. Batch: 4.
+State: done. After: T111, T112, T113, T114, T096. Feature: P051. Rules: none of its own. Batch: 4.
 Release: own, the eight reports (T115). Book: C5, C46; p19, p20; the lines of the tasks it holds.
 
 ## What
@@ -37,3 +37,4 @@ None.
 **Not done here:** no file was opened in real Excel by a person (p20), and QC hold impact and Verify supply wait for a person to accept them, each by itself (p19). The time of each file at the size of the plant was not measured for this paper: the machine carried several other trials. The tests hold Requirements under 30 seconds and the three of T089 under 5. So the state stays as it is.
 
 ## Review
+ok: tried there and back with the version that is live, 25 December 2026 (`scripts/try-back.sh`), and read as T110 to T126 say. Not tried: a file in Excel on Windows, a person of the plant who accepts QC hold impact and Verify supply.
