@@ -27,7 +27,7 @@ TURN = {kind.value: i for i, kind in enumerate((Kind.CHECK, Kind.BUY, Kind.CONFI
 UNREAD = ("no_category", "no_code", "no_quantity", "no_unit")
 
 
-@call("GET")
+@call("GET", right="read")
 def orders(request):
     site = with_steps(request.GET.get("revision"))
     months, skip = range_of(request.GET, site.active.cutoff)

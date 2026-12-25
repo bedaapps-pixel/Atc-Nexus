@@ -15,6 +15,7 @@ export const PAGES: Record<string, readonly string[]> = {
   shortages: ["q", "category", "group", "sec", "action", "months"],
   procurement: ["view", "q", "action", "origin", "country", "supplier", "material", "months"],
 };
+export const REPORT_PAGE = (id: string) => `report-${id}`;
 export const REPORT_NAMES = ["q", "months", "by"] as const;
 
 type Head = { id: string; header: string };

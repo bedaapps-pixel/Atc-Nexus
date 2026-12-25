@@ -20,11 +20,14 @@ from .excel import (
     UNCONFIRMED,
     UNKNOWN,
     Column,
+    Sheet,
     about,
     chosen,
     exceptions,
     handed,
     known,
+    long_workbook,
+    period_of,
     words_of,
     workbook,
 )
@@ -179,7 +182,7 @@ LATER = (
 )
 
 
-@call("POST", reads=True, most=LIST_MOST)
+@call("POST", right="export", reads=True, most=LIST_MOST, act="exported")
 def orders_excel(request: HttpRequest) -> HttpResponse:
     """The rows on the screen; or, with the view `readiness`, the orders that the chart of Overview counts, of one
     product group or of all."""
@@ -216,7 +219,7 @@ def _on_delivery(name: str) -> Callable[[Mapping[str, Any]], Any]:
     return lambda x: (x[name] or UNKNOWN) if x["row"] else None
 
 
-def _hidden(x: Mapping[str, Any]) -> bool:
+def hidden(x: Mapping[str, Any]) -> bool:
     """A fault of the material keeps it from being worked out. Totals to verify have no quantity at all."""
     return x["qty"] is None and x["action"] != Do.VERIFY
 
@@ -254,8 +257,8 @@ def _of_action(view: str) -> list[Cell]:
         (Column("Transfer", 16), _on_delivery("transfer")),
         (Column("Source Row", 9), lambda x: x["row"]),
         (Column("Open Quantity"), lambda x: x["open"]),
-        (Column("Action Quantity"), lambda x: UNKNOWN if _hidden(x) else x["qty"]),
-        (Column("Needed By"), lambda x: UNKNOWN if _hidden(x) else x["first"]),
+        (Column("Action Quantity"), lambda x: UNKNOWN if hidden(x) else x["qty"]),
+        (Column("Needed By"), lambda x: UNKNOWN if hidden(x) else x["first"]),
         (Column("Scheduled"), lambda x: x["due"]),
         (Column("Usable From"), lambda x: UNKNOWN if x["action"] == Do.LATE else x["usable"]),
         (Column("Target Day", 18), target_of),
@@ -290,7 +293,7 @@ ACTION_NOTES = [
 ]  # fmt: skip
 
 
-@call("POST", reads=True, most=LIST_MOST)
+@call("POST", right="export", reads=True, most=LIST_MOST, act="exported")
 def buying_excel(request: HttpRequest) -> HttpResponse:
     data, site, months = asked(request)
     view = data.get("view", "supplier")
@@ -340,7 +343,7 @@ PLAN_NOTES = [
 ]  # fmt: skip
 
 
-@call("POST", reads=True, most=LIST_MOST)
+@call("POST", right="export", reads=True, most=LIST_MOST, act="exported")
 def plan_excel(request: HttpRequest) -> HttpResponse:
     """A row is a material in a month: its `n`, and which month of the period, from 0."""
     data, site, months = asked(request, steps=False)
@@ -374,11 +377,23 @@ def written(
     target: str,
     shown: str,
     cells: Sequence[Cell],
-    rows: Sequence[Any],
+    rows: Iterable[Any],
     notes: Iterable[tuple[str, str]],
     skip: int = 0,
+    *,
+    count: int | None = None,
+    beside: Sheet | None = None,
 ) -> HttpResponse:
+    """`beside`: a sheet of its own after the rows, of which there are too many to hold them (`long_workbook`); then
+    `count` says how many."""
+    if count is None:
+        count = len(rows)
     view = View(firsts_of(site.active.cutoff, 1, skip)[0], months)
-    told = [*about(report, site, months, shown, len(rows), request.user, view), *notes]
-    file = workbook(report, site, [column for column, _ in cells], [[of(x) for _, of in cells] for x in rows], told)
-    return handed(request, site, report, target, len(rows), shown, file)
+    period = period_of(site.active, months, view)
+    told = [*about(report, site, months, shown, count, request.user, view), *notes]
+    columns, said = [column for column, _ in cells], ([of(x) for _, of in cells] for x in rows)
+    if beside is None:
+        file = workbook(report, site, columns, list(said), told)
+    else:
+        file = long_workbook(report, site, [Sheet("Data", columns, said, count), beside], told)
+    return handed(request, site, report, target, count, shown, file, period=period)

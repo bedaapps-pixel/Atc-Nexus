@@ -8,6 +8,7 @@ import { Code, CopyText, Excluded, To, ToOrder, type PageProps } from "../parts"
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS, ORDERS } from "../words";
+import { TasksAbout, TasksOfDelivery } from "./TasksAbout";
 import { COME, COPY, COUNTS, DELIVERY, LATE_LINES, SOON_AS_POSSIBLE, STILL, STILL_MEANS, WAITS, source, whence } from "../words/buying";
 
 export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
@@ -18,14 +19,14 @@ export interface PanelProps extends Pick<PageProps, "plan" | "onStop"> {
 }
 
 /** One supplier: the message, the deliveries it speaks of, and the orders that wait for the answer. */
-export function SupplierPanel({ call, plan, months, mayPublish, onStop, onClose, onFollow, onCopied }: PanelProps & { call: Call; mayPublish: boolean; onCopied: () => void }) {
+export function SupplierPanel({ call, plan, months, mayMark, onStop, onClose, onFollow, onCopied }: PanelProps & { call: Call; /** That it was copied is written down, for everyone. */ mayMark: boolean; onCopied: () => void }) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${months} ${call.key} ${plan.today}`, () => supplier(call.key, plan.revision, months), onStop);
   const { fault, act } = useAct(onStop);
   // The list is read again after a mark. Until it is there, the version of the mark just left is known here.
   const [left, setLeft] = useState(0);
   const mark = () => {
-    if (!mayPublish) return;
+    if (!mayMark) return;
     const version = Math.max(left, versionOf(call.copied));
     void act(() => markCopied(call.key, version), (notes) => setLeft(notes[0]!.version)).then(onCopied);
   };
@@ -47,6 +48,7 @@ export function SupplierPanel({ call, plan, months, mayPublish, onStop, onClose,
             {call.copied && <p className="hd-note">{COPY.done(format.dateShort(call.copied.at))} by {call.copied.by}</p>}
             {fault && <Notice tone="warning">{fault}</Notice>}
           </Section>
+          <TasksAbout about={{ kind: "supplier", key: call.key, label: call.key.slice(call.key.indexOf(":") + 1) }} />
           {(["late", "passed", "earlier"] as const).map((part) => {
             const some = of(part);
             return some.length > 0 && (
@@ -93,6 +95,7 @@ function Line({ d, months, onFollow }: { d: Delivery; months: Months; onFollow: 
       {d.check && <span>The deliveries say {quantity(d.check.deliveries)} {d.uom} and the stock report {quantity(d.check.stockReport)}: no earlier day is asked for until they agree.</span>}
       <span className="hd-note">{source(d.row, d.transfer)}</span>
       {d.serves.length > 0 && <Serves d={d} months={months} />}
+      <TasksOfDelivery transfer={d.transfer} code={d.material} uom={d.uom} />
     </li>
   );
 }

@@ -4,6 +4,7 @@ import { DataPage } from "hadi-ui/templates";
 import { memo, useDeferredValue, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { buying, buyingExcel, type Action, type ActionRow, type Affecting, type Call, type Origin } from "../api/buying";
 import { keyOf } from "../api/materials";
+import { may } from "../api/session";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
@@ -183,7 +184,7 @@ export function BuyingView({ plan, active, user, onStop }: PageProps) {
         !open || !data || answer.waits || answer.error ? null : open === ALL_TO_BUY ? (
           <RequestPanel rows={rows.filter((r) => r.action === "purchase")} onClose={view.close} />
         ) : call ? (
-          <SupplierPanel key={call.key} {...panel} call={call} mayPublish={user.mayPublish} onCopied={answer.again} />
+          <SupplierPanel key={call.key} {...panel} call={call} mayMark={may(user, "reasons")} onCopied={answer.again} />
         ) : about ? (
           <BuyPanel key={open} {...panel} material={about} rows={data.actions.filter((r) => keyOf(r) === open)} part={view.part} />
         ) : (
@@ -397,7 +398,7 @@ function SupplierHead({ id, group }: { id: string; group: Group }) {
       {c.dates > 0 && <b data-tone="warning">{format.count(c.dates, LATE_LINES)}, oldest {c.oldest} {c.oldest === 1 ? "day" : "days"}</b>}
       <span title={COUNTS.wait}>{WAITS(c.orders, c.ordersForLate, format.count(c.orders, ORDERS))}</span>
       {c.frees > 0 && <span className="hd-muted" title={COUNTS.frees}>{c.frees} can start after its answer</span>}
-      <Button data-opens={c.key} aria-label={`Message to ${nameOf(c)}`}>Message</Button>
+      <Button data-opens={c.key} aria-label={`Message to ${nameOf(c)}`}>{COPY.open}</Button>
       {c.copied && <span className="hd-note" title={`By ${c.copied.by}`}>{COPY.done(format.dateShort(c.copied.at))}</span>}
     </>
   );

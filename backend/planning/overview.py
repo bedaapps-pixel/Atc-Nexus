@@ -23,7 +23,7 @@ AND_THE_NEXT_TWO = 3  # what the figures of the materials cover when one month i
 SHOWN = 10  # rows of a list of this page; `count` says how many there are
 
 
-@call("GET")
+@call("GET", right="read")
 def overview(request):
     """`critical=all`: every critical material, in place of the first ten (p17: a figure opens its records). `from`: a
     range of one's own, and then every figure is of its months, also where it is a single one."""

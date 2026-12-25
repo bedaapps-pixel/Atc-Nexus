@@ -5,7 +5,7 @@
 import { expect, type Page } from "@playwright/test";
 import { cut, inside, openMenu, PHONE, test, wider } from "./made";
 
-const PAGES = ["/overview", "/overview?from=2027-01&months=11", "/materials", "/plan", "/plan?open=RM-0001|KG", "/orders", "/orders?view=ready", "/shortages", "/procurement", "/reports", "/data/twice", "/settings"];
+const PAGES = ["/overview", "/overview?from=2027-01&months=11", "/materials", "/plan", "/plan?open=RM-0001|KG", "/orders", "/orders?view=ready", "/shortages", "/procurement", "/reports/hold", "/reports/requirements", "/data/twice", "/settings"];
 const FULL = "/orders?view=all&start=soon&group=-&odoo=confirmed&alone=1&unconfirmed=1&from=2027-01&months=11&material=RM-0001-WITH-A-LONG-CODE&held=late";
 /** Puts something else in the place of an answer. */
 const says = (page: Page, of: string, change: string) =>

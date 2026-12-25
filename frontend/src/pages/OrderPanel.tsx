@@ -2,6 +2,7 @@ import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Stat
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
+import { may } from "../api/session";
 import { bring, useAnswer, useOpened } from "../hooks";
 import { Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
@@ -10,9 +11,10 @@ import { isOn } from "../switches";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { asksIn } from "../words/buying";
 import { TAKEN } from "../words/data";
-import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
+import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
+import { TasksAbout } from "./TasksAbout";
 
 export interface PanelProps extends Omit<PageProps, "onChange"> {
   /** The row of the order in this plan. */
@@ -60,8 +62,9 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
         </div>
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
-        <Reason data={data} may={user.mayPublish} onReason={onReason} />
+        <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} />
+        <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
         <Parts title="It is a part of" of={data.partOf ? [data.partOf] : []} onFollow={onFollow} />
@@ -125,7 +128,7 @@ interface Shown {
 function WhatToDo({ data, months, format }: Shown) {
   if (!data.todo.length) return null;
   return (
-    <Section title="What to do" level={3}>
+    <Section title={WHAT_TO_DO} level={3}>
       <ol className="hd-lines nx-lines">{data.todo.map((t, i) => <Entry key={i} t={t} months={months} format={format} />)}</ol>
     </Section>
   );

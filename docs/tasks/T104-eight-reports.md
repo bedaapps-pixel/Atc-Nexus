@@ -44,5 +44,6 @@ written on 24 December 2026; to be read by someone who did not write it
 To the owner, with the drawing: which of the eight are sent to whom.
 
 ## Built
+The plan and the drawing of each, on 24 December 2026: T110 to T115, `docs/shots/plan-4/`. One thing is otherwise than in the table above: Requirements has one row for each need, and its sources stand in the row, under it and on a sheet of their own (R050). A row for each source would repeat a need, which p19 forbids.
 
 ## Review

@@ -1028,7 +1028,7 @@ export const pairAnswers = {
   "refusals": {
     "had": {"status": 400, "body": {"code": "had", "message": "That is more than the line has that is reduced. At most 6 KG can be taken off.", "row": 0}},
     "proof": {"status": 400, "body": {"code": "proof", "message": "Say how you know that it is one need. Without that nothing is taken off."}},
-    "not_allowed": {"status": 403, "body": {"code": "not_allowed", "message": "Your account cannot change the plan."}},
+    "not_allowed": {"status": 403, "body": {"code": "not_allowed", "message": "Your account cannot decide what is written twice."}},
     "changed": {
       "status": 409,
       "body": {

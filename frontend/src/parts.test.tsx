@@ -95,11 +95,11 @@ describe("what is switched on", () => {
     const router = open("/");
     expect(await screen.findByRole("table", { name: /Critical materials/ })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/overview");
-    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Data", "Settings"]);
+    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", expect.stringMatching(/^Tasks/), "Data", "Settings"]);
   });
   it.each([
     ["/overview", "Critical materials"], ["/materials", "Material Explorer: Runs short"], ["/plan", "Material Plan"], ["/orders?view=short", "MO Readiness: Uncovered Shortage"],
-    ["/shortages", "Shortage Analysis"], ["/procurement", "Procurement: By Supplier"], ["/procurement?view=material", "Procurement: By Material"], ["/reports?report=late", "Late from suppliers"],
+    ["/shortages", "Shortage Analysis"], ["/procurement", "Procurement: By Supplier"], ["/procurement?view=material", "Procurement: By Material"], ["/reports", "Reports"], ["/reports/late", "Overdue incoming"],
   ])("opens %s", async (at, name) => {
     switchOn("all");
     // A long list draws the rows that its height shows, and nothing has a height here.
@@ -333,7 +333,7 @@ describe("which plan a page shows (T103)", () => {
       const answer = fetch;
       vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
         const r = await answer(url.replace("revision=8", "revision=7"), init);
-        return /api\/(data|revision)$/.test(url) ? Response.json({ ...(await r.json()), revision: 8 }) : r;
+        return /api\/(data|revision)(\?team=1)?$/.test(url) ? Response.json({ ...(await r.json()), revision: 8 }) : r;
       });
       await vi.advanceTimersByTimeAsync(61_000);
       await waitFor(() => expect(line()?.textContent).toMatch(/plan 8$/));

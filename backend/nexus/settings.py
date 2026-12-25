@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "planning",
+    "team",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

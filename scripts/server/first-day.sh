@@ -22,7 +22,7 @@ answers() {
 as_setup() { # url
   local word; word=$(openssl rand -hex 24)
   trap 'docker compose exec -T app python manage.py account setup --close >/dev/null' EXIT
-  docker compose exec -T app python manage.py account setup --full-name "Set up on the first day" --may-publish <<<"$word" >/dev/null
+  docker compose exec -T app python manage.py account setup --full-name "Set up on the first day" --super-admin <<<"$word" >/dev/null
   python3 "$HERE/first-plan.py" "$1" "$(setting . NEXUS_DOMAIN)" <<<"$word"
 }
 # One line for each list of the plan in use: how many rows, and a mark that changes when any figure in it does.
