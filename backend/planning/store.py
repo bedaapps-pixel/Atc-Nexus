@@ -409,12 +409,13 @@ def _served(batch_id: int) -> dict[int, list[tuple[date, Decimal, date | None, D
     )
 
 
-def _asked(batch_id: int, until: date) -> dict[int, list[tuple[str, str]]]:
-    """By material: the product group and SEC item of the orders that ask for it and start before this day."""
+def _asked(batch_id: int, since: date, until: date) -> dict[int, list[tuple[str, str]]]:
+    """By material: the product group and SEC item of the orders that ask for it and start from `since` on and before
+    `until`."""
     return _of_needs(
         """SELECT DISTINCT need.material_n, orders."group", orders.sec {tables}
-        WHERE need.batch_id = %s AND need.qty > 0 AND orders.start < %s""",
-        [batch_id, until],
+        WHERE need.batch_id = %s AND need.qty > 0 AND orders.start >= %s AND orders.start < %s""",
+        [batch_id, since, until],
     )
 
 
@@ -551,12 +552,17 @@ def to_do(x: Line, late: bool) -> dict[str, Decimal | None]:
     return out
 
 
-def shortages(batch_id: int, months: int) -> dict[str, Any]:
+def shortages(batch_id: int, months: int, skip: int = 0) -> dict[str, Any]:
     """One row for each code and unit, over the whole period (p18): what affects the most orders first, then the
     earliest need (R035). What a page filters by group or SEC item are the rows: `asks` names the orders that ask, by
-    their place in the list of all. No quantity follows a filter."""
-    rows = sorted(lines(batch_id, months), key=lambda x: by_affected(x.waiting, x.first, x.code, x.uom))
-    asked = _asked(batch_id, next_month(rows[0].advice.months[-1].first)) if rows else {}
+    their place in the list of all. No quantity follows a filter.
+
+    `skip`: as in `lines`. Who asks is then among the orders that start in these months."""
+    rows = sorted(lines(batch_id, months, skip), key=lambda x: by_affected(x.waiting, x.first, x.code, x.uom))
+    asked = {}
+    if rows:
+        period = rows[0].advice.months
+        asked = _asked(batch_id, period[0].first if skip else date.min, next_month(period[-1].first))
     asks = {pair: i for i, pair in enumerate(sorted({pair for of in asked.values() for pair in of}))}
     since = late_since(batch_id)
     unasked = Receipt.objects.filter(LATE, batch_id=batch_id, excluded=False, material_n=None)

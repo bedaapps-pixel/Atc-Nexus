@@ -31,6 +31,8 @@ export interface Answers {
   reports: Reports;
   /** By its id. */
   report: Record<string, Report>;
+  /** QC hold impact on the month end that somebody chose. */
+  holdAt: Record<string, Report>;
   /** What each reason answers when it is written. */
   reasons: Record<Reason, Written[]>;
   copied: Written[];

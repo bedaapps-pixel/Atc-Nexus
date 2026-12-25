@@ -1,4 +1,5 @@
 /** The reports (T089, R048). What stands in them and in which columns the server says, so that a further one needs nothing here. */
+import { asked as period, type Months } from "../range";
 import { download, once, query } from "./call";
 
 export interface ReportHead {
@@ -11,16 +12,20 @@ export interface ReportHead {
   /** How many rows it has in these months. */
   rows: number;
 }
+/** One that stands by itself, with the ready-made views that belong to it. Each is asked for as a report of its own. */
+export interface ReportOfPlan extends ReportHead {
+  views: ReportHead[];
+}
 export interface Reports {
   revision: number;
   months: string[];
-  reports: ReportHead[];
+  reports: ReportOfPlan[];
 }
 export interface ReportColumn {
   id: string;
   head: string;
-  /** A `date` can also be a word, such as “as soon as possible”. */
-  kind: "text" | "number" | "date";
+  /** A `date` can also be a word, such as “as soon as possible”. A `month` is its first day. */
+  kind: "text" | "number" | "date" | "month";
   width: number;
   means: string;
   hidden: boolean;
@@ -53,22 +58,29 @@ export interface Report {
   revision: number;
   months: string[];
   id: string;
+  /** The report that it is a ready-made view of, or nothing. */
+  of: string;
   name: string;
   one: string;
   page: string;
   noun: { one: string; other: string };
-  opens: "material" | "supplier" | "order";
+  opens: "material" | "supplier" | "order" | "action";
+  /** It looks at one month end, which can be chosen (R052). */
+  ends: boolean;
+  /** It opens under the headings of the first of its groups, or under none. */
+  grouped: boolean;
   columns: ReportColumn[];
   filters: ReportFilter[];
-  /** By which columns its rows can stand under headings, and in which order those follow each other. It opens under the first. */
+  /** By which columns its rows can stand under headings, and in which order those follow each other. */
   groups: { id: string; label: string; turn: string[] }[];
   asks: { group: string; sec: string }[];
   rows: ReportRow[];
 }
 
-export const reports = (revision: number, months: number) => once<Reports>(`/api/reports?${query({ revision, months })}`, revision);
-export const report = (id: string, revision: number, months: number) => once<Report>(`/api/reports/${encodeURIComponent(id)}?${query({ revision, months })}`, revision);
+export const reports = (revision: number, months: Months) => once<Reports>(`/api/reports?${query({ revision, ...period(months) })}`, revision);
+/** `end`: the month whose end the report looks at, `2027-01`. Without one, the end that runs lowest. */
+export const report = (id: string, revision: number, months: Months, end?: string) => once<Report>(`/api/reports/${encodeURIComponent(id)}?${query({ revision, ...period(months), end })}`, revision);
 
 /** The keys of the rows and the ids of the columns as they stand on the page. */
-export const reportExcel = (of: Report, asked: { months: number; rows: ReportRow["key"][]; columns: string[]; group: string | null; shown: string }) =>
-  download(`/api/reports/${encodeURIComponent(of.id)}.xlsx`, { revision: of.revision, ...asked }, `Nexus ${of.name}.xlsx`);
+export const reportExcel = (of: Report, { months, ...asked }: { months: Months; end?: string; rows: ReportRow["key"][]; columns: string[]; group: string | null; shown: string }) =>
+  download(`/api/reports/${encodeURIComponent(of.id)}.xlsx`, { revision: of.revision, ...period(months), ...asked }, `Nexus ${of.name}.xlsx`);

@@ -263,7 +263,7 @@ def test_t089_p20_the_file_is_the_page_its_rows_its_columns_and_how_many_a_group
     for x in set(states):
         n = states.count(x)
         assert said[f"State: {x}"] == f"{n} {'order' if n == 1 else 'orders'}"
-    assert said["Report"] == "Readiness of orders" and said["Snapshot date"] == f"{CUTOFF:%d %b %Y}"
+    assert said["Report"] == "MO readiness" and said["Snapshot date"] == f"{CUTOFF:%d %b %Y}"
     assert said["Figures"] == SAME.format("“MO Readiness”") and {"Period", "Plan revision", "Shown", "Rows"} <= set(
         said
     )

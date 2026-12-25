@@ -189,6 +189,7 @@ def asked(monkeypatch):
         "rules": get("/api/rules"),
         "reports": get(f"/api/reports?{plan}"),
         "report": {r.id: get(f"/api/reports/{r.id}?{plan}") for r in REPORTS},
+        "holdAt": {end: get(f"/api/reports/hold?{plan}&end={end}") for end in ("2027-01",)},
         "reasons": reasons,
         "copied": copied,
     }

@@ -31,5 +31,18 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+`backend/planning/reports/buying.py`, from the actions of Procurement (`Source.actions`). Procurement meeting and Expedite delivery are reports; QC hold impact and Verify supply are ready-made views of the first (`of="meeting"`), chosen beside it on the page. Each has columns, kept views and a file of its own, and neither is counted among the eight.
+
+Chosen:
+- The month end of QC hold impact is one of the months that are shown: `end=2027-01` in the address, in a kept view, in the file and in its notes. Another period lets one go that is not in it; a kept view with one that has passed opens without it and says so.
+- What a release covers is worked out in one place, `engine/advice.py` (`release`), for Procurement and for any month end. It goes by what a release would add, which is less than what is on hold where less is on hand; the row says so in small letters.
+- Material that is held and not short stays in the view with 0, since an order waits for a late delivery of it.
+- The delivery lines behind a total of Verify supply stand as text in one cell, 200 at most, and then how many more there are.
+- A target day that has passed is “as soon as possible”; what the files hide is “Not known”, and never 0.
+- A row of the meeting and of both views opens the material on Procurement; one of Expedite delivery opens the supplier there.
+
+Both views stand in `docs/tests.md` with what a person looks at to accept them. That has not been done yet.
+
+Run: `backend/tests/test_report_buying.py`: every row and figure against Procurement and the balances of Material Explorer on made-up plans, for every month end, and once at the size of the plant; that no report says buy or expedite where two totals differ; 34 short with 7 held, and 5 short at another month end. In a browser at 1440, 1280 and 390, light and dark. Not run: desktop Excel.
 
 ## Review
