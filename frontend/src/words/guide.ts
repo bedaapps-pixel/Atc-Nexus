@@ -30,6 +30,7 @@ import { BACK, FORM, LIST } from "./settings";
 import { FORM as TASK, PANEL as TASK_PANEL, TASK_VIEWS, TASKS } from "./tasks";
 import { ACCOUNTS, CLOSE, MAKE, ME, OPEN, PANEL as ACCOUNT_PANEL, PASSWORD, TABLE } from "./team";
 import { SIZE } from "./size";
+import { STORY } from "./story";
 import { TOUR } from "./tour";
 
 /** What stands on a page. */
@@ -220,7 +221,7 @@ export const EVERYONE: Topic[] = [
     steps: [
       step`Open ${at.reports} and press the name of the one that answers your question. The list says for whom each one is.`,
       step`Choose the months and the filters. The file has the rows that you see on the page.`,
-      step`Press ${w(EXPORT)}. The file is saved where your browser saves files.`,
+      step`Press ${w(EXPORT)} under the list, beside the number of its rows. The file is saved where your browser saves files.`,
       step`The other lists have ${w(EXPORT)} too, such as ${at.orders} and ${at.procurement}.`,
     ],
   },
@@ -253,7 +254,7 @@ export const EVERYONE: Topic[] = [
     title: "Ask for an answer or a chart",
     right: "assistant",
     steps: [
-      step`Press ${w(ASK.open)} at the foot of the menu, or Ctrl and I. It opens beside the page you are on, and knows what is open there. In the ring of an order, a material or a supplier it opens about that one.`,
+      step`Press ${w(ASK.open)} at the top right of any page, or Ctrl and I. It opens beside the page you are on, and knows what is open there. In the ring of an order, a material or a supplier it opens about that one.`,
       step`Ask in Arabic or English, as you would ask a colleague: which orders wait for this supplier, what runs short first, what if this order starts a week later.`,
       step`Every figure in the answer comes from Nexus, and an underlined name opens its page. What Nexus does not know, the answer says it does not know.`,
       step`Ask for a chart in the same way: late deliveries of each supplier as bars, or the balance of a material over the months as a line.`,
@@ -298,6 +299,15 @@ export const EVERYONE: Topic[] = [
     ],
   },
   {
+    id: "rest",
+    title: "Ask what a figure means",
+    steps: [
+      step`Rest the pointer on any figure, state, bar or name. A card says what it is, where it comes from and what belongs to it.`,
+      step`From the keyboard press ? on a cell or a name. The card goes along with the arrows, and Escape shuts it.`,
+      step`You do not need the cards any more? Press your name at the foot of the menu and switch ${w(ACCOUNT.explains)} off.`,
+    ],
+  },
+  {
     id: "ring",
     title: "Do it from where the pointer is",
     steps: [
@@ -313,8 +323,8 @@ export const EVERYONE: Topic[] = [
     id: "notices",
     title: "See what concerns you",
     steps: [
-      step`The bell beside your account shows how many notices you have not read. On a phone it stands in the bar at the top.`,
-      step`Press the bell, then a notice: it opens what it speaks of. All of them stand on ${w(TEAM.tasks)} under ${w(TEAM.notices)}, for 90 days.`,
+      step`The bell stands at the top right of every page. Its number says how many notices you have not read.`,
+      step`Press the bell. Above stand your open tasks, those whose day has passed first, and under them the notices. A press on one opens it. All notices stand on ${w(TEAM.tasks)} under ${w(TEAM.notices)}, for 90 days.`,
       step`You are told when a task comes to you or leaves you, when somebody writes on one of yours, when your rights change, and when somebody else changes the plan.`,
     ],
   },
@@ -325,6 +335,7 @@ export const EVERYONE: Topic[] = [
       step`On a computer the menu says each page in one word: ${w(SHORT.orders)} is ${at.orders}. On a phone it says the whole names.`,
       step`The menu of your account stands at the foot of the menu, under your letters. Choose there between light and dark.`,
       step`${w(TOUR.menu)} in the same menu goes through five things on the pages, as at your first sign-in. Leave it at any moment with ${w(TOUR.skip)} or with Escape.`,
+      step`The open book on a page, ${w(STORY.open)}, tells what is happening on it now, what that means and what there is to decide. At its end the page after it tells its own.`,
       step`${w(SIZE.title)} there makes the letters larger and gives the rows more room. It is kept at your account.`,
       step`Press ${w(ACCOUNT.password)} for a new password. At least ten letters or figures.`,
       step`Press ${w(TEAM.me)} for your name, your position, your department and your photo, and to see what you may do.`,

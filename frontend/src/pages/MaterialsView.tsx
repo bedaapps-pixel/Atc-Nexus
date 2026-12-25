@@ -18,9 +18,10 @@ import { shown, ticked, ticksIn, unticked } from "../table";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
+import { headOf, ofColumn } from "../tells/figures";
 import { MaterialPanel, partOf } from "./MaterialPanel";
 import { TasksAbout } from "./TasksAbout";
-import { MissedOn, Periods, begins, keyIn, named, viewOf } from "./periods";
+import { MissedOn, Periods, begins, keyIn, viewOf } from "./periods";
 
 /** A row, with what it says only by half month or week, or from a later month on. */
 type Row = Figures & Partial<Pick<PeriodRow, "carried" | "missed">>;
@@ -146,7 +147,6 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={idle ? undefined : { onWrite: write, busy: excel.busy }}
           fault={excel.fault}
           notice={kept.notice}
         />
@@ -172,6 +172,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
             <List
               key={view}
               {...shared}
+              excel={{ onWrite: write, busy: excel.busy }}
               list={list}
               answer={answer}
               failed="The materials could not be read"
@@ -180,6 +181,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               rows={rows}
               rowKey={keyOf}
               leads={to.material}
+              tells={(r, column) => ofColumn(r, column, { periods: data?.periods ?? [], by: data?.by ?? "month", later }, format)}
               empty={
                 !text && !category && !todo ? (
                   <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
@@ -289,8 +291,8 @@ const nameColumn = <T extends { name: string }>(phone: boolean, wide: boolean, u
 const Unit = ({ of, more }: { of: string; more?: boolean }) => <span className="nx-one" title={of}>{of}{more && ","}</span>;
 
 /**
- * Page 17: two columns that stand still, what there is, and three for each month. Beside the narrow menu on a screen
- * of 1440 they and three whole months are in sight, also with seven figures below zero. In the letters of the
+ * Page 17: two columns that stand still, what there is, and three for each month. On a screen of 1440
+ * they and three whole months are in sight, also with seven figures below zero, and 18 stay free. In the letters of the
  * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */
@@ -319,8 +321,7 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, wid
     ...(later ? [carriedColumn(plain)] : []),
     ...(whole ? [] : periods.map((t, i) => periodColumn(t as Span, i, { by, periods, rows, format, onOpen }))),
     ...(whole ? periods : []).flatMap(({ first: m }, i): Column<Row>[] => {
-      // The month stays one word: its head breaks before it.
-      const of = `${month(m)}\u00a0${m.slice(0, 4)}`;
+      const of = headOf({ first: m }, by, format);
       const last = i === periods.length - 1;
       return [
         {
@@ -383,8 +384,7 @@ const carriedColumn = (plain: { kind: "number"; filterable: false }): Column<Row
 function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }: Pick<Layout, "by" | "periods" | "rows" | "format" | "onOpen">): Column<Row> {
   return {
     id: `p${i}`,
-    // The month stays one word: its head breaks before it.
-    header: t.last === null ? `${NO_DATE}, ${format.monthShort(t.first)}` : `${named(t, by, format)}\u00a0${t.first.slice(0, 4)}`,
+    header: headOf(t, by, format),
     kind: "number",
     filterable: false,
     value: (r) => r.balances[i],

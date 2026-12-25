@@ -17,6 +17,7 @@ import { wordsOf } from "../search";
 import { among, either, joined, partsOf } from "../several";
 import { isOn } from "../switches";
 import { shown } from "../table";
+import { ORDER_STATE, ofOrderCell } from "../tells/orders";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { TAKEN } from "../words/data";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
@@ -223,7 +224,6 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
-            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             fault={excel.fault || (asks.error && !asks.busy && !answer.error ? `The components were not searched. ${asks.error.message}` : "")}
             notice={kept.notice}
           />
@@ -232,6 +232,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           <List
             key={tab.id}
             list={list}
+            excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
             // Before the server has looked for a component nobody can say that nothing is found.
             answer={{ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }}
             failed="The orders could not be read"
@@ -245,6 +246,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={(r) => r.ref}
             leads={leads}
+            tells={(r, column) => ofOrderCell(r, column, format, cutoff)}
+            means={(column) => (column === "State" ? ORDER_STATE : null)}
             noun={ORDERS}
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
@@ -350,7 +353,7 @@ interface Drawn {
   /** Left out for whoever only reads. */
   onAsk?: (r: OrderRow) => void;
 }
-/** All of them stand in sight at 1440 with the menu open, and at 1280 with it closed. What is chosen above narrows the rows, so their heads only sort. */
+/** All of them stand in sight at 1440 and at 1280. What is chosen above narrows the rows, so their heads only sort. */
 function columnsOf({ format, cutoff, phone, onAsk }: Drawn): Column<OrderRow>[] {
   const own = { filterable: false };
   const order: Column<OrderRow> = { id: "ref", header: "SEC item, order", value: (r) => [r.sec, r.ref].filter(Boolean).join(" "), pinned: true, ...own };

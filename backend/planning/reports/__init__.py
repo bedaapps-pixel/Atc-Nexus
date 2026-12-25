@@ -16,6 +16,7 @@ from django.http import HttpRequest, HttpResponse
 from ..excel import UNKNOWN, Column, chosen, words_of
 from ..lists_excel import UNITS, UNKNOWN_IS, asked, written
 from ..models import Site
+from ..once import once
 from ..periods import range_of
 from ..store import number
 from ..web import CHOSEN_MOST, LIST_MOST, Stop, call, several, whole, with_steps
@@ -43,6 +44,7 @@ SAME = "Every figure is the one of the page {}, on the same plan and the same mo
 
 
 @call("GET")
+@once("notes", "names")
 def listed(request: HttpRequest) -> dict[str, Any]:
     """Every report with the number of its rows in these months, and with its ready-made views."""
     site = with_steps(request.GET.get("revision"))

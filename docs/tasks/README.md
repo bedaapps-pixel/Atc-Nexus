@@ -178,6 +178,7 @@ Planned on 24 December 2026; the owner said yes to the plan and its four points 
 | [T127](T127-release-the-team.md) | The team as a whole, held against pages 21 and 22, and released | T118, T119, T120, T122, T123, T124, T125, T126, T096 | own, the team (T127) | I07, I08; p21, p22, p24 | done |
 | [T128](T128-a-page-is-filled.md) | What a page holds fills its width | T126 | own, the next one | A031 | done |
 | [T129](T129-first-page-in-two-views.md) | The first page in two views: who frees the orders, and week by week | T064, T106, T128 | own, alone | A060; P060; p17 (six figures, critical materials, overdue suppliers) | done |
+| [T130](T130-cards-over-figures.md) | A card over whatever the pointer rests on | T129 | own | A076; P073 | in work |
 
 ## What can be built side by side
 

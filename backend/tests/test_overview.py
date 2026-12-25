@@ -12,7 +12,7 @@ from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
-from planning import steps, store
+from planning import once, steps, store
 from planning.models import Batch, Order, Receipt, Site, Wait
 from tests.make import day, fixture, line, order, receipt, receipt_row, ref, stock
 from tests.test_buying import NOV, bushing, c, clock, keep, use  # noqa: F401
@@ -364,6 +364,7 @@ def test_t056_who_may_ask_and_what_is_refused(c):
     }
     assert c.post("/api/overview").status_code == 405 and c.get("/api/today").status_code == 404
     Order.objects.filter(batch=batch).update(step="")
+    once.forget()  # the rows of a plan never change without another writing
     assert code() == (409, "steps_pending")
     Batch.objects.update(rules=steps.CANNOT)
     assert code() == (409, "steps_never")
@@ -497,4 +498,4 @@ def test_t056_the_number_of_questions_to_the_database_does_not_grow(c):
         return len(q)
 
     few, many = count(3), count(60)
-    assert few == many <= 25, (few, many)
+    assert few == many <= 28, (few, many)  # three of them by `once`

@@ -11,7 +11,7 @@ import { ColumnsButton, Pull, seen, type Head } from "../Columns";
 import { copy, useAnswer, useList, useSpot, useView, type Answered, type ListState } from "../hooks";
 import { useKept } from "../KeptViews";
 import { SidePanel, withSteps } from "../Panel";
-import { Bar, Code, outside, Period, Taken, Top, Views, Waits, useExcel, type PageProps } from "../parts";
+import { Bar, Code, Excel, outside, Period, Taken, Top, Views, Waits, useExcel, type ExcelProps, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { useOffer } from "../ring/offers";
@@ -21,6 +21,8 @@ import { among, either, joined, known, partsOf } from "../several";
 import { isOn } from "../switches";
 import { useEdge } from "../edge";
 import { useFullList } from "../full";
+import { ofAction } from "../tells/buying";
+import { byRow, useTells } from "../tells/told";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { ACTIONS, FIRST } from "../words/actions";
 import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
@@ -189,7 +191,6 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
-          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           fault={excel.fault}
           notice={kept.notice}
         />
@@ -197,6 +198,7 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
       table={
         <Grouped
           shows={`${tab.id} ${action} ${months}`}
+          excel={isOn("excel") ? { onWrite: write, busy: excel.busy } : undefined}
           list={list}
           answer={answer}
           instead={outside(months, plan, active, answer, view.set)}
@@ -288,16 +290,18 @@ interface GroupedProps {
   open: string | null;
   onOpen: (key: string, part?: string) => void;
   toolbar: ReactNode;
+  excel?: ExcelProps;
   empty: ReactNode;
 }
 /** The table of both views. `DataTable` has no headings between its rows, so this one is drawn here, in its look and with its states. On a phone each row is a card. */
-function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, toolbar, empty }: GroupedProps) {
+function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, onOpen, toolbar, excel, empty }: GroupedProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const zoom = useZoom({ name: "procurement", on: !phone });
   const box = useRef<HTMLDivElement>(null);
   const { data, error, busy, old, again, waits } = answer;
   const full = useFullList(!waits);
+  useTells(box, (key, column) => byRow(groups.flatMap((g) => g.rows), (r) => r.key, (r) => ofAction(r, column, format))(key, column));
   const tab = VIEWS.find((v) => v.id === by)!;
   const label = `Procurement: ${tab.label}`;
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
@@ -311,14 +315,14 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
     if (instead) return instead;
     if (error && !reading) return <Failed title="The actions could not be read" onRetry={again}>{error.message}</Failed>;
     if (reading && (!data || old || error)) return <Loading rows={8} label={`Loading: ${label}`} />;
-    if (!rows) return empty;
     return (
       <>
-        <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} phone={phone} />
+        {!rows ? empty : <Table key={shows} label={label} box={box} list={list} size={zoom.zoom} into={zoom.box} busy={reading} by={by} groups={groups} open={open} onOpen={onOpen} phone={phone} />}
         <div className="hd-table-foot">
           <span>{tab.means}{late.length > 0 && ` ${LATE_NEEDED(ofLate(late), ofLate(late.filter((r) => r.qty)), unsure.length ? ofLate(unsure) : null)}`}</span>
           <span className="hd-end">{[by === "supplier" && groups.some((g) => g.call) && format.count(groups.filter((g) => g.call).length, SUPPLIERS), format.count(pairs, MATERIALS), format.count(rows, ACTION_ROWS)].filter(Boolean).join(", ")}</span>
-          {!phone && <ZoomControl zoom={zoom} label={label} fit={false} />}
+          {excel && <Excel {...excel} />}
+          {!phone && rows > 0 && <ZoomControl zoom={zoom} label={label} fit={false} />}
         </div>
       </>
     );
@@ -412,7 +416,7 @@ const Rows = memo(function Rows({ group, cells, by, opened, open }: { group: Gro
         const own = by === "supplier" && (r.hold ? holdSays(format, r.hold) : r.check && verifySays(r.check));
         return (
           <tr role="row" key={r.key} data-open={(open && opensOf(r, by) === open) || undefined}>
-            <th scope="row" role="rowheader" data-pin>
+            <th scope="row" role="rowheader" data-pin data-row={r.key}>
               <span className="nx-pair">
                 <span><Badge tone={ACTIONS[r.action].tone}>{ACTIONS[r.action].label}</Badge></span>
                 {by === "supplier" ? <MaterialOf r={r} says={span.from < 0 && own} /> : <SupplierOf r={r} />}

@@ -19,7 +19,6 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
       for (const mark of ["data-more", "data-moved"]) list?.removeAttribute(mark); // nothing is drawn that could be cut
       return;
     }
-    const say = (name: string, size: number) => list.style.setProperty(name, `${size}px`);
     let end = { high: box.scrollHeight, tries: 0 };
     let moved = -SETTLES;
     /** Moved to its end, a long list draws other rows and ends elsewhere by then: it goes on to there, and does not chase it for ever. What somebody unfolds at the end is no such thing. */
@@ -33,9 +32,12 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
     };
     const more = () => {
       goesOn();
-      list.toggleAttribute("data-moved", box.scrollLeft > 1);
-      list.toggleAttribute("data-more", box.scrollWidth - box.clientWidth - box.scrollLeft > 1);
-      list.toggleAttribute("data-last", box.scrollHeight - box.clientHeight - box.scrollTop < NEAR);
+      const moves = box.scrollLeft > 1;
+      const goes = box.scrollWidth - box.clientWidth - box.scrollLeft > 1;
+      const last = box.scrollHeight - box.clientHeight - box.scrollTop < NEAR;
+      list.toggleAttribute("data-moved", moves);
+      list.toggleAttribute("data-more", goes);
+      list.toggleAttribute("data-last", last);
     };
     /** Where the columns that stay end, from the start of the list. */
     const held = () => {
@@ -51,15 +53,19 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
       const left = box.clientWidth - pins.reduce((sum, h) => sum + wide(h), 0);
       list.toggleAttribute("data-one", pins.length > 1 && left < 2 * Math.max(0, ...move.map(wide)));
     };
+    /** Everything is read before anything is written: a size that is asked for after a change makes the browser lay out the whole list again. */
     const measure = () => {
       enough();
       const seen = box.getBoundingClientRect();
       const outer = list.getBoundingClientRect();
-      say("--edge-top", seen.top - outer.top + box.clientTop);
-      say("--edge-end", outer.right - seen.left - box.clientLeft - box.clientWidth); // beside a scroll bar that takes room
-      say("--edge-high", box.clientHeight);
-      say("--edge-held", seen.left - outer.left + box.clientLeft + held());
+      const sizes = {
+        "--edge-top": seen.top - outer.top + box.clientTop,
+        "--edge-end": outer.right - seen.left - box.clientLeft - box.clientWidth, // beside a scroll bar that takes room
+        "--edge-high": box.clientHeight,
+        "--edge-held": seen.left - outer.left + box.clientLeft + held(),
+      };
       more();
+      for (const [name, size] of Object.entries(sizes)) list.style.setProperty(name, `${size}px`);
     };
     measure();
     const watch = new ResizeObserver(measure);

@@ -13,6 +13,8 @@ import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { among, either, joined, known, partsOf } from "../several";
 import { shown, ticked, ticksIn, unticked } from "../table";
+import { OF_THESE, ofShortage } from "../tells/figures";
+import { HEAD } from "../words/tells";
 import { FAULT, GROUP, MATERIALS, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
 import { NO_DAY, SHORTAGE, plantWide } from "../words/shortages";
@@ -106,7 +108,6 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             plan={plan}
             active={active}
             mayPublish={user.mayPublish}
-            excel={{ onWrite: write, busy: excel.busy }}
             fault={excel.fault}
             notice={kept.notice}
           />
@@ -121,6 +122,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
         <div className="nx-tight">
           <List
             list={list}
+            excel={{ onWrite: write, busy: excel.busy }}
             answer={answer}
             failed="The shortages could not be read"
             mayPublish={user.mayPublish}
@@ -130,6 +132,8 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
             rows={rows}
             rowKey={keyOf}
             leads={to.short}
+            tells={(r, column) => ofShortage(r, column, format)}
+            means={(column) => (column === "Demand" ? { ...HEAD.Demand!, title: column, counts: OF_THESE } : null)}
             noun={MATERIALS}
             onOpen={(r) => void go(to.short(r, months))}
             note={
@@ -162,7 +166,7 @@ function Among({ label, several, all, value, of, name = (v) => v, many, onChange
   return <Chooser label={label} several={several} all={all} value={value} onChange={(v) => onChange(v)} options={each.map((v) => ({ value: v, label: name(v), count: many(v) }))} />;
 }
 
-/** Every column stands in sight on a screen of 1440 with the menu open. On a phone what to do and what is missing come right after the code. */
+/** Every column stands in sight on a screen of 1440. On a phone what to do and what is missing come right after the code. */
 function columnsOf(day: (iso: string | null) => string, phone: boolean): Column<ShortageRow>[] {
   const amount = (id: string, header: string, value: (r: ShortageRow) => number | null, red?: (q: number) => boolean): Column<ShortageRow> => ({
     id, header, kind: "number", value, width: 75, filterable: false,
