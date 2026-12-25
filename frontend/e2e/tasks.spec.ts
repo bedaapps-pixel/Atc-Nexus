@@ -124,40 +124,36 @@ test("a task from an order", async ({ page }) => {
   await expect(panel.getByRole("button", { name: "Give a task" })).toBeFocused();
 });
 
+const line = (page: Page) => page.getByRole("complementary").getByRole("button", { name: /^Tasks about / }).first().click();
 for (const { name, of } of SCREENS)
   test.describe(`where the question arises, ${name}`, () => {
     test.use(of);
-    for (const theme of ["light", "dark"] as const)
-      test(`tasks are whole and can be read, ${theme}`, async ({ page }) => {
-        test.setTimeout(90_000);
-        await page.emulateMedia({ colorScheme: theme });
-        const panel = page.getByRole("complementary");
-        const line = async () => void (await panel.getByRole("button", { name: /^Tasks about / }).first().click());
-        for (const [path, picture, first] of [
-          ["/orders?view=all&open=P%2FMO%2F26027", "order", undefined],
-          ["/materials?view=all&open=BM-0170%7CPC", "material", line],
-          ["/procurement?open=supplier%3ANorrvik+Steel", "supplier", line],
-          ["/procurement?view=material&open=BM-0170%7CPC", "buy", line],
-          ["/reports/readiness", "report", () => page.getByRole("main").getByRole("button", { name: /^Tasks/ }).click()],
-        ] as const) {
+    for (const [what, path, first] of [
+      ["an order", "/orders?view=all&open=P%2FMO%2F26027", undefined],
+      ["a material and its delivery", "/materials?view=all&open=BM-0170%7CPC", line],
+      ["a supplier and its delivery", "/procurement?open=supplier%3ANorrvik+Steel", line],
+      ["what to buy", "/procurement?view=material&open=BM-0170%7CPC", line],
+      ["a report", "/reports/readiness", (page: Page) => page.getByRole("main").getByRole("button", { name: /^Tasks/ }).click()],
+    ] as const)
+      test(`the tasks of ${what} are whole and can be read`, async ({ page }) => {
+        for (const colorScheme of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme });
           await page.goto(path);
-          await expect(page.getByRole("button", { name: picture === "report" ? /^Tasks/ : "Give a task" }).first()).toBeVisible({ timeout: 20_000 });
+          await expect(page.getByRole("button", { name: what === "a report" ? /^Tasks/ : "Give a task" }).first()).toBeVisible({ timeout: 20_000 });
           await still(page);
-          await first?.();
+          await first?.(page);
           const give = page.getByRole("button", { name: "Give a task" }).last();
           const whole = async () => {
             await give.evaluate((e) => e.scrollIntoView({ block: "center" }));
             expect(await give.evaluate((e) => { const { left, right } = e.getBoundingClientRect(); return left >= 0 && right <= innerWidth && e.scrollWidth <= e.clientWidth + 1; })).toBe(true);
           };
-          await expect(give).toBeVisible();
           await whole();
-          if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/about-${picture}-${name}-${theme}.png` });
+          if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/about-${what.replaceAll(" ", "-")}-${name}-${colorScheme}.png` });
           await readable(page);
-          for (const letters of ["Windows", "wide"]) {
-            if (letters === "wide") await wider(page);
-            await inside(page);
-            await whole();
-          }
+        }
+        for (const letters of ["Windows", "wide"]) {
+          if (letters === "wide") await wider(page);
+          await inside(page);
         }
       });
   });

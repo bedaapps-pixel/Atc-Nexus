@@ -29,5 +29,16 @@ written on 24 December 2026; to be read by someone who did not write it
 None.
 
 ## Built
+`frontend/src/pages/TasksAbout.tsx`, words in `words/tasks.ts` (`ABOUT`); behind the switch `team`, and only for whoever has the right `tasks`. The server is as T121 left it.
+
+- **In a panel** (an order, a material, also one that nobody asks for, a supplier, what to buy): how many are open, with whom and for how long, the first five and the others after a press, and “Give a task”. The way to a task keeps the address of the panel, so Back opens it again.
+- **In a line of a delivery** (in the panels of a material, a supplier and of what to buy): “Tasks” opens the same under the line. It is asked only then: a supplier can have hundreds of deliveries. So the line itself does not say how many are open.
+- **In an opened report:** the button “Tasks” in its bar, with the number of open ones.
+- **Beside the panel:** nothing of the panel waits for the tasks. When they do not come, one line in their place says so, and a task can be given all the same.
+- **The frame lends** what all of them need by the context `TeamHere`: when a task was last written about, and its question of the minute, asked at once after giving. So the number in the menu and the bell are right, and what somebody else gives stands in an open panel within a minute.
+- **Presses:** from an open order: give, person (two), give: four, and one line of words.
+- With it: the guide's words of the team are now looked for on their pages like all others, its step names the delivery and the report, and a notice of other rights leads to My account. A brace that was missing in `app.css` had taken every style from the guide; it is there again.
+
+Run: `about.test.tsx`, `tasks.spec.ts` with `a task from an order` by keyboard, and the five places in Chromium at 1440, 1280 and 390, light and dark, in the letters of Windows and in wider ones, WCAG 2.2 AA.
 
 ## Review
