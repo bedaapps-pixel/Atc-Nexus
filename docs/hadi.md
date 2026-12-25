@@ -31,6 +31,7 @@ Newest seen: 0.17.7. It is a change of its own, after the second release.
 | 25 December, 11:48 UTC | The menu: small models of what stands in the factory, in the angle of the mark, chosen from three pictures (the others: flat shapes in two colours, words alone). Copper comes beside green, in these signs alone | The owner |
 | 25 December, 11:45 UTC | Small finished pieces go out together: one branch, one reader who built none of it, one full round. What fails is taken out and the rest goes; a wrong figure goes out alone at once, and large work alone | The owner |
 | 25 December, 12:34 UTC | An excluded material is on no page, in no report, file or search, and in no count; an order says how many it leaves out and not which. R042 and R043 say so now; stock and the states of orders are worked out as before | The owner |
+| 25 December, 14:22 UTC | At a desk the menu is always narrow: no button, no key and no pointer opens it, and a menu left wide before is narrow too. On a phone it opens as a drawer. `AppShell` has no such choice, so `menu.css` hides its button: proposed to Hadi | The owner |
 
 ## Piece 2
 

@@ -1726,10 +1726,6 @@ a.nx-over-bar:hover {
   justify-content: center;
   min-inline-size: 32px;
   min-block-size: 32px;
-  margin-inline-start: auto;
-}
-.hd-side[data-narrow] .nx-foot-ring {
-  margin-inline-start: 0;
 }
 .nx-notices {
   display: grid;
