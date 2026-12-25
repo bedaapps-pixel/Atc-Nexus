@@ -6,10 +6,11 @@ import { useLocation, useNavigate } from "react-router";
 import { isOpen, to } from "../addresses";
 import { report, reportExcel, reports, type Cell, type Report, type ReportColumn, type ReportFilter, type ReportRow } from "../api/reports";
 import { useAnswer, useList, useView } from "../hooks";
-import { addressOf, REPORT_NAMES } from "../kept";
+import { addressOf, fitted, REPORT_NAMES } from "../kept";
 import { beginWith, opensWith, useKept } from "../KeptViews";
-import { Bar, List, Period, Top, Views, monthsOf, useExcel, type PageProps } from "../parts";
+import { Bar, List, outside, Period, Top, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
+import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
 import { wordsOf } from "../search";
 import { shown } from "../table";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
@@ -22,8 +23,9 @@ const FLAT = "-";
 const viewsOf = (id: string) => `report-${id}`;
 
 /**
- * Reports (p19, T090): one page for all of them. Which there are, their columns, filters and groups the server says, so
- * that a further one stands here by itself. No figure is worked out: each is the one of its page (R048).
+ * Reports (p19, T090): one page for all of them. Which there are, their ready-made views, their columns, filters and
+ * groups the server says, so that a further one stands here by itself. No figure is worked out: each is the one of its
+ * page (R048).
  */
 export function ReportsView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
@@ -33,18 +35,23 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
   const excel = useExcel(onStop);
   const small = useMedia("(max-width: 900px)");
   const phone = useMedia("(max-width: 640px)");
-  const months = monthsOf(get("months"), plan);
+  const months = monthsIn(get, plan.defaultMonths);
+  const firsts = firstsOf(months, active.cutoff);
   const text = get("q");
   const asked = get("report");
+  // Of a kept view or a link of before, for a month that is not shown: the report opens without it.
+  const end = firsts.some((m) => m.slice(0, 7) === get("end")) ? get("end") : "";
 
   const every = useAnswer(`${plan.revision} ${months}`, () => reports(plan.revision, months), onStop);
   const heads = every.data?.reports;
+  /** The report that is open, or the one whose ready-made view is. */
+  const whole = heads?.find((r) => r.id === asked || r.views.some((v) => v.id === asked));
   // One that is in the address and nowhere else is an old link: the first stands in its place.
-  const id = heads && !heads.some((r) => r.id === asked) ? (heads[0]?.id ?? "") : asked;
-  const answer = useAnswer(id ? `${plan.revision} ${months} ${id}` : null, () => report(id, plan.revision, months), onStop);
+  const id = heads && !whole ? (heads[0]?.id ?? "") : asked;
+  const answer = useAnswer(id ? `${plan.revision} ${months} ${id} ${end}` : null, () => report(id, plan.revision, months, end), onStop);
   // While the next one is on its way, nothing of the one before is taken for it.
   const data = answer.data?.id === id ? answer.data : null;
-  const names = useMemo(() => [...REPORT_NAMES, ...(data?.filters ?? []).map((f) => f.id)], [data]);
+  const names = useMemo(() => [...REPORT_NAMES, ...(data?.ends ? ["end"] : []), ...(data?.filters ?? []).map((f) => f.id)], [data]);
 
   /** Another report begins with the view that the person chose for it, or as it is. All that the address says of the one
    * before goes, also what was chosen in it before its filters were read. */
@@ -58,16 +65,20 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
     if (last.current !== next) return; // pressed on while it was asked for
     if (kept) beginWith(viewsOf(next), kept);
     const stay = months === plan.defaultMonths ? null : String(months);
-    set({ ...addressOf([...new URLSearchParams(there.current).keys()]), ...(kept ? addressOf(Object.keys(kept.state.at), kept.state) : { months: stay }), report: next });
+    const chosen: Record<string, string | null> = kept ? addressOf(Object.keys(kept.state.at), fitted(kept.state, null, active.cutoff)) : { months: stay };
+    set({ ...addressOf([...new URLSearchParams(there.current).keys()]), ...chosen, ...inAddress(chosen.months ?? null), report: next });
   };
   const first = heads?.[0]?.id;
   const begin = useEffectEvent(() => { if (!asked && first) void choose(first); });
   useEffect(() => begin(), [asked, first]);
 
-  const group = !data || get("by") === FLAT ? undefined : (data.groups.find((g) => g.id === get("by")) ?? data.groups[0]);
+  /** What it opens under stays out of the address. */
+  const usual = data?.grouped ? (data.groups[0]?.id ?? FLAT) : FLAT;
+  const headed = get("by") || usual;
+  const group = headed === FLAT ? undefined : (data?.groups.find((g) => g.id === headed) ?? data?.groups.find((g) => g.id === usual));
   const chosen = (data?.filters ?? []).flatMap((f) => (get(f.id) ? [{ f, value: get(f.id) }] : []));
   const by = JSON.stringify(chosen.map((c) => [c.f.id, c.value]));
-  const list = useList(viewsOf(id), plan.revision, JSON.stringify([id, months, text, group?.id, by]));
+  const list = useList(viewsOf(id), plan.revision, JSON.stringify([id, months, end, text, group?.id, by]));
   const columns = useMemo(() => (data ? columnsOf(data, format, phone) : []), [data, format, phone]);
   // `chosen` is made anew each time from what stands in the address: `by` says whether it is another.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -75,20 +86,38 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
   const at = (of: string) => data!.columns.findIndex((c) => c.id === of);
 
   const filters_ = data?.filters ?? [];
-  const absent = data ? chosen.filter(({ f, value }) => !valuesOf(data, f, get).includes(value)).map(({ f, value }) => `${f.label} “${nameOf(f, value)}”`) : [];
-  const kept = useKept({ page: id && viewsOf(id), names, view, table: list, columns: data ? columns : null, absent, onStop });
+  const month = (first: string) => `${format.monthShort(first)} ${first.slice(0, 4)}`;
+  const named = (f: ReportFilter, value: string) => nameOf(f, value, data?.columns[at(f.id)]?.kind === "month" ? month : undefined);
+  const absent = data ? chosen.filter(({ f, value }) => !valuesOf(data, f, get).includes(value)).map(({ f, value }) => `${f.label} “${named(f, value)}”`) : [];
+  if (data?.ends && get("end") !== end) absent.push(`${REPORTS.end} “${isMonth(get("end")) ? month(`${get("end")}-01`) : get("end")}”`);
+  const kept = useKept({ page: id && viewsOf(id), names, view: keptIn(view, plan.defaultMonths), table: list, columns: data ? columns : null, absent, first: active.cutoff, onStop });
 
   const pick = (f: ReportFilter) => (
     <Field key={f.id} label={f.label}>
-      <Select placeholder={f.all} value={get(f.id)} onChange={(e) => set({ [f.id]: e.target.value })} options={[...new Set([...(get(f.id) ? [get(f.id)] : []), ...valuesOf(data!, f, get)])].map((v) => ({ value: v, label: nameOf(f, v) }))} />
+      <Select placeholder={f.all} value={get(f.id)} onChange={(e) => set({ [f.id]: e.target.value })} options={[...new Set([...(get(f.id) ? [get(f.id)] : []), ...valuesOf(data!, f, get)])].map((v) => ({ value: v, label: named(f, v) }))} />
     </Field>
   );
+  /** Another period: a month end that is not in it goes. */
+  const show = (next: string | null) => {
+    const to = inAddress(next);
+    const there = firstsOf(monthsIn((name) => to[name] ?? "", plan.defaultMonths), active.cutoff);
+    set({ ...to, ...(!there.some((m) => m.slice(0, 7) === end) && { end: null }) });
+  };
+  const { from, months: count } = period(months);
+  const all = monthsAfter(active.cutoff);
+  const nth = from ? all.findIndex((m) => m.startsWith(from)) : 0;
+  const start = (skip: number) => show(skip ? rangeOf(all[skip]!, Math.min(count, REACH - skip)) : count === plan.defaultMonths ? null : String(count));
   const clear = () => set({ q: null, ...Object.fromEntries(filters_.map((f) => [f.id, null])) });
   const filters = (
     <>
       <SearchInput label={REPORTS.search} placeholder={REPORTS.placeholder} value={view.typed} onChange={view.type} />
-      <Period months={months} plan={plan} onChange={(m) => set({ months: m })} />
-      <Select className="nx-pick" aria-label={REPORTS.group} value={group?.id ?? FLAT} onChange={(e) => set({ by: e.target.value === data?.groups[0]?.id ? null : e.target.value })} options={[...(data?.groups ?? []).map((g) => ({ value: g.id, label: g.label })), { value: FLAT, label: REPORTS.noGroup }]} />
+      {whole && whole.views.length > 0 && (
+        <Select className="nx-pick" aria-label={REPORTS.views} value={id} onChange={(e) => void choose(e.target.value)} options={[{ value: whole.id, label: REPORTS.whole }, ...whole.views.map((v) => ({ value: v.id, label: v.name }))]} />
+      )}
+      <Select className="nx-pick" aria-label={REPORTS.first} value={String(nth)} onChange={(e) => start(Number(e.target.value))} options={all.map((m, i) => ({ value: String(i), label: REPORTS.from(month(m)) }))} />
+      <Period months={months} plan={plan} onChange={show} />
+      {data?.ends && <Select className="nx-pick" aria-label={REPORTS.end} placeholder={REPORTS.lowest} value={end} onChange={(e) => set({ end: e.target.value })} options={firsts.map((m) => ({ value: m.slice(0, 7), label: REPORTS.endOf(month(m)) }))} />}
+      <Select className="nx-pick" aria-label={REPORTS.group} value={group?.id ?? FLAT} onChange={(e) => set({ by: e.target.value === usual ? null : e.target.value })} options={[...(data?.groups ?? []).map((g) => ({ value: g.id, label: g.label })), { value: FLAT, label: REPORTS.noGroup }]} />
       {small ? filters_.map(pick) : (
         <Popover
           label="Filters"
@@ -106,11 +135,12 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
   const write = () => {
     if (!data || answer.old) return excel.write(0, data?.noun ?? { one: "row", other: "rows" }, async () => undefined);
     const now = shown(rows, columns, list.state);
-    const said = [...chosen.map(({ f, value }) => `${f.label}: ${nameOf(f, value)}`), text.trim() && `“${text.trim()}”`].filter(Boolean);
-    excel.write(now.rows.length, data.noun, () => reportExcel(data, { months, rows: now.rows.map((r) => r.key), columns: now.columns.map((c) => c.id), group: group?.id ?? null, shown: said.join(", ") }));
+    const said = [data.ends && end && `${REPORTS.end}: ${month(`${end}-01`)}`, ...chosen.map(({ f, value }) => `${f.label}: ${named(f, value)}`), text.trim() && `“${text.trim()}”`].filter(Boolean);
+    excel.write(now.rows.length, data.noun, () => reportExcel(data, { months, ...(data.ends && end && { end }), rows: now.rows.map((r) => r.key), columns: now.columns.map((c) => c.id), group: group?.id ?? null, shown: said.join(", ") }));
   };
   const asks = (of: string) => chosen.find((c) => c.f.asks && c.f.id === of)?.value ?? "";
   const failed = every.error && !every.busy && !asked;
+  const instead = outside(months, plan, active, failed ? every : answer, set);
   return (
     <DataPage
       title="Reports"
@@ -118,7 +148,7 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
         <>
           <Top
             title="Reports"
-            views={<Views label="The reports" value={id} onChange={(next) => void choose(next)} tabs={(heads ?? []).map((r) => ({ value: r.id, label: r.name, count: every.old ? null : r.rows }))} />}
+            views={<Views label="The reports" value={whole?.id ?? id} onChange={(next) => void choose(next)} tabs={(heads ?? []).map((r) => ({ value: r.id, label: r.name, count: every.old ? null : r.rows }))} />}
             filters={data ? filters : undefined}
             on={chosen.length + (text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
             plan={plan}
@@ -137,7 +167,7 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
       }
       table={
         failed ? (
-          <div className="nx-scroll"><Failed title={REPORTS.failed} onRetry={every.again}>{every.error!.message}</Failed></div>
+          <div className="nx-scroll">{instead ?? <Failed title={REPORTS.failed} onRetry={every.again}>{every.error!.message}</Failed>}</div>
         ) : (
           <div className="nx-tight">
             <List
@@ -145,6 +175,7 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
               list={list}
               answer={{ ...answer, data, busy: answer.busy || !id, waits: answer.waits ?? every.waits }}
               failed={REPORTS.failed}
+              instead={instead}
               mayPublish={user.mayPublish}
               label={data?.name ?? "Report"}
               toolbar={<><Bar>{data && filters}</Bar>{data && kept.pick}</>}
@@ -165,10 +196,11 @@ export function ReportsView({ plan, active, user, onStop }: PageProps) {
   );
 }
 
-/** Where a row leads: its material, its supplier or its order, on the page that has it. */
-function leadsTo({ opens }: Report, key: string, months: number): string {
+/** Where a row leads: its material, its supplier, its order or what is to be done about its material, on the page that has it. */
+function leadsTo({ opens }: Report, key: string, months: Months): string {
   if (opens === "order") return to.order(key, months);
   if (opens === "supplier") return to.supplier(key, months);
+  if (opens === "action") return to.procurement({ view: "material", months, open: key });
   const [code = "", uom = ""] = key.split("|");
   return to.material({ code, uom }, months);
 }
@@ -185,7 +217,8 @@ function valuesOf(of: Report, f: ReportFilter, get: (name: string) => string): s
   const turn = f.asks ? [] : (of.groups.find((g) => g.id === f.id)?.turn ?? []);
   return [...new Set(found)].sort((a, b) => turn.indexOf(a) - turn.indexOf(b) || Number(a === NONE) - Number(b === NONE) || a.localeCompare(b, undefined, { numeric: true }));
 }
-const nameOf = (f: ReportFilter, value: string) => (f.asks && value === NONE ? (f.id === "sec" ? NO_SEC : GROUP.none) : value);
+/** `month`: how a month is said, where that is what it chooses. What an address asks for that is none stays as it is. */
+const nameOf = (f: ReportFilter, value: string, month?: (first: string) => string) => (f.asks && value === NONE ? (f.id === "sec" ? NO_SEC : GROUP.none) : month && DAY.test(value) && isMonth(value.slice(0, 7)) ? month(value) : value);
 
 /** The rows that the filters leave, those under the first heading first. The table and the file take them in this order. */
 function rowsOf(of: Report, text: string, chosen: { f: ReportFilter; value: string }[], group: string | undefined): ReportRow[] {
@@ -216,7 +249,7 @@ function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow
   return of.columns.map((c, i): Column<ReportRow> => ({
     id: c.id,
     header: c.head,
-    kind: c.kind,
+    kind: c.kind === "month" ? "date" : c.kind,
     // A word in place of a day, “as soon as possible”, comes before every day: a space does.
     value: (r) => { const v = r.cells[i] ?? null; return c.kind === "date" && typeof v === "string" && v && !DAY.test(v) ? ` ${v}` : v; },
     cell: (r) => {
@@ -232,8 +265,9 @@ function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow
 }
 function Say({ of, column: { kind, means }, format, strong }: { of: Cell; column: ReportColumn; format: Format; strong: boolean }): ReactNode {
   if (of === "") return null;
-  if (kind === "number") return <span title={of === null ? REPORTS.notKnown : means || undefined}>{inList(of as number | null)}</span>;
+  if (kind === "number") return <span title={of === null ? REPORTS.notKnown : means || undefined} data-tone={of !== null && Number(of) < 0 ? "danger" : undefined}>{inList(of as number | null)}</span>;
   if (of === null) return <span className="hd-muted">{REPORTS.notKnown}</span>;
-  if (kind === "date") return <span className="nx-day">{DAY.test(String(of)) ? format.date(String(of)) : of}</span>;
-  return strong ? <strong>{of}</strong> : of;
+  if (kind === "month") return <span className="nx-day">{format.monthShort(String(of))} {String(of).slice(0, 4)}</span>;
+  if (kind === "date") return DAY.test(String(of)) ? <span className="nx-day">{format.date(String(of))}</span> : <span className="nx-few">{of}</span>;
+  return strong ? <strong>{of}</strong> : <span className="nx-few" title={String(of)}>{of}</span>;
 }

@@ -353,13 +353,13 @@ describe("the view a page opens with", () => {
     await screen.findByRole("table", { name: /^MO Readiness/ });
     expect(router.where()).toBe("/orders");
   });
-  it.each([["orders", "MO Readiness: All", "Quantity"], ["report-late", "Late from suppliers", ""]])("is found by Back with its name, its table and what was changed: %s", async (page, title, sorted) => {
+  it.each([["orders", "MO Readiness: All", "Quantity"], ["report-late", "Overdue incoming", ""]])("is found by Back with its name, its table and what was changed: %s", async (page, title, sorted) => {
     await opensWith(page, "Call", { months: "3" }, sorted ? { sort: [{ id: "qty", desc: true }], hidden: { product: true } } : { hidden: { name: true } });
     const router = open("/data");
     if (page === "orders") await userEvent.click(await screen.findByRole("link", { name: "MO Readiness" }));
     else {
       await userEvent.click(await screen.findByRole("link", { name: "Reports" }));
-      await userEvent.click(await screen.findByRole("tab", { name: /^Late from suppliers/ }));
+      await userEvent.click(await screen.findByRole("tab", { name: /^Overdue incoming/ }));
     }
     await screen.findByRole("table", { name: title });
     const on = async () => (page === "orders" ? (await button()).textContent : (await screen.findByRole<HTMLSelectElement>("combobox", { name: "Kept views" })).selectedOptions[0]!.textContent);

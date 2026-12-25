@@ -107,8 +107,6 @@ class Col:
     means: str = ""
     hidden: bool = False  # until somebody chooses it: the others then stand side by side on a screen of 1440
     under: Under | None = None
-    over: str = ""  # on the page, what stands over it and the ones beside it, such as their month
-    file: str = ""  # what it is called in the file, where that is more than the page says
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,7 +182,7 @@ def last(none: str) -> Callable[[str], Any]:
 CATEGORY = Col("category", "Category", category_of, width=160, sheet=26)
 CODE = Col("code", "Material", of("code"), width=124, sheet=24)
 NAME = Col("name", "Description", of("name"), width=230, sheet=48)
-UNIT = Col("uom", "Unit", of("uom"), width=64, sheet=8)
+UNIT = Col("uom", "Unit", of("uom"), width=72, sheet=8)
 
 BY_CATEGORY = Filter("category", "Category", "All categories")
 BY_GROUP = Filter("group", "Product group", "All product groups")

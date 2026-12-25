@@ -99,7 +99,7 @@ describe("what is switched on", () => {
   });
   it.each([
     ["/overview", "Critical materials"], ["/materials", "Material Explorer: Runs short"], ["/plan", "Material Plan"], ["/orders?view=short", "MO Readiness: Uncovered Shortage"],
-    ["/shortages", "Shortage Analysis"], ["/procurement", "Procurement: By Supplier"], ["/procurement?view=material", "Procurement: By Material"], ["/reports?report=late", "Late from suppliers"],
+    ["/shortages", "Shortage Analysis"], ["/procurement", "Procurement: By Supplier"], ["/procurement?view=material", "Procurement: By Material"], ["/reports?report=late", "Overdue incoming"],
   ])("opens %s", async (at, name) => {
     switchOn("all");
     // A long list draws the rows that its height shows, and nothing has a height here.

@@ -1305,6 +1305,14 @@ a.nx-over-bar:hover {
     margin-inline-start: -113px;
   }
 }
+/* The words of a cell in a report, such as a long description. The title has all of them, and so has the file. */
+.nx-few {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
 .nx-views-kept {
   grid-template-columns: minmax(0, 1fr);
   inline-size: min(390px, 80vw);

@@ -41,6 +41,12 @@ export function monthsAfter(day: string): string[] {
 }
 /** The first day of its last month. */
 export const lastOf = (first: string, count: number) => monthsAfter(first)[count - 1] ?? first;
+/** The first days of the months of a period, as far as the plan has them. `cutoff`: the day of its files. */
+export function firstsOf(months: Months, cutoff: string): string[] {
+  const [every, { from, months: count }] = [monthsAfter(cutoff), asked(months)];
+  const skip = from ? every.findIndex((m) => m.startsWith(from)) : 0;
+  return skip < 0 ? [] : every.slice(skip, skip + count);
+}
 /** Whether a plan has all of them: `cutoff` is the day of its files. */
 export function isWithin(months: Months, cutoff: string): boolean {
   const { from, months: count } = asked(months);

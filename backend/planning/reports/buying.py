@@ -50,21 +50,21 @@ def _origin(x: Row) -> str:
 
 
 ACTION_TURN = list(ACTIONS.values())
-FIRST = Col("first", "Needed by", lambda x: UNKNOWN if hidden(x) else x["first"], "date", 98,
+FIRST = Col("first", "Needed by", lambda x: UNKNOWN if hidden(x) else x["first"], "date", 94,
             means="The first Start that is affected")  # fmt: skip
 ORDERS = Col("orders", "Orders", lambda x: known(x["orders"]), "number", 64, means="The orders this is for")
-TARGET = Col("target", "Target day", target_of, "date", 112, 18,
+TARGET = Col("target", "Target day", target_of, "date", 106, 18,
              "The last scheduled day that is in time for that Start",
              under=Under("Days Earlier", lambda x: None if x["passed"] else x["daysEarlier"],
                          "From the target day to the scheduled one.", "days earlier: {}"))  # fmt: skip
-SUPPLIER = Col("supplier", "Supplier", lambda x: x["supplier"] or NO_SUPPLIER, width=136, sheet=30)
+SUPPLIER = Col("supplier", "Supplier", lambda x: x["supplier"] or NO_SUPPLIER, width=126, sheet=30)
 ORIGIN_IS = Col("origin", "Local or import", _origin, width=76, sheet=13)
 COUNTRY = Col("country", "Country", _of_delivery("country", NO_COUNTRY), width=130, sheet=16, hidden=True)
 PO = Col("po", "PO", _of_delivery("po"), width=84, sheet=14)
 TRANSFER = Col("transfer", "Transfer", _of_delivery("transfer"), width=130, sheet=16, hidden=True)
 ROW = Col("row", "Row", of("row"), "number", 64, 9, "Its row in the file of the transfers", hidden=True)
 OPEN = Col("open", "Open", of("open"), "number", 76, means="The whole line of the delivery that has not arrived")
-USABLE = Col("usable", "Usable from", lambda x: UNKNOWN if x["action"] == Do.LATE else x["usable"], "date", 98,
+USABLE = Col("usable", "Usable from", lambda x: UNKNOWN if x["action"] == Do.LATE else x["usable"], "date", 94,
              means="The day the goods can be used")  # fmt: skip
 
 BY_SUPPLIER = Filter("supplier", "Supplier", "All suppliers")
@@ -90,7 +90,7 @@ MEETING = Report(
     target=pair_of,
     columns=(
         CODE,
-        replace(NAME, width=130),
+        replace(NAME, width=128),
         Col("action", "Action", lambda x: ACTIONS[x["action"]], width=112, sheet=20),
         SUPPLIER,
         ORIGIN_IS,
@@ -101,9 +101,9 @@ MEETING = Report(
         OPEN,
         Col("qty", "Action quantity", lambda x: UNKNOWN if hidden(x) else x["qty"], "number", 84,
             means="The part that the action is about"),
-        replace(UNIT, width=56),
+        UNIT,
         FIRST,
-        Col("due", "Scheduled", of("due"), "date", 98,
+        Col("due", "Scheduled", of("due"), "date", 94,
             under=Under("Days Late", of("days"), "On the day of the files.", "days late: {}")),
         USABLE,
         TARGET,
@@ -140,20 +140,20 @@ EXPEDITE = Report(
     opens="supplier",
     target=of("supplierKey"),
     columns=(
-        replace(SUPPLIER, width=150),
+        SUPPLIER,
         ORIGIN_IS,
         COUNTRY,
         PO,
         replace(TRANSFER, width=110, hidden=False),
         ROW,
         CODE,
-        replace(NAME, width=150),
+        replace(NAME, width=124),
         OPEN,
         Col("qty", "To bring forward", lambda x: known(x["qty"]), "number", 90,
             means="The part of it that comes after the Start of its order"),
-        replace(UNIT, width=56),
+        UNIT,
         FIRST,
-        Col("due", "Scheduled", of("due"), "date", 98),
+        Col("due", "Scheduled", of("due"), "date", 94),
         USABLE,
         TARGET,
         ORDERS,

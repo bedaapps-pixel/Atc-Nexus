@@ -97,7 +97,6 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
         "grouped": r.grouped,
         "columns": [
             {"id": c.id, "head": c.head, "kind": c.kind, "width": c.width, "means": c.means, "hidden": c.hidden}
-            | ({"over": c.over} if c.over else {})
             | ({"under": {"says": c.under.says, "means": c.under.means}} if c.under else {})
             for c in columns
         ],
@@ -174,7 +173,7 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
         told = [("Grouped by", "Nothing"), *told]
     cells = []
     for c in shown:
-        cells.append((Column(c.file or c.head, c.sheet, c.kind == "month"), c.of))
+        cells.append((Column(c.head, c.sheet, c.kind == "month"), c.of))
         if c.under and any(c.under.of(x) is not None for x in rows):
             cells.append((Column(c.under.head, c.under.sheet), c.under.of))
             told.append((f"Column “{c.under.head}”", c.under.means))

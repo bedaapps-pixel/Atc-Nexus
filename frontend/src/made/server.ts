@@ -157,7 +157,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     // What the real server said of another plan, for the reports show what a page has and work nothing out.
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
-    if (report) return ((r) => (r ? [200, { ...r, revision }] : say(404, "gone", "There is no such report.")))((answers.report as Record<string, object>)[report[1]!]) as [number, unknown];
+    if (report) return ((r) => (r ? [200, { ...r, revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, object>)[ask.get("end") ?? ""]) || (answers.report as Record<string, object>)[report[1]!]) as [number, unknown];
     if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];

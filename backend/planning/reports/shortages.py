@@ -8,7 +8,7 @@ from datetime import date
 
 from engine.months import View
 
-from ..excel import MONTH_NOTES, ON_A_DAY, TWICE, UNCONFIRMED, period_notes
+from ..excel import MONTH_NOTES, TWICE, UNCONFIRMED, period_notes
 from .frame import BY_CATEGORY, PLANT_WIDE, WHO_ASKS, Col, Group, Report, Source, of, pair_of
 
 _FIXED = (
@@ -44,7 +44,6 @@ _FIXED = (
     Col("off", TWICE, of("off"), "number", 100, means="By the files the orders would need so much more"),
 )  # fmt: skip
 _BY_ID = {c.id: c for c in _FIXED}
-_OF_MONTH = {"d": "Demand", "i": "Incoming", "b": "Balance"}
 
 
 def _columns(source: Source) -> tuple[Col, ...]:
@@ -53,11 +52,8 @@ def _columns(source: Source) -> tuple[Col, ...]:
     for c in source.sheet[0]:
         if there := _BY_ID.get(c.id):
             out.append(replace(there, head=c.head, sheet=c.width))
-            continue
-        kind, i = c.id[0], int(c.id[1:])
-        month = f"{source.firsts[i]:%b %Y}"
-        head = c.head.removeprefix(month).strip() if kind in _OF_MONTH else ON_A_DAY
-        out.append(Col(c.id, head, of(c.id), "number", 96, c.width, over=month, file=c.head))
+        else:
+            out.append(Col(c.id, c.head, of(c.id), "number", 96, c.width))
     return tuple(out)
 
 

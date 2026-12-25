@@ -193,12 +193,9 @@ def test_t110_p19_the_list_names_the_reports_in_the_order_of_the_book_each_with_
 def test_t110_p20_the_months_stand_in_their_order_and_the_actions_after_them(c):
     small()
     r = get(c, "reports/shortages", months=2)
-    first, second = (
-        [x for x in r["columns"] if x.get("over") == "Dec 2026"],
-        [x for x in r["columns"] if x.get("over") == "Jan 2027"],
-    )
-    assert [x["head"] for x in first] == ["Demand + Backlog", "Incoming", "Balance"]
-    assert [x["head"] for x in second] == ["Demand", "Incoming", "Balance"]
+    of_month = [x["head"] for x in r["columns"] if x["head"].startswith(("Dec 2026", "Jan 2027"))]
+    assert of_month == ["Dec 2026 Demand + Backlog", "Dec 2026 Incoming", "Dec 2026 Balance",
+                        "Jan 2027 Demand", "Jan 2027 Incoming", "Jan 2027 Balance"]  # fmt: skip
     ids = [x["id"] for x in r["columns"]]
     assert ids[:10] == ["code", "name", "onHand", "held", "d0", "i0", "b0", "d1", "i1", "b1"]
     assert {"first", "purchase", "expedite", "late", "hold"} <= set(ids[10:])  # p19

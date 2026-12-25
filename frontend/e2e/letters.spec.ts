@@ -36,7 +36,7 @@ const over = (within: string) => {
 const LISTS = [
   "/overview", "/plan", "/orders?view=all", "/shortages", "/procurement", "/procurement?view=material",
   "/materials?view=all", "/materials?view=all&by=half", "/materials?view=all&by=week", "/materials?view=all&by=week&from=2027-02", "/materials?view=idle",
-  "/reports?report=buy", "/reports?report=late", "/reports?report=readiness", "/data", "/data/twice?made=twice", "/settings?made=excluded",
+  ...["shortages", "readiness", "projection", "meeting", "hold", "verify", "late", "expedite", "buy"].map((id) => `/reports?report=${id}`), "/data", "/data/twice?made=twice", "/settings?made=excluded",
 ];
 const WIDTHS = { "1440": { viewport: { width: 1440 - BAR, height: 900 } }, "1280": { viewport: { width: 1280 - BAR, height: 800 } }, "a phone under a thumb": PHONE };
 for (const [on, screen] of Object.entries(WIDTHS))
