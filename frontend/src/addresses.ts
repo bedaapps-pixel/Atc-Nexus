@@ -11,7 +11,8 @@ export interface OrdersAt {
   view?: State | "all";
   months?: Months;
   q?: string;
-  start?: keyof typeof START;
+  /** A name of the filter, a month such as `2027-01`, or `none`: those without a Start. */
+  start?: keyof typeof START | "none" | `${number}-${number}`;
   /** The `key` of an answer: only those it holds. With `kind` only where that is what it holds them by, such as `confirm`: the orders beside a supplier on Overview. `holds` in api/orders asks both. */
   held?: string;
   kind?: Kind;
