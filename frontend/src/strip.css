@@ -123,6 +123,9 @@
   .hd-table-foot {
     column-gap: 8px;
   }
+  .nx-foot-says {
+    flex-basis: 100%;
+  }
   .hd-table-foot .nx-excel {
     gap: 6px;
     padding-inline: 4px;

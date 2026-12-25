@@ -58,7 +58,7 @@ for (const { name, of } of SCREENS)
       });
 
     test("every state says what it is", async ({ page }) => {
-      for (const [made, words] of [["never", /cannot be worked out/], ["pending", /works out what each order waits for/], ["failed", /could not be read/], ["noplan", /./]] as const) {
+      for (const [made, words] of [["never", /cannot be worked out/], ["pending", /works out what each order waits for/], ["failed", /could not be read/], ["noplan", /No plan yet/]] as const) {
         await page.goto(`/procurement?made=${made}`);
         await expect(page.getByRole("main").getByText(words).first()).toBeVisible();
         await inside(page);
