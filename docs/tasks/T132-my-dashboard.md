@@ -1,5 +1,5 @@
 # T132 · My dashboard
-State: in work. After: T129, the assistant. Rules: R090, R091. Promise: P061.
+State: done. After: T129, the assistant. Rules: R090, R091. Promise: P061.
 Release: with the chats of Ask AI and its steps on the page.
 
 ## What

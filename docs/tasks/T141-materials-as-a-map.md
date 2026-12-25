@@ -1,5 +1,5 @@
 # T141 · Material Explorer as a map of colours
-State: built. After: T106, T129, T140. Rules: R040, R042, R070. Promise: P083.
+State: done. After: T106, T129, T140. Rules: R040, R042, R070. Promise: P083.
 Release: a joint one, with T131, T140 and the wheel into the time (A146).
 
 ## What

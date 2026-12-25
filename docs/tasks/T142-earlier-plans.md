@@ -1,5 +1,5 @@
 # T142 · The shortages of the plans that are kept
-State: built. After: T064, T106, T129. Rules: R042, R069, R085. Promise: P085.
+State: done. After: T064, T106, T129. Rules: R042, R069, R085. Promise: P085.
 Release: a joint one, with T131, T140, T141, T143 and the wheel into the time (A146).
 
 ## What

@@ -1,5 +1,5 @@
 # T140 · MO Readiness as strips over dates
-State: built. After: T061, T063, T131. Rules: R004, R022, R040. Promise: P082.
+State: done. After: T061, T063, T131. Rules: R004, R022, R040. Promise: P082.
 Release: a joint one, with T131, T141 and the wheel into the time (A146).
 
 ## What
