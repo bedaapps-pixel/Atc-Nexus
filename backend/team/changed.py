@@ -7,7 +7,7 @@ It is asked for all tasks at once, since the plan in use is locked meanwhile. Wi
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Collection
 from datetime import datetime
 
@@ -24,7 +24,6 @@ from .models import Task, Turn
 About = Task.About
 States = dict[str, str]  # by the key of the thing (`says.py`); one that is not in it is not in that plan
 GONE = "gone"
-NAMED_MOST = 3  # things that a notice names; of the others it says how many
 
 
 def _orders(batch: Batch, keys: Collection[str]) -> States:
@@ -97,13 +96,14 @@ def tell(by: User, did: str, before: Batch | None, after: Batch, at: datetime) -
         if (turn.task.about_kind, turn.task.about) in now:
             theirs[turn.person_id].append(turn)
     for some in theirs.values():
-        things = {(t.task.about_kind, t.task.about): t.task.then.get("label") or t.task.about for t in some}
+        labels = {(t.task.about_kind, t.task.about): t.task.then.get("label") or t.task.about for t in some}
+        of_each = Counter((t.task.about_kind, t.task.about) for t in some)
         notices.tell(
             [some[0].person], by, notices.PLAN, at, some[0].task if len(some) == 1 else None,
-            did=did, cutoff=after.cutoff.isoformat(), tasks=len(some),
+            did=did, cutoff=after.cutoff.isoformat(),
             things=[
-                {"kind": kind, "key": key, "label": label, "now": now[kind, key].split()[0]}
-                for (kind, key), label in [*things.items()][:NAMED_MOST]
+                {"kind": key[0], "key": key[1], "label": label, "now": now[key].split()[0], "tasks": of_each[key]}
+                for key, label in labels.items()
             ],
-            more=max(0, len(things) - NAMED_MOST),
+            tasks=len(some), more=0,  # for the version before, which counts nothing itself
         )  # fmt: skip

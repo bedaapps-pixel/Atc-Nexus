@@ -50,7 +50,7 @@ def files(**more):
         "orders": [
             row("P/MO/00001", 7, 8), row(None, 0, 5, "RM-01", "KG"),
             row("P/MO/00002", 8, 9), row(None, 0, 30, "RM-02", "KG"),
-            row("P/MO/00004", 10, 1, "RM-01", "KG"), row(None, 0, 3, category=None),
+            row("P/MO/00004", 10, 1, "RM-01", "KG") | {"Components/BoM Line/Component": f"[{CODE}] Of the plan"}, row(None, 0, 3, category=None),
             row("P/MO/00005", 11, 6, **twice), row(None, 0, 2, "RM-02", "KG", **twice),
             row("P/PCON/00006", 12, 4, **twice), row(None, 0, 1, "RM-02", "KG", **twice),
         ],
@@ -83,7 +83,7 @@ def asked(c, before):
         "api/materials/idle": [("materials/idle", {})],
         "api/materials/<int:n>": [(f"materials/{n}", {}) for n in materials],
         "api/shortages": [("shortages", {})],
-        "api/orders": [("orders", {}), ("orders", {"component": "quirk"})],
+        "api/orders": [("orders", {}), ("orders", {"material": f"{CODE}|{UNIT}"})],
         "api/orders/<int:n>": [(f"orders/{n}", {}) for n in of_order],
         "api/orders/<int:n>/let-go": [(f"orders/{n}/let-go", {}) for n in of_order],
         "api/orders/<int:n>/from/<int:giver>": [
@@ -219,6 +219,19 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     assert {route for route, said in again.items() if SIGN not in said} == silent
     assert len(get(c, "tasks")["rows"]) == 3
     assert get(c, "notices")["unread"] == 2
+
+
+def test_r042_a_delivery_in_a_unit_that_nobody_asks_for_goes_with_its_code(c):
+    """Nobody could exclude it for itself: the plan knows no material in boxes."""
+    lots = [receipt_row("IN/BOX", NOV, 2, CODE, "BOX") | {"Contact": "Quirk Supplies"}]
+    publish(c, files(receipts=lots))
+    seen = lambda: SIGN in str([get(c, "buying"), get(c, "find", q="quirk")]).lower()  # noqa: E731
+    exclude(c, (IDLE, UNIT))
+    assert seen()
+    exclude(c, (CODE, UNIT))
+    assert not seen()
+    back(c, (CODE, UNIT))
+    assert seen()
 
 
 def test_r042_a_fault_in_a_line_goes_with_the_material_of_that_line_alone(c):

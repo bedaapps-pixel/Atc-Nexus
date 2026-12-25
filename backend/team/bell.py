@@ -3,6 +3,7 @@ comes with the question of every minute (`notices.unread`)."""
 
 from __future__ import annotations
 
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from django.http import HttpRequest
@@ -18,6 +19,19 @@ from .notices import theirs, unread
 from .rights import RIGHT_WORDS
 
 PAGE = 100
+NAMED_MOST = 3  # things that a notice names; of the others it says how many
+
+
+def _things(says: Mapping[str, Any], excluded: Collection[left_out.Key]) -> dict[str, Any]:
+    """What it names, and of how many more it only says that they are there: without what is excluded by now. One that
+    the version before wrote has the first ones alone, and how many tasks and things there were in all."""
+    there = left_out.unnamed(says["things"], excluded)
+    gone = [x for x in says["things"] if x not in there]
+    return {
+        "things": [{k: x[k] for k in ("kind", "label", "now")} for x in there[:NAMED_MOST]],
+        "more": says["more"] + max(0, len(there) - NAMED_MOST),
+        "tasks": max(0, says["tasks"] - sum(x.get("tasks", 1) for x in gone)),
+    }
 
 
 def _row(
@@ -29,7 +43,7 @@ def _row(
     if "role" in says:
         says = {"role": ROLE_WORDS[ROLES.index(says["role"])], "given": [RIGHT_WORDS[r] for r in says["given"]]}
     if "things" in says:
-        says["things"] = left_out.unnamed(says["things"], excluded)
+        says |= _things(says, excluded)
     by = people[n.detail["by"]]
     return {
         "id": n.pk,

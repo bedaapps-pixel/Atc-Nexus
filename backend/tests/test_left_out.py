@@ -30,7 +30,6 @@ from planning.models import (
     Batch,
     Event,
     Excluded,
-    Finding,
     Idle,
     Material,
     Order,
@@ -246,8 +245,15 @@ def judge():
         pass
 
 
+def plan_now(c):
+    """What a page says of the plan that it shows."""
+    said = get(c, "revision")
+    return {"revision": said["revision"], "written": said.get("written", 0)}  # before the first plan there is none
+
+
 def change(c, path, codes, status=200, **more_):
-    data = {"version": get(c, "excluded")["version"], "codes": [{"code": x, "uom": u} for x, u in codes]} | more_
+    data = {"version": get(c, "excluded")["version"], "codes": [{"code": x, "uom": u} for x, u in codes]}
+    data |= plan_now(c) | more_
     r = post(c, f"/api/excluded{path}", **data)
     assert r.status_code == status, r.json()
     return r.json()
@@ -388,10 +394,13 @@ def test_t083_a_code_is_matched_whole_and_in_its_own_unit(c):
     exclude(c, ("FB-9", "PC"))
     assert not Material.objects.filter(excluded=True).exists() and Idle.objects.get(excluded=True).code == "FB-9"
     assert states(c)["1"][2] == 0  # FB-9 is not the beginning of anything
-    r = post(c, "/api/excluded", codes=[{"code": "FB-1700", "uom": "KG"}], why="x", version=1)
+    r = post(c, "/api/excluded", **plan_now(c), codes=[{"code": "FB-1700", "uom": "KG"}], why="x", version=1)
     assert (r.status_code, r.json()["code"]) == (404, "gone") and Excluded.objects.count() == 1
     for part in ("FB-", "FB-170", "fb-1700", "FB-1700 "):
-        assert post(c, "/api/excluded", codes=[{"code": part, "uom": "PC"}], why="x", version=1).status_code == 404
+        assert (
+            post(c, "/api/excluded", **plan_now(c), codes=[{"code": part, "uom": "PC"}], why="x", version=1).status_code
+            == 404
+        )
 
 
 @django
@@ -765,25 +774,46 @@ def test_t084_the_number_it_says_is_what_happens_on_200_made_up_plans(c):
     for seed in range(200):
         inputs, some = rough(seed, made_up if seed % 4 else _a_plan)
         batch = keep(copy.deepcopy(inputs))
-        inside = lambda b: set(steps.in_period(b, 6).exclude(held=0).values_list("n", flat=True))  # noqa: E731
-        was, states_ = inside(batch), dict(Order.objects.filter(batch=batch).values_list("n", "status"))
+        held = lambda b: set(Order.objects.filter(batch=b).exclude(held=0).values_list("n", flat=True))  # noqa: E731
+        was, states_ = held(batch), dict(Order.objects.filter(batch=batch).values_list("n", "status"))
         for some_ in (some, {*some} & {(m.code, m.uom) for m in Material.objects.filter(batch=batch)}):
             said_ = excluded.freed(batch, set(some_))
         store.add_steps(batch, plan(replace(copy.deepcopy(inputs), excluded=some)), inputs.stock, some)
-        # An unread line is known by its code alone. Where that stands in two units, it says one too few and never more.
-        two = Counter(code for code, _ in Material.objects.filter(batch=batch).values_list("code", "uom"))
-        sure = not any(
-            two[x] > 1
-            for x in Finding.objects.filter(batch=batch, kind__startswith="no_").values_list("code", flat=True)
-        )
-        assert said_["freed"] == len(was - inside(batch)) if sure else said_["freed"] <= len(was - inside(batch)), seed
-        assert inside(batch) <= was and said_["held"] >= said_["freed"]
-        if sure:  # every order that stands otherwise is named, with both of its states
-            seen = steps.in_period(batch, 6).values_list("n", "status")
-            moved = {n: (states_[n], status) for n, status in seen if states_[n] != status}
-            assert {x["n"]: (x["before"], x["after"]) for x in said_["moved"]} == moved, seed
+        assert said_["freed"] == len(was - held(batch)) and held(batch) <= was and said_["held"] >= said_["freed"], seed
+        # Every order that stands otherwise is named, with both of its states, whenever it starts.
+        seen = Order.objects.filter(batch=batch).values_list("n", "status")
+        moved = {n: (states_[n], status) for n, status in seen if states_[n] != status}
+        assert {x["n"]: (x["before"], x["after"]) for x in said_["moved"]} == moved, seed
         told[bool(said_["freed"])] += 1
     assert min(told.values()) > 30
+
+
+@django
+def test_t084_before_the_press_only_the_plan_that_was_looked_at_counts(c):
+    publish(c, bolts())
+    seen, version = plan_now(c), get(c, "excluded")["version"]
+    exclude(c, CORE, worker=False)
+    # The rows still speak of the list before, so nothing is promised of them.
+    assert change(c, "/look", [BOLT], 409)["code"] == "steps_pending"
+    judge()
+    assert [x["ref"][-1] for x in change(c, "/look", [BOLT])["moved"]] == ["1", "2", "3", "6", "5"]
+    # It was judged again, and then another plan came: whoever looked before is asked to look again.
+    later = seen | {"version": version + 1}
+    assert change(c, "", [BOLT], 409, why="x", **later)["code"] == "stale"
+    seen = plan_now(c)
+    publish(c, bolts(stock=[stock_row("RM-01", 50), stock_row("FB-1700", 90, 6, "PC")]))
+    assert change(c, "", [BOLT], 409, why="x", **seen)["code"] == "stale"
+    assert Site.objects.get().exclusions == version + 1
+    exclude(c, BOLT)
+
+
+@django
+def test_t084_an_order_that_starts_after_every_page_is_named_as_well(c):
+    rows = [
+        order_row("P/MO/00001", date(2026, 12, 7), 5), order_row("P/MO/00009", date(2028, 2, 7), 5, "FB-1700", "PC")
+    ]  # fmt: skip
+    publish(c, bolts(orders=rows))
+    assert [x["ref"] for x in change(c, "/look", [BOLT])["moved"]] == ["P/MO/00009"]
 
 
 @django
@@ -819,10 +849,12 @@ def test_t084_who_when_which_codes_and_why_stand_in_the_history(c):
 @django
 def test_t084_two_people_at_once_the_second_is_told_and_nothing_is_lost(c):
     publish(c, bolts())
-    r = post(c, "/api/excluded", codes=[{"code": "FB-1700", "uom": "PC"}], why="one", version=0)
+    r = post(c, "/api/excluded", **plan_now(c), codes=[{"code": "FB-1700", "uom": "PC"}], why="one", version=0)
     assert r.status_code == 200 and r.json()["version"] == 1
     for path in ("", "/back"):
-        r = post(c, f"/api/excluded{path}", codes=[{"code": "CORE-1", "uom": "KG"}], why="two", version=0)
+        r = post(
+            c, f"/api/excluded{path}", **plan_now(c), codes=[{"code": "CORE-1", "uom": "KG"}], why="two", version=0
+        )
         assert (r.status_code, r.json()["code"]) == (409, "changed")
         assert [x["code"] for x in r.json()["list"]["rows"]] == ["FB-1700"] and r.json()["list"]["version"] == 1
     assert Excluded.objects.count() == 1 and Site.objects.get().exclusions == 1
@@ -836,7 +868,7 @@ def test_t084_two_people_in_the_same_moment():
     codes, answered = [BOLT, CORE], []
 
     def one(key):
-        r = post(c, "/api/excluded", codes=[{"code": key[0], "uom": key[1]}], why="x", version=0)
+        r = post(c, "/api/excluded", **plan_now(c), codes=[{"code": key[0], "uom": key[1]}], why="x", version=0)
         answered.append(r.status_code)
         connection.close()
 
@@ -865,7 +897,7 @@ def test_t084_the_list_is_changed_while_another_plan_is_published(path):
             cursor.execute("select pg_backend_pid()")
             mine.append(cursor.fetchone()[0])
         ready.set()
-        r = post(c, f"/api/excluded{path}", codes=[{"code": key[0], "uom": key[1]}], why="x", version=1)
+        r = post(c, f"/api/excluded{path}", **plan_now(c), codes=[{"code": key[0], "uom": key[1]}], why="x", version=1)
         answered.append((r.status_code, r.json()))
         connection.close()
 
@@ -910,7 +942,7 @@ def test_t084_the_list_is_changed_while_another_plan_is_published(path):
 )
 def test_t084_what_is_not_understood_changes_nothing(c, asked, status, code):
     publish(c, bolts())
-    data = {"codes": [{"code": "FB-1700", "uom": "PC"}], "why": "x", "version": 0} | asked
+    data = plan_now(c) | {"codes": [{"code": "FB-1700", "uom": "PC"}], "why": "x", "version": 0} | asked
     r = post(c, "/api/excluded", **data)
     assert (r.status_code, r.json()["code"]) == (status, code)
     assert not Excluded.objects.exists() and not Event.objects.filter(what="excluded", result="done").exists()
@@ -979,7 +1011,7 @@ def test_t084_the_answers_the_pages_are_built_on_are_those_of_the_server(c, monk
     }
     assert {x["there"] for x in said_["list"]["rows"]} == {"asked", "idle", "gone"} and said_["list"]["alike"]
     assert {x["why"] for x in orders["rows"]} >= {"left_out"} and "FB-1700" not in str(said_["order"])
-    right = {"codes": [{"code": "CORE-1", "uom": "KG"}], "why": "x", "version": 2}
+    right = {"codes": [{"code": "CORE-1", "uom": "KG"}], "why": "x", "version": 2} | plan_now(c)
     said_["refusals"] = {
         "changed": refused(post(c, "/api/excluded", **(right | {"version": 1}))),
         "gone": refused(post(c, "/api/excluded/back", **right)),

@@ -27,7 +27,6 @@ export const excludedAnswers = {
       {"n": 10, "ref": "P/MO/00006", "sec": "TEST-01", "start": "2026-12-14", "before": "short", "after": "none"},
       {"n": 9, "ref": "P/MO/00005", "sec": "TEST-01", "start": "2026-12-20", "before": "short", "after": "none"},
     ],
-    "months": 6,
   },
   "list": {
     "version": 2,

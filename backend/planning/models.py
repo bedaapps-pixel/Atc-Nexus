@@ -407,6 +407,7 @@ class Finding(Row):
     ref = models.TextField()
     code = models.TextField()
     detail = models.TextField()
+    uom = models.TextField(null=True)  # None: the code alone is known, or the version before wrote it
     excluded = models.BooleanField(default=False, db_default=False)  # it is about an excluded material
 
     objects = models.Manager()

@@ -457,6 +457,8 @@ def approve(request: HttpRequest) -> dict[str, Any]:
         if x.kept and x.kept.decision != LOOK:
             raise Stop(409, "decided", "This pair is decided already. Undo that first.")
         off, _ = fitted(batch, x, asked)
+        if x.kept and x.kept.again:
+            x.kept.again = deductions.unseen(batch, x.kept.again)
         told = {"off": [[*map(str, o)] for o in off], "proof": proof}
         p = _write(batch, x, request, "taken_off", told, decision=OFF, work=DUE)
         Deduction.objects.bulk_create(
@@ -488,7 +490,7 @@ def undo(request: HttpRequest) -> dict[str, Any]:
             _write(batch, x, request, "undone", decision=LOOK)
         else:
             _can_be_worked_out(site, batch)
-            _write(batch, x, request, "undone", decision=LOOK, work=DUE)
+            _write(batch, x, request, "undone", decision=LOOK, work=DUE, again=deductions.kept_unseen(batch, x.kept))
             _again(batch)
         return detail(batch, x)
 
@@ -531,7 +533,8 @@ def excel(request: HttpRequest) -> HttpResponse:
         raise Stop(400, "bad_request", UNREADABLE)
     fits = wanted(text)
     rows = [r for r in the_list(site.active) if fits(r["soLine"], r["product"], r["order"], r["reservation"])]
-    proofs = dict(Deduction.objects.filter(batch=site.active).order_by("-pk").values_list("pair_id", "proof"))
+    kept = deductions.told(site.active, Deduction.objects.filter(batch=site.active).order_by("-pk"))
+    proofs = {t.pair: t.proof for t in kept}
     of = {x.two: proofs.get(x.kept.pk, "") for x in pairs_of(site.active) if x.kept}
     columns = [
         Column("Sales Line", 18), Column("Product", 44), Column("Order", 20), Column("Reservation", 20),

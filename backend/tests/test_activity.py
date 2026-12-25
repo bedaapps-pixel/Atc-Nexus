@@ -23,6 +23,7 @@ from team.models import Fault
 from team.rights import RIGHT_WORDS, RIGHTS
 from tests.make import fixture, order_row
 from tests.test_accounts import as_is, chief, made, refused, sign_in
+from tests.test_left_out import plan_now
 from tests.test_rights import signed_in
 from tests.test_server import PASSWORD, fresh, more, person, post, publish, send, work  # noqa: F401
 
@@ -162,8 +163,8 @@ def test_t120_excluded_materials_reasons_and_files():
     codes = [{"code": "RM-01", "uom": "KG"}]
     uom = c.get("/api/materials?months=6").json()["rows"][0]["uom"]
     codes[0]["uom"] = uom
-    post(c, "/api/excluded", codes=codes, why="Bought by the workshop itself", version=0)
-    post(c, "/api/excluded", codes=codes, why="Again", version=0)
+    post(c, "/api/excluded", **plan_now(c), codes=codes, why="Bought by the workshop itself", version=0)
+    post(c, "/api/excluded", **plan_now(c), codes=codes, why="Again", version=0)
     post(c, "/api/excluded/back", codes=codes, version=1)
     post(c, "/api/excluded/back", codes=codes, version=2)
     note_ = {"orders": [{"ref": "P/MO/00002", "version": 0}], "choice": "other", "words": "The words of a person"}
@@ -197,7 +198,7 @@ def test_t120_a_fault_in_the_middle_leaves_a_line_that_says_so(monkeypatch):
         raise RuntimeError("RM-01 and a password")
 
     monkeypatch.setattr("planning.excluded.the_list", fails)
-    r = post(c, "/api/excluded", codes=[{"code": "RM-01", "uom": "x"}], why="W", version=9)
+    r = post(c, "/api/excluded", **plan_now(c), codes=[{"code": "RM-01", "uom": "x"}], why="W", version=9)
     assert r.status_code == 500
     number = f"E-{Fault.objects.get().pk}"  # by it the line and the fault find each other
     assert told(c, kind="materials") == [("Pat", "Excluded materials", "RM-01", f"refused: Nexus failed ({number})")]

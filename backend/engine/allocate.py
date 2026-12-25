@@ -25,7 +25,7 @@ from .rules import (
 
 
 def plan(inputs: Inputs) -> Plan:
-    findings = [replace(f, excluded=False) for f in inputs.findings]
+    findings = [replace(f) for f in inputs.findings]  # they are marked here, and not in what was read
     stock = {s.code: s for s in inputs.stock if s.code}
     orders = _open_orders(inputs.orders, findings)
     pools = _pools(orders, stock, inputs.excluded, findings)
@@ -50,12 +50,20 @@ def _open_orders(orders: list[Order], findings: list[Finding]) -> list[Order]:
 
 
 def _mark(inputs: Inputs, pools: dict[tuple[str, str], Pool], findings: list[Finding]) -> None:
-    """What was found about an excluded material. What stands in a line knows it from there, with its unit. The rest,
-    such as a row of the stock, has the code alone: one that also counts in another unit is not marked."""
-    if inputs.excluded:
-        codes = {code for code, _ in inputs.excluded} - {p.code for p in pools.values() if not p.excluded}
-        for f in findings:
-            f.excluded = f.excluded or f.code in codes
+    """What was found about an excluded material, and its deliveries in a unit that nobody asks for. What stands in a
+    line has its unit. The rest, such as a row of the stock or the code of a BoM, goes with the code: one that is still
+    there in another unit is not marked."""
+    if not inputs.excluded:
+        return
+    asked = {p.code for p in pools.values() if not p.excluded}
+    there = {s.code for s in inputs.stock if s.uom and (s.code, s.uom) not in inputs.excluded}
+    codes = {code for code, _ in inputs.excluded} - asked - there
+    for r in inputs.receipts:
+        r.excluded = r.excluded or r.code in codes
+    for f in findings:
+        of_line = f.role == "orders" and f.uom is not None
+        f.excluded = (f.code, f.uom) in inputs.excluded or (not of_line and f.code in codes)
+        f.excluded = f.excluded or (f.kind == "bom_other" and f.detail in codes)
 
 
 def _pools(
@@ -68,11 +76,10 @@ def _pools(
         for c in order.components:
             own = stock.get(c.code)
             uom = c.uom or (own.uom if own else "")
-            left_out = (c.code, uom) in excluded
-            _compare_bom(order, c, left_out, findings)
+            _compare_bom(order, c, uom, findings)
             if c.category and not is_material(c.category):
                 continue
-            c.excluded = left_out
+            c.excluded = (c.code, uom) in excluded
             for bad, kind in (
                 (not c.category, "no_category"),
                 (not c.code, "no_code"),
@@ -80,7 +87,7 @@ def _pools(
                 (not c.uom, "no_unit"),
             ):
                 if bad:
-                    findings.append(Finding(kind, "orders", c.row, order.ref, c.code, c.name, left_out))
+                    findings.append(Finding(kind, "orders", c.row, order.ref, c.code, c.name, uom))
             if not c.code or not (c.category or own):
                 continue  # nobody can say which material it is, or that it is one: only its order is marked
             category = c.category or (own.category if own else "")
@@ -108,16 +115,16 @@ def _faults(pools: dict[tuple[str, str], Pool], findings: list[Finding]) -> None
     for pool in pools.values():
         if found := _fault(pool):
             pool.fault = Fault(found.kind)
-            found.excluded = pool.excluded
+            found.uom = pool.uom
             findings.append(found)
 
 
-def _compare_bom(order: Order, c: Component, left_out: bool, findings: list[Finding]) -> None:
+def _compare_bom(order: Order, c: Component, uom: str, findings: list[Finding]) -> None:
     """C44: the BoM columns are only compared. The component's own code and quantity always stand."""
     if not c.bom:
-        findings.append(Finding("bom_none", "orders", c.row, order.ref, c.code, c.name, left_out))
+        findings.append(Finding("bom_none", "orders", c.row, order.ref, c.code, c.name, uom))
     elif c.code and c.bom != c.code:
-        findings.append(Finding("bom_other", "orders", c.row, order.ref, c.code, c.bom, left_out))
+        findings.append(Finding("bom_other", "orders", c.row, order.ref, c.code, c.bom, uom))
 
 
 def _fault(pool: Pool) -> Finding | None:
@@ -160,7 +167,7 @@ def _receipts(
                 detail = ", ".join(
                     x for x in (r.name or r.status, "" if r.qty is None else f"{r.qty:f} {r.uom}".strip()) if x
                 )
-                findings.append(Finding(f"receipt_{r.why_not}", "receipts", r.row, r.ref, r.code, detail, r.excluded))
+                findings.append(Finding(f"receipt_{r.why_not}", "receipts", r.row, r.ref, r.code, detail, r.uom))
             continue
         assert r.scheduled and r.qty is not None
         r.counted = True
@@ -169,7 +176,7 @@ def _receipts(
         r.usable = None if r.overdue else usable_on(r.scheduled)
         if r.destination != KNOWN_ROUTE:
             route = r.destination or "blank"
-            findings.append(Finding("receipt_new_route", "receipts", r.row, r.ref, r.code, route, r.excluded))
+            findings.append(Finding("receipt_new_route", "receipts", r.row, r.ref, r.code, route, r.uom))
         if pool := pools.get((r.code, r.uom)):
             pool.receipts.append(r)
 

@@ -48,7 +48,7 @@ export const FORM = {
   why: "Why",
   whyMissing: "Say why. It stands beside the material in this list.",
   only: "Only the materials ticked here are excluded. A new code that begins the same way is not, until you tick it.",
-  waitsFor: { pending: "Nexus still works out what each order waits for. How many would be free shows here in a moment.", never: "How many orders would be free cannot be said for this plan." },
+  waitsFor: { pending: "Nexus still works out what each order waits for. What changes shows here in a moment.", never: "What changes cannot be said for this plan. It stays as it was judged, until new files come." },
   tooMany: (most: number) => `At most ${most} at once. Take some ticks off, and exclude the others after these.`,
   save: (n: string) => `Exclude ${n}`,
   done: (what: string, n: number) => `${what} ${them(n, "is", "are")} excluded. Nexus judges the plan again.`,
@@ -56,10 +56,11 @@ export const FORM = {
 /** Before it is saved: what becomes of the orders, and of the materials. `what`: the code, or how many. */
 export const EFFECT = {
   title: "What changes for everybody",
-  note: "Orders that wait through a part are counted too.",
-  none: (months: number) => `No order of the first ${months} months changes its state.`,
-  moved: (orders: string, moved: number, ready: number, months: number) => 
-    `${orders} of the first ${months} months ${ready === moved ? `${them(moved, "becomes", "become")} ${STATE.ready.label}` : `${them(moved, "changes its", "change their")} state${ready ? `, ${ready} of them to ${STATE.ready.label}` : ""}`}.`,
+  note: "Every order of the plan, whenever it starts. Orders that wait through a part are counted too.",
+  none: "No order changes its state.",
+  failed: "What changes could not be worked out",
+  moved: (orders: string, moved: number, ready: number) => 
+    `${orders} ${ready === moved ? `${them(moved, "becomes", "become")} ${STATE.ready.label}` : `${them(moved, "changes its", "change their")} state${ready ? `, ${ready} of them to ${STATE.ready.label}` : ""}`}.`,
   lack: (what: string, n: number, moved: number) => `Nexus no longer says that ${them(moved, "it waits", "they wait")} for ${what}, so make sure that the workshop has ${them(n, "it", "them")}.`,
   columns: { order: "Order", start: "Start", now: "Today", then: "Then" },
   every: (n: number) => `Show all ${n}`,

@@ -129,7 +129,46 @@ def with_whom(batch: Batch) -> dict[int, list[str]]:
 def settle(batch: Batch) -> None:
     """The figures hold every change by now. The caller holds `Site` and writes the figures in the same transaction."""
     Deduction.objects.filter(batch=batch).exclude(pair__decision=OFF).delete()
-    Pair.objects.filter(batch=batch, work=DUE).update(work="", again=None)  # what was decided here takes its place
+    for pair in Pair.objects.filter(batch=batch, work=DUE):
+        pair.work = ""
+        if pair.decision == OFF:  # it takes the place of what was offered, but for what nobody saw
+            pair.again = _still_offered(pair)
+        pair.save(update_fields=["work", "again"])
+
+
+def _still_offered(pair: Pair) -> dict[str, Any] | None:
+    left = [o for o in (pair.again or {"off": []})["off"] if o.get("unseen")]
+    return pair.again | {"off": left} if left else None
+
+
+def unseen(batch: Batch, again: dict[str, Any]) -> dict[str, Any]:
+    """What was taken off in the plan before, with a mark on what is of an excluded material by now. No page shows that
+    (R042), so whoever decides about the pair does not decide about it: it is offered again when the material is back.
+    """
+    rows = {o["reduce"] for o in again["off"]}
+    needs = dict(Need.objects.filter(batch=batch, n__in=rows).values_list("n", "material_n"))
+    hidden = set(Material.objects.filter(batch=batch, n__in=needs.values(), excluded=True).values_list("n", flat=True))
+    return again | {"off": [o | {"unseen": needs.get(o["reduce"]) in hidden} for o in again["off"]]}
+
+
+def kept_unseen(batch: Batch, pair: Pair) -> dict[str, Any] | None:
+    """The pair is undone. When something of it was never seen by whoever decided or undoes it, all of it is offered
+    again as in a new plan, with its proof. Else nothing is: they know what they undo."""
+    all_of_it = unseen(batch, as_before(pair, pair.deductions.order_by("pk").select_related("by")))
+    return all_of_it if pair.again or any(o["unseen"] for o in all_of_it["off"]) else None
+
+
+def as_before(pair: Pair, off: Iterable[Deduction]) -> dict[str, Any]:
+    """What a pair has taken off, as it is offered again; and what of the plan before nobody saw when it was decided."""
+    off = list(off)
+    there = {d.reduce_n for d in off}
+    more = [o for o in (pair.again or {"off": []})["off"] if o["reduce"] not in there]
+    return {
+        "off": [*({"keep": d.keep_n, "reduce": d.reduce_n, "qty": str(d.qty)} for d in off), *more],
+        "proof": off[0].proof,
+        "by": off[0].by.shown,
+        "at": off[0].at.isoformat(),
+    }
 
 
 def take_back(batch_id: int) -> list[Pair]:
@@ -223,13 +262,7 @@ def carry_on(before: Batch | None, after: Batch) -> None:
             continue
         again = p.again if p.decision == LOOK else None
         if p.decision == OFF:
-            first = off[p.pk][0]
-            again = {
-                "off": [{"keep": d.keep_n, "reduce": d.reduce_n, "qty": str(d.qty)} for d in off[p.pk]],
-                "proof": first.proof,
-                "by": first.by.shown,
-                "at": first.at.isoformat(),
-            }
+            again = as_before(p, off[p.pk])
         if again:
             again = again | {"off": [o | {"keep": rows[o["keep"]], "reduce": rows[o["reduce"]]} for o in again["off"]]}
         Pair.objects.create(

@@ -30,6 +30,7 @@ VIEWS = ("mine", "team", "done")
 TITLE_MOST, WORDS_MOST, KEY_MOST, SAID_MOST = 200, 4000, 400, 200
 LINES_MOST = 200  # tasks and comments of one person in an hour: a stolen session cannot fill what stays for ever
 GONE = "There is no such task."
+NOT_THERE = "The plan in use does not have what this task is about, so the task was not given."
 NOT_YOURS = "Only the person who has this task can do that, or a Super Admin."
 COMPLETED = "This task is completed. It stays as it is, and you can still write on it."
 
@@ -187,8 +188,8 @@ def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due
         return there
     kind, of = about
     then = says.of(kind, of) if kind else {}
-    if kind and not (then and then["there"]):
-        raise Stop(404, "gone", "The plan in use does not have what this task is about, so the task was not given.")
+    if kind and (not (then and then["there"]) or left_out.about(kind, of)):  # a plan is judged again after the list
+        raise Stop(404, "gone", NOT_THERE)
     with transaction.atomic():
         _not_too_many(by)
         person, now = receiver(who), timezone.now()

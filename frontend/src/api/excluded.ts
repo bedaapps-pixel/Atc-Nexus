@@ -1,5 +1,6 @@
 /** The list of excluded materials (T084; R042 to R044): one for all, of whole codes. No other page names them. */
 import { ApiError, download, get, query, read, send } from "./call";
+import type { Data } from "./data";
 import type { Change } from "./hands";
 import type { State } from "./orders";
 
@@ -49,13 +50,12 @@ export interface Moved extends Pick<Change, "n" | "ref" | "sec" | "start"> {
   before: State;
   after: State;
 }
-/** Before it is saved: how many orders wait for one of them now, how many of these nothing else holds, and every order that changes. */
+/** Before it is saved, of every order of the plan, whenever it starts: how many orders wait for one of them now, how many of these nothing else holds, and every order that changes. */
 export interface Look {
   held: number;
   freed: number;
   /** In their turn. Also one that waits for none of them today, and only counts on a delivery of theirs. */
   moved: Moved[];
-  months: number;
 }
 /** In one go. */
 export const MOST = 500;
@@ -66,7 +66,9 @@ export const find = (text: string, category: string) => get<FoundToExclude>(`/ap
 const keys = (codes: Key[]) => codes.map(({ code, uom }) => ({ code, uom }));
 const post = async <T>(url: string, body: object) => read<T>(await send(url, body));
 export const look = (codes: Key[]) => post<Look>("/api/excluded/look", { codes: keys(codes) });
-export const exclude = (codes: Key[], why: string, version: number) => post<ExcludedList>("/api/excluded", { codes: keys(codes), why, version });
+/** `plan`: the one whose orders were named before the press. For another one the server refuses, and they are named again. */
+export const exclude = (codes: Key[], why: string, version: number, { revision, written }: Pick<Data, "revision" | "written">) =>
+  post<ExcludedList>("/api/excluded", { codes: keys(codes), why, version, revision, written });
 export const countAgain = (codes: Key[], version: number) => post<ExcludedList>("/api/excluded/back", { codes: keys(codes), version });
 /** After a refusal with `changed`: the list as it is now. */
 export const listThere = (e: ApiError): ExcludedList | undefined => (e.body as { list?: ExcludedList }).list;

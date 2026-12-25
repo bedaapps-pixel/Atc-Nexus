@@ -11,6 +11,8 @@ export const CONDITION: Record<Condition, { label: string; tone: Tone; means: st
   check: { label: "To check", tone: "unknown", means: "Something in the files does not agree. Put it right first." },
   enough: { label: "Enough", tone: "success", means: "Every open order has it in stock or gets it in time." },
 };
+/** What was written down when it was said, in a task or a notice. An older one can say that the material was excluded. */
+export const conditionSaid = (said: string) => (said in CONDITION ? CONDITION[said as Condition].label : "Excluded");
 
 export const LINE: Record<LineStatus, { label: string; tone: Tone }> = {
   data: { label: "To check", tone: "unknown" },

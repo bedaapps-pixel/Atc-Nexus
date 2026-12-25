@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
-from django.db.models import F, Func, QuerySet, TextField, Value
+from django.db.models import F, Func, Q, QuerySet, TextField, Value
 from django.db.models.functions import Concat
 
 from planning.models import Excluded
@@ -22,9 +22,19 @@ def tasks() -> QuerySet[Task]:
     """Asked by the database inside the question of a page, so it is no question of its own. The name of a material is
     `code|unit`, and that of a delivery has its transfer before it (`says.py`)."""
     keys = Excluded.objects.values(key=Concat("code", Value("|"), "uom", output_field=TextField()))
-    material = Func(F("about"), Value(r"[^|]*\|[^|]*$"), function="substring", output_field=TextField())
-    rows = Task.objects.filter(about_kind__in=(About.MATERIAL, About.DELIVERY))
-    return rows.annotate(material=material).filter(material__in=keys)
+    of_delivery = Func(F("about"), Value(r"[^|]*\|[^|]*$"), function="substring", output_field=TextField())
+    return Task.objects.annotate(material=of_delivery).filter(
+        Q(about_kind=About.MATERIAL, about__in=keys) | Q(about_kind=About.DELIVERY, material__in=keys)
+    )
+
+
+def about(kind: str, key: str) -> bool:
+    """Whether this is an excluded material, or a delivery of one."""
+    return _key(kind, key) in keys() if kind in (About.MATERIAL, About.DELIVERY) else False
+
+
+def _key(kind: str, key: str) -> tuple[str, ...]:
+    return tuple(key.rsplit("|", 1) if kind == About.MATERIAL else key.split("|")[-2:])
 
 
 def shown[T: (Turn, Notice)](rows: QuerySet[T]) -> QuerySet[T]:
@@ -45,7 +55,7 @@ def unnamed(things: Iterable[Mapping[str, Any]], excluded: Collection[Key]) -> l
         if x["kind"] not in (About.MATERIAL, About.DELIVERY):
             return False
         if "key" in x:
-            return tuple(x["key"].split("|")[-2:]) in excluded
+            return _key(x["kind"], x["key"]) in excluded
         return (x["label"] if x["kind"] == About.MATERIAL else x["label"].partition(", ")[2]) in codes
 
-    return [{k: v for k, v in x.items() if k != "key"} for x in things if not out(x)]
+    return [x for x in things if not out(x)]

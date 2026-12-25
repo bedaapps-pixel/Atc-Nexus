@@ -123,7 +123,7 @@ describe("excluding", () => {
     expect(posted("/api/excluded")).toEqual([]);
     await userEvent.type(screen.getByRole("textbox", { name: /^Why/ }), "Always there{Enter}");
     await waitFor(async () => expect(await codes()).toEqual(["BM-0170"]));
-    expect(posted("/api/excluded").map((a) => a.body)).toEqual([{ codes: [{ code: "BM-0170", uom: "PC" }], why: "Always there", version: 0 }]);
+    expect(posted("/api/excluded").map((a) => a.body)).toEqual([{ codes: [{ code: "BM-0170", uom: "PC" }], why: "Always there", version: 0, revision: 7, written: expect.any(Number) }]);
     expect(screen.queryByRole("complementary")).toBeNull();
     // Every page says that it still shows the plan of before, and then shows the new one by itself.
     await waitFor(() => expect(line()).toContain("being judged again"));
@@ -140,9 +140,27 @@ describe("excluding", () => {
     const rows = async () => [...(await screen.findByRole("columnheader", { name: EFFECT.columns.then })).closest("table")!.querySelectorAll("tbody tr")];
     const words = (await rows()).map((r) => [...r.children].map((c) => c.textContent));
     expect(words).toEqual(said.moved.slice(0, 20).map((o) => [`${o.sec || o.ref} ${o.sec ? o.ref : NO_SEC}`, expect.any(String), STATE[o.before].label, STATE[o.after].label]));
-    expect(within(await panel()).getByText(new RegExp(`^${said.moved.length} orders? of the first 6 months (becomes? Ready Now|changes? (its|their) state)`))).toBeTruthy();
+    expect(within(await panel()).getByText(new RegExp(`^${said.moved.length} orders? (becomes? Ready Now|changes? (its|their) state)`))).toBeTruthy();
     expect(posted("/api/excluded")).toEqual([]);
   });
+  it("waits while the orders cannot be named yet, and lets nobody press before", async () => {
+    serve();
+    open("/settings");
+    await search("tc-0007");
+    await userEvent.click((await tick(/TC-0007/))!);
+    await userEvent.type(screen.getByRole("textbox", { name: /^Why/ }), "Always there");
+    await screen.findByRole("columnheader", { name: EFFECT.columns.then });
+    await userEvent.click(screen.getByRole("button", { name: "Exclude 1 material" }));
+    await waitFor(async () => expect(await codes()).toEqual(["TC-0007"]));
+    // The plan is judged again now.
+    await search("bm-0170");
+    await userEvent.click((await tick(/BM-0170/))!);
+    expect(await screen.findByText(FORM.waitsFor.pending)).toBeTruthy();
+    const save = () => screen.getByRole("button", { name: "Exclude 1 material" }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+    await waitFor(() => expect(save().disabled).toBe(false), { timeout: 8000 });
+    expect(await screen.findByText(EFFECT.none)).toBeTruthy();
+  }, 15_000);
   it("keeps what was ticked while another code is searched, and shows it", async () => {
     serve();
     open("/settings");

@@ -628,6 +628,41 @@ def test_t086_new_files_start_without_and_ask_to_confirm_again(c):
     assert [(x["decision"], x["again"], x["version"]) for x in listed(c)] == [("look", False, 0)]
 
 
+@django
+@pytest.mark.parametrize("undone", [False, True])
+def test_t086_r042_what_nobody_saw_when_the_pair_was_decided_is_offered_again(c, undone):
+    """RM-02 is excluded when the pair is confirmed, or undone. Nothing of it is lost by that, and nothing decided."""
+    lines = [order_row(MO, date(2026, 12, 9), 10), order_row(None, None, 5, code="RM-02"),
+             order_row(PCON, date(2026, 12, 7), 6), order_row(None, None, 3, code="RM-02")]  # fmt: skip
+    publish(c, two(orders=lines))
+    approve(c, 4, 2)
+    lines.append(order_row("P/MO/00000", date(2026, 12, 2), 1, so="S-0"))
+    if not undone:
+        publish(c, two(orders=lines))
+    exclude(c, ("RM-02", "KG"))
+    if undone:
+        ask(c, "undo")
+        judge()
+    else:
+        approve(c, 4)
+    assert not Deduction.objects.filter(batch=Site.objects.get().active, qty=2).exists()
+    assert "RM-02" not in str(get(c, "pairs/{}/{}".format(*listed(c)[0]["pair"])))
+    back(c, ("RM-02", "KG"))
+    if not undone:
+        assert [x["code"] for x in get(c, "pairs/{}/{}".format(*listed(c)[0]["pair"]))["still"]] == ["RM-01", "RM-02"]
+        ask(c, "undo")
+        judge()
+    x = listed(c)[0]
+    before = get(c, "pairs/{}/{}".format(*x["pair"]))["before"]
+    assert x["again"] and [(o["code"], o["qty"]) for o in before["off"]] == [("RM-01", 4), ("RM-02", 2)]
+    approve(c, off=before["put"]["off"])
+    assert sorted(t.qty for t in deductions.told(Site.objects.get().active)) == [2, 4]
+    # Undone by somebody who sees all of it, nothing is offered again.
+    ask(c, "undo")
+    judge()
+    assert [(x["decision"], x["again"]) for x in listed(c)] == [("look", False)]
+
+
 M6, M7, P8 = "P/MO/00106", "P/MO/00107", "P/PCON/00108"
 
 

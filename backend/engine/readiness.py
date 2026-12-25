@@ -22,7 +22,7 @@ def judge(
     for pool in pools.values():
         if disagree(pool) and pool.stock and pool.control is not None:
             said = f"deliveries {plain(pool.received)}, stock report {plain(pool.control)}"
-            findings.append(Finding("incoming_differs", "stock", pool.stock.row, "", pool.code, said, pool.excluded))
+            findings.append(Finding("incoming_differs", "stock", pool.stock.row, "", pool.code, said, pool.uom))
         for need in pool.needs:
             need.status, need.reason = judge_line(pool, need)
     children = linked(orders)

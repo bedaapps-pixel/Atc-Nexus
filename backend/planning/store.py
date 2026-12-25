@@ -104,7 +104,7 @@ def save(batch: Batch, plan: Plan, stock: Iterable[Stock], excluded: frozenset[t
     bulk.copy(
         Finding,
         (
-            (batch.pk, n, str(f.kind), f.role, f.row, f.ref, f.code, f.detail, f.excluded)
+            (batch.pk, n, str(f.kind), f.role, f.row, f.ref, f.code, f.detail, f.uom, f.excluded)
             for n, f in enumerate(plan.findings, start=1)
         ),
     )

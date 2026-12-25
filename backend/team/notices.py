@@ -29,7 +29,7 @@ TAKEN = "taken"  # to whoever had it: `to`, the number of whoever has it now
 SAID = "said"  # to whoever has it and whoever gave it: `words`
 DONE = "done"  # the same
 RIGHTS = "rights"  # to whose they are: `role`, `given`
-PLAN = "plan"  # `did`, `cutoff`, `tasks`, `things`, `more`
+PLAN = "plan"  # `did`, `cutoff`, `things`: all that changed for this person, each with how many tasks speak of it
 
 
 def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:

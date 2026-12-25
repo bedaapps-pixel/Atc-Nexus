@@ -137,7 +137,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (is("reads")) return leftOut.refuse("not_allowed");
       if (path === "/api/excluded/find") return leftOut.find(ask.get("text") ?? "", ask.get("category") ?? "");
       const codes = body.codes as Key[];
-      if (path === "/api/excluded/look") return leftOut.look(codes);
+      if (path === "/api/excluded/look") return due === null ? leftOut.look(codes) : refuse("steps_pending");
       if (is("another") && !refused) {
         refused = true;
         leftOut.byAnother({ code: "GN-0080", uom: "M", why: "Always in the store", by: "Omar Planner", at: `${TODAY}T09:00:00Z` });

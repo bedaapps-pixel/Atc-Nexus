@@ -62,7 +62,7 @@ export class LeftOut {
     const after = new Map(rows(new Set([...now, ...codes.map((c) => c.code)])).map((r) => [r.n, r]));
     const held = before.filter((r) => r.held.some((h) => codes.some((c) => c.code === h.material)));
     const moved = before.map(({ n, ref, sec, start, status }): Moved => ({ n, ref, sec, start, before: status, after: after.get(n)!.status })).filter((r) => r.before !== r.after);
-    return [200, { held: held.length, freed: held.filter((r) => !after.get(r.n)!.held.length).length, moved, months: MONTHS } satisfies Look];
+    return [200, { held: held.length, freed: held.filter((r) => !after.get(r.n)!.held.length).length, moved } satisfies Look];
   }
 
   /** Somebody else, in another window. */
