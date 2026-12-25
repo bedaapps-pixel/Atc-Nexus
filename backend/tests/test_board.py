@@ -219,6 +219,11 @@ def test_t129_ready_now_in_the_plans_that_are_kept(c, clock):
     Batch.objects.filter(pk=first.pk).update(judged=CANNOT)
     said = asked(c, "overview/board", months=1)
     assert ([p["cutoff"][-2:] for p in said["plans"]], said["pending"]) == (["17", "18"], False)
+    # Nor is anything held against the plan in use when it is that one: the last plan here is always the one in use.
+    Batch.objects.filter(pk=last.pk).update(judged=CANNOT)
+    Batch.objects.filter(pk=first.pk).update(judged=0)
+    said = asked(c, "overview/board", months=1)
+    assert (said["plans"], said["pending"]) == ([], False)
     Site.objects.update(exclusions=0)
     Batch.objects.update(judged=0)
     # The one before it is taken into use again: what came after it is not shown as its past.

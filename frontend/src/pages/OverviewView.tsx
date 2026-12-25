@@ -50,7 +50,8 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const { data, error, busy, again, waits } = answer;
   // The figures come first; what the drawing is made of comes beside them.
   const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
-  useWhileSeen(() => { if (!drawn.busy) drawn.again(); }, drawn.data?.pending ? 30_000 : null);
+  // Older plans are still judged. What is in sight stays, also when nobody answers, until all of them are there.
+  useWhileSeen(() => void readBoard(plan.revision, months).then((b) => { if (!b.pending) drawn.again(); }, () => undefined), drawn.data?.pending ? 30_000 : null);
   const summary = useMorning(plan.revision, onStop);
 
   const inGroup = among(group);

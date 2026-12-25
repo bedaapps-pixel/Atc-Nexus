@@ -129,6 +129,14 @@ def test_d040_an_older_plan_that_is_judged_again_is_so_on_the_line_of_the_plans(
     after = said(ask(c, path))
     once.forget()
     assert after == said(ask(c, path)) != before
+    # One that cannot be judged with a new list is not written again: nobody waits for it any longer.
+    Site.objects.update(exclusions=1)
+    Batch.objects.exclude(pk=older.pk).update(judged=1)
+    Order.objects.update(left_out=0)
+    waits = said(ask(c, path))
+    Batch.objects.filter(pk=older.pk).update(judged=CANNOT)
+    never = said(ask(c, path))
+    assert [(len(x["plans"]), x["pending"]) for x in (waits, never)] == [(1, True), (1, False)]
 
 
 @pytest.mark.parametrize("now", [{"judged": 0}, {"judged": CANNOT}])
