@@ -4,7 +4,7 @@ import { toBuy, type ActionRow, type Affecting, type HoldReview, type Totals } f
 import { keyOf } from "../api/materials";
 import { to } from "../addresses";
 import { useAnswer } from "../hooks";
-import { Code, CopyText, To } from "../parts";
+import { Code, CopyText, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, MATERIALS, ORDERS } from "../words";
 import { ACTIONS } from "../words/actions";
@@ -86,7 +86,7 @@ export function BuyPanel({ material: m, rows, part, plan, months, onStop, onClos
               <p>No delivery of it is open.</p>
             )}
             <p>It touches {format.count(check.orders.length, ORDERS)}:</p>
-            <ul className="nx-serves">{check.orders.map((o) => <li key={o.n}><To href={to.order(o.ref, months)} or={o.ref}>{o.ref}</To><span className="hd-end">{format.date(o.start)}</span></li>)}</ul>
+            <ul className="nx-serves">{check.orders.map((o) => <li key={o.n}><ToOrder of={o} months={months} /><span className="hd-end">{format.date(o.start)}</span></li>)}</ul>
           </Part>
         )}
         {purchase && (

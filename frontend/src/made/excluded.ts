@@ -61,8 +61,8 @@ export const excludedAnswers = {
         "alone": "",
         "parentN": null,
         "held": [
-          {"key": "data:incoming_differs:CORE-1|KG", "kind": "check", "cause": "incoming_differs", "material": "CORE-1", "name": "Test wire", "supplier": "", "qty": null, "uom": "KG", "due": null, "days": null},
-          {"key": "supplier:Test Vendor", "kind": "confirm", "cause": "", "material": "CORE-1", "name": "Test wire", "supplier": "Test Vendor", "qty": 1, "uom": "KG", "due": "2026-11-20", "days": 11},
+          {"key": "data:incoming_differs:CORE-1|KG", "kind": "check", "cause": "incoming_differs", "row": 5, "material": "CORE-1", "name": "Test wire", "supplier": "", "qty": null, "uom": "KG", "due": null, "days": null},
+          {"key": "supplier:Test Vendor", "kind": "confirm", "cause": "", "row": 5, "material": "CORE-1", "name": "Test wire", "supplier": "Test Vendor", "qty": 1, "uom": "KG", "due": "2026-11-20", "days": 11},
         ],
         "note": null,
       },
@@ -90,7 +90,7 @@ export const excludedAnswers = {
         "alone": "",
         "parentN": null,
         "held": [
-          {"key": "data:line_unread:P/MO/00004", "kind": "check", "cause": "line_unread", "material": "", "name": "", "supplier": "", "qty": null, "uom": "", "due": null, "days": null},
+          {"key": "data:line_unread:P/MO/00004", "kind": "check", "cause": "line_unread", "row": null, "material": "", "name": "", "supplier": "", "qty": null, "uom": "", "due": null, "days": null},
         ],
         "note": null,
       },
@@ -102,8 +102,8 @@ export const excludedAnswers = {
     "order": {"n": 2, "ref": "P/MO/00001", "start": "2026-12-07", "passed": null, "old": false, "product": "[FG-X] Test assembly", "sec": "TEST-01", "secFrom": "direct", "group": "TX", "qty": 1, "uom": "PC", "state": "Confirmed", "soLine": "S-A", "status": "ready", "unconfirmed": false, "why": "", "leftOut": 1, "ready": "2026-12-01", "lateDays": 0, "alone": ""},
     "todo": [],
     "lines": [
-      {"code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 5, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
-      {"code": "FB-1700", "name": "Test wire", "uom": "PC", "via": "", "need": 8, "stock": 3, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": true, "check": null},
+      {"row": 2, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 5, "stock": 5, "overdue": 0, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": false, "check": null},
+      {"row": 3, "code": "FB-1700", "name": "Test wire", "uom": "PC", "via": "", "need": 8, "stock": 3, "overdue": 5, "dated": 0, "late": 0, "missing": 0, "last": null, "noDay": false, "holds": false, "excluded": true, "check": null},
     ],
     "noStart": [],
     "parts": [],
@@ -198,7 +198,7 @@ export const excludedAnswers = {
         "excluded": false,
         "passed": false,
         "check": {"deliveries": 1, "stockReport": 0},
-        "serves": [{"ref": "P/MO/00002", "qty": 1, "waits": true}],
+        "serves": [{"ref": "P/MO/00002", "sec": "TEST-01", "qty": 1, "waits": true}],
       },
       {
         "transfer": "IN/1",
@@ -218,10 +218,10 @@ export const excludedAnswers = {
         "excluded": true,
         "passed": false,
         "check": null,
-        "serves": [{"ref": "P/MO/00001", "qty": 5, "waits": false}, {"ref": "P/MO/00002", "qty": 1, "waits": false}],
+        "serves": [{"ref": "P/MO/00001", "sec": "TEST-01", "qty": 5, "waits": false}, {"ref": "P/MO/00002", "sec": "TEST-01", "qty": 1, "waits": false}],
       },
     ],
-    "orders": [{"n": 4, "ref": "P/MO/00002", "start": "2026-12-08", "through": false, "also": [{"key": "data:incoming_differs:CORE-1|KG", "name": "CORE-1"}]}],
+    "orders": [{"n": 4, "ref": "P/MO/00002", "sec": "TEST-01", "start": "2026-12-08", "through": false, "also": [{"key": "data:incoming_differs:CORE-1|KG", "name": "CORE-1"}]}],
   },
   "refusals": {
     "changed": {

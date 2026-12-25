@@ -106,6 +106,7 @@ def test_t053_page_41_a_row_says_everything():
                 "key": VENDOR,
                 "kind": "advance",
                 "cause": "",
+                "row": n["P/MO/00002"],
                 "material": "RM-01",
                 "name": "Test wire",
                 "supplier": "Test Vendor",
@@ -214,7 +215,7 @@ def test_a18_c11_an_order_without_components_is_a_data_issue_once_and_a_draft_is
     [held] = row["held"]
     # Nothing is made up: no material, no quantity and no day, and not 0.
     assert held == {
-        "key": "data:no_components:P/MO/1", "kind": "check", "cause": "no_components",
+        "key": "data:no_components:P/MO/1", "kind": "check", "cause": "no_components", "row": None,
         "material": "", "name": "", "supplier": "", "qty": None, "uom": "", "due": None, "days": None,
     }  # fmt: skip
 

@@ -70,8 +70,8 @@ describe("the made-up answers of a move and of a search are made as the real one
     refused: [handsAnswers.refused, hands.from(first.n, first.givers[0]!.n, `${first.code}|${first.uom}`, "999999999", 1)[1]],
     found: [Object.values(foundAnswers), ["26", "a", "i", "p"].map((q) => found(plant, stock, q, 1))],
   } as const;
-  /** Before or after, of whichever order: it is told in one way. */
-  const stands = (said: string[]) => [...new Set(said.map((at) => at.replace(/^\.(order|starts|others|receiver|giver)\b/, ".change").replace(/\.(before|after)\b/, ".stand")))].sort();
+  /** Before or after, of whichever order: it is told in one way, and so is whether an order has a SEC item. */
+  const stands = (said: string[]) => [...new Set(said.map((at) => at.replace(".takes.givers.sec", ".takes.sec").replace(/^\.(order|starts|others|receiver|giver)\b/, ".change").replace(/\.(before|after)\b/, ".stand")))].sort();
   const known = new Set(stands(lines([...Object.values(handsAnswers.letGo), ...Object.values(handsAnswers.from)])));
   const fields = (value: unknown) => stands([...told(value).keys()].map((at) => at.replace(/\(\w+\)/, "")));
   it.each(Object.keys(pairs) as (keyof typeof pairs)[])("%s", (name) => {

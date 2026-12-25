@@ -28,7 +28,7 @@ from engine.steps import Step
 from . import deductions, steps
 from .deductions import DUE, OFF, Both, Lines, Two, pairs_of, rows_of
 from .excel import Column, about, handed, workbook
-from .hands import MORE, in_turn, sheet
+from .hands import MORE, in_turn, secs_of, sheet
 from .models import Batch, Deduction, Material, Need, Pair, Site
 from .search import wanted
 from .store import number
@@ -131,6 +131,7 @@ def detail(batch: Batch, x: Both) -> dict[str, Any]:
     return {
         **said,
         "starts": starts,
+        "secs": {"order": x.order.sec, "reservation": x.reservation.sec},
         "reduces": {side: [_couple(c, names) for c in some] for side, some in couples.items()},
         "off": [
             deductions.shown(t) | {"code": t.code, "uom": t.uom, "name": names[t.code, t.uom]}
@@ -300,7 +301,7 @@ def what_changes(batch: Batch, x: Both, off: Collection[Off], materials: Collect
             }
             for p, q in zip(now, then, strict=True)
         ],
-        "orders": in_turn(a.changes),
+        "orders": in_turn(a.changes, secs_of(batch)),
         "ready": sum(1 for c in others if c.before.waits and c.after.step is Step.READY),
         "worse": sum(1 for c in others if _worse(c)),
     }

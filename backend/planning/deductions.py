@@ -166,7 +166,7 @@ class Both:
 
 def pairs_of(batch: Batch, two: Two | None = None) -> list[Both]:
     """In the order of the list; or the one with these rows."""
-    orders = Order.objects.filter(batch=batch).order_by("n").only("ref", "start", "product", "so_line", "qty")
+    orders = Order.objects.filter(batch=batch).order_by("n").only("ref", "sec", "start", "product", "so_line", "qty")
     if two:
         orders = orders.filter(n__in=two)
     kept = {(p.order_ref, p.reservation_ref): p for p in Pair.objects.filter(batch=batch).select_related("by")}

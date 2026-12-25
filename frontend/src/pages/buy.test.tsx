@@ -1,5 +1,5 @@
 /** Procurement, By Material: the same rows under their material, and what has to be done about one (T063). */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -118,7 +118,22 @@ describe("the panel of a material", () => {
     expect(await navigator.clipboard.readText()).toBe("HELD  Test wire\nQuantity: 9 KG\nDeliver by 19 Dec 2026");
     expect(part.textContent).toContain("7 KG is on quality hold. Ask quality before it is bought.");
     const [, row] = within(part).getAllByRole("row");
-    expect(row!.textContent).toMatch(/P\/MO\/00003.*20 Dec 2026.*9.*BUY/);
+    expect(row!.textContent).toMatch(/^TEST-01 P\/MO\/00003.*20 Dec 2026.*9.*BUY/);
+  });
+  it("p18: names an order by its SEC item, its number small under it, and one without says so", async () => {
+    const names = (of: Element) => [...of.querySelectorAll(".nx-mo")].map((n) => [n.querySelector("strong")!.textContent, n.querySelector("small")!.textContent]);
+    const { orders } = answers.toBuy["BUY|KG"];
+    const want = (o: { ref: string; sec: string }) => (o.sec ? [o.sec, o.ref] : [o.ref, "No SEC item"]);
+    serve(answers.buying as unknown as Buying, answers.toBuy["BUY|KG"]);
+    open("/procurement?view=material&open=BUY|KG");
+    const part = await section(/^Purchase required$/);
+    await within(part).findByRole("table");
+    expect(names(part)).toEqual(orders.map(want));
+    expect(orders.map((o) => !!o.sec).sort()).toEqual([false, true]);
+    cleanup();
+    open("/procurement?view=material&open=DIFFER|KG");
+    const { check } = (answers.buying as unknown as Buying).actions.find((a) => a.code === "DIFFER" && a.check)!;
+    expect(names(await section(/^Verify Supply$/))).toEqual(check!.orders.map(want));
   });
 
   // That the quantity is the one of Material Explorer is held by the tests of the server, over whole plans.

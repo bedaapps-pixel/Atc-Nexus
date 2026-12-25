@@ -46,7 +46,7 @@ describe("on the answers of the server", () => {
   const table = (name: RegExp | string) => screen.findByRole("table", { name });
   /** The two sides of an order: now, and after it. */
   const sides = (of: HTMLElement, ref: string) => {
-    const body = [...of.querySelectorAll("tbody")].find((b) => b.querySelector("th")!.textContent.startsWith(ref))!;
+    const body = [...of.querySelectorAll("tbody")].find((b) => b.querySelector("th")!.textContent.includes(ref))!;
     return [...body.querySelectorAll("td")].map((c) => c.textContent);
   };
 
@@ -72,7 +72,7 @@ describe("on the answers of the server", () => {
     const [, self] = sides(await table(HANDS.self), "P/MO/1");
     expect(self).toContain("Buy: 5 KG of RM-01");
     // The one that could start opens; the order itself is the one that is open.
-    await userEvent.click(within(starts).getByRole("button", { name: "P/MO/2" }));
+    await userEvent.click(within(starts).getByRole("button", { name: "TEST-01 P/MO/2" }));
     expect(followed).toEqual(["P/MO/2"]);
     expect(within(await table(HANDS.self)).queryByRole("button")).toBeNull();
     // Nobody has what it lacks itself.
@@ -83,12 +83,21 @@ describe("on the answers of the server", () => {
     show("P/MO/2");
     const both = await table("10 KG of RM-01 from P/MO/1 to P/MO/2");
     const heads = [...both.querySelectorAll("tbody th")].map((h) => h.textContent);
-    expect(heads[0]).toMatch(/^P\/MO\/2 receives, starts 9 Dec 2026$/);
-    expect(heads[1]).toMatch(/^P\/MO\/1 gives, starts 5 Dec 2026$/);
+    expect(heads[0]).toMatch(/^TEST-01 P\/MO\/2 receives, starts 9 Dec 2026$/);
+    expect(heads[1]).toMatch(/^P\/MO\/1 No SEC item gives, starts 5 Dec 2026$/);
     expect(heads).toHaveLength(2 + FROM["P/MO/2"]!.others.length);
     expect(sides(both, "P/MO/2")[1]).toBe(STATE.ready.label);
     expect(asked.at(-1)).toContain("qty=10");
     expect(document.body.textContent).not.toMatch(/\bsteps?\b|undefined|null|NaN/i);
+  });
+
+  it("p18: names every order by its SEC item, with its number small under it, and one without says so", async () => {
+    show("P/MO/2");
+    const both = await table("10 KG of RM-01 from P/MO/1 to P/MO/2");
+    const names = (of: Element) => [...of.querySelectorAll(".nx-mo")].map((n) => [n.querySelector("strong")!.textContent, n.querySelector("small")!.textContent]);
+    expect(names(both).slice(0, 2)).toEqual([["TEST-01", "P/MO/2"], ["P/MO/1", "No SEC item"]]);
+    // The one that could give, above what is compared with it.
+    expect(names(both.closest(".nx-giver")!)[0]).toEqual(["P/MO/1", "No SEC item"]);
   });
 
   it("asks again with the quantity that is typed, and only on a press", async () => {
@@ -169,7 +178,7 @@ describe("in the panel of an order", () => {
   it("leads to the other order, and back to the part that was open", async () => {
     const { ref, giver } = await some();
     const router = open(`${to.order(ref)}&part=hands`);
-    await userEvent.click((await screen.findAllByRole("button", { name: giver }))[0]!);
+    await userEvent.click((await screen.findAllByRole("button", { name: new RegExp(`${giver}( No SEC item)?$`) }))[0]!);
     await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("open")).toBe(giver));
     await router.navigate(-1);
     expect(await screen.findByRole("heading", { name: HANDS.takes })).toBeTruthy();

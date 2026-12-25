@@ -145,7 +145,7 @@ def _held(batch: Batch, orders: Collection[int]) -> dict[int, list[dict[str, Any
     line = Need.objects.filter(batch=batch, n=OuterRef("need_n")).values("status")
     waits = Wait.objects.filter(batch=batch, order_n__in=orders).annotate(line=Subquery(line))
     rows = waits.values_list(
-        "order_n", "n", "kind", "key", "material_n", "receipt_n", "supplier", "qty", "line", named=True
+        "order_n", "n", "kind", "key", "material_n", "receipt_n", "supplier", "qty", "line", "need_n", named=True
     )
     for w in sorted(rows, key=lambda w: turn(w.kind, w.line, w.n)):
         m, r = materials.get(w.material_n), receipts.get(w.receipt_n)
@@ -154,6 +154,7 @@ def _held(batch: Batch, orders: Collection[int]) -> dict[int, list[dict[str, Any
                 "key": w.key,
                 "kind": w.kind,
                 "cause": cause(w.key),
+                "row": w.need_n,  # of the component in the file (C4). None: it is about an order
                 "material": m.code if m else "",
                 "name": m.name if m else "",
                 "supplier": w.supplier,

@@ -30,6 +30,12 @@ export interface Batch {
   inUse: boolean;
   problems: string[];
   summary: Summary;
+  /**
+   * Of the upload that waits: whether the person uploaded it. A preview belongs to them (p5): the others hear whose files
+   * wait and until when, `summary` is empty then, and they cannot publish or drop it. Left out: the version before this
+   * one answered, and it knew no such thing.
+   */
+  mine?: boolean;
   /** Only of the upload that waits. */
   files?: { role: string; name: string; rows: number | null; kept: boolean }[];
   /** Its day is earlier than that of the plan in use: why it cannot be published, and what to do. */
@@ -74,12 +80,14 @@ export interface Finding {
 /** A browser does not send a file that was saved again after it was chosen, and says no more than that it failed. */
 export const canBeRead = (f: File) => f.slice(0, 1).arrayBuffer().then(() => true, () => false);
 
-export async function upload(files: File[], cutoff: string): Promise<void> {
+/** `instead`: the upload that the page shows, whose place these files take. */
+export async function upload(files: File[], cutoff: string, instead?: number): Promise<void> {
   for (const f of files) {
     if (!(await canBeRead(f))) throw new ApiError("changed", `${f.name} was saved again after you chose it. Choose it once more.`);
   }
   const form = new FormData();
   form.set("cutoff", cutoff);
+  form.set("instead", String(instead ?? ""));
   for (const f of files) form.append("files", f);
   await send("/api/uploads", form);
 }

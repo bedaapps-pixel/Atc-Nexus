@@ -6,7 +6,7 @@ page and the Excel file say the same."""
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
@@ -318,8 +318,7 @@ def _to_review(batch: Batch, months: int, skip: int) -> list[dict[str, Any]]:
 def _to_verify(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]]:
     """Both totals and what they are made of. Neither buying nor an earlier day is advised for it (C43, R033)."""
     touched = {a.material_n: a for key, a in found.items() if key.startswith(DIFFERS) and a.own}
-    refs = Order.objects.filter(batch=batch, n__in={n for a in touched.values() for n in a.own})
-    refs = dict(refs.values_list("n", "ref"))
+    named = _named(batch, {n for a in touched.values() for n in a.own})
     lots: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for r in Receipt.objects.filter(batch=batch, counted=True, material_n__in=touched).order_by("scheduled", "n"):
         lots[r.material_n].append(
@@ -335,12 +334,17 @@ def _to_verify(batch: Batch, found: Mapping[str, Answer]) -> list[dict[str, Any]
                 "check": {
                     **_figures(m),
                     "difference": number(m.received - m.control),
-                    "orders": [{"n": n, "ref": refs[n], "start": start} for start, n in orders],
+                    "orders": [{"n": n, **named[n], "start": start} for start, n in orders],
                     "receipts": lots[m.n],
                 }
             }
         )
     return out
+
+
+def _named(batch: Batch, orders: Collection[int]) -> dict[int, dict[str, str]]:
+    """By its row, what an order is called in a list: its SEC item, blank where it has none, and its number (p18)."""
+    return {o.pop("n"): o for o in Order.objects.filter(batch=batch, n__in=orders).values("n", "ref", "sec")}
 
 
 def materials(batch: Batch, months: int, rows: Iterable[Mapping[str, Any]], skip: int = 0) -> list[dict[str, Any]]:
@@ -456,28 +460,27 @@ def _serves(
     needs = Need.objects.filter(batch=batch, n__in={need for _, need, _ in given})
     order_of = {n: (place, order) for n, order, place in needs.values_list("n", "order_n", "place")}
     named = Order.objects.filter(batch=batch, n__in={order for _, order in order_of.values()})
-    orders = {n: (ref, start) for n, ref, start in named.values_list("n", "ref", "start")}
+    orders = {o.pop("n"): o for o in named.values("n", "ref", "sec", "start")}
     inside = set(in_period(batch, months, skip).filter(n__in=orders).values_list("n", flat=True))
     out: dict[int, dict[int, dict[str, Any]]] = defaultdict(dict)
     for lot, need, qty in sorted(given, key=lambda x: order_of[x[1]][0]):
         order, waits = order_of[need][1], (lot, need) in late
         if order not in inside and not waits:
             continue
-        ref, start = orders[order]
-        x = out[lot].setdefault(order, {"ref": ref, "start": start, "qty": ZERO, "waits": waits})
+        x = out[lot].setdefault(order, {**orders[order], "qty": ZERO, "waits": waits})
         x["qty"] += qty  # an order can ask for one material in two lines
     return {lot: list(x.values()) for lot, x in out.items()}
 
 
 def _out(x: dict[str, Any]) -> dict[str, Any]:
-    serves = [{"ref": s["ref"], "qty": number(s["qty"]), "waits": s["waits"]} for s in x["serves"]]
+    serves = [{"ref": s["ref"], "sec": s["sec"], "qty": number(s["qty"]), "waits": s["waits"]} for s in x["serves"]]
     return x | {"open": number(x["open"]), "needed": number(x["needed"]), "serves": serves}
 
 
 def _waiting(batch: Batch, a: Answer, materials: Mapping[int, Line]) -> list[dict[str, Any]]:
     """The orders that wait for this answer, the earliest start first, and what else holds each of them."""
     order_ns = list(a.orders)
-    refs = dict(Order.objects.filter(batch=batch, n__in=order_ns).values_list("n", "ref"))
+    named = _named(batch, order_ns)
     also: dict[int, dict[str, str]] = defaultdict(dict)
     others = Wait.objects.filter(batch=batch, order_n__in=order_ns).exclude(key=a.key).order_by("n")
     parts = set(others.filter(material_n=None).values_list("via_n", flat=True))
@@ -489,7 +492,7 @@ def _waiting(batch: Batch, a: Answer, materials: Mapping[int, Line]) -> list[dic
     return [
         {
             "n": n,
-            "ref": refs[n],
+            **named[n],
             "start": start,
             "through": n not in a.own,
             "also": [{"key": key, "name": name} for key, name in also[n].items()],

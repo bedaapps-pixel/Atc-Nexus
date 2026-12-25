@@ -27,6 +27,8 @@ export const IDLE = {
   means: "In stock, and no open order asks for it. In no total and in no other view.",
   none: "Everything in stock is asked for",
 };
+/** Of a delivery whose day has passed: it is not late, since nothing of it is still to come (C24, p14). */
+export const NOTHING_OPEN = "Nothing of it is open";
 /** At the foot of the list. */
 export const PRESS = "Press a figure to see what makes it.";
 export const LATE = "of it on late deliveries without a new date";

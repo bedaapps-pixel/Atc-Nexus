@@ -165,8 +165,32 @@ describe("the panel", () => {
     expect(within(first).getByText("Due 20 Nov 2026, 11 days late")).toBeTruthy();
     expect(within(first).getByText("Transfer IN/1, row 2 of the transfers")).toBeTruthy();
     await userEvent.click(within(first).getByText(/Goes to 2 orders/));
-    expect(within(first).getAllByRole("listitem").map((l) => l.querySelector(".hd-row")!.textContent)).toEqual(["P/MO/0000120 KG", "P/MO/0000220 KG"]);
+    expect(within(first).getAllByRole("listitem").map((l) => l.querySelector(".hd-row")!.textContent)).toEqual(["TEST-01 P/MO/0000120 KG", "TEST-01 P/MO/0000220 KG"]);
     for (const d of detail) for (const r of d.receipts) expect(r.orders.reduce((a, o) => a + o.qty, 0), `${d.code} ${r.ref}`).toBeCloseTo(r.used, 6);
+  });
+  it("C4, p18: every need has its SEC item first, its number under it and its row in the file, in the table and behind a figure", async () => {
+    const [need] = detail.find((d) => d.code === "RM-01")!.needs;
+    open("/materials?view=all&open=RM-01|KG&part=demand:2026-12-01");
+    const [first] = within(within(await section(/^Orders that need it/)).getByRole("table")).getAllByRole("row").slice(1);
+    const cell = first!.querySelector("th, td")!;
+    expect([cell.querySelector("strong")!.textContent, ...[...cell.querySelectorAll("small")].map((s) => s.textContent)]).toEqual([need!.sec, need!.order, `row ${need!.n}`]);
+    expect(within(cell as HTMLElement).getByTitle(`Row ${need!.n} of the manufacturing orders`)).toBeTruthy();
+    const [behind] = within(await section(/^Demand in/)).getAllByRole("listitem");
+    expect(behind!.textContent).toBe(`${need!.sec} ${need!.order}30 KGStarts 9 Oct 2026. Row ${need!.n} of the manufacturing orders`);
+  });
+  it("p14: a delivery of 0 whose day has passed stays among its deliveries, and nobody is asked about it", async () => {
+    const known = book();
+    vi.stubGlobal("fetch", async (url: string) => {
+      const said = await known(url);
+      if (!/materials\/\d/.test(url)) return said;
+      const m = (await said.json()) as (typeof detail)[number];
+      return Response.json({ ...m, receipts: [{ ...m.receipts[0]!, qty: 0, used: 0, overdue: false, daysOverdue: null, usable: null, serves: 0, orders: [] }] });
+    });
+    open("/materials?view=all&open=RM-01|KG");
+    const line = within(await section(/^Deliveries \(1\)$/)).getByRole("listitem");
+    expect(line.textContent).toContain("Nothing of it is open. It was due 20 Nov 2026");
+    expect(line.textContent).not.toMatch(/late|Unconfirmed|usable/);
+    expect((await panel()).textContent).not.toMatch(/for a new date of/);
   });
   it("T072: tells the first start that is affected, and never says “No new date” (C24)", async () => {
     open("/materials?view=all&open=RM-01|KG");

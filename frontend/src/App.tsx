@@ -215,12 +215,12 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
     if (upload?.state === "ready") worked.current = upload.id;
     if (!old || !user.mayPublish) return;
     if (upload && upload.id !== old.id && upload.uploadedBy !== user.fullName) toast(`${upload.uploadedBy} uploaded other files. They took the place of the ones before.`);
-    if (upload?.state === "ready" && old.state !== "ready" && !again && pathname !== to.data()) toast("The new files are worked out. See them on the page Data, then publish.");
+    if (upload?.state === "ready" && upload.mine !== false && old.state !== "ready" && !again && pathname !== to.data()) toast("The new files are worked out. See them on the page Data, then publish.");
     if (upload?.state === "refused" && old.state !== "refused" && pathname !== to.data()) toast("The new files were not taken. The page Data says why.");
-    if (!upload && old.state === "ready" && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
+    if (!upload && old.state === "ready" && old.mine !== false && old.until && new Date(old.until) <= new Date()) toast("The upload waited an hour and was dropped. Upload the files again.");
   }, [upload, user, pathname, toast]);
 
-  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && user.mayPublish ? 1 : undefined }));
+  const items = pages.map(({ href, label, icon }) => ({ href, label, icon, current: pathname.startsWith(href), count: href === "/data" && upload?.state === "ready" && upload.mine !== false && user.mayPublish ? 1 : undefined }));
   const title = items.find((i) => i.current)?.label ?? "Nexus";
   useEffect(() => {
     document.title = title === "Nexus" ? title : `${title} · Nexus`;

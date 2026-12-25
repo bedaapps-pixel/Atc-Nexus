@@ -108,7 +108,7 @@ export interface Totals {
   stockReport: number;
   /** The deliveries minus the stock report. */
   difference: number;
-  orders: { n: number; ref: string; start: string }[];
+  orders: { n: number; ref: string; sec: string; start: string }[];
   receipts: { transfer: string; po: string; row: number; open: number; due: string }[];
 }
 export interface Counted {
@@ -162,12 +162,14 @@ export interface Delivery {
   /** Why it stands under `other` although it comes too late. */
   check: Two | null;
   /** The orders it goes to, in their turn. `waits`: it comes too late for this one, or nobody knows when. */
-  serves: { ref: string; qty: number; waits: boolean }[];
+  serves: { ref: string; sec: string; qty: number; waits: boolean }[];
 }
 /** An order that waits, and what else holds it. */
 export interface Waiting {
   n: number;
   ref: string;
+  /** Empty: it has none. */
+  sec: string;
   start: string | null;
   /** It waits only with a component of a part that is made for it. */
   through: boolean;

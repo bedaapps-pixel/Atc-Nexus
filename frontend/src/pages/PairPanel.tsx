@@ -6,7 +6,7 @@ import type { ApiError } from "../api/call";
 import type { Data } from "../api/data";
 import { PROOF_MOST, approve, both, look, pair, pairThere, undo, type Couple, type Figures, type Off, type PairDetail, type PairLook, type Side, type Two } from "../api/pairs";
 import { useAct, useAnswer } from "../hooks";
-import { Excluded, To } from "../parts";
+import { Excluded, To, ToOrder } from "../parts";
 import { exactly, inList, quantity } from "../quantity";
 import { DONE, LOOK, OTHERS, PANEL, UNDO } from "../words/data";
 import { Changes } from "./OrderHands";
@@ -60,20 +60,26 @@ export function PairPanel({ two, plan, mayPublish, onStop, onDecided, onClose }:
     if (p.decision === "off" && !(await confirm({ title: UNDO.title(p.order, p.reservation), body: UNDO.body, confirm: UNDO.button }))) return;
     decide(() => undo(of), p.decision === "off" ? DONE.undo : DONE.again);
   };
-  const names = <><To href={to.order(p.order)} or={p.order}>{p.order}</To> and <To href={to.order(p.reservation)} or={p.reservation}>{p.reservation}</To></>;
   return (
     <SidePanel title={PANEL.title(p.soLine)} sub={p.product} onClose={onClose} panelKey={p.soLine}>
       {dialog}
       <div className="nx-gap">
         <div ref={now} tabIndex={-1} className="nx-lines">
+          <ul className="hd-lines">
+            {(["order", "reservation"] as const).map((side) => (
+              <li key={side} className="nx-ends">
+                <ToOrder of={{ ref: p[side], sec: p.secs[side] }} />
+                <span>{p.starts[side] ? `Starts ${format.date(p.starts[side])}` : "No start date"}</span>
+              </li>
+            ))}
+          </ul>
           <p>
-            {names}{" "}
             {p.decision === "off" ? (p.still.length ? PANEL.inPart : PANEL.once)
-              : p.decision === "both" ? <>are two real needs. {PANEL.both}</>
-              : !p.same ? <>stand on one sales line. {PANEL.none}</>
+              : p.decision === "both" ? PANEL.both
+              : !p.same ? PANEL.none
               : <>{PANEL.mayBe[0]} <b>{PANEL.mayBe[1]}</b>.</>}
           </p>
-          {p.still.length > 0 && <p><b>{PANEL.still(p.still.map(amount))}</b></p>}
+          {p.still.length > 0 && <Still key={p.version} of={p.still} />}
           {p.decision !== "look" && p.at && <p className="hd-note">Decided by {p.by}, {format.date(p.at)}</p>}
         </div>
         {due && <Notice tone="info">{p.decision === "off" ? PANEL.due : PANEL.undone}</Notice>}
@@ -99,12 +105,33 @@ export function PairPanel({ two, plan, mayPublish, onStop, onDecided, onClose }:
           )
         )}
         {p.decision !== "look" && !due && mayPublish && <span><Button busy={busy} disabled={!free} onClick={() => void takeBack()}>{p.decision === "off" ? PANEL.undo : PANEL.again}</Button></span>}
-        <Section title="More about it" level={3}>
-          <Facts items={[{ label: `Start of ${p.order}`, value: format.date(p.starts.order) }, { label: `Start of ${p.reservation}`, value: format.date(p.starts.reservation) }]} />
-        </Section>
         <p className="hd-note">{PANEL.foot}</p>
       </div>
     </SidePanel>
+  );
+}
+
+/** What counts in both all the same: of many the first three, and the others open all of them in a list. */
+function Still({ of }: { of: PairDetail["still"] }) {
+  const id = useId();
+  const [every, setEvery] = useState(false);
+  if (of.length < 5) return <p><b>{of.map(amount).join(", ")} {PANEL.still(of.length)}</b></p>;
+  return (
+    <>
+      <p>
+        <b>{of.slice(0, 3).map(amount).join(", ")} and <button type="button" className="hd-link" aria-expanded={every} aria-controls={every ? id : undefined} onClick={() => setEvery(!every)}>{of.length - 3} more</button> {PANEL.still(of.length)}</b>
+      </p>
+      {every && (
+        <ul id={id} className="hd-lines">
+          {of.map((m) => (
+            <li key={`${m.code}|${m.uom}`} className="nx-ends">
+              <span><To href={to.material(m)} or={<b>{m.code}</b>}>{m.code}</To> <span className="hd-note">{m.name}</span></span>
+              <span className="nx-day">{quantity(m.qty)} {m.uom}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

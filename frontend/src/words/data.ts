@@ -4,6 +4,13 @@ import { quantity } from "../quantity";
 import { ORDERS, type Tone } from "../words";
 
 export const FILES = "Files";
+/** A preview belongs to who uploaded the files (p5). To everybody else. */
+export const THEIRS = {
+  works: (who: string) => `Nexus works out the files of ${who}`,
+  waits: (who: string, day: string, at: string) => `${who} uploaded files of ${day}, ${at}. Only ${who} sees what they change, and can publish or drop them.`,
+  /** So that nobody is kept from publishing by somebody who is away. */
+  until: (time: string) => `They wait until ${time}. Files that you upload take their place.`,
+};
 export const PAIRS = {
   title: "Written twice?",
   search: "Sales line, product, order",
@@ -31,18 +38,19 @@ export const decided = (r: PairRow): Decided => (r.work === "due" ? "due" : r.de
 const them = (n: number, one: string, many: string) => (n === 1 ? one : many);
 export const PANEL = {
   title: (soLine: string) => `Sales line ${soLine}`,
-  mayBe: ["may be one need. Until you decide,", "both count in full"],
-  none: "They have no material in common, so nothing can be taken off, and nothing has to be decided.",
+  mayBe: ["They may be one need. Until you decide,", "both count in full"],
+  none: "They stand on one sales line. They have no material in common, so nothing can be taken off, and nothing has to be decided.",
   /** What a pair is in now. */
   due: "Somebody decided, and the plan is being worked out again. The pages show the figures of before until it is done, which takes about a minute.",
   fail: "It could not be worked out, so nothing was taken off and every figure stayed. Decide again.",
   failUndo: "It could not be worked out, so it is still taken off and every figure stayed. Undo it again.",
-  both: "Both count in full.",
+  both: "They are two real needs. Both count in full.",
   off: "Taken off",
   /** Of a pair of which something was taken off, by what is left in both. */
-  once: "are one need, and it counts once.",
-  inPart: "are one need in part, and that part counts once.",
-  still: (what: string[]) => `${what.join(", ")} still ${what.length === 1 ? "counts" : "count"} in both.`,
+  once: "They are one need, and it counts once.",
+  inPart: "They are one need in part, and that part counts once.",
+  /** After the names of so many materials. */
+  still: (many: number) => `still ${many === 1 ? "counts" : "count"} in both.`,
   offMeans: (keep: string) => `${keep} still asks for it.`,
   undone: "Nothing is decided now. The plan is being worked out without what was taken off.",
   /** For whoever only reads. */

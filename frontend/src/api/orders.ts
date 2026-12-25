@@ -14,6 +14,8 @@ export interface Held {
   kind: Kind;
   /** What is wrong in the files, with `check` and `start`. Else empty. */
   cause: Fault | "start" | "";
+  /** Its row in the file of the orders. None: it is about an order, not about a material of it. */
+  row: number | null;
   /** The code. Empty: it is about the order itself, or about a part made for it. */
   material: string;
   name: string;
@@ -153,6 +155,8 @@ export interface Check {
 }
 /** One component. What is not known is empty, and never 0. */
 export interface OrderLine {
+  /** Where it stands in the file of the orders. */
+  row: number;
   code: string;
   name: string;
   uom: string;
@@ -180,6 +184,7 @@ export interface OrderLine {
 export interface Named {
   n: number;
   ref: string;
+  sec: string;
   status: State;
 }
 export interface OrderDetail {

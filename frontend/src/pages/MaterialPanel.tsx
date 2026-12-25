@@ -4,13 +4,13 @@ import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
-import { Code, CopyButton, ExcludedStory, Taken, To } from "../parts";
+import { Code, CopyButton, ExcludedStory, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
 import { DAYS, EXCLUDED, FAULT, HANGS, LINE, NOT_COUNTED, ORDERS, UNREAD } from "../words";
 import { inTurn, TO_DO } from "../words/actions";
-import { source } from "../words/buying";
+import { asksIn, source } from "../words/buying";
 import { TAKEN } from "../words/data";
-import { LATE, REASON, namesOf } from "../words/materials";
+import { LATE, NOTHING_OPEN, REASON, namesOf } from "../words/materials";
 import { BY, CARRIED, NO_DATE, NO_DATE_MEANS } from "../words/periods";
 import { UNCONFIRMED } from "../words/orders";
 import type { Months as Reach } from "../range";
@@ -158,23 +158,23 @@ function Behind({ m, at, as, period }: { m: MaterialDetail; at: Pressed; as: Spe
           ]}
         />
       )}
-      {those.length > 0 && <Rows of={those.map((n) => ({ key: n.n, ref: n.order, sec: n.sec, start: n.start, qty: n.qty }))} uom={u} period={period} />}
+      {those.length > 0 && <Rows of={those.map((n) => ({ key: n.n, row: n.n, ref: n.order, sec: n.sec, start: n.start, qty: n.qty }))} uom={u} period={period} />}
     </Section>
   );
 }
 /** Open demand of a month before the files keeps that month's name for as long as it is open (C33, C34). */
 export const overdue = (month: string, format: Format) => `Overdue ${format.month(month)}`;
 
-/** Orders with what each has or needs. Of many the first ten, and the others behind a press. */
-function Rows({ of, uom, period }: { of: { key: number; ref: string; sec: string; start: string; qty: number }[]; uom: string; period: Reach }) {
+/** Orders with what each has or needs. Of many the first ten, and the others behind a press. `row`: where it asks for it in the file. */
+function Rows({ of, uom, period }: { of: { key: number; row?: number; ref: string; sec: string; start: string; qty: number }[]; uom: string; period: Reach }) {
   const { format } = useHadi();
   const row = (o: (typeof of)[number]) => (
     <li key={o.key}>
       <span className="hd-row">
-        <To href={to.order(o.ref, period)} or={<b>{o.ref}</b>}>{o.ref}</To>
+        <ToOrder of={o} months={period} />
         <span className="hd-end">{quantity(o.qty)} {uom}</span>
       </span>
-      <span className="hd-note">{o.sec && `${o.sec}, `}starts {format.date(o.start)}</span>
+      <span className="hd-note">Starts {format.date(o.start)}{o.row !== undefined && `. ${asksIn(o.row)}`}</span>
     </li>
   );
   const seen = of.length > 13 ? 10 : of.length;
@@ -454,6 +454,8 @@ function Delivery({ r, uom, period }: { r: ReceiptLine; uom: string; period: Rea
           <Status tone="warning">{UNCONFIRMED}</Status>
           <span>Due {format.date(r.scheduled)}, {format.count(r.daysOverdue ?? 0, DAYS)} late</span>
         </>
+      ) : r.usable === null ? (
+        <span>{NOTHING_OPEN}. It was due {format.date(r.scheduled)}</span>
       ) : (
         <Status tone={r.late > 0 ? "warning" : "info"}>Due {format.date(r.scheduled)}, usable {format.date(r.usable)}</Status>
       )}
@@ -479,12 +481,11 @@ function Needs({ m, period }: { m: MaterialDetail; period: Reach }) {
     {
       id: "order",
       header: "Order, start",
-      value: (n) => n.order,
+      value: (n) => n.sec || n.order,
       cell: (n) => (
-        <span className="nx-two" title={[n.sec, n.product].filter(Boolean).join(", ")}>
-          <To href={to.order(n.order, period)} or={<span>{n.order}</span>}>{n.order}</To>
+        <span className="nx-two" title={n.product}>
+          <ToOrder of={{ ref: n.order, sec: n.sec }} months={period} row={n.n} />
           <span className="hd-note">{format.date(n.start)}</span>
-          {n.sec && <span className="hd-note">{n.sec}</span>}
           {n.start < (m.months[0]?.first ?? "") && <span className="nx-old">{overdue(monthOf(n.start), format)}</span>}
         </span>
       ),
@@ -497,7 +498,7 @@ function Needs({ m, period }: { m: MaterialDetail; period: Reach }) {
       value: (n) => REASON[n.reason] ?? LINE[n.status].label,
       cell: (n) => (
         <Explained
-          label={[n.order, n.sec].filter(Boolean).join(", ")}
+          label={[n.sec, n.order].filter(Boolean).join(", ")}
           lines={[
             { label: "Needs", value: quantity(n.qty) },
             { label: "From stock", value: quantity(n.fromStock) },
@@ -508,7 +509,7 @@ function Needs({ m, period }: { m: MaterialDetail; period: Reach }) {
           rule={
             <>
               {n.gapAtStart !== null && `Missing on the day it starts: ${quantity(n.gapAtStart)}. `}
-              {m.fault ? FAULT[m.fault] : "The order that starts first is served first, then the lower number."}
+              {m.fault ? FAULT[m.fault] : "The order that starts first is served first, then the lower number."} {asksIn(n.n)}.
             </>
           }
         >

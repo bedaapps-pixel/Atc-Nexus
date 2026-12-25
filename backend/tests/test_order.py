@@ -76,7 +76,7 @@ def test_p41_p14_the_example_of_page_41():
     assert (d["noStart"], d["parts"], d["partOf"], d["note"], d["revision"]) == ([], [], None, None, 1)
     assert d["lines"] == [
         {
-            "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 7, "stock": 2, "overdue": 0,
+            "row": n, "code": "RM-01", "name": "Test wire", "uom": "KG", "via": "", "need": 7, "stock": 2, "overdue": 0,
             "dated": 5, "late": 5, "missing": 0, "last": "2026-12-07", "noDay": False,
             "holds": True, "excluded": False, "check": None,
         }
@@ -395,10 +395,33 @@ def test_a38_c30_p13_the_copper_of_a_part_stands_under_the_order_above_and_names
     ]
     assert [of(line, "code", "via") for line in part["lines"]] == [("CU", "")]
     n = {o: d["order"]["n"] for o, d in (("P/MO/1", top), ("P/MO/2", part))}
-    assert top["parts"] == [{"n": n["P/MO/2"], "ref": "P/MO/2", "status": "short"}] and top["partOf"] is None
-    assert part["partOf"] == {"n": n["P/MO/1"], "ref": "P/MO/1", "status": "short"} and part["parts"] == []
+    assert (
+        top["parts"] == [{"n": n["P/MO/2"], "ref": "P/MO/2", "sec": "TEST-01", "status": "short"}]
+        and top["partOf"] is None
+    )
+    assert (
+        part["partOf"] == {"n": n["P/MO/1"], "ref": "P/MO/1", "sec": "TEST-01", "status": "short"}
+        and part["parts"] == []
+    )
     # By the Start of the part: that is when the copper is needed.
     assert [of(t, "kind", "qty", "by") for t in top["todo"]] == [("buy", 5, "2026-12-01")]
+
+
+def test_c4_p18_every_component_says_its_row_in_the_file_and_every_part_its_sec_item():
+    """Also one of a part, and one that cannot be read. The first row of the file holds its heads."""
+    lines = [
+        order_row("P/MO/1", day(9), 1, **ASKS_FOR_PART),  # row 2
+        order_row(None, None, 1),
+        order_row(None, None, 3, code="CU", uom=None),  # row 4: no unit
+        order_row("P/MO/2", day(2), 5, code="CU", source="P/MO/1", **PART),  # row 5
+    ]
+    lots = [receipt_row("IN/1", day(9), 1, code="ELSE")]
+    d = one(dict(orders=lines, receipts=lots, **stocks(RM_01=1, CU=0)), put=publish_before)
+    assert d["order"]["n"] == 2
+    assert {(line["row"], line["code"], line["via"]) for line in d["lines"]} == {
+        (3, "RM-01", ""), (4, "CU", ""), (5, "CU", "P/MO/2"),
+    }  # fmt: skip
+    assert [(x["ref"], x["sec"]) for x in d["parts"]] == [("P/MO/2", "TEST-01")]
 
 
 def test_r023_what_an_order_and_its_part_both_lack_is_one_thing_by_the_earlier_start():

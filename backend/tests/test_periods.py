@@ -359,6 +359,26 @@ def test_t081_a26_the_answer_the_panel_and_the_file_say_what_was_missing_on_its_
     assert "on which an order starts" in notes["Missing on a Day"]
 
 
+@pytest.mark.parametrize("asked", [{"from": "2027-01", "months": 3}, {"by": "week", "from": "2027-01", "months": 2}])
+def test_p20_each_period_of_the_file_has_its_three_columns_and_the_rest_stands_after_them(c, asked):
+    a_plan_with_everything()
+    heads, lines_, *_ = book(c, asked)
+    heads = list(heads)
+    data = get(c, "materials", **asked)
+    names = list(dict.fromkeys(h.rsplit(" ", 1)[0] for h in heads if h.endswith(" Balance") and h != "Closing Balance"))
+    assert len(names) == len(data.get("periods", data["months"]))
+    assert heads[4 : 4 + 3 * len(names) + 1] == [
+        *(f"{name} {what}" for name in names for what in ("Demand", "Incoming", "Balance")), "UoM",
+    ]  # fmt: skip
+    # What was missing on a day is told as before, after all the others, each figure under the head of its period.
+    assert heads[-len(names) :] == [f"{name} Missing on a Day" for name in names]
+    rows = {(x["code"], x["uom"]): zip(x["missed"], x["balances"], strict=True) for x in data["rows"]}
+    for x in lines_:
+        each = rows[x["Material Code"], x["UoM"]]
+        said = ["unknown" if balance is None else m and -m["qty"] for m, balance in each]
+        assert [x[f"{name} Missing on a Day"] for name in names] == said
+
+
 def book(c, asked):
     """The Excel file of these periods, read as `excel` of the materials does."""
     data = get(c, "materials", **asked)

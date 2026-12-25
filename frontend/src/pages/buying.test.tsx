@@ -207,6 +207,20 @@ describe("the message to a supplier", () => {
     for (const title of ["Have they left? (1)", "Ask for an earlier day (1)", "Orders that wait (3)"]) expect(within(await panel()).getByRole("heading", { name: title })).toBeTruthy();
   });
 
+  it("p18: names every order by its SEC item, its number small under it, and one without says so", async () => {
+    const said = answers.supplier["supplier:Norrvik Steel"];
+    const want = (o: { ref: string; sec: string }) => (o.sec ? [o.sec, o.ref] : [o.ref, "No SEC item"]);
+    const names = (of: Element) => [...of.querySelectorAll(".nx-mo")].map((n) => [n.querySelector("strong")!.textContent, n.querySelector("small")!.textContent]);
+    serve([], true);
+    open("/procurement?open=supplier:Norrvik+Steel");
+    const wait = (await within(await panel()).findByRole("heading", { name: /^Orders that wait/ })).closest("section")!;
+    expect(names(wait)).toEqual(said.orders.map(want));
+    expect(said.orders.some((o) => !o.sec) && said.orders.some((o) => o.sec)).toBe(true);
+    const late = (await within(await panel()).findByRole("heading", { name: /^Overdue Incoming/ })).closest("section")!;
+    for (const more of within(late).getAllByRole("button", { name: /goes to/ })) await userEvent.click(more);
+    expect(names(late)).toEqual(said.deliveries.filter((d) => d.days !== null).flatMap((d) => d.serves.map(want)));
+  });
+
   it("is counted as the late rows of that supplier, for whoever comes from Overview", async () => {
     open("/procurement?action=late&open=supplier:Norrvik+Steel&months=6");
     const rows = (await groups()).find((g) => g.name === "Norrvik Steel")!.rows;

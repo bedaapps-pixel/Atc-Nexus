@@ -68,13 +68,21 @@ describe("everything there is", () => {
     expect([...new Set((await search("12", 1, 6)).map((h) => h.group))].slice(0, 3)).toEqual([FIND.orders, FIND.materials, FIND.idle]);
     // An order that is typed whole stands first of all.
     serve([], [200, foundAnswers["p/mo/12"]]);
-    expect((await search("p/mo/12", 1, 6))[0]!.label).toMatch(/^P\/MO\/12 /);
+    expect((await search("p/mo/12", 1, 6))[0]!.label).toMatch(/^TEST-01 {2}P\/MO\/12, /);
+  });
+  it("p18: an order stands there by its SEC item with its number after it, and one without says so", async () => {
+    const orders = foundAnswers["12"].orders;
+    const [first, second] = orders.rows;
+    serve([], [200, { ...foundAnswers["12"], orders: { ...orders, rows: [first, { ...second, sec: "" }] } }]);
+    const said = of(await search("12", 1, 6), FIND.orders).map((h) => h.label.replace(/, [^,]+$/, ""));
+    expect(said).toEqual([`${first!.sec}  ${first!.ref}`, `${second!.ref}  No SEC item`]);
+    expect(first!.sec).toBeTruthy();
   });
 
   it("every one leads to where it is seen, in the period the person is on or a longer one that holds it", async () => {
     twelve();
     const hits = await search("12", 1, 6);
-    expect(one(hits, "P/MO/12 ").href).toBe(to.order("P/MO/12"));
+    expect(one(hits, "TEST-01  P/MO/12, ").href).toBe(to.order("P/MO/12"));
     expect(one(hits, "S-12 ").href).toBe(to.orders({ q: "S-12" }));
     // Of the period of the page nothing is said while it is long enough.
     expect(one(await search("12", 1, 6, 3), "S-112").href).toBe(to.orders({ q: "S-112", months: 6 }));
@@ -148,7 +156,7 @@ describe("everything there is", () => {
     vi.stubEnv("VITE_ON", "find");
     twelve();
     const hits = await search("12", 1, 6);
-    expect(one(hits, "P/MO/12 ").href).toBeUndefined();
+    expect(one(hits, "TEST-01  P/MO/12, ").href).toBeUndefined();
     expect(one(hits, "IDLE-12").href).toBeDefined();
   });
 });

@@ -729,6 +729,15 @@ def test_t086_r042_an_excluded_material_is_not_named_among_what_still_counts_twi
 
 
 @django
+def test_p18_the_two_of_a_pair_and_every_order_that_changes_have_their_sec_item(c):
+    publish(c, two())
+    (x,) = listed(c)
+    assert get(c, "pairs/{}/{}".format(*x["pair"]))["secs"] == {"order": "TEST-01", "reservation": "TEST-01"}
+    changes = ask(c, "look", 4)["orders"]
+    assert changes and {x["sec"] for x in changes} == {"TEST-01"}
+
+
+@django
 def test_t085_an_order_that_makes_another_quantity_is_not_the_same_one(c):
     """Its lines ask for as much as before, and it makes 2 where it made 1: nothing of before is taken over."""
     of = {"both": lambda: ask(c, "both"), "off": lambda: approve(c, 4)}

@@ -42,18 +42,18 @@ def letting_go(request, n: int):
     site = with_steps(request.GET.get("revision"))
     of = sheet(site.active)
     _there(of, n)
-    a = let_go(of, n)
+    a, secs = let_go(of, n), secs_of(site.active)
     return {
         "revision": site.revision,
-        "order": _change(a.order),
+        "order": _change(a.order, secs),
         "holds": [
             {"code": p.code, "uom": p.uom, "name": p.name, "qty": number(qty), "excluded": p.excluded}
             for key, qty in a.holds.items()
             for p in [_pool(a.pools, key)]
         ],
-        "starts": [_change(c) for c in a.starts],
-        "others": in_turn([*a.others, *a.same_step]),
-        "takes": _takes(site.active, of, n),
+        "starts": [_change(c, secs) for c in a.starts],
+        "others": in_turn([*a.others, *a.same_step], secs),
+        "takes": _takes(site.active, of, n, secs),
     }
 
 
@@ -68,15 +68,16 @@ def handing_over(request, n: int, giver: int):
     if not Material.objects.filter(batch=site.active, code=code, uom=uom).exists():
         raise Stop(404, "gone", "This material is not in the plan.")
     a, qty = _moved(of, giver, n, (code, uom), _quantity(request.GET.get("qty", "")))
+    secs = secs_of(site.active)
     return {
         "revision": site.revision,
         "code": code,
         "uom": uom,
         "name": _pool(a.pools, (code, uom)).name,
         "qty": number(qty),
-        "receiver": _change(a.receiver),
-        "giver": _change(a.giver),
-        "others": in_turn([*a.others, *a.same_step]),
+        "receiver": _change(a.receiver, secs),
+        "giver": _change(a.giver, secs),
+        "others": in_turn([*a.others, *a.same_step], secs),
     }
 
 
@@ -125,14 +126,22 @@ def _moved(of: Sheet, giver: int, receiver: int, material: Key, asked: Decimal |
 # ------------------------------------------------------------------ the answer
 
 
-def _change(c: Change) -> dict[str, Any]:
-    o = c.order
-    return {"n": o.row, "ref": o.ref, "start": o.start, "before": _stand(c.before), "after": _stand(c.after)}
+def secs_of(batch: Batch) -> dict[int, str]:
+    """By the row of the order: its SEC item, by which people know it (p18). No calculation asks for it."""
+    return dict(Order.objects.filter(batch=batch).values_list("n", "sec"))
 
 
-def in_turn(changes: Iterable[Change]) -> list[dict[str, Any]]:
+def _named(o: model.Order, secs: Mapping[int, str]) -> dict[str, Any]:
+    return {"n": o.row, "ref": o.ref, "sec": secs[o.row]}
+
+
+def _change(c: Change, secs: Mapping[int, str]) -> dict[str, Any]:
+    return _named(c.order, secs) | {"start": c.order.start, "before": _stand(c.before), "after": _stand(c.after)}
+
+
+def in_turn(changes: Iterable[Change], secs: Mapping[int, str]) -> list[dict[str, Any]]:
     """In the turn of the orders (R004), whatever it is that changes for them."""
-    return [_change(c) for c in sorted(changes, key=lambda c: allocate.turn(c.order))]
+    return [_change(c, secs) for c in sorted(changes, key=lambda c: allocate.turn(c.order))]
 
 
 def _stand(s: Stand) -> dict[str, Any]:
@@ -167,7 +176,7 @@ def _pool(pools: Iterable[Pool], key: Key) -> Pool:
     return next(p for p in pools if (p.code, p.uom) == key)
 
 
-def _takes(batch: Batch, of: Sheet, n: int) -> list[dict[str, Any]]:
+def _takes(batch: Batch, of: Sheet, n: int, secs: Mapping[int, str]) -> list[dict[str, Any]]:
     """What the order or a parts order of it waits for, and who has it from stock and waits for something else. What
     holds the order most stands first, as in its panel."""
     lines = dict(Need.objects.filter(batch=batch, n__in=_held_by(batch, n)).values_list("n", "status"))
@@ -188,16 +197,14 @@ def _takes(batch: Batch, of: Sheet, n: int) -> list[dict[str, Any]]:
         needs = [need for pool, need in of.lines([via]).get(via, ()) if (pool.code, pool.uom) == key]
         out.append(
             {
-                "n": via,
-                "ref": of.orders[via].ref,
+                **_named(of.orders[via], secs),
                 "code": m.code,
                 "uom": m.uom,
                 "name": m.name,
                 "lacks": number(sum((x.qty - x.from_stock for x in needs), ZERO)),
                 "givers": [
                     {
-                        "n": g.order.row,
-                        "ref": g.order.ref,
+                        **_named(g.order, secs),
                         "start": g.order.start,
                         "holds": number(g.holds),
                         "could": number(g.could_give),

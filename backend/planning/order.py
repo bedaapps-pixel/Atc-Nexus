@@ -99,7 +99,7 @@ def order_detail(batch: Batch, n: int, today: date) -> dict[str, Any] | None:
 
 
 def _named(o: Order) -> dict[str, Any]:
-    return {"n": o.n, "ref": o.ref, "status": o.status}
+    return {"n": o.n, "ref": o.ref, "sec": o.sec, "status": o.status}
 
 
 def _no_start(o: Order) -> bool:
@@ -175,6 +175,7 @@ def _lines(x: Read) -> list[dict[str, Any]]:
         # Nothing was given out for a material with a fault: that is not known, and not zero.
         known = (lambda q: None) if m.fault else number
         line = {
+            "row": need.n,
             "code": m.code,
             "name": m.name,
             "uom": m.uom,
@@ -199,6 +200,7 @@ def _lines(x: Read) -> list[dict[str, Any]]:
         o = at[lacks[0].ref]
         excluded = lacks[0].excluded or o not in unread  # it holds nothing, whatever it lacks (R042)
         line = {
+            "row": row,
             "code": lacks[0].code,
             "name": lacks[0].detail,
             "uom": "",

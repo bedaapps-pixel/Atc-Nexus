@@ -3,11 +3,12 @@ import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
 import { bring, useAnswer, useOpened } from "../hooks";
-import { Code, Excluded, To, ago, type PageProps } from "../parts";
+import { Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import type { Months } from "../range";
 import { isOn } from "../switches";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
+import { asksIn } from "../words/buying";
 import { TAKEN } from "../words/data";
 import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
@@ -70,6 +71,7 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
             items={[
               { label: "Quantity", value: `${quantity(o.qty)} ${o.uom}` },
               { label: "In Odoo", value: o.state },
+              { label: "In the files", value: asksIn(o.n) },
               { label: "Sales line", value: o.soLine || "—" },
               { label: "Product group", value: o.group || "—" },
               { label: "SEC item", value: <>{o.sec || NO_SEC}<span className="hd-note nx-under">{SEC_FROM[o.secFrom]}</span></> },
@@ -232,15 +234,16 @@ function Materials({ data, months, format }: Shown) {
                   {l.code ? <To href={to.material(l, months)}>{l.code}</To> : "No code"} <span className="nx-name">{l.name}{l.uom && `, ${l.uom}`}</span>
                   {l.excluded && <small><Excluded /></small>}
                   {l.off && <small>{l.off.map((t) => `${quantity(t.qty)} ${l.uom} taken off, written twice in ${t.with}`).join(", ")}</small>}
-                  {(l.via || l.last || (l.late ?? 0) > 0) && (
-                    <small>
-                      {[
+                  <small>
+                    {[
+                      [
                         l.via && `For ${l.via}`,
                         l.last && `the last of it usable ${format.date(l.last)}`,
                         (l.late ?? 0) > 0 && `${quantity(l.late)} after the start`,
-                      ].filter(Boolean).join(", ")}
-                    </small>
-                  )}
+                      ].filter(Boolean).join(", "),
+                      asksIn(l.row),
+                    ].filter(Boolean).join(". ")}
+                  </small>
                 </th>
               </tr>
               <tr>
@@ -264,7 +267,7 @@ function Parts({ title, of, onFollow }: { title: string; of: Named[]; onFollow: 
       <ul className="hd-lines">
         {of.map((p) => (
           <li key={p.n} className="nx-ends">
-            <button type="button" className="hd-link" onClick={() => onFollow(p.ref)}>{p.ref}</button>
+            <button type="button" className="hd-link" onClick={() => onFollow(p.ref)}><OrderName of={p} /></button>
             <Status tone={STATE[p.status].tone}>{STATE[p.status].label}</Status>
           </li>
         ))}

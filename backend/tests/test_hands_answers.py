@@ -206,6 +206,21 @@ def test_t065_c35_the_orders_that_could_start_are_named():
     assert [(x["code"], x["lacks"], x["givers"]) for x in d["takes"]] == [("ST", 5, [])]
 
 
+def test_p18_every_order_has_its_sec_item_and_one_without_stays():
+    """Whoever could start, whoever could give, and both sides of a move."""
+    files = blocked()
+    files["orders"][0] = order_row("P/MO/1", day(5), 10, product="[FG-Z] Another", so="S-9")
+    c = open_plan(**files)
+    name = lambda x: (x["ref"], x["sec"])  # noqa: E731
+    one, two = ("P/MO/1", ""), ("P/MO/2", "TEST-01")
+    d = letting(c)
+    assert (name(d["order"]), [name(x) for x in d["starts"]]) == (one, [two])
+    (take,) = letting(c, "P/MO/2")["takes"]
+    assert (name(take), [name(x) for x in take["givers"]]) == (two, [one])
+    d = moving(c)
+    assert (name(d["receiver"]), name(d["giver"])) == (two, one)
+
+
 def test_t065_who_could_give_is_offered_with_the_quantity_that_would_help():
     c = open_plan(**blocked())
     d = letting(c, "P/MO/2")
@@ -213,7 +228,9 @@ def test_t065_who_could_give_is_offered_with_the_quantity_that_would_help():
     assert d["order"]["before"] == d["order"]["after"]
     (take,) = d["takes"]
     assert of(take, "n", "ref", "code", "uom", "lacks") == (n_of("P/MO/2"), "P/MO/2", "RM-01", "KG", 10)
-    assert take["givers"] == [{"n": n_of("P/MO/1"), "ref": "P/MO/1", "start": "2026-12-05", "holds": 10, "could": 10}]
+    assert take["givers"] == [
+        {"n": n_of("P/MO/1"), "ref": "P/MO/1", "sec": "TEST-01", "start": "2026-12-05", "holds": 10, "could": 10}
+    ]
     # And what is offered can be asked for.
     assert states(moving(c, qty="10")["receiver"]) == ("P/MO/2", "short", "ready")
 
@@ -296,7 +313,7 @@ def test_t065_the_answers_the_page_is_built_on_are_those_of_the_server():
     """What is asked of whoever has to answer: of each kind there is one that waits for it before or after a move."""
     c = open_plan(
         orders=[
-            order_row("P/MO/1", day(5), 10),
+            order_row("P/MO/1", day(5), 10, product="[NO-S] Without a SEC item", so="S-8"),
             order_row(None, None, 5, code="ST"),
             order_row(None, None, 3, code="OLD"),
             order_row("P/MO/2", day(9), 10, product="[FG-Y] Another"),

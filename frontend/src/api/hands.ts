@@ -27,6 +27,8 @@ export interface Change {
   /** Its row: it holds inside one revision only. */
   n: number;
   ref: string;
+  /** Its SEC item. Empty: it has none. */
+  sec: string;
   start: string | null;
   before: Stand;
   after: Stand;
@@ -35,6 +37,7 @@ export interface Change {
 export interface Giver {
   n: number;
   ref: string;
+  sec: string;
   start: string | null;
   holds: number;
   /** As much of it as the other order lacks. */
@@ -44,6 +47,7 @@ export interface Take {
   /** The order that asks for it: this one, or one that makes a part for it. */
   n: number;
   ref: string;
+  sec: string;
   code: string;
   uom: string;
   name: string;

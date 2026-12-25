@@ -40,11 +40,9 @@ def post(c, url, **data):
     return c.post(url, json.dumps(data), content_type="application/json")
 
 
-def send(c, files=None, cutoff=DAY):
-    files = files or fixture()
-    return c.post(
-        "/api/uploads", {"cutoff": cutoff, "files": [SimpleUploadedFile(f"{k}.xlsx", v) for k, v in files.items()]}
-    )
+def send(c, files=None, cutoff=DAY, **said):
+    files = [SimpleUploadedFile(f"{k}.xlsx", v) for k, v in (files or fixture()).items()]
+    return c.post("/api/uploads", {"cutoff": cutoff, "files": files} | said)
 
 
 def work():

@@ -11,7 +11,8 @@ import type { User } from "./api/session";
 import { asked, countOf, lastOf, type Months } from "./range";
 import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useWholeColumns } from "./whole";
-import { CONDITION, DAYS, EXCLUDED, ORDERS } from "./words";
+import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS } from "./words";
+import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
 
 /** What the frame gives to a page. It is opened only when there is a plan. */
@@ -343,3 +344,17 @@ export const Named = ({ code, under, excluded, off }: { code: string; under?: st
 export const To = ({ href, children, or = null }: { /** From `to` in addresses.ts. */ href: string; children: ReactNode; or?: ReactNode }) =>
   isOpen(href) ? <HadiLink className="hd-link" href={href}>{children}</HadiLink> : or;
 
+/**
+ * An order in a list (p18): its SEC item first, by which people know it, and its number small under it, as MO Readiness
+ * has it. One without a SEC item keeps its place: by its number, and it says so.
+ */
+export const OrderName = ({ of }: { of: { ref: string; sec: string } }) => (
+  <span className="nx-mo"><strong>{of.sec || of.ref}</strong> <small>{of.sec ? of.ref : NO_SEC}</small></span>
+);
+/** The same as the way to the order. `row`: where it asks for the material in the file, told quietly under it (C4). */
+export const ToOrder = ({ of, months, row }: { of: { ref: string; sec: string }; months?: Months; row?: number }) => (
+  <span className="nx-two">
+    <To href={to.order(of.ref, months)} or={<OrderName of={of} />}><OrderName of={of} /></To>
+    {row !== undefined && <small className="hd-note" title={asksIn(row)}>row {row}</small>}
+  </span>
+);

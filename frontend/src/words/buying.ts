@@ -24,6 +24,8 @@ export const whence = (origin: Origin, country: string) => (country ? `${ORIGIN[
 
 /** Where a delivery stands in the files (p18). Without a purchase order its transfer is its name, said before. */
 export const source = (row: number, transfer = "") => `${transfer ? `Transfer ${transfer}, row` : "Row"} ${row} of the transfers`;
+/** Where an order asks for a material (p25, C4). */
+export const asksIn = (row: number) => `Row ${row} of the manufacturing orders`;
 
 /** The columns of a row. */
 export const COLUMNS = {

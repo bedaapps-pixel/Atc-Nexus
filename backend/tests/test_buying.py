@@ -19,7 +19,7 @@ from engine.steps import is_late
 from planning import steps, store
 from planning.buying import DIFFERS, origin, quantity
 from planning.models import Batch, Need, Note, Order, Receipt, Site, User, Wait
-from tests.make import CUTOFF, day, fixture, line, order, order_row, receipt, stock
+from tests.make import CUTOFF, day, fixture, line, order, order_row, receipt, ref, stock
 from tests.test_server import fresh, person, publish  # noqa: F401
 from tests.test_steps import by, family, made_up
 
@@ -141,7 +141,7 @@ def test_t055_page_41_bring_forward_5_kg_to_4_december(c):
         "excluded": False,
         "passed": False,
         "check": None,
-        "serves": [{"ref": "P/MO/00002", "qty": 4, "waits": True}],
+        "serves": [{"ref": "P/MO/00002", "sec": "TEST-01", "qty": 4, "waits": True}],
     }
     assert (two["row"], two["open"], two["needed"]) == (3, 2, 1)
     (waits,) = said["orders"]
@@ -205,9 +205,9 @@ def test_t055_page_16_the_bushing_36_to_bring_forward_and_4_to_buy(c, clock):
         40, 36, "2026-12-15", "2026-12-16", "2026-12-09", 6,
     )  # fmt: skip
     assert x["serves"] == [
-        {"ref": "MO/2", "qty": 4, "waits": True},
-        {"ref": "MO/3", "qty": 32, "waits": True},
-        {"ref": "MO/4", "qty": 4, "waits": False},  # in time for this one
+        {"ref": "MO/2", "sec": "", "qty": 4, "waits": True},
+        {"ref": "MO/3", "sec": "", "qty": 32, "waits": True},
+        {"ref": "MO/4", "sec": "", "qty": 4, "waits": False},  # in time for this one
     ]
     assert "40 KG, due 15 Dec 2026, 36 KG of it to deliver by 9 Dec 2026" in panel(c)["message"]
     one, buy = rows_of(c)
@@ -309,7 +309,7 @@ def test_t055_what_is_in_time_is_shown_and_not_asked_about(c):
     assert [(x["transfer"], x["kind"], x["needed"], x["target"]) for x in said["deliveries"]] == [
         ("IN/1", "date", 5, "2026-12-04"), ("IN/2", "other", 0, None), ("IN/3", "other", 0, None),
     ]  # fmt: skip
-    assert said["deliveries"][1]["serves"] == [{"ref": "MO/1", "qty": 3, "waits": False}]
+    assert said["deliveries"][1]["serves"] == [{"ref": "MO/1", "sec": "", "qty": 3, "waits": False}]
     assert said["message"].count("\n- ") == 1 and "5 KG, was due 20 Nov 2026" in said["message"]
     # A supplier that only has some in time is not called.
     use([order("MO/1", day(5), 8)], [stock(0)], [receipt(8, day(2))])
@@ -394,7 +394,7 @@ def test_t055_each_delivery_names_its_transfer_its_row_and_its_orders_p17_p18(c)
 
 def test_t055_two_lines_of_one_order_are_one_order_with_both(c):
     use([order("MO/1", day(5), 4, 3)], [stock(0)], [receipt(9, NOV)])
-    assert deliveries(c)[0]["serves"] == [{"ref": "MO/1", "qty": 7, "waits": True}]
+    assert deliveries(c)[0]["serves"] == [{"ref": "MO/1", "sec": "", "qty": 7, "waits": True}]
 
 
 def test_t055_the_day_to_ask_for_r012(c, clock):
@@ -417,7 +417,7 @@ def test_t055_an_order_that_waits_for_its_part_counts_under_that_supplier_and_on
     assert (row["orders"], row["throughParts"], row["frees"], row["first"]) == (2, 1, 2, "2026-12-02")
     said = panel(c)
     assert unsure(said["deliveries"]) == 5 == advised(c)["RM-01", "KG"]["confirm"]
-    assert said["deliveries"][0]["serves"] == [{"ref": "MO/2", "qty": 5, "waits": True}]
+    assert said["deliveries"][0]["serves"] == [{"ref": "MO/2", "sec": "", "qty": 5, "waits": True}]
     assert [(x["ref"], x["through"]) for x in said["orders"]] == [("MO/2", False), ("MO/1", True)]
     # With a component of its own from him it waits itself, and still once.
     lots = [receipt(5, NOV), receipt(5, NOV, "RM-02")]
@@ -706,8 +706,8 @@ def test_t055_c43_neither_buy_nor_an_earlier_day_and_both_figures(c):
         "stockReport": 8,
         "difference": 2,
         "orders": [
-            {"n": refs["MO/1"], "ref": "MO/1", "start": "2026-12-05"},
-            {"n": refs["MO/2"], "ref": "MO/2", "start": "2026-12-06"},
+            {"n": refs["MO/1"], "ref": "MO/1", "sec": "", "start": "2026-12-05"},
+            {"n": refs["MO/2"], "ref": "MO/2", "sec": "", "start": "2026-12-06"},
         ],
         "receipts": [{"transfer": "IN/1", "po": "PO-01", "row": lot.n, "open": 10, "due": "2026-12-08"}],
     }
@@ -847,7 +847,7 @@ def test_t055_a_part_that_starts_after_the_period_of_its_order(c):
     near = get(c, months=3)
     assert "buy" not in advised(c, 3)["RM-02", "KG"]
     assert (near["calls"][0]["earlier"], near["calls"][0]["orders"], near["calls"][0]["throughParts"]) == (1, 1, 1)
-    assert deliveries(c, months=3)[0]["serves"] == [{"ref": "MO/2", "qty": 5, "waits": True}]
+    assert deliveries(c, months=3)[0]["serves"] == [{"ref": "MO/2", "sec": "", "qty": 5, "waits": True}]
     # The rows are those of page 14: what the orders of these months take themselves, as on Materials.
     assert near["actions"] == [] and counted(c, months=6) == {"expedite": (1, 1), "purchase": (1, 1), "all": (2, 2)}
 
@@ -1210,3 +1210,28 @@ def test_c4_a_quantity_that_nobody_knows_is_not_0(c):
     known = Receipt.objects.filter(batch=batch, qty=4)
     known.update(qty=None)
     assert Receipt.objects.filter(steps.LATE, batch=batch).count() == 1
+
+
+# ------------------------------------------------------------ the order by its SEC item (p18)
+
+
+def test_p18_every_order_that_waits_or_is_served_has_its_sec_item_beside_its_number(c):
+    """In the panel of the supplier, of a material to buy and of totals to verify. One without a SEC item stays."""
+    known, unknown = "[FG-X] Test assembly", "[FG-Z] Another one"
+    use(
+        [
+            order("MO/1", day(9), 5, line(2, "BUY"), line(3, "TWO"), product=known),
+            order("MO/2", day(10), 5, line(2, "BUY"), line(3, "TWO"), product=unknown, so="S-2"),
+        ],
+        [stock(0), stock(0, code="BUY"), stock(0, incoming=5, code="TWO")],
+        [receipt(10, NOV), receipt(6, day(20), code="TWO", ref="IN/2")],
+        references=[ref()],
+    )
+    both = [("MO/1", "TEST-01"), ("MO/2", "")]
+    said = panel(c)
+    assert [(o["ref"], o["sec"]) for o in said["orders"]] == both
+    assert [(o["ref"], o["sec"]) for o in said["deliveries"][0]["serves"]] == both
+    (buy,) = rows_of(c, "purchase")
+    assert [(o["ref"], o["sec"]) for o in get(c, f"/material/{buy['n']}")["orders"]] == both
+    (two,) = [x["check"] for x in rows_of(c, "verify")]
+    assert [(o["ref"], o["sec"]) for o in two["orders"]] == both

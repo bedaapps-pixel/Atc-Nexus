@@ -15,6 +15,7 @@ export const handsAnswers = {
       "order": {
         "n": 2,
         "ref": "P/MO/1",
+        "sec": "",
         "start": "2026-12-05",
         "before": {
           "status": "data",
@@ -42,6 +43,7 @@ export const handsAnswers = {
         {
           "n": 5,
           "ref": "P/MO/2",
+          "sec": "TEST-01",
           "start": "2026-12-09",
           "before": {
             "status": "short",
@@ -57,8 +59,8 @@ export const handsAnswers = {
       ],
       "others": [],
       "takes": [
-        {"n": 2, "ref": "P/MO/1", "code": "OLD", "uom": "KG", "name": "Test wire", "lacks": 3, "givers": []},
-        {"n": 2, "ref": "P/MO/1", "code": "ST", "uom": "KG", "name": "Test wire", "lacks": 5, "givers": []},
+        {"n": 2, "ref": "P/MO/1", "sec": "", "code": "OLD", "uom": "KG", "name": "Test wire", "lacks": 3, "givers": []},
+        {"n": 2, "ref": "P/MO/1", "sec": "", "code": "ST", "uom": "KG", "name": "Test wire", "lacks": 5, "givers": []},
       ],
     },
     "P/MO/2": {
@@ -66,6 +68,7 @@ export const handsAnswers = {
       "order": {
         "n": 5,
         "ref": "P/MO/2",
+        "sec": "TEST-01",
         "start": "2026-12-09",
         "before": {
           "status": "short",
@@ -93,11 +96,12 @@ export const handsAnswers = {
         {
           "n": 5,
           "ref": "P/MO/2",
+          "sec": "TEST-01",
           "code": "RM-01",
           "uom": "KG",
           "name": "Test wire",
           "lacks": 10,
-          "givers": [{"n": 2, "ref": "P/MO/1", "start": "2026-12-05", "holds": 10, "could": 10}],
+          "givers": [{"n": 2, "ref": "P/MO/1", "sec": "", "start": "2026-12-05", "holds": 10, "could": 10}],
         },
       ],
     },
@@ -106,6 +110,7 @@ export const handsAnswers = {
       "order": {
         "n": 6,
         "ref": "P/MO/3",
+        "sec": "TEST-01",
         "start": "2026-12-10",
         "before": {
           "status": "data",
@@ -133,11 +138,12 @@ export const handsAnswers = {
         {
           "n": 6,
           "ref": "P/MO/3",
+          "sec": "TEST-01",
           "code": "RM-01",
           "uom": "KG",
           "name": "Test wire",
           "lacks": 3,
-          "givers": [{"n": 2, "ref": "P/MO/1", "start": "2026-12-05", "holds": 10, "could": 3}],
+          "givers": [{"n": 2, "ref": "P/MO/1", "sec": "", "start": "2026-12-05", "holds": 10, "could": 3}],
         },
       ],
     },
@@ -146,6 +152,7 @@ export const handsAnswers = {
       "order": {
         "n": 8,
         "ref": "P/MO/4",
+        "sec": "TEST-01",
         "start": "2026-12-20",
         "before": {
           "status": "short",
@@ -173,11 +180,12 @@ export const handsAnswers = {
         {
           "n": 9,
           "ref": "P/MO/5",
+          "sec": "TEST-01",
           "code": "RM-01",
           "uom": "KG",
           "name": "Test wire",
           "lacks": 4,
-          "givers": [{"n": 2, "ref": "P/MO/1", "start": "2026-12-05", "holds": 10, "could": 4}],
+          "givers": [{"n": 2, "ref": "P/MO/1", "sec": "", "start": "2026-12-05", "holds": 10, "could": 4}],
         },
       ],
     },
@@ -186,6 +194,7 @@ export const handsAnswers = {
       "order": {
         "n": 9,
         "ref": "P/MO/5",
+        "sec": "TEST-01",
         "start": "2026-12-22",
         "before": {"status": "short", "ready": null, "lateDays": null, "held": [{"kind": "buy", "cause": "", "about": "", "material": "RM-01", "name": "Test wire", "uom": "KG", "qty": 4}]},
         "after": {"status": "short", "ready": null, "lateDays": null, "held": [{"kind": "buy", "cause": "", "about": "", "material": "RM-01", "name": "Test wire", "uom": "KG", "qty": 4}]},
@@ -197,11 +206,12 @@ export const handsAnswers = {
         {
           "n": 9,
           "ref": "P/MO/5",
+          "sec": "TEST-01",
           "code": "RM-01",
           "uom": "KG",
           "name": "Test wire",
           "lacks": 4,
-          "givers": [{"n": 2, "ref": "P/MO/1", "start": "2026-12-05", "holds": 10, "could": 4}],
+          "givers": [{"n": 2, "ref": "P/MO/1", "sec": "", "start": "2026-12-05", "holds": 10, "could": 4}],
         },
       ],
     },
@@ -210,6 +220,7 @@ export const handsAnswers = {
       "order": {
         "n": 10,
         "ref": "P/MO/6",
+        "sec": "TEST-01",
         "start": "2026-12-27",
         "before": {
           "status": "short",
@@ -237,13 +248,14 @@ export const handsAnswers = {
         {
           "n": 10,
           "ref": "P/MO/6",
+          "sec": "TEST-01",
           "code": "RM-01",
           "uom": "KG",
           "name": "Test wire",
           "lacks": 1,
-          "givers": [{"n": 2, "ref": "P/MO/1", "start": "2026-12-05", "holds": 10, "could": 1}],
+          "givers": [{"n": 2, "ref": "P/MO/1", "sec": "", "start": "2026-12-05", "holds": 10, "could": 1}],
         },
-        {"n": 10, "ref": "P/MO/6", "code": "SOON", "uom": "KG", "name": "Test wire", "lacks": 6, "givers": []},
+        {"n": 10, "ref": "P/MO/6", "sec": "TEST-01", "code": "SOON", "uom": "KG", "name": "Test wire", "lacks": 6, "givers": []},
       ],
     },
     "P/MO/7": {
@@ -251,6 +263,7 @@ export const handsAnswers = {
       "order": {
         "n": 12,
         "ref": "P/MO/7",
+        "sec": "TEST-01",
         "start": "2026-12-06",
         "before": {
           "status": "late",
@@ -268,13 +281,14 @@ export const handsAnswers = {
       "holds": [],
       "starts": [],
       "others": [],
-      "takes": [{"n": 12, "ref": "P/MO/7", "code": "LATE", "uom": "KG", "name": "Test wire", "lacks": 2, "givers": []}],
+      "takes": [{"n": 12, "ref": "P/MO/7", "sec": "TEST-01", "code": "LATE", "uom": "KG", "name": "Test wire", "lacks": 2, "givers": []}],
     },
     "P/MO/8": {
       "revision": 1,
       "order": {
         "n": 13,
         "ref": "P/MO/8",
+        "sec": "TEST-01",
         "start": "2026-12-28",
         "before": {
           "status": "data",
@@ -299,6 +313,7 @@ export const handsAnswers = {
       "order": {
         "n": 14,
         "ref": "P/MO/9",
+        "sec": "TEST-01",
         "start": null,
         "before": {"status": "data", "ready": null, "lateDays": null, "held": [{"kind": "check", "cause": "no_start", "about": "P/MO/9", "material": "", "name": "", "uom": "", "qty": null}]},
         "after": {"status": "data", "ready": null, "lateDays": null, "held": [{"kind": "check", "cause": "no_start", "about": "P/MO/9", "material": "", "name": "", "uom": "", "qty": null}]},
@@ -319,6 +334,7 @@ export const handsAnswers = {
       "receiver": {
         "n": 5,
         "ref": "P/MO/2",
+        "sec": "TEST-01",
         "start": "2026-12-09",
         "before": {
           "status": "short",
@@ -334,6 +350,7 @@ export const handsAnswers = {
       "giver": {
         "n": 2,
         "ref": "P/MO/1",
+        "sec": "",
         "start": "2026-12-05",
         "before": {
           "status": "data",
@@ -367,6 +384,7 @@ export const handsAnswers = {
       "receiver": {
         "n": 6,
         "ref": "P/MO/3",
+        "sec": "TEST-01",
         "start": "2026-12-10",
         "before": {
           "status": "data",
@@ -387,6 +405,7 @@ export const handsAnswers = {
       "giver": {
         "n": 2,
         "ref": "P/MO/1",
+        "sec": "",
         "start": "2026-12-05",
         "before": {
           "status": "data",
@@ -412,6 +431,7 @@ export const handsAnswers = {
         {
           "n": 5,
           "ref": "P/MO/2",
+          "sec": "TEST-01",
           "start": "2026-12-09",
           "before": {
             "status": "short",

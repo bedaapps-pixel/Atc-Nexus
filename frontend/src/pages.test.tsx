@@ -753,6 +753,38 @@ describe("Review 1", () => {
     expect(await screen.findByText(/^Omar uploaded other files/)).toBeTruthy();
     expect(await screen.findByText(/Omar uploaded them/)).toBeTruthy();
   });
+  const his = { ...mine, state: "ready", mine: false, uploadedBy: "Omar", cutoff: "2030-01-11", summary: {}, files: undefined, until: "2030-01-12T09:30:00Z" };
+  it("p5: a preview of somebody else says whose it is and until when, offers neither to publish nor to drop it, and leaves the way to upload", async () => {
+    at({ upload: his });
+    answers["/api/uploads"] = [409, { code: "theirs", message: "Omar uploaded files in the meantime." }];
+    open("/data");
+    const said = await screen.findByText(/^Omar uploaded files of 11 Jan 2030/);
+    expect(said.textContent).toMatch(/Only Omar sees what they change, and can publish or drop them\. They wait until .*Files that you upload take their place\./);
+    for (const name of [/^Publish the plan of/, "Drop the upload"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What was found in the new files" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Data/ }).textContent).not.toContain("1"); // there is nothing for this person to do
+    // The files go with the upload that this page showed, so that they never take the place of one it did not.
+    await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, ["a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"].map((n) => new File(["x"], n)));
+    await pickDay("5");
+    await userEvent.click(screen.getByRole("button", { name: "Check the files" }));
+    expect(await screen.findByText("Omar uploaded files in the meantime.")).toBeTruthy();
+    const [, sent] = vi.mocked(fetch).mock.calls.find(([u]) => String(u) === "/api/uploads")!;
+    expect((sent!.body as FormData).get("instead")).toBe("2");
+    expect(screen.getByText("a.xlsx")).toBeTruthy(); // nothing has to be chosen again
+  });
+  it("p5: nobody is called to publish the files of somebody else, wherever they are", async () => {
+    at({ upload: { ...his, state: "working" } });
+    open("/materials");
+    await screen.findByText("RM-1");
+    at({ upload: his });
+    await new Promise((r) => setTimeout(r, 1800));
+    expect(vi.mocked(fetch).mock.calls.filter(([u]) => String(u) === "/api/data").length).toBeGreaterThan(1);
+    expect(screen.queryByText(/The new files are worked out/)).toBeNull();
+    at({ upload: { ...his, state: "working" } });
+    cleanup();
+    open("/data");
+    expect(await screen.findByText("Nexus works out the files of Omar")).toBeTruthy();
+  });
   it("T045: a refusal has the focus, and goes when the plan it speaks of has gone", async () => {
     at({ upload: { ...mine, state: "ready", until: "2030-01-12T09:00:00Z" } });
     answers["/api/uploads/2/publish"] = [409, { code: "gone", message: "This upload no longer waits." }];

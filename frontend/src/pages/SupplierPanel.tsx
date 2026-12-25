@@ -4,7 +4,7 @@ import { markCopied, supplier, type Call, type Delivery, type Waiting } from "..
 import { versionOf } from "../api/orders";
 import { to } from "../addresses";
 import { useAct, useAnswer, useOpened } from "../hooks";
-import { Code, CopyText, Excluded, To, type PageProps } from "../parts";
+import { Code, CopyText, Excluded, To, ToOrder, type PageProps } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS, ORDERS } from "../words";
@@ -106,7 +106,7 @@ function Serves({ d, months }: { d: Delivery; months: Months }) {
       {seen && (
         <ul className="nx-serves">
           {d.serves.map((s) => (
-            <li key={s.ref}><To href={to.order(s.ref, months)} or={s.ref}>{s.ref}</To><span className="hd-end">{quantity(s.qty)} {d.uom}</span><span className="hd-note">{s.waits ? (d.days !== null ? "waits for it" : "too late for it") : "in time"}</span></li>
+            <li key={s.ref}><ToOrder of={s} months={months} /><span className="hd-end">{quantity(s.qty)} {d.uom}</span><span className="hd-note">{s.waits ? (d.days !== null ? "waits for it" : "too late for it") : "in time"}</span></li>
           ))}
         </ul>
       )}
@@ -123,8 +123,8 @@ export function OrdersThatWait({ label, rows, months, uom }: { label: string; ro
   const { format } = useHadi();
   const columns: Column<Waiting & { qty?: number }>[] = [
     {
-      id: "order", header: "Order, start", value: (o) => o.ref, width: 139,
-      cell: (o) => <span className="nx-two"><To href={to.order(o.ref, months)} or={o.ref}>{o.ref}</To><span className="hd-note">{o.start ? format.date(o.start) : "No start"}</span></span>,
+      id: "order", header: "Order, start", value: (o) => o.sec || o.ref, width: 139,
+      cell: (o) => <span className="nx-two"><ToOrder of={o} months={months} /><span className="hd-note">{o.start ? format.date(o.start) : "No start"}</span></span>,
     },
     ...(uom ? [{ id: "qty", header: `Needs, ${uom}`, kind: "number", value: (o) => o.qty, cell: (o) => quantity(o.qty), width: 95 } satisfies Column<Waiting & { qty?: number }>] : []),
     {

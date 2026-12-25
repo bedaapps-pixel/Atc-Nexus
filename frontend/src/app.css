@@ -1247,3 +1247,10 @@ a.nx-over-bar:hover {
   display: grid;
   gap: var(--hd-space-2);
 }
+/* An order in a list: its SEC item, and under it its number (p18). */
+.nx-mo small {
+  display: block;
+  font-size: var(--hd-fs-note);
+  font-weight: 400;
+  color: var(--hd-muted);
+}

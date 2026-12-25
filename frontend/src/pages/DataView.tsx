@@ -10,7 +10,7 @@ import { useAct, useAnswer, useLoad } from "../hooks";
 import { Excluded, PlanLine } from "../parts";
 import { isOn } from "../switches";
 import { DAYS, FINDING, GROUPS, MATERIALS, ROLE } from "../words";
-import { START_WITHOUT } from "../words/data";
+import { START_WITHOUT, THEIRS } from "../words/data";
 import { DataTabs } from "./DataTabs";
 
 interface Props {
@@ -34,7 +34,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
   const toast = useToast();
   const { format } = useHadi();
   const active = plan.published.find((b) => b.inUse);
-  const ready = user.mayPublish && plan.upload?.state === "ready" ? plan.upload : null;
+  const ready = user.mayPublish && plan.upload?.state === "ready" && plan.upload.mine !== false ? plan.upload : null;
   const cutoff = draft.cutoff ?? null;
   // What is open closes when the upload in sight goes or another takes its place, whoever did it.
   const [filesOf, setFilesOf] = useState(ready?.id);
@@ -98,7 +98,7 @@ export function DataView({ plan, user, onStop, onChange, onMine, draft, onDraft 
     const good = await Promise.all(draft.files.map(canBeRead));
     // Out of the list as well, so that choosing it once more does not make it stand there twice.
     if (good.includes(false)) onDraft({ ...draft, files: draft.files.filter((_, i) => good[i]) });
-    if (cutoff) await upload(draft.files, cutoff);
+    if (cutoff) await upload(draft.files, cutoff, plan.upload?.id);
   };
   // It stands here and not beside its button, so that the question stays when the upload goes on to its next state.
   const drop = async (b: Batch) => {
@@ -176,22 +176,25 @@ interface NewProps extends DraftProps {
   onDrop: (b: Batch) => void;
 }
 function NewFiles({ plan, draft, day, onDraft, busy, onSend, onPublish, onDrop }: NewProps) {
+  const { format } = useHadi();
   const b = plan.upload;
+  const theirs = b?.mine === false;
   if (b && WORKING.includes(b.state))
     return (
       <Section title="New files">
         {plan.working ? (
-          <Job title="Nexus works the files out" state="running" words="Most files take less than a minute. You can go on working." />
+          <Job title={theirs ? THEIRS.works(b.uploadedBy) : "Nexus works the files out"} state="running" words="Most files take less than a minute. You can go on working." />
         ) : (
-          <Notice tone="warning" action={b.state === "waiting" && <Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>The files wait. The part of Nexus that works them out does not answer: tell whoever looks after the server.</Notice>
+          <Notice tone="warning" action={b.state === "waiting" && !theirs && <Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>The files wait. The part of Nexus that works them out does not answer: tell whoever looks after the server.</Notice>
         )}
       </Section>
     );
-  if (b?.state === "ready") return <Preview b={b} left={plan.otherClassification} takenOff={plan.takenOff} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
+  if (b?.state === "ready" && !theirs) return <Preview b={b} left={plan.otherClassification} takenOff={plan.takenOff} inUse={plan.published.find((p) => p.inUse)} today={plan.today} months={plan.defaultMonths} busy={busy} onPublish={() => onPublish(b)} onDrop={() => onDrop(b)} />;
   return (
     <Section title="New files" note={plan.published.length ? "The plan in use stays as it is until you publish the new one." : undefined}>
       <div className="nx-gap">
-      {b && (
+      {b && theirs && <Notice>{THEIRS.waits(b.uploadedBy, format.date(b.cutoff), format.time(b.uploadedAt))} {THEIRS.until(format.time(b.until))}</Notice>}
+      {b && !theirs && (
         <Notice tone="danger" action={<Button onClick={() => onDrop(b)} busy={busy}>Drop the upload</Button>}>
           {b.state === "refused" ? "The last files were not taken. Put this right in them, then upload them again:" : "The last files could not be worked out."}
           <ul className="nx-problems">{b.problems.map((p) => <li key={p}>{p}</li>)}</ul>

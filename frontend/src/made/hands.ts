@@ -27,7 +27,7 @@ export class Hands {
     });
     return { status: row.status, ready: row.ready, lateDays: row.lateDays, held };
   }
-  private change = (row: OrderRow, after: Partial<Stand>): Change => ({ n: row.n, ref: row.ref, start: row.start, before: this.stand(row), after: { ...this.stand(row), ...after } });
+  private change = (row: OrderRow, after: Partial<Stand>): Change => ({ n: row.n, ref: row.ref, sec: row.sec, start: row.start, before: this.stand(row), after: { ...this.stand(row), ...after } });
   private ready: Stand = { status: "ready", ready: CUTOFF, lateDays: 0, held: [] };
   /** It has less of it, so it has to buy that. */
   private without(row: OrderRow, gone: { code: string; uom: string; name: string; qty: number }[]): Change {
@@ -55,10 +55,10 @@ export class Hands {
     const waits = (r: OrderRow) => r.n !== n && !!r.start && r.held.length > 0;
     const starts = this.rows().filter((r) => waits(r) && r.held.every((h) => h.qty !== null && holds.some((x) => x.code === h.material && x.qty >= h.qty!)));
     const takes = this.lacks(n).map((l) => ({
-      n, ref: row.ref, ...l,
+      n, ref: row.ref, sec: row.sec, ...l,
       givers: this.rows().filter((r) => waits(r) && r.start! <= (row.start ?? "")).flatMap((r) => {
         const has = this.has(r.n).find((x) => x.code === l.code);
-        return has ? [{ n: r.n, ref: r.ref, start: r.start, holds: has.qty, could: Math.min(has.qty, l.lacks) }] : [];
+        return has ? [{ n: r.n, ref: r.ref, sec: r.sec, start: r.start, holds: has.qty, could: Math.min(has.qty, l.lacks) }] : [];
       }).sort((a, b) => b.could - a.could || (b.start ?? "").localeCompare(a.start ?? "")),
     }));
     return { revision, order: holds.length ? this.without(row, holds) : this.change(row, {}), holds, starts: starts.map((r) => this.change(r, this.ready)), others: [], takes };

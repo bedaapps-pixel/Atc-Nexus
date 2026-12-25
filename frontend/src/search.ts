@@ -5,6 +5,7 @@ import { materials, type Condition } from "./api/materials";
 import { isOpen, to } from "./addresses";
 import type { Months } from "./range";
 import { isOn } from "./switches";
+import { NO_SEC } from "./words";
 import { BRINGS, FIND, IDLE_ROW, NAMED } from "./words/find";
 import { STATE } from "./words/orders";
 
@@ -107,19 +108,20 @@ function fromServer(f: Found, text: string, months: number, shown?: Months): Kin
   const exact = isExact(text);
   /** The months of the page the person is on, or the fewest that hold it: whether a range of one's own does is not known here. */
   const wide = (needed: number) => (typeof shown !== "string" && (shown ?? months) >= needed ? shown : PERIODS.find((m) => m >= needed));
-  const kind = <T>(label: string, some: Some<T>, name: (r: T) => string, says: (r: T) => string, href: (r: T) => string | undefined): Kind => ({
+  /** `first`: what stands first where that is not the name it is typed by. */
+  const kind = <T>(label: string, some: Some<T>, name: (r: T) => string, says: (r: T) => string, href: (r: T) => string | undefined, first = name): Kind => ({
     label,
     total: some.total,
     exact: some.rows.some((r) => exact(name(r))),
     hits: some.rows.map((r, i) => {
       const at = href(r);
-      return { id: `${label}${i}`, label: `${name(r)}  ${says(r)}`.trim(), href: at && isOpen(at) ? at : undefined };
+      return { id: `${label}${i}`, label: `${first(r)}  ${says(r)}`.trim(), href: at && isOpen(at) ? at : undefined };
     }),
   });
   const orders = (r: Named) => (r.months === null ? undefined : to.orders({ q: r.name, months: wide(r.months) }));
   const source = (r: Source) => (r.months !== null ? to.supplier(r.key, wide(r.months)) : !r.material ? undefined : r.material.asked ? to.material(r.material, shown) : to.idle(r.material));
   return [
-    kind(FIND.orders, f.orders, (r) => r.ref, (r) => [r.sec, STATE[r.status].label].filter(Boolean).join(", "), (r) => to.order(r.ref, shown)),
+    kind(FIND.orders, f.orders, (r) => r.ref, (r) => `${r.sec ? r.ref : NO_SEC}, ${STATE[r.status].label}`, (r) => to.order(r.ref, shown), (r) => r.sec || r.ref),
     kind(FIND.idle, f.idle, (r) => r.code, (r) => `${r.name}, ${IDLE_ROW(r)}`, (r) => to.idle(r)),
     kind(FIND.suppliers, f.suppliers, (r) => r.supplier, (r) => (r.months === null ? BRINGS(r) : ""), source),
     kind(FIND.purchaseOrders, f.purchaseOrders, (r) => r.po, (r) => [r.supplier, r.months === null && BRINGS(r)].filter(Boolean).join(", "), source),

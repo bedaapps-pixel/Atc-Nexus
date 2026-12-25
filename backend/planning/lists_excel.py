@@ -122,6 +122,7 @@ def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
     return [
         (Column("SEC Item", 18), lambda x: x["sec"] or NO_SEC),
         (Column("Order", 18), lambda x: x["ref"]),
+        (Column("Source Row", 9), lambda x: x["n"]),
         (Column("Product", 44), lambda x: x["product"]),
         (Column("Sales Line", 16), lambda x: x["soLine"]),
         (Column("Quantity"), lambda x: known(x["qty"])),
@@ -132,6 +133,7 @@ def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
         (Column("What Holds It", 24), _first(lambda h: h["material"] or WHY.get(h["cause"]))),
         (Column("Material Description", 36), _first(lambda h: h["name"])),
         (Column("Why It Holds", 32), _first(_because)),
+        (Column("Row of What Holds It", 10), _first(lambda h: h["row"])),
         (Column("Supplier", 26), _first(lambda h: h["due"] and (h["supplier"] or NOT_NAMED))),
         (Column("Quantity Waited For"), _first(lambda h: h["qty"])),
         (Column("UoM of That", 8), _first(lambda h: h["uom"] if h["qty"] is not None else None)),
@@ -159,6 +161,8 @@ def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
 
 ORDER_NOTES = [
     ("Scope", "Every open order whose Start is in the period or before it, and those without a Start."),
+    ("Source Row", "The row of the order in the file of the manufacturing orders. “Row of What Holds It” is the row of "
+     "that material in the same file."),
     ("State", "Whether the material is there. It says nothing about machines, people or finished parts."),
     ("Waits for a Date", "A Data Issue that counts on a late delivery for which the supplier has given no new day."),
     ("What Holds It", "What stands first of all that holds the order. The next columns are about that one alone."),

@@ -98,14 +98,14 @@ def a_bit_of_everything():
         needs(29, day(9), 4, "NOBODY"),
         needs(30, day(9), 4, "NO-PO"),
         needs(31, day(10, 6, 2027), 4, "RM-01"),
-        needs(33, day(2), 2, "BUY"),
+        needs(33, day(2), 2, "BUY", product="[NO-S] Without a SEC item"),
         order_row(None, None, 2, code="EARLY"),
         order_row(None, None, 2, code="GONE"),
         # On its way and on hold too, and one of its lines cannot be read.
         needs(34, day(10), 4, "HOLD"),
         order_row(None, None, None, code="RM-01"),
         # A part without a Start, and a delivery whose day comes between the files and the day they are read.
-        needs(35, day(19), 1, "FR-5", **ASKS),
+        needs(35, day(19), 1, "FR-5", product="[NO-S] Without a SEC item", **ASKS),
         order_row("P/MO/00036", None, 5, source="P/MO/00035", product="[FR-5] Leg", so="S-35", **PART),
         needs(37, day(2), 2, "CAME"),
     ]

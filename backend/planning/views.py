@@ -144,18 +144,12 @@ def data(request):
     batches = Batch.objects.select_related("published_by", "uploaded_by")
     # Whoever only reads hears of a plan when it is published.
     upload = batches.exclude(state=Batch.State.PUBLISHED).first() if request.user.may_publish else None
-    older = upload and upload.state == Batch.State.READY and site.active and upload.cutoff < site.active.cutoff
     return {
         "revision": site.revision,
         "today": timezone.localdate(),
         "staleAfter": STALE_AFTER,
         "defaultMonths": DEFAULT_MONTHS,
-        "upload": upload
-        and _batch(upload, site)
-        | {
-            "files": list(upload.files.order_by("pk").values("role", "name", "rows", "kept")),
-            "tooOld": _too_old(upload, site.active) if older else None,
-        },
+        "upload": upload and _waiting(request.user, upload, site),
         "otherClassification": _other_classification(site) if request.user.may_publish else None,
         **(_judged(site, site.active) if site.active else {"written": 0, "judging": "ready"}),
         "judgedWith": site.active.judged if site.active else 0,
@@ -168,6 +162,24 @@ def data(request):
             )
         ],
         "working": site.worker_alive,
+    }
+
+
+def _is_of(user: User, upload: Batch) -> bool:
+    """A preview belongs to who uploaded the files (p5): nobody else sees what is in it, publishes it or drops it."""
+    return upload.uploaded_by_id == user.pk
+
+
+def _waiting(user: User, upload: Batch, site: Site) -> dict[str, Any] | None:
+    """The upload that is not published yet. Whoever did not upload it hears whose files wait and until when; one that
+    could not be taken keeps nobody else from anything, so it is no news to them."""
+    said = _batch(upload, site) | {"mine": _is_of(user, upload)}
+    if not said["mine"]:
+        return None if upload.state in (Batch.State.REFUSED, Batch.State.FAILED) else said | {"summary": {}}
+    older = upload.state == Batch.State.READY and site.active and upload.cutoff < site.active.cutoff
+    return said | {
+        "files": list(upload.files.order_by("pk").values("role", "name", "rows", "kept")),
+        "tooOld": _too_old(upload, site.active) if older else None,
     }
 
 
@@ -195,7 +207,9 @@ def upload(request):
     try:
         with transaction.atomic():
             Site.objects.select_for_update().get(pk=1)  # one after the other: two at once do not fit into memory
-            # An upload that was not published makes room. One that is being worked out does not.
+            _seen(request)
+            # An upload that was not published makes room, also one of somebody who is away: a preview blocks nobody.
+            # One that is being worked out does not.
             Batch.objects.filter(state__in=Batch.DROPPABLE).delete()
             batch = Batch.objects.create(cutoff=cutoff, uploaded_by=request.user)
             for f, digest in zip(files, digests, strict=True):
@@ -214,6 +228,20 @@ def upload(request):
     except IntegrityError:
         raise Stop(409, "busy", "Another upload is being worked out. Wait until it is done.") from None
     return {"id": batch.pk}
+
+
+def _seen(request: HttpRequest) -> None:
+    """New files take the place of a preview of somebody else only when the page showed it. `instead`: the upload that
+    it showed, blank for none; the page of the version before does not say it."""
+    there = Batch.objects.filter(state=Batch.State.READY).select_related("uploaded_by").first()
+    seen = request.POST.get("instead")
+    if there and seen is not None and seen != str(there.pk) and not _is_of(request.user, there):
+        raise Stop(
+            409,
+            "theirs",
+            f"{there.uploaded_by.shown} uploaded files of {_day(there.cutoff)} in the meantime, and they wait to be "
+            "published. Yours were not taken. Check the files once more if yours are to take their place.",
+        )
 
 
 def _same_files(plan: Batch, sent: set[str]) -> bool:
@@ -296,6 +324,17 @@ def _other_classification(site: Site) -> date | None:
     return None
 
 
+def _only_theirs(user: User, upload: Batch) -> None:
+    if not _is_of(user, upload):
+        who = upload.uploaded_by.shown
+        raise Stop(
+            403,
+            "not_yours",
+            f"{who} uploaded these files, so only {who} can publish or drop them. Files that you upload take their "
+            "place.",
+        )
+
+
 def _locked(request: HttpRequest) -> Site:
     """The one place where the plan in use changes. Two people cannot change it at once."""
     site = Site.objects.select_for_update().get(pk=1)
@@ -310,6 +349,7 @@ def publish(request, pk: int):
         site = _locked(request)
         batch = Batch.objects.select_for_update().filter(pk=pk).first()
         if batch and batch.state in (Batch.State.WAITING, Batch.State.WORKING):
+            _only_theirs(request.user, batch)
             raise Stop(409, "compare", COMPARE)
         if (
             batch is None
@@ -323,6 +363,7 @@ def publish(request, pk: int):
                 "This upload no longer waits: it was published or dropped, another one took its place, "
                 "or its hour has passed. Look at what stands here now.",
             )
+        _only_theirs(request.user, batch)
         if site.active and batch.cutoff < site.active.cutoff:
             raise Stop(409, "cutoff", _too_old(batch, site.active))
         # The list of excluded materials may have been changed while the version before was at work.
@@ -365,6 +406,7 @@ def withdraw(request, pk: int):
         batch = Batch.objects.select_for_update().filter(pk=pk).first()
         if batch is None or batch.state not in (*Batch.DROPPABLE, Batch.State.WAITING):
             raise Stop(409, "gone", "This upload cannot be dropped now.")
+        _only_theirs(request.user, batch)
         batch.delete()
     note(request.user.username, "withdrew", str(pk))
     return {}
@@ -381,6 +423,7 @@ def findings(request):
         ).first()
         if batch is None:
             raise Stop(404, "gone", "This upload no longer waits.")
+        _only_theirs(request.user, batch)
         of = batch.pk
     else:
         of = active(request.GET.get("revision")).active_id

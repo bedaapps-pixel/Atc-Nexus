@@ -16,10 +16,10 @@ from planning import lists_excel
 from planning.excel import EXCEPTIONS
 from planning.models import Event, Receipt
 from planning.notes import CHOICES
-from tests.make import CUTOFF, day, fixture, line, order, receipt, ref, stock, stock_row
+from tests.make import CUTOFF, day, fixture, line, order, order_row, receipt, receipt_row, ref, stock, stock_row
 from tests.test_answers import a_bit_of_everything
 from tests.test_buying import NOV, clock, keep, use  # noqa: F401
-from tests.test_orders import publish_before
+from tests.test_orders import publish_before, stocks
 from tests.test_server import fresh, person, post, publish  # noqa: F401
 from tests.test_steps import by, made_up
 
@@ -129,6 +129,7 @@ def test_t058_every_order_stands_there_as_on_the_page_whatever_holds_it(c, clock
         assert of["State"] == lists_excel.STATE[x["status"]]
         assert of["Waits for a Date"] == (C24 if x["unconfirmed"] else None)
         assert (of["SEC Item"], of["Product Group"]) == (x["sec"] or "No SEC item", x["group"] or "No product group")
+        assert (of["Source Row"], of["Row of What Holds It"]) == (x["n"], x["held"][0]["row"] if x["held"] else None)
         assert (of["Quantity"], of["Start"]) == (known(x["qty"]), known(as_day(x["start"])))
         none = x["status"] == "none"
         assert of["Can Start"] == (None if none else known(as_day(x["ready"])))
@@ -204,6 +205,15 @@ def test_t058_the_chart_for_all_groups_for_one_and_for_those_without_a_group(c):
             assert Counter(f.column("State")) == want and want, (months, group)
             assert f.notes["Shown"] == shown and f.notes["Report"] == "Readiness Chart"
     assert Event.objects.last().target == "readiness"
+
+
+def test_c4_the_file_leads_back_to_the_row_of_the_order_and_of_what_holds_it(c, clock):  # noqa: F811
+    clock(day(3))
+    lines = [order_row("P/MO/1", day(5), 1), order_row(None, None, 9, code="ST"), order_row("P/MO/2", None, 1)]
+    publish(c, fixture(orders=lines, receipts=[receipt_row("IN/9", day(4), 1, code="ELSE")], **stocks(RM_01=9, ST=0)))
+    rows = {x["Order"]: (x["Source Row"], x["What Holds It"], x["Row of What Holds It"]) for x in orders_file(c).rows}
+    # The first row of the file holds its heads. The second order has no start, which is said of no component.
+    assert rows == {"P/MO/1": (2, "ST", 3), "P/MO/2": (4, "No start date", None)}
 
 
 # ------------------------------------------------------------ Procurement

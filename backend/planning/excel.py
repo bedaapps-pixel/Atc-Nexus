@@ -278,8 +278,8 @@ def _period_notes(view: View, later: bool) -> list[tuple[str, str]]:
         ("Balance", "The balance before, plus incoming, less demand. Below zero is the shortage up to that period."),
         (
             ON_A_DAY,
-            "The most that is missing on a day of the period on which an order starts, whatever the balance is at its "
-            "end. Empty: nothing is.",
+            "In the last columns, one for each period: the most that is missing on a day of it on which an order "
+            "starts, whatever the balance is at its end. Empty: nothing is.",
         ),
     ]
 
@@ -292,6 +292,7 @@ def named(m: Month, by: By) -> str:
 
 
 def _of_periods(view: View, cutoff: date) -> list[Column]:
+    """Three for each period, as page 20 has them; the one without a day has no demand."""
     out = []
     for m in Cut(cutoff, view).shown:
         name = named(m, view.by)
@@ -299,15 +300,18 @@ def _of_periods(view: View, cutoff: date) -> list[Column]:
             out += [Column(f"{name} Incoming"), Column(f"{name} Balance")]
         else:
             demand = f"{name} Demand{' + Backlog' if m.first == month_of(cutoff) else ''}"
-            out += [Column(demand), Column(f"{name} Incoming"), Column(f"{name} Balance"), Column(f"{name} {ON_A_DAY}")]
+            out += [Column(demand), Column(f"{name} Incoming"), Column(f"{name} Balance")]
     return out
 
 
 def _in_cells(series: Iterable[Month]) -> Iterator[Any]:
     for m in series:
         yield from map(known, (m.incoming, m.closing) if m.last is None else flows(m))
-        if m.last:
-            yield -m.missed.qty if m.missed else None if m.closing is not None else UNKNOWN
+
+
+def _on_a_day(series: Iterable[Month]) -> list[Any]:
+    """After everything else, so that each period keeps its three (p20)."""
+    return [-m.missed.qty if m.missed else None if m.closing is not None else UNKNOWN for m in series if m.last]
 
 
 def materials_book(
@@ -354,6 +358,7 @@ def materials_book(
         *map(Column, ("Oldest Was Due", "Days Overdue", "QC Hold Review")),
         Column("Exceptions", 26),
         *([Column(TWICE)] if twice else []),
+        *(Column(f"{named(m, view.by)} {ON_A_DAY}") for m in (Cut(batch.cutoff, view).shown if view else ()) if m.last),
     ]
     since = late_since(batch.pk)
 
@@ -386,6 +391,7 @@ def materials_book(
             qty["hold"],
             exceptions(x, x.n in since),
             *([x.off or None] if twice else []),
+            *(_on_a_day(cut[x.n]) if cut else ()),
         ]
 
     notes = [

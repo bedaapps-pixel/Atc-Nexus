@@ -6,7 +6,7 @@ import { to } from "../addresses";
 import { keyOf, material, materials, planExcel, type MaterialDetail, type MaterialRow, type MonthLine, type NeedLine, type ReceiptLine } from "../api/materials";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
+import { Bar, Code, ExcludedStory, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { finder } from "../search";
@@ -16,7 +16,7 @@ import { useWholeColumns } from "../whole";
 import { DAYS, FAULT, HANGS, LINE, NOT_COUNTED, NO_FILTERS, ORDERS, UNREAD } from "../words";
 import { TO_DO } from "../words/actions";
 import { DELIVERIES } from "../words/buying";
-import { REASON } from "../words/materials";
+import { NOTHING_OPEN, REASON } from "../words/materials";
 import { UNCONFIRMED } from "../words/orders";
 import { BEGINS, DELIVERY, DIFFER, DOUBT, LINES_UNREAD, LIST, MONTH, MONTHS, ONLY_LATE, ROWS, SUM, TURN, VIEWS } from "../words/plan";
 import { Older, TakenOnce, monthOf, overdue } from "./MaterialPanel";
@@ -248,6 +248,8 @@ function Deliveries({ m, months }: { m: MaterialDetail; months: number }) {
           <span className="nx-two"><span>Not counted</span><small>{NOT_COUNTED[r.whyNot]}</small></span>
         ) : r.overdue ? (
           <span className="nx-two"><span className="nx-old">{UNCONFIRMED}</span><small>{format.count(r.daysOverdue ?? 0, DAYS)} late</small></span>
+        ) : r.usable === null ? (
+          NOTHING_OPEN
         ) : (
           format.date(r.usable)
         ),
@@ -275,9 +277,9 @@ function Turn({ m, months }: { m: MaterialDetail; months: number }) {
   const columns: Column<NeedLine>[] = [
     {
       id: "order",
-      header: "Order, SEC item",
-      value: (n) => n.order,
-      cell: (n) => <span className="nx-two" title={n.product}><To href={to.order(n.order, months)} or={<span>{n.order}</span>}>{n.order}</To>{n.sec && <small>{n.sec}</small>}</span>,
+      header: "SEC item, order, row",
+      value: (n) => n.sec || n.order,
+      cell: (n) => <span title={n.product}><ToOrder of={{ ref: n.order, sec: n.sec }} months={months} row={n.n} /></span>,
       width: 156,
     },
     {

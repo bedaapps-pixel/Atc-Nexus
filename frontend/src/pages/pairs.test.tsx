@@ -297,6 +297,29 @@ describe("taking off", () => {
     expect((await panelSays(PANEL.inPart)).textContent).toContain("2 KG of RM-01, 5 KG of RM-02 still count in both.");
     expect((await panel()).textContent).not.toContain(PANEL.once);
   });
+  it("p18: names the two by their SEC item, each with its number under it and its Start", async () => {
+    serve("twice");
+    pairIs(() => ({ secs: { order: "TEST-01", reservation: "" } }));
+    open(FIRST);
+    await panelSays(PANEL.mayBe[1]!);
+    const two = [...(await panel()).querySelectorAll(".nx-ends")].slice(0, 2).map((l) => [l.querySelector("strong")!.textContent, l.querySelector("small")!.textContent, l.lastElementChild!.textContent]);
+    expect(two).toEqual([["TEST-01", "P/MO/00001", "Starts 9 Dec 2026"], ["P/PCON/00002", "No SEC item", "Starts 7 Dec 2026"]]);
+  });
+  it("of many that still count in both names the first three, and the others open the list of all", async () => {
+    serve("twice");
+    const still = Array.from({ length: 21 }, (_, i) => ({ code: `ST-${i + 1}`, uom: "KG", name: `Steel ${i + 1}`, qty: i + 1 }));
+    pairIs(() => ({ decision: "off", work: "", still }));
+    open(FIRST);
+    await panelSays("1 KG of ST-1, 2 KG of ST-2, 3 KG of ST-3 and 18 more still count in both.");
+    const more = within(await panel()).getByRole("button", { name: "18 more" });
+    expect((await panel()).textContent).not.toContain("ST-21");
+    await userEvent.click(more);
+    const list = document.getElementById(more.getAttribute("aria-controls")!)!;
+    expect(within(list).getAllByRole("listitem")).toHaveLength(21);
+    expect(within(list).getAllByRole("listitem").at(-1)!.textContent).toBe("ST-21 Steel 2121 KG");
+    await userEvent.click(more);
+    expect(list.isConnected).toBe(false);
+  });
   it("takes no proof in which nothing can be seen", async () => {
     serve("twice");
     open(FIRST);

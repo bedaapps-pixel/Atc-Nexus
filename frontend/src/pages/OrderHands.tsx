@@ -4,7 +4,7 @@ import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import { letGo, move, type Change, type Giver, type LetGo, type Stand, type Take } from "../api/hands";
 import { bring, useAnswer } from "../hooks";
-import { Excluded, To } from "../parts";
+import { Excluded, OrderName, To } from "../parts";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { DAYS } from "../words";
@@ -103,7 +103,7 @@ function From({ take: t, first, ...p }: { take: Take; first: boolean } & Shared)
     <div className="nx-hands">
       <p>
         <To href={to.material(t, p.months)} or={<b>{t.code}</b>}>{t.code}</To> {t.name}
-        <span className="hd-note nx-under">{quantity(t.lacks)} {t.uom} {t.n === p.n ? "is not there from stock" : `is not there from stock for its part ${t.ref}`}</span>
+        <span className="hd-note nx-under">{quantity(t.lacks)} {t.uom} {t.n === p.n ? "is not there from stock" : `is not there from stock for its part ${[t.sec, t.ref].filter(Boolean).join(", ")}`}</span>
       </p>
       {t.givers.length ? (
         <>
@@ -125,7 +125,7 @@ function Giving({ g, take: t, begins, ...p }: { g: Giver; take: Take; begins: bo
     <div className="nx-giver">
       <div className="nx-ends">
         <span>
-          <button type="button" className="hd-link" onClick={() => p.onFollow(g.ref)}>{g.ref}</button>
+          <button type="button" className="hd-link" onClick={() => p.onFollow(g.ref)}><OrderName of={g} /></button>
           <span className="hd-note nx-under">{g.start && `Starts ${format.date(g.start)}, `}has {quantity(g.holds)} {t.uom}</span>
         </span>
         <Button aria-expanded={open} aria-label={`${open ? HANDS.hide : HANDS.compare} ${t.code} from ${g.ref}`} onClick={() => setOpen(!open)}>{open ? HANDS.hide : HANDS.compare}</Button>
@@ -204,7 +204,7 @@ function Moved({ c, role, onFollow }: Row & { onFollow?: (ref: string) => void }
     <tbody>
       <tr>
         <th scope="rowgroup" colSpan={2}>
-          {onFollow ? <button type="button" className="hd-link" onClick={() => onFollow(c.ref)}>{c.ref}</button> : <b>{c.ref}</b>}{" "}
+          {onFollow ? <button type="button" className="hd-link" onClick={() => onFollow(c.ref)}><OrderName of={c} /></button> : <OrderName of={c} />}{" "}
           <span className="hd-note">{[role, c.start && `starts ${format.date(c.start)}`].filter(Boolean).join(", ")}</span>
         </th>
       </tr>

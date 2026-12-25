@@ -92,6 +92,17 @@ describe("one material", () => {
     const other = of.findIndex((r) => !r.counted);
     expect(said[other]!.slice(3)).toEqual(["Not countedIn another unit", "9 M", "—", "—", "—"]);
   });
+  it("C24: a delivery of 0 whose day has passed stays in sight, and is not called late", async () => {
+    const known = book();
+    vi.stubGlobal("fetch", async (url: string) => {
+      const said = await known(url);
+      if (!/materials\/\d/.test(url)) return said;
+      const m = (await said.json()) as MaterialDetail;
+      return Response.json({ ...m, receipts: [{ ...m.receipts[0]!, qty: 0, used: 0, overdue: false, daysOverdue: null, usable: null, serves: 0, orders: [] }] });
+    });
+    open("/plan?open=RM-01|KG");
+    expect((await table("Deliveries of RM-01"))[0]!.slice(2, 5)).toEqual(["20 Nov 2026", "Nothing of it is open", "0"]);
+  });
   it("T101: a late delivery stays in sight when nothing with a day comes (C24)", async () => {
     open("/plan?open=ZERO|KG");
     expect((await table("Deliveries of ZERO"))[0]![3]).toMatch(/^Overdue Incoming — Delivery Date Unconfirmed/);
@@ -101,7 +112,7 @@ describe("one material", () => {
   it("T101: serves the orders in their turn, the older ones under their month (C33, A42)", async () => {
     open("/plan?open=RM-01|KG");
     const turn = await table("Orders that need RM-01");
-    expect(turn[0]).toEqual(["P/MO/00001TEST-01", "9 Oct 2026Overdue October 2026", "30", "10", "20", "0", "0", "Delivery date unconfirmed"]);
+    expect(turn[0]).toEqual([`TEST-01 P/MO/00001row ${detail.find((d) => d.code === "RM-01")!.needs[0]!.n}`, "9 Oct 2026Overdue October 2026", "30", "10", "20", "0", "0", "Delivery date unconfirmed"]);
     const of = detail.find((d) => d.code === "RM-01")!;
     expect(turn.map((l) => l.slice(2, 7))).toEqual(of.needs.map((n) => [n.qty, n.fromStock, n.fromOverdue, n.fromDated, n.uncovered].map(quantity)));
     expect(screen.getByText("Not covered: 10 at the end of December 2026, 0 at the end of January 2027")).toBeTruthy();

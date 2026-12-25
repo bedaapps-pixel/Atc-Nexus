@@ -75,6 +75,8 @@ interface OfMaterial {
 }
 export interface PairDetail extends PairRow {
   starts: Record<Side, string | null>;
+  /** The SEC item of each. Empty: it has none. */
+  secs: Record<Side, string>;
   /** What could be taken off, by which of the two is reduced. */
   reduces: Record<Side, Couple[]>;
   off: (TakenOff & OfMaterial)[];

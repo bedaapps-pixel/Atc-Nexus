@@ -153,6 +153,14 @@ describe("the materials", () => {
     await see("P/MO/00016");
     expect([...panel().querySelectorAll("tbody td")].map((c) => c.textContent)).toEqual(["5", "—", "—", "—", "—"]);
   });
+  it("C4: leads every material back to its row in the file, that of a part too, and the order to its own", async () => {
+    await see("P/MO/00023");
+    const [line] = of("P/MO/00023").lines;
+    expect(line!.via).toBe("P/MO/00024");
+    expect(within(panel()).getByRole("table").textContent).toContain(`Row ${line!.row} of the manufacturing orders`);
+    const own = within(panel()).getByText("In the files").nextElementSibling!;
+    expect(own.textContent).toBe(`Row ${of("P/MO/00023").order.n} of the manufacturing orders`);
+  });
   it("says which part has no start, so that its materials are not known", async () => {
     await see("P/MO/00035");
     expect(within(panel()).getByText("P/MO/00036 has no Start, so what it asks for is not known here.")).toBeTruthy();
@@ -162,8 +170,8 @@ describe("the materials", () => {
 it("a parts order shows its state, opens in the same place, and Back returns", async () => {
   const { router } = await see("P/MO/00025");
   const list = title(/^Made for it$/)!.closest("section")!;
-  expect(within(list).getByRole("listitem").textContent).toBe(`P/MO/00026${STATE.covered.label}`);
-  await userEvent.click(within(list).getByRole("button", { name: "P/MO/00026" }));
+  expect(within(list).getByRole("listitem").textContent).toBe(`TEST-01 P/MO/00026${STATE.covered.label}`);
+  await userEvent.click(within(list).getByRole("button", { name: "TEST-01 P/MO/00026" }));
   await waitFor(() => expect(title(/^It is a part of$/)).toBeTruthy());
   expect(panel().getAttribute("aria-label") ?? panel().textContent).toContain("P/MO/00026");
   expect(screen.getAllByRole("complementary")).toHaveLength(1);
