@@ -11,6 +11,7 @@ import { addressOf, fitted, PAGES, same, stateOf, tableOf } from "./kept";
 import { pretend, type Scene } from "./made/server";
 import { shown } from "./table";
 import { IDLE } from "./words/materials";
+import { choose } from "./test-choose";
 
 type Asked = { path: string; body?: Record<string, unknown> };
 const asked: Asked[] = [];
@@ -121,7 +122,7 @@ describe("keeping and choosing", () => {
     await screen.findByRole("table");
     expect(within(await box()).queryByRole("button", { name: /^Keep the changes/ })).toBeNull();
     await userEvent.keyboard("{Escape}");
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Period" }), "9");
+    await choose(await screen.findByRole("combobox", { name: "Period" }), "9");
     await press("Keep the changes in “Three”");
     await waitFor(() => expect(calls("/api/views").at(-1)!.body).toMatchObject({ name: "Three", version: 1, state: { at: { months: "9" } } }));
   });
@@ -131,7 +132,7 @@ describe("keeping and choosing", () => {
       const [mine] = await keep("orders", "W", { view: "late" });
       const router = open("/orders?view=all");
       await press(/^W/);
-      await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Period" }), "3");
+      await choose(await screen.findByRole("combobox", { name: "Period" }), "3");
       const [other] = await elsewhere("/api/views", { page: "orders", name: "W", version: mine!.version, state: { ...nothing, at: { view: "late", start: "soon" } } });
       first(mine!);
       return { router, other: other!, there: async () => (await server("/api/views?page=orders").then((r) => r.json())).views as KeptView[] };
@@ -166,7 +167,7 @@ describe("keeping and choosing", () => {
       open("/orders?view=all");
       await press(/^W/);
       await elsewhere("/api/views/open", { page: "orders", id: mine!.id, version: mine!.version });
-      await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Period" }), "3");
+      await choose(await screen.findByRole("combobox", { name: "Period" }), "3");
       await press("Keep the changes in “W”");
       await waitFor(() => expect(calls("/api/views").at(-1)!.body).toMatchObject({ name: "W", version: 2, state: { at: { view: "late", months: "3" } } }));
       expect(screen.queryByText(/another window/)).toBeNull();
@@ -378,7 +379,7 @@ describe("the view a page opens with", () => {
     await screen.findByRole("table", { name: title });
     const on = async () => (page === "orders" ? (await button()).textContent : (await screen.findByRole("tab", { selected: true })).textContent);
     await waitFor(async () => expect(await on()).toBe("Call"));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Period" }), "9");
+    await choose(screen.getByRole("combobox", { name: "Period" }), "9");
     const before = [router.where(), heads()];
     await userEvent.click(screen.getByRole("link", { name: "Shortages" }));
     await screen.findByRole("table", { name: "Shortage Analysis" });
@@ -394,7 +395,7 @@ describe("the view a page opens with", () => {
     await keep("orders", "Call", { months: "3" }, { sort: [{ id: "qty", desc: false }] });
     let router = open("/orders");
     await press(/^Call/);
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Period" }), "9");
+    await choose(await screen.findByRole("combobox", { name: "Period" }), "9");
     const quantity = () => screen.findByRole("columnheader", { name: /Quantity/ });
     await waitFor(() => expect(router.where()).toBe("/orders?months=9"));
     // A real browser has the step of the page in `history.state`; here its key is put there.

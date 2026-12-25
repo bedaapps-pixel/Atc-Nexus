@@ -1,0 +1,362 @@
+/* The list to choose from (Chooser.tsx): its button, and what opens under it. On a phone it opens as a sheet from below. */
+.nx-pick {
+  position: relative;
+  display: inline-flex;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.nx-pick-face {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline-end: 8px;
+  text-align: start;
+  cursor: pointer;
+}
+.nx-pick-face > svg {
+  flex: none;
+  inline-size: 15px;
+  block-size: 15px;
+  color: var(--hd-muted);
+  transition: rotate var(--hd-time) var(--hd-ease);
+}
+.nx-pick-face > b {
+  font-variant-numeric: tabular-nums;
+}
+.nx-pick-face[data-state="open"] {
+  border-color: var(--hd-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hd-brand) 18%, transparent);
+}
+.nx-pick-face[data-state="open"] > svg {
+  rotate: 180deg;
+}
+.nx-pick-says {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+.nx-pick-says > span,
+.nx-pick-says[data-wide]::after {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Its longest choices under each other, unseen: the button does not change its width with what is chosen. */
+.nx-pick-says[data-wide]::after {
+  white-space: pre;
+  content: attr(data-wide) / "";
+  block-size: 0;
+  visibility: hidden;
+}
+/* A filter that is on is seen from afar, and taken off with one press. */
+.nx-pick[data-on] > .nx-pick-face {
+  border-color: var(--hd-brand);
+  background: var(--hd-brand-tint);
+  color: var(--hd-link);
+}
+.nx-pick[data-on] > .nx-pick-face > svg {
+  visibility: hidden;
+}
+.nx-pick-off {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 2px;
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--hd-radius-control) - 2px);
+  background: none;
+  color: var(--hd-link);
+  cursor: pointer;
+}
+.nx-pick-off > svg {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 3px;
+  border-radius: 6px;
+}
+.nx-pick-off:hover > svg {
+  background: color-mix(in srgb, var(--hd-brand) 20%, transparent);
+}
+
+/* What opens. */
+.hd-root .nx-pick-list {
+  inline-size: max-content;
+  min-inline-size: max(var(--radix-popover-trigger-width), 232px);
+  max-inline-size: min(360px, calc(100vw - 16px));
+  padding: 0;
+  overflow: hidden;
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+.hd-root .nx-pick-list[data-state="open"] {
+  animation: nx-pick-in 150ms var(--hd-ease);
+}
+@keyframes nx-pick-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 -4px;
+  }
+}
+.nx-pick-shade {
+  display: none;
+}
+.nx-pick-sheet {
+  display: flex;
+  flex-direction: column;
+  max-block-size: min(400px, var(--radix-popover-content-available-height, 80vh));
+}
+.nx-pick-name {
+  margin: 0;
+  padding: 10px 14px 4px;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+  font-weight: 600;
+}
+.nx-pick-find {
+  position: relative;
+  padding: 4px 8px 8px;
+  border-block-end: 1px solid var(--hd-border);
+}
+.nx-pick-find > svg {
+  position: absolute;
+  inset-block: 4px 8px;
+  inset-inline-start: 18px;
+  inline-size: 15px;
+  margin-block: auto;
+  color: var(--hd-muted);
+  pointer-events: none;
+}
+.nx-pick-find > input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 0 10px 0 32px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--hd-radius-control) - 1px);
+  outline: 0;
+  background: var(--hd-quiet);
+  color: var(--hd-text);
+  font: inherit;
+  font-size: var(--hd-fs-table);
+}
+.nx-pick-find > input::placeholder {
+  color: var(--hd-muted);
+  opacity: 1;
+}
+.hd-root .nx-pick-find > input:focus-visible {
+  border-color: var(--hd-brand);
+  outline: 0;
+}
+.nx-pick-list ul {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  margin: 0;
+  padding: 4px 6px 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: 0;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.nx-pick-find + ul {
+  padding-block-start: 6px;
+}
+.nx-pick-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 34px;
+  padding: 5px 8px;
+  border-radius: calc(var(--hd-radius-control) - 2px);
+  font-size: var(--hd-fs-table);
+  line-height: 1.35;
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 34px;
+}
+.nx-pick-list li > span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.nx-pick-list li > b {
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.nx-pick-list li > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--hd-brand);
+  stroke-width: 2.6;
+  visibility: hidden;
+}
+.nx-pick-list li > i {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.nx-pick-list li[data-at] {
+  background: var(--hd-quiet);
+}
+.nx-pick-list li[aria-selected="true"] {
+  color: var(--hd-link);
+  font-weight: 600;
+}
+.nx-pick-list li[aria-selected="true"][data-at] {
+  background: var(--hd-brand-tint);
+}
+.nx-pick-list li[aria-selected="true"] > svg {
+  visibility: visible;
+}
+.nx-pick-list li[aria-disabled] {
+  color: var(--hd-muted);
+  cursor: not-allowed;
+}
+/* “All of them” is no name like the others. */
+.nx-pick-list li[data-apart] {
+  position: relative;
+  margin-block-end: 9px;
+  content-visibility: visible;
+}
+.nx-pick-list li[data-apart]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 2px;
+  inset-block-end: -5px;
+  border-block-start: 1px solid var(--hd-border);
+}
+.nx-pick-list mark {
+  background: none;
+  color: var(--hd-link);
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+.nx-pick-list li.nx-pick-none {
+  justify-content: center;
+  padding-block: 18px;
+  color: var(--hd-muted);
+  cursor: default;
+}
+
+@media (min-width: 901px) {
+  .nx-pick:where(:not([data-form])) {
+    inline-size: auto;
+    max-inline-size: 160px;
+  }
+  /* With its name over it, as in a window of filters, it has the room of the field. */
+  .hd-field > .nx-pick {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+  .nx-over-box .nx-pick {
+    max-inline-size: 220px;
+  }
+}
+@media (pointer: coarse) {
+  .nx-pick-off {
+    inline-size: var(--hd-touch);
+  }
+  .nx-pick[data-on] > .nx-pick-face {
+    padding-inline-end: var(--hd-touch);
+  }
+}
+@media (max-width: 640px) {
+  [data-radix-popper-content-wrapper]:has(> .nx-pick-list) {
+    inset: auto 0 var(--nx-keys, 0) !important;
+    min-inline-size: 0 !important;
+    transform: none !important;
+    will-change: auto !important; /* or the shade would be as large as the list */
+  }
+  .nx-pick-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--hd-scrim);
+    animation: nx-pick-shade 220ms;
+  }
+  @keyframes nx-pick-shade {
+    from {
+      opacity: 0;
+    }
+  }
+  .hd-root .nx-pick-list {
+    inline-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .hd-root .nx-pick-list[data-state="open"] {
+    animation: none;
+  }
+  @keyframes nx-pick-up {
+    from {
+      translate: 0 40%;
+      opacity: 0;
+    }
+  }
+  .nx-pick-sheet {
+    position: relative;
+    border-radius: 18px 18px 0 0;
+    background: var(--hd-surface);
+    animation: nx-pick-up 220ms var(--hd-ease);
+    max-block-size: min(70dvh, calc(100dvh - var(--nx-keys, 0px) - 24px));
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+  .nx-pick-name {
+    padding: 12px 18px 8px;
+    color: var(--hd-text);
+    font-size: 16px;
+  }
+  .nx-pick-name::before {
+    content: "";
+    display: block;
+    inline-size: 40px;
+    block-size: 4px;
+    margin: 0 auto 12px;
+    border-radius: 2px;
+    background: var(--hd-edge);
+    opacity: 0.6;
+  }
+  .nx-pick-find > input {
+    min-block-size: var(--hd-touch);
+    font-size: 16px;
+  }
+  .nx-pick-list ul {
+    padding: 6px 10px 14px;
+  }
+  .nx-pick-list li {
+    min-block-size: 46px;
+    font-size: 15px;
+    contain-intrinsic-block-size: auto 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-root .nx-pick-list[data-state="open"],
+  .nx-pick-shade,
+  .nx-pick-sheet {
+    animation: none;
+  }
+  .nx-pick-face > svg {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .nx-pick-list li[data-at] {
+    outline: 2px solid Highlight;
+  }
+}

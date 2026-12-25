@@ -1,6 +1,7 @@
 /** Tasks (T122) in a browser, with the made-up team of src/made. */
 import { expect, type Page } from "@playwright/test";
 import { cut, inside, readable, SCREENS, test, wider } from "./made";
+import { choose } from "./choose";
 
 const still = async (page: Page) => {
   await expect(page.locator(".hd-loading")).toHaveCount(0);
@@ -51,8 +52,9 @@ test("a task from hand to hand", async ({ page }) => {
   await page.keyboard.type("Ask for the drawing");
   await page.keyboard.press("Tab");
   await expect(form.getByRole("combobox", { name: "Who does it" })).toBeFocused();
-  await expect(form.getByRole("option", { name: "Omar Planner, Planner" })).toBeAttached();
   await page.keyboard.type("Omar");
+  await expect(page.getByRole("option", { name: "Omar Planner, Planner" })).toHaveAttribute("data-at");
+  await page.keyboard.press("Enter");
   await form.getByRole("button", { name: "Give the task" }).press("Enter");
   await expect(form).toHaveCount(0);
   // Opened, written on, handed over.
@@ -64,7 +66,7 @@ test("a task from hand to hand", async ({ page }) => {
   await expect(panel.getByText("The one of May.", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Hand over" }).press("Enter");
   const hand = page.getByRole("dialog", { name: "Hand the task over" });
-  await hand.getByRole("combobox", { name: "To whom" }).selectOption({ label: "Rana Reader" });
+  await choose(hand.getByRole("combobox", { name: "To whom" }), "Rana Reader");
   await hand.getByRole("button", { name: "Hand over" }).press("Enter");
   await expect(panel.getByText("From Omar Planner to Rana Reader")).toBeVisible();
   // Completed after a second word, and found again there with its history.
@@ -97,7 +99,7 @@ test("a task from an order", async ({ page }) => {
   const form = page.getByRole("dialog", { name: "Give a task" });
   await expect(form.getByText(/^About order P\/MO\//)).toBeVisible();
   await form.getByRole("textbox", { name: "What is to be done" }).fill("Ask when it leaves");
-  await form.getByRole("combobox", { name: "Who does it" }).selectOption({ label: "Ann Planner (you)" });
+  await choose(form.getByRole("combobox", { name: "Who does it" }), "Ann Planner (you)");
   await form.getByRole("button", { name: "Give the task" }).press("Enter");
   // It stands there at once, the menu counts it, and the panel is still the same.
   await expect(form).toHaveCount(0);

@@ -9,6 +9,7 @@ import { App } from "../App";
 import { answers } from "../made/answers";
 import { pretend, type Scene } from "../made/server";
 import { quantity } from "../quantity";
+import { choicesOf, choose } from "../test-choose";
 
 type Id = "shortages" | "readiness" | "requirements" | "projection" | "meeting" | "hold" | "verify" | "late" | "expedite" | "buy";
 const sent = answers.report as unknown as Record<Id, Packed>;
@@ -57,7 +58,7 @@ const file = async () => {
 };
 const filter = async (name: string, value: string) => {
   await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  await userEvent.selectOptions(await screen.findByRole("combobox", { name }), value);
+  await choose(await screen.findByRole("combobox", { name }), value);
   await userEvent.keyboard("{Escape}");
 };
 
@@ -81,9 +82,9 @@ describe("the reports", () => {
   it("lead from one to the next by the choice over the page, which keeps the focus, and Back returns", async () => {
     const router = open("/reports/shortages");
     await drawn(shortages);
-    const which = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Report" });
-    await waitFor(() => expect([...which.options].map((o) => o.text)).toEqual(heading.map((r) => r.name)));
-    await userEvent.selectOptions(which, "Overdue incoming");
+    const which = await screen.findByRole<HTMLButtonElement>("combobox", { name: "Report" });
+    await waitFor(async () => expect(await choicesOf(which)).toEqual(heading.map((r) => r.name)));
+    await choose(which, "Overdue incoming");
     await drawn(late);
     expect(router.where()).toBe("/reports/late");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Report" })));
@@ -154,7 +155,7 @@ describe("the reports", () => {
 });
 
 describe("Monthly shortages, Projection and the reports for purchasing", () => {
-  const pick = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name });
+  const pick = (name: string) => screen.getByRole<HTMLButtonElement>("combobox", { name });
   it("names the month in the head of each of its columns, and says what is below zero in red", async () => {
     open("/reports/shortages");
     await drawn(shortages);
@@ -167,15 +168,15 @@ describe("Monthly shortages, Projection and the reports for purchasing", () => {
     const router = open("/reports/projection");
     await drawn(projection);
     expect(document.querySelectorAll(".hd-group-name")).toHaveLength(0);
-    await userEvent.selectOptions(pick("Rows under headings"), "By material");
+    await choose(pick("Rows under headings"), "By material");
     expect(router.where()).toBe("/reports/projection?by=code");
     await waitFor(() => expect(document.querySelectorAll(".hd-group-name").length).toBe(new Set(projection.rows.map((r) => r.cells[0])).size));
-    await userEvent.selectOptions(pick("Rows under headings"), "Not grouped");
+    await choose(pick("Rows under headings"), "Not grouped");
     expect(router.where()).toBe("/reports/projection");
     await router.navigate("/reports/meeting");
     await drawn(meeting);
     expect(document.querySelectorAll(".hd-group-name").length).toBeGreaterThan(2);
-    await userEvent.selectOptions(pick("Rows under headings"), "Not grouped");
+    await choose(pick("Rows under headings"), "Not grouped");
     expect(router.where()).toBe("/reports/meeting?by=-");
   });
   it("chooses a month by its name, on the page and in the notes of the file", async () => {
@@ -193,7 +194,7 @@ describe("Monthly shortages, Projection and the reports for purchasing", () => {
     await userEvent.click(screen.getByRole("tab", { name: /Verify supply/ }));
     await drawn(all.verify);
     expect(router.where()).toBe("/reports/verify?months=3");
-    expect(pick("Report").selectedOptions[0]!.text).toBe("Procurement meeting");
+    expect(pick("Report").textContent).toBe("Procurement meeting");
     const on = screen.getByRole("tab", { name: /Verify supply/ });
     expect(on.getAttribute("aria-selected")).toBe("true");
     await waitFor(() => expect(document.activeElement).toBe(on));
@@ -205,8 +206,8 @@ describe("Monthly shortages, Projection and the reports for purchasing", () => {
   it("asks for another month end, keeps it in a view and hands it to the file (R052)", async () => {
     const router = open("/reports/hold");
     await drawn(hold);
-    expect([...pick("Month end").options].map((o) => o.text)).toEqual(["Lowest month end", "End of Dec 2026", "End of Jan 2027", "End of Feb 2027", "End of Mar 2027", "End of Apr 2027", "End of May 2027"]);
-    await userEvent.selectOptions(pick("Month end"), "End of Jan 2027");
+    expect(await choicesOf(pick("Month end"))).toEqual(["Lowest month end", "End of Dec 2026", "End of Jan 2027", "End of Feb 2027", "End of Mar 2027", "End of Apr 2027", "End of May 2027"]);
+    await choose(pick("Month end"), "End of Jan 2027");
     await waitFor(() => expect(asked.some((a) => a.path === "/api/reports/hold?revision=7&months=6&end=2027-01&packed=1")).toBe(true));
     expect(router.where()).toBe("/reports/hold?end=2027-01");
     await waitFor(async () => expect((await lines(hold)).map((l) => l[heads().indexOf("Month end")])).toEqual(hold.rows.map(() => "Jan 2027")));
@@ -220,7 +221,7 @@ describe("Monthly shortages, Projection and the reports for purchasing", () => {
   it("lets a month end go that is not in the period, and says it of a kept view", async () => {
     const router = open("/reports/hold?end=2027-04");
     await drawn(hold);
-    await userEvent.selectOptions(pick("Period"), "3 months");
+    await choose(pick("Period"), "3 months");
     expect(router.where()).toBe("/reports/hold?months=3");
     await fetch("/api/views", { method: "POST", body: JSON.stringify({ page: "report-hold", name: "Old", version: 0, state: { at: { end: "2026-08" }, heads: {}, table: { sort: [], order: [], filters: {}, hidden: {}, widths: {} } } }) });
     cleanup();
@@ -233,16 +234,16 @@ describe("Monthly shortages, Projection and the reports for purchasing", () => {
 });
 
 describe("the months", () => {
-  const pick = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name });
+  const pick = (name: string) => screen.getByRole<HTMLButtonElement>("combobox", { name });
   it("can begin later: the same in the address, in what is asked, in a kept view, in the file and in what a row opens", async () => {
     const router = open("/reports/late?by=-");
     await drawn(late);
-    await userEvent.selectOptions(pick("First month"), "From Aug 2027");
+    await choose(pick("First month"), "From Aug 2027");
     // The plan has four months from there on.
     expect(router.where()).toBe("/reports/late?by=-&from=2027-08&months=4");
     await waitFor(() => expect(asked.some((a) => a.path === "/api/reports/late?revision=7&from=2027-08&months=4&packed=1")).toBe(true));
     expect(asked.some((a) => a.path === "/api/reports?revision=7&from=2027-08&months=4")).toBe(true);
-    expect(pick("Period").selectedOptions[0]!.text).toBe("Aug to Nov 2027");
+    expect(pick("Period").textContent).toBe("Aug to Nov 2027");
     await drawn(late);
     await userEvent.click(screen.getByRole("button", { name: "Keep this view" }));
     await userEvent.type(await screen.findByLabelText("Name of a new view"), "Autumn{Enter}");
@@ -255,10 +256,10 @@ describe("the months", () => {
   it("go with whoever changes the report, and back to those from the month of the files", async () => {
     const router = open("/reports/late?from=2027-02&months=3");
     await drawn(late);
-    await userEvent.selectOptions(pick("Report"), "Purchase review");
+    await choose(pick("Report"), "Purchase review");
     await drawn(buy);
     expect(router.where()).toBe("/reports/buy?from=2027-02&months=3");
-    await userEvent.selectOptions(pick("First month"), "From Dec 2026");
+    await choose(pick("First month"), "From Dec 2026");
     expect(router.where()).toBe("/reports/buy?months=3");
   });
   it("says that the plan does not have them, with the way back", async () => {
@@ -345,7 +346,7 @@ describe("Requirements, whose rows the server gives out in parts (T111)", () => 
     await waitFor(() => expect(said().get("sort")).toBe("qty"));
     const least = Math.min(...ready.map((r) => r.cells[at(whole, "qty")] as number));
     await waitFor(async () => expect((await lines(whole))[0]![heads().indexOf("Needs")]).toBe(quantity(least)));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Rows under headings" }), "By material");
+    await choose(screen.getByRole("combobox", { name: "Rows under headings" }), "By material");
     await waitFor(() => expect(said().get("by")).toBe("code"));
     await waitFor(() => expect(document.querySelectorAll(".hd-group-name").length).toBeGreaterThan(0));
     // A heading says how many rows it has in all, not how many of them are on this part.
@@ -419,7 +420,7 @@ describe("a report and its page", () => {
     await fetch("/api/views/open", { method: "POST", body: JSON.stringify({ page: "report-late", id: all.views[0].id, version: 1 }) });
     const router = open("/reports/buy");
     await drawn(buy);
-    const lead = async (name: string) => userEvent.selectOptions(await screen.findByRole("combobox", { name: "Report" }), name);
+    const lead = async (name: string) => choose(await screen.findByRole("combobox", { name: "Report" }), name);
     await lead("Overdue incoming");
     await waitFor(() => expect(router.where()).toBe("/reports/late?origin=Local"));
     await drawn(late);
@@ -442,8 +443,8 @@ describe("a report and its page", () => {
       return server(url, init);
     });
     const router = open("/reports/late?origin=Local&months=3&q=wire&by=category");
-    await waitFor(() => expect(screen.getAllByRole("option", { name: "MO readiness" })).toHaveLength(1));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Report" }), "MO readiness");
+    await waitFor(async () => expect(await choicesOf(screen.getByRole("combobox", { name: "Report" }))).toContain("MO readiness"));
+    await choose(screen.getByRole("combobox", { name: "Report" }), "MO readiness");
     await waitFor(() => expect(router.where()).toBe("/reports/readiness?months=3"));
     go();
     await drawn(readiness);
