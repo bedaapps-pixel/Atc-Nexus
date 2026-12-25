@@ -488,9 +488,11 @@ def test_t086_the_panel_and_every_excel_file_say_it_and_only_then(c):
     for of in (before, after):
         for path in [x for x in of if x.endswith(".xlsx")]:
             of[path][1] = [x for x in of[path][1] if x[0] != "Plan revision"]
-    drop = lambda of: json.loads(
-        json.dumps(of, default=str), object_hook=lambda x: {k: v for k, v in x.items() if k != "revision"}
-    )  # noqa: E731
+
+    def drop(of):
+        one = lambda x: {k: v for k, v in x.items() if k != "revision"}  # noqa: E731
+        return json.loads(json.dumps(of, default=str), object_hook=one)
+
     assert drop(after) == drop(before)
 
 
@@ -1045,8 +1047,8 @@ def test_t087_the_answers_the_pages_are_built_on_are_those_of_the_server(c, monk
         rows_ = listed(c)
         out = {"data": get(c, "data"), "pairs": get(c, "pairs")}
         out["data"]["today"] = str(CUTOFF)
-        for batch in out["data"]["published"]:
-            batch |= {"uploadedAt": "2026-12-03T06:00:00Z", "publishedAt": "2026-12-03T06:05:00Z"}
+        for n, batch in enumerate(reversed(out["data"]["published"]), 1):
+            batch |= {"id": n, "uploadedAt": "2026-12-03T06:00:00Z", "publishedAt": "2026-12-03T06:05:00Z"}
         return out | {"pair": [get(c, "pairs/{}/{}".format(*x["pair"])) for x in rows_]}
 
     def every_page():

@@ -114,7 +114,8 @@ def _one_moment(request: HttpRequest) -> Iterator[None]:
         if outermost:
             with connection.cursor() as c:
                 c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-        same_writing(request, Site.objects.values_list("active__written", flat=True).get(pk=1))
+        if WRITTEN in request.headers:
+            same_writing(request, Site.objects.values_list("active__written", flat=True).get(pk=1))
         yield
 
 

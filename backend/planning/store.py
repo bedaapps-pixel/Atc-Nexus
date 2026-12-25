@@ -350,7 +350,7 @@ def _of_materials(
 ) -> tuple[Line, ...]:
     """`excluded`: by this list, and not by the one that the plan was judged with."""
     out = []
-    served, off = _served(batch_id), _taken_off(batch_id)
+    served = _served(batch_id)
     for m in Material.objects.filter(batch_id=batch_id):
         series = _months_in(m.months, skip, months)
         here = [x for x in served[m.n] if not skip or x[0] >= series[0].first]
@@ -374,12 +374,9 @@ def _of_materials(
                 from_stock=None if m.fault or blind else _by_month(here, [x.first for x in series]),
                 first=None
                 if left_out
-                else min((first for _, _, first in here if first and first < until), default=None),
+                else min((first for _, _, first, _ in here if first and first < until), default=None),
                 excluded=left_out,
-                off=sum(
-                    (q for start, q in off.get(m.n, ()) if start < until and (not skip or start >= series[0].first)),
-                    ZERO,
-                ),
+                off=sum((off for month, _, _, off in here if month < until), ZERO),
             )
         )
     out.sort(key=lambda x: (x.advice.short_from or date.max, -x.advice.waiting, x.code, x.uom))
@@ -391,33 +388,22 @@ def by_affected(orders: int | None, first: date | None, code: str, uom: str) -> 
     return (-(orders or 0), first or date.max, code, uom)
 
 
-def _by_month(of: Iterable[tuple[date, Decimal, Any]], firsts: list[date]) -> list[Decimal]:
+def _by_month(of: Iterable[tuple[date, Decimal, Any, Any]], firsts: list[date]) -> list[Decimal]:
     out = dict.fromkeys(firsts, ZERO)
-    for month, q, _ in of:
+    for month, q, *_ in of:
         if (at := counted_in(month, firsts[0])) in out:
             out[at] += q
     return list(out.values())
 
 
-def _served(batch_id: int) -> dict[int, list[tuple[date, Decimal, date | None]]]:
-    """By material, for the orders that start in each month: what they have from stock, and the first of them that is
-    affected."""
+def _served(batch_id: int) -> dict[int, list[tuple[date, Decimal, date | None, Decimal]]]:
+    """By material, for the orders that start in each month: what they have from stock, the first of them that is
+    affected, and what was taken off them because it is written twice."""
     return _of_needs(
         """SELECT need.material_n, date_trunc('month', orders.start)::date, sum(need.from_stock),
-            min(orders.start) FILTER (WHERE need.status = ANY(%s)) {tables}
-        WHERE need.batch_id = %s AND need.qty > 0 GROUP BY 1, 2""",
+            min(orders.start) FILTER (WHERE need.status = ANY(%s) AND need.qty > 0), sum(need.off) {tables}
+        WHERE need.batch_id = %s AND (need.qty > 0 OR need.off > 0) GROUP BY 1, 2""",
         [[x.value for x in WAITING], batch_id],
-    )
-
-
-def _taken_off(batch_id: int) -> dict[int, list[tuple[date, Decimal]]]:
-    """By material: the Start of each order that something was taken off, and how much."""
-    rows = set(deductions.counted(batch_id).values_list("reduce_n", flat=True))
-    if not rows:
-        return {}
-    return _of_needs(
-        "SELECT need.material_n, orders.start, need.off {tables} WHERE need.batch_id = %s AND need.n = ANY(%s)",
-        [batch_id, list(rows)],
     )
 
 

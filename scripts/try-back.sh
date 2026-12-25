@@ -37,6 +37,8 @@ PYTHONPATH=backend python3 - "$NEXUS_PORT" "$AWAY" <<'PY'
 import datetime, http.client, json, os, re, subprocess, sys, time
 from pathlib import Path
 
+import openpyxl
+
 from tools.sample import MATERIALS, Size, write
 
 PORT, AWAY, PASSWORD, EDGE = int(sys.argv[1]), Path(sys.argv[2]), "Try-Back-2030", "back-of-the-trial"
@@ -109,10 +111,29 @@ def looked_at():
     sys.exit(f"FAILED: the upload is {now['state']}: {now['problems']}")
 
 
-def upload(n):
+def written_twice(file):
+    """The first order stands in the file a second time, as a reservation (R045)."""
+    book = openpyxl.load_workbook(file)
+    sheet = book.active
+    first, *rows = ([c.value for c in row] for row in sheet.iter_rows(min_row=2))
+    ref = [c.value for c in sheet[1]].index("Reference")
+    more = [first]
+    for row in rows:
+        if row[ref]:
+            break
+        more.append(row)
+    more[0][ref] = "P/PCON/00062"
+    for row in more:
+        sheet.append(row)
+    book.save(file)
+
+
+def upload(n, twice=False):
     """Files of their own for each `n`, of a day after those before it. Gives the number of the upload."""
     day = datetime.date.today() - datetime.timedelta(days=30 - n)
     write(AWAY / str(n), day, Size(MATERIALS, orders=60))
+    if twice:
+        written_twice(AWAY / str(n) / "orders.xlsx")
     body = f'--{EDGE}\r\nContent-Disposition: form-data; name="cutoff"\r\n\r\n{day}\r\n'.encode()
     for f in sorted((AWAY / str(n)).iterdir()):
         body += f'--{EDGE}\r\nContent-Disposition: form-data; name="files"; filename="{f.name}"\r\n\r\n'.encode()
@@ -248,5 +269,42 @@ wants("the waits of the orders are as many as they say", sql(UNLIKE) == "0" and 
 say("/api/excluded/back", codes=chosen, version=ask("GET", "/api/excluded")["version"])
 until("it counts again, and every plan is judged again", judged, 60)
 wants("the page is that of the version before", not listed() and page() == seen and rows()[key]["conditions"] != ["excluded"])
+
+# A need that stands in an order and in a reservation (R046): the version before does not know what was taken off, and
+# its figures are the ones without it.
+def pair():
+    (row,) = ask("GET", f"/api/pairs?revision={revision()}")["rows"]
+    return ask("GET", "/api/pairs/{}/{}?revision={}".format(*row["pair"], revision()))
+
+
+def decide(what, **data):
+    p = pair()
+    say(f"/api/pairs/{what}", revision=revision(), pair=p["pair"], version=p["version"], **data)
+
+
+worked = lambda: ask("GET", "/api/revision")["judging"] == "ready"
+taken = lambda: ask("GET", "/api/data").get("takenOff", 0)
+with_pair = publish(upload(17, twice=True))
+in_full, p = page(), pair()
+off = [{"keep": c["keep"], "reduce": c["reduce"], "qty": c["most"]} for c in p["reduces"]["reservation"]]
+wants("an order is found in a reservation, and both count in full", p["look"] and len(off) > 1 and not taken())
+decide("approve", off=off, proof="Both are written on the sales order")
+until("what is written twice is taken off, and the plan worked out again", worked, 60)
+once = page()
+wants("the figures are smaller by it", once != in_full and taken() == len(off))
+
+start("before")
+wants("the version before shows the plan without what was taken off", page() == once)
+publish(upload(18, twice=True))
+wants("and publishes files that say it again", page() != once)
+
+start("now")
+until("every plan is judged", judged, 120)
+wants("in the plan of the version before nothing is decided", not taken() and pair()["look"])
+use(with_pair)
+wants("the plan before it has its deductions, and their proof", page() == once and taken() == len(off) and pair()["off"][0]["proof"] == "Both are written on the sales order")
+decide("undo")
+until("they are undone, and the plan is worked out again", worked, 60)
+wants("both count in full, as before", page() == in_full and not taken() and sql(CANNOT) == "0")
 PY
 echo "There, back, and there again: nothing is lost."
