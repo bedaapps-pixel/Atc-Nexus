@@ -186,6 +186,7 @@ describe("Back to a panel", () => {
     await act(() => router.navigate(-1));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("two")));
     expect(all().map((d) => d.open)).toEqual([false, true]);
+    await act(() => router.navigate("/data"));
     await act(() => router.navigate("/orders"));
     expect(all().map((d) => d.open)).toEqual([false, false]);
   });
