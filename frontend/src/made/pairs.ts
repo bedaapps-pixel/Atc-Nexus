@@ -20,6 +20,7 @@ export const pairAnswers = {
       "otherClassification": null,
       "written": 1,
       "judging": "ready",
+      "judgedWith": 0,
       "excluded": 0,
       "published": [
         {
@@ -1050,6 +1051,7 @@ export const pairAnswers = {
       "otherClassification": null,
       "written": 1,
       "judging": "due",
+      "judgedWith": 0,
       "excluded": 0,
       "published": [
         {
@@ -1216,6 +1218,7 @@ export const pairAnswers = {
       "otherClassification": null,
       "written": 2,
       "judging": "ready",
+      "judgedWith": 0,
       "excluded": 0,
       "takenOff": 2,
       "published": [
@@ -2121,6 +2124,7 @@ export const pairAnswers = {
       "otherClassification": null,
       "written": 1,
       "judging": "ready",
+      "judgedWith": 0,
       "excluded": 0,
       "published": [
         {
