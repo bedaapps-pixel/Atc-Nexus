@@ -91,6 +91,21 @@ After the first line type a temporary password and Enter: it is not shown, and d
 
 `--may-publish` makes a Super Admin. **Without it a new account only reads.** For an account that is there already, the same three lines give a new password, and `--may-publish` makes that person a Super Admin.
 
+## The people, for the owner to fill in
+
+Empty on purpose. **This repository is public: copy the table out of it, and fill it in there.** A Super Admin then makes each account in Settings, Accounts. Nobody gets an account, a role or a right without the owner's yes for that person.
+
+| Full name | Name to sign in with | Position | Role | Rights beside the role | Manages every task? |
+|---|---|---|---|---|---|
+| | | | | | |
+| | | | | | |
+| | | | | | |
+
+- **Role:** Super Admin, Engineer or Viewer. What each may do stands in Nexus, in Settings, Who may do what.
+- **Rights beside the role:** today there is one that can be given, “Take Excel files”, to a Viewer. An Engineer has it.
+- **Manages every task:** hands over, completes and changes the tasks of others. Until the owner says otherwise only a Super Admin does (R066).
+- Leave two people as Super Admin, so that one can let the other in again.
+
 ## An account that cannot come in
 
 | What the person sees or says | What to do |
