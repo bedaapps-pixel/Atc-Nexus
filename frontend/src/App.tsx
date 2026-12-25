@@ -18,7 +18,7 @@ import { OpensWith } from "./KeptViews";
 import { leaveFull } from "./full";
 import { look } from "./look";
 import { Curtain, Mark, Opens } from "./Mark";
-import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
+import { AccountsView, ActivityView, AssistantView, BuyingView, DataView, FaultsView, GuideView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReplyView, ReportsView, ReportView, RightsView, RulesView, SettingsBegin, SettingsView, ShortageView, TasksView } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamHere } from "./pages/TasksAbout";
@@ -346,6 +346,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
               ))}
               {mayAsk && isOpen(to.mine()) && <Route path={to.mine()} element={<MineView onStop={stop} onAsk={() => openAsk(true)} />} />}
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
+              {active && mayAsk && isOpen("/procurement/reply") && ["/procurement/reply", "/procurement/reply/:key"].map((path) => <Route key={path} path={path} element={<ReplyView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} />} />)}
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
               {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}

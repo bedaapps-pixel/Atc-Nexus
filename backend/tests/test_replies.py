@@ -160,7 +160,7 @@ def test_what_names_no_delivery_or_no_sentence_is_left_out(c, here):
 def test_a_day_that_can_be_two_is_left_to_the_person(c, here, monkeypatch):
     first = date(CUTOFF.year + 1, 2, 3)
     (x,) = read(c, Reads(entry(sentences=(1,), day=first)), f"P02988 comes on 3/2/{first.year}")["found"]
-    assert (x["day"], x["other"], x["doubt"]) == (None, str(date(first.year, 3, 2)), "two")
+    assert (x["day"], x["either"], x["doubt"]) == (None, [str(first), str(date(first.year, 3, 2))], "two")
 
 
 @pytest.mark.parametrize(("stop", "why"), [("refusal", "declined"), ("max_tokens", "long"), ("odd", "fault")])
@@ -249,6 +249,9 @@ def test_what_is_kept_stands_beside_the_delivery_until_the_files_have_it(c, here
     x = read(c, Reads(*GOOD))
     kept = post(c, f"/api/replies/{x['key']}/keep", revision=1, rows=rows(x))
     assert kept.status_code == 200 and kept.json()["count"] == 2 and kept.json()["kept"]["by"]
+    assert [f.get("kept") for f in c.get(f"/api/replies/{x['key']}").json()["found"]] == [
+        {"qty": 4000, "day": str(on(10))}, {"qty": 3000, "day": str(on(30))}, None,
+    ]  # fmt: skip
     there = c.get("/api/promises", {"supplier": KEY}).json()
     assert [(p["po"], p["qty"], p["day"]) for p in there["promises"]] == [
         ("P02988", 4000, str(on(10))),

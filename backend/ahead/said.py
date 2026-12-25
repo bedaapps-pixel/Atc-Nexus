@@ -18,10 +18,17 @@ _OLDER = re.compile(
     re.I | re.M,
 )
 _MONTHS = {
-    1: "january januar jan يناير كانون-الثاني", 2: "february februar feb فبراير شباط",
-    3: "march märz mar مارس آذار اذار", 4: "april apr أبريل ابريل نيسان", 5: "may mai مايو أيار ايار", 6: "june juni jun يونيو يونيه حزيران",
-    7: "july juli jul يوليو يوليه تموز", 8: "august aug أغسطس اغسطس آب", 9: "september sept sep سبتمبر أيلول ايلول",
-    10: "october oktober oct okt أكتوبر اكتوبر تشرين-الأول", 11: "november nov نوفمبر تشرين-الثاني",
+    1: "january januar jan يناير كانون-الثاني",
+    2: "february februar feb فبراير شباط",
+    3: "march märz mar مارس آذار اذار",
+    4: "april apr أبريل ابريل نيسان",
+    5: "may mai مايو أيار ايار",
+    6: "june juni jun يونيو يونيه حزيران",
+    7: "july juli jul يوليو يوليه تموز",
+    8: "august aug أغسطس اغسطس آب",
+    9: "september sept sep سبتمبر أيلول ايلول",
+    10: "october oktober oct okt أكتوبر اكتوبر تشرين-الأول",
+    11: "november nov نوفمبر تشرين-الثاني",
     12: "december dezember dec dez ديسمبر كانون-الأول",
 }  # fmt: skip
 MONTHS = {name.replace("-", " "): n for n, names in _MONTHS.items() for name in names.split()}
