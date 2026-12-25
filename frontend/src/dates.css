@@ -2,6 +2,29 @@
 .nx-shapes {
   display: inline-flex;
 }
+/* It takes its room from the search, and on a small computer from the words of Views and Columns, so that the bar stays one line. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  .hd-toolbar:has(> .nx-shapes) .hd-search {
+    flex: 1 1 108px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1439px) {
+  .hd-toolbar:has(> .nx-shapes) > .nx-kept > .hd-btn:not([data-on]) > .nx-one {
+    display: none;
+  }
+  /* The library's own button, whose word stands in it bare. */
+  .hd-toolbar:has(> .nx-shapes) > .hd-end > .hd-btn {
+    gap: 0;
+    font-size: 0;
+  }
+  .hd-toolbar:has(> .nx-shapes) > .hd-end > .hd-btn > svg {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+  html:not([data-full]) .hd-toolbar:has(> .nx-shapes) {
+    --beside: 81px;
+  }
+}
 /* On a small screen it stands beside the button of the filters, under the views. */
 @media (max-width: 900px) {
   .hd-pagebar-views > .nx-shapes {

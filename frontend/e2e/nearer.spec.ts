@@ -71,7 +71,11 @@ test("a page that is scrolled goes on over the chart, and past it when there is 
 test("by the keyboard alone: into a month, along its days, to the sum of one, and out", async ({ page }) => {
   await page.goto(PANEL);
   await chart(page).getByRole("button", { name: /^Feb: / }).focus();
-  for (const count of [3, 4]) { await page.keyboard.press("+"); await expect(steps(page)).toHaveCount(count - 1); }
+  for (const count of [3, 4]) {
+    await page.keyboard.press("+");
+    await expect(steps(page)).toHaveCount(count - 1);
+    await expect(chart(page).locator("svg :focus"), "the place stays with the keyboard").toHaveCount(1);
+  }
   await page.keyboard.press("+");
   await expect(bars(page)).toHaveCount(28);
   await expect(chart(page).locator("svg :focus")).toHaveAttribute("aria-label", /Feb: Demand/);
