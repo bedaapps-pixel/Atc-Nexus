@@ -1,6 +1,6 @@
 /**
  * Every panel, and Material Plan of every material, in the letters of Windows (windows.ts): nothing that stands in a cell
- * is cut. What the lists themselves cut is looked at beside each list, with `cut` of made.ts.
+ * is cut. With the largest figures each list is looked at beside its own page, with `cut` of made.ts.
  */
 import { expect } from "@playwright/test";
 import { BAR, PHONE, test } from "./made";
@@ -11,6 +11,8 @@ const PAGES: Record<string, { first: string; of: "orders" | "suppliers" | "mater
   "Procurement by supplier": { first: "/procurement", of: "suppliers", at: (k) => `/procurement?open=${e(k)}` },
   "Procurement by material": { first: "/procurement?view=material", of: "materials", at: (k) => `/procurement?view=material&open=${e(k)}` },
   "Material Plan": { first: "/plan", of: "materials", at: (k) => `/plan?open=${e(k)}` },
+  "Material Explorer by week": { first: "/materials?view=all&by=week", of: "materials", at: (k) => `/materials?view=all&by=week&open=${e(k)}` },
+  "Material Explorer by half month": { first: "/materials?view=all&by=half", of: "materials", at: (k) => `/materials?view=all&by=half&open=${e(k)}` },
   "Material Explorer": { first: "/materials?view=all", of: "materials", at: (k) => `/materials?view=all&open=${e(k)}` },
 };
 /** Each text in a cell of `within` that goes over the edge of its cell, or of a box in it that cuts what is too wide. */
@@ -31,17 +33,25 @@ const over = (within: string) => {
   return [...new Set(out)];
 };
 
-test.describe("under a thumb", () => {
-  test.use(PHONE);
-  // A head has a button of its own there, which takes room from its words.
-  test("every list has its heads and its figures whole", async ({ page }) => {
-    for (const at of ["/overview", "/plan", "/orders?view=all", "/shortages", "/procurement", "/procurement?view=material", "/materials?view=all", "/reports?report=late", "/data"]) {
-      await page.goto(at);
-      await expect(page.locator("tbody tr, .nx-list li").first()).toBeAttached({ timeout: 20_000 });
-      expect({ at, cut: await page.evaluate(over, "main") }).toEqual({ at, cut: [] });
-    }
+const LISTS = [
+  "/overview", "/plan", "/orders?view=all", "/shortages", "/procurement", "/procurement?view=material",
+  "/materials?view=all", "/materials?view=all&by=half", "/materials?view=all&by=week", "/materials?view=all&by=week&from=2027-02", "/materials?view=idle",
+  "/reports?report=buy", "/reports?report=late", "/reports?report=readiness", "/data", "/data/twice?made=twice", "/settings?made=excluded",
+];
+const WIDTHS = { "1440": { viewport: { width: 1440 - BAR, height: 900 } }, "1280": { viewport: { width: 1280 - BAR, height: 800 } }, "a phone under a thumb": PHONE };
+for (const [on, screen] of Object.entries(WIDTHS))
+  test.describe(on, () => {
+    test.use(screen);
+    // Under a thumb a head has a button of its own, which takes room from its words.
+    for (const at of LISTS)
+      test(`${at} has its heads and its figures whole`, async ({ page }) => {
+        await page.goto(at);
+        await expect(page.locator("tbody tr, .nx-list li").first()).toBeAttached({ timeout: 20_000 });
+        await expect(page.locator(".hd-loading, [aria-busy=true]")).toHaveCount(0);
+        expect(await page.evaluate(over, "main")).toEqual([]);
+      });
   });
-});
+
 for (const [name, { first, of, at }] of Object.entries(PAGES))
   for (const width of [1440 - BAR, 390])
     test.describe(`${width} wide`, () => {
