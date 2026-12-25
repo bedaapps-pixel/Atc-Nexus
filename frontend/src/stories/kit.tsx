@@ -38,6 +38,8 @@ export interface Story<T> {
   /** The same questions that the page asks, so most of the answers are there already. */
   read: (of: Of) => Promise<T>;
   tell: (answer: T, of: Of) => Tale;
+  /** What narrows its page down, by the names in the address. The story does not go by it, and says so. */
+  filters?: string[] | ((get: Of["get"]) => string[]);
 }
 /** For the list of them, where each has answers of its own. */
 export const story = <T,>(one: Story<T>) => one as Story<unknown>;

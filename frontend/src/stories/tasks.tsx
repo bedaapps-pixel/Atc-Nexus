@@ -9,6 +9,7 @@ import { Rows, story, Strip } from "./kit";
 
 export const ofTasks = story<[Tasks, Tasks | null]>({
   sign: <Card />,
+  filters: ["q", "who"],
   /** The team has 100 at most, so one's own are asked for beside them where there are more. */
   read: async () => {
     const team = await tasks("team");

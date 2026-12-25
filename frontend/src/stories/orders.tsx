@@ -64,4 +64,4 @@ function tell([b, { rows: list }]: [Board, Orders], of: Of): Tale {
     ]),
   };
 }
-export const ofOrders = story<[Board, Orders]>({ sign: <Core />, read: ({ revision, months }) => Promise.all([board(revision, months), orders(revision, months, Infinity)]), tell });
+export const ofOrders = story<[Board, Orders]>({ sign: <Core />, filters: ["q", "group", "held", "material", "kind", "start", "alone", "unconfirmed", "odoo"], read: ({ revision, months }) => Promise.all([board(revision, months), orders(revision, months, Infinity)]), tell });

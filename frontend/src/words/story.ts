@@ -21,7 +21,7 @@ export const STORY = {
   neverText: "It shows here when new files are published.",
   retry: "Try again",
   /** While a filter of the page is on. */
-  whole: "Told of the whole plant. The page behind it is filtered.",
+  whole: "This is told of everything. The page behind it is filtered.",
   failed: "The figures of the page could not be read",
   missing: "The story could not be opened. Load the page again, then try once more.",
 };

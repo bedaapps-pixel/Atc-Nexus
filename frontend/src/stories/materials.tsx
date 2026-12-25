@@ -18,6 +18,7 @@ function list({ revision, get, plan, active }: Of): Promise<Materials | Material
 
 export const ofMaterials = story<[Materials | MaterialPeriods, IdleMaterials]>({
   sign: <Reel />,
+  filters: (get) => (get("view") === "idle" ? ["q"] : ["q", "category", "do"]),
   read: (of) => Promise.all([list(of), idleMaterials("", of.revision)]),
   tell([{ rows: every, months: firsts }, idle], of) {
     const rows: Figures[] = every;

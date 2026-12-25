@@ -17,6 +17,7 @@ const sum = (all: (number | null)[]) => all.reduce<number | null>((s, q) => (s =
 
 export const ofPlan = story<Materials>({
   sign: <Months />,
+  filters: (get) => (get("open") ? [] : ["q"]),
   read: (of) => materials(of.revision, upTo(of)),
   tell({ rows, months: firsts }, of) {
     const { format } = of;

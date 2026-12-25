@@ -22,6 +22,7 @@ const monthsHere = ({ get, plan }: Of) => monthsOf(get("months"), plan);
 
 export const ofShortages = story<Shortages>({
   sign: <Gap />,
+  filters: ["q", "category", "group", "sec", "action"],
   read: (of) => shortages(of.revision, monthsHere(of)),
   tell({ rows: every, lateUnasked }, of) {
     const { format } = of;

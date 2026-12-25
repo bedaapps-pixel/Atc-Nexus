@@ -105,10 +105,13 @@ describe("the stories", () => {
     await told();
     expect(screen.queryByText(STORY.whole)).toBeNull();
     cleanup();
-    open("/orders?q=X");
-    await tell();
-    await told();
-    expect(screen.getByText(STORY.whole)).toBeTruthy();
+    for (const [at, says] of [["/orders?q=X", true], ["/orders?view=data&unconfirmed=1", true], ["/plan?q=OM", true], ["/plan?q=OM&open=OM-0001%7CL", false], ["/materials?view=idle&do=buy", false]] as const) {
+      open(at);
+      await tell();
+      await told();
+      expect([at, !!screen.queryByText(STORY.whole)]).toEqual([at, says]);
+      cleanup();
+    }
   });
 
   it("goes on by itself when the plan has been worked out, and does not call that a failure", async () => {
@@ -158,6 +161,7 @@ describe("the stories", () => {
     serve();
     await userEvent.click(card().getByRole("button", { name: STORY.retry }));
     await waitFor(() => expect(title()).toMatch(/can start/), { timeout: 5000 });
+    expect(document.activeElement?.textContent).toBe(STORY.next);
     cleanup();
     open("/guide");
     await screen.findByRole("heading", { name: /guide/i }, { timeout: 5000 });

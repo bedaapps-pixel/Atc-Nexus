@@ -11,6 +11,7 @@ import { Rows, story } from "./kit";
 
 export const ofBuying = story<Buying>({
   sign: <Lift />,
+  filters: ["q", "action", "supplier", "material", "origin", "country"],
   read: ({ revision, months }) => buying(revision, months, Infinity),
   tell({ calls, counts }, of) {
     const { months, format } = of;

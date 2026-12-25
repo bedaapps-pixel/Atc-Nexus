@@ -17,6 +17,7 @@ const period = ({ months, plan }: Of) => (typeof months !== "number" || SPANS.in
 
 export const ofOverview = story<[Overview, Board]>({
   sign: <Transformer />,
+  filters: ["group"],
   read: (of) => Promise.all([overview(of.revision, period(of), false, Infinity), board(of.revision, period(of))]),
   tell([{ orders, pairs, suppliers, below, cutoff, months: { materials } }, { plans }], of) {
     const { format } = of;
@@ -53,6 +54,7 @@ export const ofOverview = story<[Overview, Board]>({
         { id: "late", part: "late", n: suppliers.count, ...decide.late(suppliers.count), href: to.procurement({ action: "late", months: reach }) },
         { id: "buy", part: "short", n: pairs.purchase, ...decide.buy(pairs.purchase), href: act("purchase") },
         { id: "expedite", part: "covered", n: pairs.expedite, ...decide.expedite(pairs.expedite), href: act("expedite") },
+        { id: "verify", part: "confirm", n: pairs.verify, ...decide.verify, href: act("verify") },
         { id: "ready", part: "ready", n: orders.ready, ...decide.ready(orders.ready), href: to.orders({ view: "ready", months }) },
       ]),
     };

@@ -62,6 +62,7 @@ test.describe("largest letters on a phone", () => {
       for (const part of ["Question", "Now", "Meaning", "Decisions"]) {
         await card(page).getByRole("button", { name: part, exact: true }).click();
         expect(await card(page).evaluate((e) => e.scrollWidth - e.clientWidth), `${at}, ${part}`).toBeLessThanOrEqual(0);
+        await expect(page.locator("#nx-story-title"), `${at}, ${part}: it begins with its head`).toBeInViewport({ ratio: 1 });
       }
       await page.keyboard.press("Escape");
     }

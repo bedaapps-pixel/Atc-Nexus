@@ -17,20 +17,19 @@ export interface StoryProps extends ToldOf {
 }
 const ORDER = Object.keys(BEATS) as Beat[];
 
-/** What narrows a page down in its address. The story does not go by it, and says so. */
-const NARROWS = ["q", "group", "category", "sec", "supplier", "origin", "country", "held", "material", "action", "do", "start", "kind", "who"];
-
 export function StoryCard({ plan, active, user, onStop, onDone }: StoryProps) {
   const { format } = useHadi();
   const go = useNavigate();
   const { pathname } = useLocation();
   const { get, open } = useView();
   const months = monthsIn(get, plan.defaultMonths);
-  const { sign, read, tell } = STORIES[pathname]!;
+  const { sign, read, tell, filters = [] } = STORIES[pathname]!;
+  const filtered = (typeof filters === "function" ? filters(get) : filters).some((name) => get(name));
   const of = { revision: plan.revision, get, months, open, plan, active, user, format };
   const { data, error, busy, waits, again } = useAnswer(`${pathname} ${plan.revision} ${months} ${get("by")}`, () => read(of), onStop);
   const [n, setN] = useState(0);
   const next = useRef<HTMLButtonElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const beat = ORDER[n]!;
   const last = n === ORDER.length - 1;
   const all = chapters();
@@ -40,7 +39,7 @@ export function StoryCard({ plan, active, user, onStop, onDone }: StoryProps) {
   const told: Told = data !== null ? tell(data, of)[beat]
     : waits === "pending" ? { title: STORY.working, text: STORY.workingText }
     : waits ? { title: STORY.never, text: STORY.neverText }
-    : failed ? { title: STORY.failed, text: error.message, drawn: <Button onClick={again}>{STORY.retry}</Button> } : { title: STORY.busy, text: "" };
+    : failed ? { title: STORY.failed, text: error.message, drawn: <Button onClick={() => { next.current?.focus({ preventScroll: true }); again(); }}>{STORY.retry}</Button> } : { title: STORY.busy, text: "" };
   const turn = (by: number) => setN(Math.max(0, Math.min(ORDER.length - 1, n + by)));
   const goOn = () => {
     onDone();
@@ -48,10 +47,13 @@ export function StoryCard({ plan, active, user, onStop, onDone }: StoryProps) {
     void go(after.href(months === plan.defaultMonths ? undefined : months, active.cutoff));
   };
 
-  useEffect(() => next.current?.focus(), [n]);
+  useEffect(() => {
+    next.current?.focus({ preventScroll: true });
+    top.current?.scrollIntoView({ block: "nearest" }); // a long part in large letters begins with its head
+  }, [n]);
   return (
     <Lit className="nx-story" step={`${beat} ${data !== null}`} lit={told.lit ?? []} labelledBy="nx-story-title" describedBy="nx-story-text" onEnd={onDone} onKey={turn}>
-      <div className="nx-story-head">
+      <div ref={top} className="nx-story-head">
         {sign}
         <span className="hd-note">{STORY.chapter(at + 1, all.length, all[at]?.page ?? "")}</span>
         <IconButton variant="quiet" label={STORY.close} icon={<X />} onClick={onDone} />
@@ -62,7 +64,7 @@ export function StoryCard({ plan, active, user, onStop, onDone }: StoryProps) {
       <div className="nx-story-told" aria-live="polite">
         <h2 id="nx-story-title">{told.title}</h2>
         <p id="nx-story-text">{told.text}</p>
-        {data !== null && NARROWS.some((name) => get(name)) && <p className="hd-note">{STORY.whole}</p>}
+        {data !== null && filtered && <p className="hd-note">{STORY.whole}</p>}
       </div>
       {/* The ways out of the story lead to other pages, some to this one: it ends with them. */}
       {told.drawn && <div onClick={(e) => { if (!e.ctrlKey && !e.metaKey && (e.target as Element).closest(".nx-story-ways :is(a, button)")) onDone(); }}>{told.drawn}</div>}
