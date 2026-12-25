@@ -80,6 +80,51 @@ test("the rows move under the dates, and Back finds the row where it was left", 
   await expect(panel).toBeHidden();
   await expect(row).toBeInViewport();
   await expect(row.locator("strong")).toHaveText(name);
+  // From another page too, and with the panel open.
+  await row.getByRole("rowheader").click();
+  await expect(panel).toBeVisible();
+  await page.getByRole("link", { name: "Overview" }).first().click();
+  await expect(grid(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(row).toBeInViewport();
+});
+
+test("into the time with something said of a mark: it goes, the page stands, and the keys go on from there", async ({ page }) => {
+  const faults: string[] = [];
+  page.on("pageerror", (e) => faults.push(e.message));
+  const tip = page.locator(".nx-dates-tip");
+  // The made-up server has one answer for every cut of the map, so there it is one step in and out.
+  for (const [at, keys] of [[`${TIMELINE}&months=12`, "++--"], ["/materials?view=all&show=map&by=month&months=12", "+-"]] as const) {
+    await open(page, at);
+    // The last mark of the fullest row is the first that another cut does not have.
+    await expect(grid(page).locator(".nx-dates-axis [data-mark]").first()).toBeVisible();
+    const full = await grid(page).locator("[data-row]").evaluateAll((rows) => rows.reduce((a, b) => (b.querySelectorAll("[data-mark]").length > a.querySelectorAll("[data-mark]").length ? b : a)).getAttribute("data-row"));
+    await grid(page).locator(`[data-row="${full}"] .nx-dates-axis [data-mark]`).last().focus();
+    await expect(tip).toBeVisible();
+    for (const [i, key] of [...keys].entries()) {
+      await page.keyboard.press(key);
+      await expect(page).toHaveURL(i < keys.length - 1 ? /near=/ : /^((?!near=).)*$/);
+      await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("[data-row]")), { message: `${at} after ${key}` }).toBe(true);
+      await page.waitForTimeout(350); // a step rests before the next
+    }
+  }
+  expect(faults).toEqual([]);
+});
+
+test("the button goes into the months in sight, not into the first of all", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/materials?view=all&show=map&by=month&months=12");
+  await grid(page).evaluate((g) => (g.scrollLeft = g.scrollWidth));
+  const month = await grid(page).evaluate((g) => {
+    const from = g.getBoundingClientRect().left + g.querySelector(".nx-dates-name")!.getBoundingClientRect().width;
+    const all = [...g.querySelectorAll<HTMLElement>(".nx-dates-cut")];
+    return all.findIndex((e) => e.getBoundingClientRect().right > from + 2);
+  });
+  expect(month).toBeGreaterThan(1);
+  await page.getByRole("button", { name: /closer|zoom in/i }).first().click();
+  await expect(page).toHaveURL(/near=/);
+  const [year, first] = /near=(\d+)-(\d+)/.exec(page.url())!.slice(1).map(Number);
+  expect(year! * 12 + first!, "later than December 2026, with which it begins").toBeGreaterThan(2026 * 12 + 12);
 });
 
 test("the wheel over the dates goes into the time and out, and over the rows it moves them", async ({ page }) => {
@@ -109,6 +154,14 @@ test("the keys reach every row and mark, and what is said of it goes with Esc", 
   await expect(tip).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
+  // What the keys move into sight is spoken of too, and it stands clear of the dates on top.
+  for (let i = 0; i < 25; i++) await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(100);
+  await expect(tip).toBeVisible();
+  for (let i = 0; i < 22; i++) await page.keyboard.press("ArrowUp");
+  await expect(tip).toBeVisible();
+  const [head, on] = await page.evaluate(() => [document.querySelector(".nx-dates-head")!, document.activeElement!].map((e) => e.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })));
+  expect(on!.top).toBeGreaterThanOrEqual(head!.bottom - 1);
   await page.keyboard.press("Control+End");
   const last = Number(await grid(page).getAttribute("aria-rowcount")) - 2;
   await expect(grid(page).locator(`[data-row="${last}"]`)).toBeInViewport();

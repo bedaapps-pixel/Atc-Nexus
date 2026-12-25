@@ -119,11 +119,12 @@ export interface Beside {
 /** Deliveries that would lie on each other are one mark. */
 interface Dot {
   at: number;
+  /** One of them at least. */
   late: boolean;
   marks: Mark[];
 }
-/** As wide as a mark with a number in it. */
-const APART = 18;
+/** As wide as a mark with a number in it. One that is late and one that is not stand apart, as long as each can be seen. */
+const [APART, SEEN] = [18, 9];
 const inside = (share: number) => Math.min(1, Math.max(0, share));
 
 /** `marks`: undefined while they are read. `room`: the width of the days on the screen. `cutoff`: the day of the files. */
@@ -139,8 +140,10 @@ export function stripOf(r: Pick<OrderRow, "start" | "status" | "ready">, marks: 
     if (m.day < days.first || m.day >= days.until) continue;
     const here = at(m.day);
     const there = dots.at(-1);
-    if (there && there.late === m.late && (here - there.at) * room < APART) there.marks.push(m);
-    else dots.push({ at: here, late: m.late, marks: [m] });
+    if (there && (here - there.at) * room < (there.late === m.late ? APART : SEEN)) {
+      there.marks.push(m);
+      there.late ||= m.late;
+    } else dots.push({ at: here, late: m.late, marks: [m] });
   }
   const strip: Strip = { runs: null, bar: null, start: null, before: beside((d) => d < days.first), after: beside((d) => d >= days.until), dots };
   if (!r.start) return strip;

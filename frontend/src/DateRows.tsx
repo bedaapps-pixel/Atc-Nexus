@@ -1,13 +1,14 @@
 /** Rows over dates: the names stay on the left, the dates on top, and only the rows in sight are drawn. The timeline and the map stand in it. */
-import { Failed, Loading, Segmented } from "hadi-ui";
-import { memo, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent, type UIEvent } from "react";
+import { Button, Empty, Failed, Loading, Segmented } from "hadi-ui";
+import { memo, use, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent, type UIEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Axis, Cell } from "./dates";
 import { useFullList } from "./full";
-import { usePaper, useRoom, useStep, Wider, type Answered } from "./hooks";
+import { usePaper, useRoom, useStep, Wider, type Answered, type Table } from "./hooks";
 import { useTurns, Where, type Nearer } from "./nearer";
 import { Waits } from "./parts";
-import { SHAPES, SHOW_AS, type Shape } from "./words/dates";
+import { NO_FILTERS } from "./words";
+import { SHAPES, SHOW_AS, TICKED, type Shape } from "./words/dates";
 import "./dates.css";
 
 /** Set by a press: the bar over the list is drawn anew with the other shape, and the focus stays on what was pressed. */
@@ -77,14 +78,20 @@ export function DateRows<R>({ label, rows, rowKey, axis, near: into, least: need
   const [at, setAt] = useStep(`dates ${label}`, () => ({ top: 0, left: 0 }));
   /** The row that Tab comes to; the arrows go from there. */
   const [stop, setStop] = useState(0);
-  const [tip, setTip] = useState<{ row: number; mark: string; of: DOMRect } | null>(null);
+  const [pointed, setTip] = useState<{ row: number; mark: string; of: DOMRect; r: R; draw: typeof draw } | null>(null);
+  /** Of the rows and the dates that are there now: a mark of others can be one that is gone. */
+  const tip = pointed && pointed.r === rows[pointed.row] && pointed.draw === draw ? pointed : null;
+  /** What the keys reached, when, and in which month it stands. */
+  const reached = useRef<{ el: HTMLElement; row: number; at: number; month: string | null } | null>(null);
   const paper = usePaper();
   /** Nothing where there is no step to go into and none to come back from. */
   const near = into && (into.deeper || into.path.length > 1) ? into : undefined;
   // All of it grows with the letters that a person chose, but on paper, where they are as Nexus begins.
   const larger = use(Wider);
   const by = paper ? 1 : larger;
-  const [least, high, headHigh] = [needs * by, Math.round(tall * by), HEAD * by];
+  const [least, high] = [needs * by, Math.round(tall * by)];
+  const dates = useRef<HTMLDivElement>(null);
+  const { h: headHigh } = useRoom(dates, { w: 0, h: HEAD * by });
   const sides = { names: drawnAs.names * by, before: (drawnAs.before ?? 0) * by, after: (drawnAs.after ?? 0) * by, none: (drawnAs.none ?? 0) * by };
 
   useLayoutEffect(() => {
@@ -113,12 +120,23 @@ export function DateRows<R>({ label, rows, rowKey, axis, near: into, least: need
     const it = whose(e.target);
     if (!it) return setTip(null);
     if (tip?.row === it.row && tip.mark === it.mark) return;
-    setTip({ row: it.row, mark: it.mark, of: it.el.getBoundingClientRect() });
+    show(it);
+  };
+  const show = (it: { row: number; mark: string; el: HTMLElement }) => setTip({ row: it.row, mark: it.mark, of: it.el.getBoundingClientRect(), r: rows[it.row]!, draw });
+  const focused = (e: FocusEvent<HTMLElement>) => {
+    const it = whose(e.target);
+    reached.current = it && { el: e.target, row: it.row, at: e.timeStamp, month: it.mark && e.target.closest(".nx-dates-axis") ? monthOf(e.target) : null };
+    if (e.target.matches(":focus-visible")) point(e);
   };
   /** Nothing changes until another row comes in sight. */
-  const moved = ({ currentTarget: { scrollTop: top, scrollLeft: left } }: UIEvent) => {
+  const moved = ({ currentTarget: { scrollTop: top, scrollLeft: left }, timeStamp }: UIEvent) => {
     if (Math.floor(top / high) !== Math.floor(at.top / high) || left !== at.left) setAt({ top, left });
-    if (tip) setTip(null);
+    if (!tip) return;
+    // What the keys reach is moved into sight, and what is said of it goes along. Moved by hand it goes.
+    const keys = reached.current;
+    const it = keys && timeStamp - keys.at < 250 ? whose(keys.el) : null;
+    if (it) show(it);
+    else setTip(null);
   };
   const press = (e: MouseEvent) => {
     const it = whose(e.target);
@@ -152,24 +170,38 @@ export function DateRows<R>({ label, rows, rowKey, axis, near: into, least: need
     there[Math.min(place, there.length - 1)]?.focus();
   };
 
-  /** The month under a place of the window; for the keyboard and the button, that of the mark with the focus, else the first in sight. */
+  /** Where the dates begin and end in the window. */
+  const span = () => box.current!.querySelector(".nx-dates-head .nx-dates-axis")!.getBoundingClientRect();
+  /** The month under a place of the window. Null: the first in sight. */
   const monthAt = (x: number | null): string => {
-    const dates = box.current!.querySelector(".nx-dates-head .nx-dates-axis")!.getBoundingClientRect();
-    const mark = document.activeElement?.closest<HTMLElement>(".nx-dates-axis [data-mark]");
-    const at = x ?? (mark ? mark.getBoundingClientRect().left + 6 : null);
-    const share = at === null ? (now ?? 0) : (at - dates.left) / dates.width;
-    return (axis.months.findLast((m) => m.at <= share) ?? axis.months[0]!).key;
+    const { left, width } = span();
+    const at = x ?? Math.max(left, box.current!.getBoundingClientRect().left + sides.names) + 1;
+    return (axis.months.findLast((m) => m.at <= (at - left) / width) ?? axis.months[0]!).key;
   };
-  useTurns(box, near, monthAt, { wheelOver: ".nx-dates-head" });
+  const monthOf = (mark: Element) => monthAt(mark.getBoundingClientRect().left + 6);
+  /** The keyboard goes in where it stands. */
+  useTurns(box, near, (x) => monthAt(x ?? (document.activeElement?.closest(".nx-dates-axis [data-mark]") ? document.activeElement.getBoundingClientRect().left + 6 : null)), { wheelOver: ".nx-dates-head" });
+  /** The mark with the focus can be gone in another cut: then the focus goes to the one nearest to its month, or the next + or arrow would do nothing. */
+  const hold = useEffectEvent(() => {
+    const was = reached.current;
+    if (!was || was.el.isConnected || document.activeElement !== document.body) return;
+    const row = box.current!.querySelector(`[data-row="${was.row}"]`);
+    const { left, width } = span();
+    const goal = left + (axis.months.find((m) => m.key === was.month)?.at ?? 0) * width;
+    const far = (el: Element) => Math.abs(el.getBoundingClientRect().left - goal);
+    const marks = [...(row?.querySelectorAll<HTMLElement>(".nx-dates-axis [data-mark]") ?? [])];
+    (marks.length ? marks.reduce((a, b) => (far(b) < far(a) ? b : a)) : row?.querySelector<HTMLElement>("[data-stop]"))?.focus();
+  });
+  useLayoutEffect(() => hold(), [draw]);
 
   const beside = sides.names + sides.before + sides.after + sides.none;
   const track = Math.max(wide - beside, least * axis.cuts.length);
   const closeBy = (cells: Cell[], needs: number) => track * Math.min(...cells.map((c) => c.size)) < needs;
   const [close, tight] = [closeBy(axis.months, 76 * by), closeBy(axis.cuts, 43 * by)];
-  const size = { "--names": `${sides.names}px`, "--before": `${sides.before}px`, "--after": `${sides.after}px`, "--none": `${sides.none}px`, "--least": `${least * axis.cuts.length}px`, "--high": `${high}px` } as CSSProperties;
+  const size = { "--names": `${sides.names}px`, "--before": `${sides.before}px`, "--after": `${sides.after}px`, "--none": `${sides.none}px`, "--least": `${least * axis.cuts.length}px`, "--high": `${high}px`, "--head": `${headHigh}px` } as CSSProperties;
   // They stay as they are while the rows move.
   const head = useMemo(() => (
-    <div className="nx-dates-head" role="rowgroup">
+    <div ref={dates} className="nx-dates-head" role="rowgroup">
       <div role="row" className="nx-dates-row" aria-rowindex={1}>
         <div role="columnheader" className="nx-dates-name">{heads.names}</div>
         {!!drawnAs.before && <div role="columnheader" className="nx-dates-side">{heads.before}</div>}
@@ -199,7 +231,7 @@ export function DateRows<R>({ label, rows, rowKey, axis, near: into, least: need
         ref={box} data-time={near ? "" : undefined} className="hd-scroll nx-dates" role="grid" aria-label={label} aria-rowcount={rows.length + 1} style={size}
         onScroll={moved}
         onPointerOver={(e) => { if (e.pointerType === "mouse") point(e); }} onPointerLeave={() => setTip(null)}
-        onFocus={(e) => { if (e.target.matches(":focus-visible")) point(e); }} onBlur={() => setTip(null)}
+        onFocus={focused} onBlur={() => { reached.current = null; setTip(null); }}
         onClick={press} onKeyDown={go}
       >
         {head}
@@ -255,6 +287,10 @@ function Tip({ of, children }: { of: DOMRect; children: ReactNode }) {
   });
   return <div ref={box} className="hd-tip nx-dates-tip" role="presentation">{children}</div>;
 }
+/** In place of the rows where what is ticked in the heads of the list leaves none: the picture has no heads to take it off. */
+export const NoneTicked = ({ title, list }: { title: string; list: Table }) => (
+  <Empty title={title} action={<Button onClick={() => list.onState({ ...list.state, filters: {} })}>{NO_FILTERS}</Button>}>{TICKED}</Empty>
+);
 /** What stands in place of the rows, as a list says it: they are read, they could not be read, there are none. `children` else. */
 export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar, legend, note, children }: {
   answer: Answered<unknown>;

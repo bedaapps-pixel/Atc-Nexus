@@ -11,6 +11,8 @@ import { book } from "../made/book";
 import { materialAnswers } from "../made/materials";
 import { pretend } from "../made/server";
 import { quantity } from "../quantity";
+import { NO_FILTERS } from "../words";
+import { TICKED } from "../words/dates";
 import { NEAR } from "../words/periods";
 import { VIEWS } from "../words/orders";
 
@@ -104,6 +106,19 @@ describe("the timeline", () => {
     await userEvent.keyboard("{Control>}{End}{/Control}");
     expect(row(REAL.length - 1).contains(document.activeElement)).toBe(true);
     expect(g.querySelectorAll('[data-stop][tabindex="0"]')).toHaveLength(1);
+  });
+  it("says it where the values that are ticked in the list leave no order, and takes them off", async () => {
+    open("/orders?view=all");
+    await screen.findByRole("table", { name: /MO Readiness/ });
+    await userEvent.click(screen.getByRole("button", { name: "Filter: State" }));
+    await userEvent.click(await within(await screen.findByRole("dialog")).findByRole("checkbox", { name: /^Uncovered Shortage/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("radio", { name: "Timeline" }));
+    expect(names(await grid())).toHaveLength(REAL.filter((r) => r.status === "short").length);
+    await userEvent.click(screen.getByRole("tab", { name: /^Late Supply/ }));
+    await screen.findByText(TICKED);
+    await userEvent.click(screen.getByRole("button", { name: NO_FILTERS }));
+    expect(names(await grid())).toHaveLength(REAL.filter((r) => r.status === "late").length);
   });
   it("still shows the orders when the deliveries cannot be read, says so, and asks again when it is told to", async () => {
     refuse = true;

@@ -548,7 +548,10 @@ export function useStep<T>(name: string, begin: () => T): [T, (next: T) => void]
   const { key } = useLocation();
   const [now, setNow] = useState(() => ({ name, value: (left.get(key)?.[name] as T | undefined) ?? begin() }));
   if (now.name !== name) setNow({ name, value: begin() });
-  return [now.value, (value) => { setNow({ name, value }); left.set(key, Object.assign(left.get(key) ?? {}, { [name]: value })); }];
+  // An opened panel is a new step on the same page: what stands there is of that step too.
+  const { value } = now;
+  useEffect(() => write(left, key, { ...left.get(key), [name]: value }), [key, name, value]);
+  return [value, (next) => setNow({ name, value: next })];
 }
 /** What was opened in a panel, by its name there: Back finds it open. */
 export const useOpened = (name: string): [boolean, (open: boolean) => void] => useStep(name, () => false);

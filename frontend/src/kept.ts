@@ -86,9 +86,10 @@ export const same = (a: Pick<KeptState, "at" | "table">, b: Pick<KeptState, "at"
 
 /** What the table begins with when a view is chosen, or none. */
 export const tableOf = (state?: Pick<KeptState, "table">): TableState => ({ ...emptyState, ...state?.table, page: 1 });
-/** The address of a page under a view, or without one: what was chosen before goes, and so does an open row. */
+/** The address of a page under a view, or without one: what was chosen before goes, and so do an open row and the time that a chart was looked at (`near`). */
 export const addressOf = (names: readonly string[], state?: Pick<KeptState, "at">): Record<string, string | null> => ({
   ...Object.fromEntries(names.map((n) => [n, state?.at[n] ?? null])),
   open: null,
   part: null,
+  near: null,
 });

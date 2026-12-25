@@ -8,14 +8,14 @@
     order: 2;
   }
 }
-.hd-scroll.nx-dates {
+.nx-list .hd-scroll.nx-dates {
   position: relative;
   flex: 1;
   min-block-size: 0;
   overflow: auto;
   border-block-start: 1px solid var(--hd-border);
   /* What the keys reach stands clear of the names, of the dates and of what stays at the far edge. */
-  scroll-padding: calc(60px * var(--nx-wider, 1)) calc(var(--none) + 8px) 8px calc(var(--names) + 8px);
+  scroll-padding: calc(var(--head) + 6px) calc(var(--none) + 8px) 8px calc(var(--names) + 8px);
 }
 .nx-dates-row {
   display: flex;
@@ -264,6 +264,10 @@
   background: none;
   font: inherit;
   cursor: pointer;
+}
+/* One that is late is never under one that is not. */
+.nx-dates .nx-comes[data-look="ahead"] {
+  z-index: 1;
 }
 .nx-comes::before {
   content: "";

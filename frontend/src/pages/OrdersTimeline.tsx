@@ -94,6 +94,11 @@ const marksOf = (mark: string, s: Strip): Mark[] => {
   const [what, which] = mark.split(" ");
   return (what === "dot" ? s.dots[Number(which)]?.marks : what === "before" || what === "after" ? s[what]?.marks : undefined) ?? [];
 };
+/** Whether they come in time for its Start. */
+function timing(marks: Mark[]): string {
+  const late = marks.filter((m) => m.late).length;
+  return !late ? TIMELINE.inTime : late === marks.length ? TIMELINE.late : TIMELINE.mixed(late, marks.length);
+}
 /** The part of the panel that speaks of a mark: what has to be done about it. */
 function partOf(mark: string, s: Strip): string | undefined {
   if (mark.startsWith("none ")) return mark.slice(5);
@@ -124,7 +129,7 @@ function Drawn({ r, s: { runs, bar, start, dots }, format }: { r: OrderRow; s: S
       {!r.start && <span className="nx-dates-note">{TIMELINE.noStart}</span>}
       {start !== null && <i className="nx-begin" style={{ insetInlineStart: share(start) }} />}
       {dots.map((d, i) => (
-        <button key={i} type="button" data-stop data-mark={`dot ${i}`} data-look={d.late ? "unsure" : "ahead"} tabIndex={-1} className="nx-comes" style={{ insetInlineStart: share(d.at) }} aria-label={d.marks.map((m) => lineOf(m, format)).join("; ")}>
+        <button key={i} type="button" data-stop data-mark={`dot ${i}`} data-look={d.late ? "unsure" : "ahead"} tabIndex={-1} className="nx-comes" style={{ insetInlineStart: share(d.at) }} aria-label={[r.start && timing(d.marks), d.marks.map((m) => lineOf(m, format)).join("; ")].filter(Boolean).join(": ")}>
           {d.marks.length > 1 && <span aria-hidden>{d.marks.length}</span>}
         </button>
       ))}
@@ -158,7 +163,7 @@ function Told({ r, s, marks, mark, format }: { r: OrderRow; s: Strip; marks: Mar
   const [title, line] = undone
     ? [`${undated(r.held).find((u) => u.kind === undone)?.many} ${UNDATED[undone].says}`, ""]
     : mark.startsWith("dot") && r.start
-      ? [these[0]!.late ? TIMELINE.late : TIMELINE.inTime, start]
+      ? [timing(these), start]
       : [`${r.sec || r.ref}: ${STATE[r.status].label}`, [start, when(r, format)].filter(Boolean).join(". ")];
   return (
     <>

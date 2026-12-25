@@ -5,6 +5,7 @@ import type { Look } from "../Plot";
 export type Shape = "list" | "timeline" | "map";
 export const SHAPES: Record<Shape, string> = { list: "List", timeline: "Timeline", map: "Map" };
 export const SHOW_AS = "Show as";
+export const TICKED = "Values are ticked in the headings of the list, and nothing here has them.";
 
 /** Over a narrow column, for `NO_DATE`. */
 export const NO_DATE_SHORT = "No day";
@@ -19,6 +20,8 @@ export const TIMELINE = {
   now: "Can start now",
   late: "Comes too late",
   inTime: "Comes in time",
+  /** Of deliveries that share one mark. */
+  mixed: (late: number, all: number) => `${late} of ${all} come too late`,
   unread: "When the deliveries come could not be read.",
   again: "Read them again",
   /** On paper alone: it was printed before they were there. */

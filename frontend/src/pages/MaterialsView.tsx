@@ -5,7 +5,7 @@ import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
-import { DateFrame, Shapes } from "../DateRows";
+import { DateFrame, NoneTicked, Shapes } from "../DateRows";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
@@ -173,7 +173,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               note={nobody.data && nobody.data.total > nobody.data.rows.length ? `${IDLE.means} The first ${nobody.data.rows.length} of ${format.number(nobody.data.total)}, by code: search for the others.` : IDLE.means}
             />
           ) : map ? (
-            <DateFrame answer={answer} failed="The materials could not be read" empty={rows.length ? null : nothing} mayPublish={user.mayPublish} toolbar={shared.toolbar} legend={<MapLegend />} note={`${tab.means} ${MAP.means}`}>
+            <DateFrame answer={answer} failed="The materials could not be read" empty={!rows.length ? nothing : drawn.length ? null : <NoneTicked title="No material fits" list={list} />} mayPublish={user.mayPublish} toolbar={shared.toolbar} legend={<MapLegend />} note={`${tab.means} ${MAP.means}`}>
               {data && <MaterialsMap key={view} revision={data.revision} by={data.by} months={data.months} periods={data.periods} near={{ said: get("near"), say: (near) => set({ near }) }} rows={drawn} openKey={open} onOpen={show} onStop={onStop} />}
             </DateFrame>
           ) : (

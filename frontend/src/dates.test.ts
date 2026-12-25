@@ -76,11 +76,13 @@ describe("the strip of an order", () => {
     expect(of({ start: null, status: "data" }, [mark("2027-01-04")])).toMatchObject({ runs: null, bar: null, start: null, dots: [{ late: false }] });
     expect(of({ status: "none" }).bar).toBeNull();
   });
-  it("puts deliveries that would lie on each other into one mark, never one in time with a late one", () => {
+  it("puts deliveries that would lie on each other into one mark, and one in time with a late one only where one of them could not be seen", () => {
     const marks = [mark("2027-01-08"), mark("2027-01-09"), mark("2027-01-11"), mark("2027-02-20")];
     expect(of({}, marks).dots.map((d) => [d.marks.length, d.late])).toEqual([[2, false], [1, true], [1, true]]);
     expect(of({}, marks, 9000).dots.map((d) => d.marks.length)).toEqual([1, 1, 1, 1]);
-    expect(of({}, marks, 10).dots.map((d) => d.marks.length)).toEqual([2, 2]);
+    expect(of({}, marks, 10).dots.map((d) => [d.marks.length, d.late])).toEqual([[4, true]]);
+    // A part starts before its order: on one day one of them is late and the other is not.
+    expect(of({}, [mark("2027-01-08", { late: true }), mark("2027-01-08")], 9000).dots).toMatchObject([{ late: true, marks: [{ late: true }, { late: false }] }]);
   });
   it("counts a delivery on the day of the Start as in time", () => {
     expect(of({}, [mark("2027-01-10")]).dots[0]!.late).toBe(false);

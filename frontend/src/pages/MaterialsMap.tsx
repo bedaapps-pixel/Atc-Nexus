@@ -43,7 +43,7 @@ export function MaterialsMap({ revision, by: whole, months, periods: all, near: 
   const got = part && load.data && !load.old ? load.data : null;
   const [by, periods] = got && part ? [part.by, got.periods as MapProps["periods"]] : [whole, all];
   const closer = useMemo(() => got && new Map(got.rows.map((r) => [r.n, r])), [got]);
-  /** What the orders before these periods asked for, so that a colour means the same at every step. */
+  /** So many periods of the page lie before these. What was missing and asked for until then counts, so that a colour means the same at every step. */
   const skipped = got ? all.filter((t) => t.first < periods[0]!.first).length : 0;
   const figures = useCallback((r: MapRow) => (closer ? closer.get(r.n) : r), [closer]);
 
@@ -53,7 +53,7 @@ export function MaterialsMap({ revision, by: whole, months, periods: all, near: 
   const least = many ? NARROW : WIDE;
   const levels = useCallback((r: MapRow) => {
     const f = figures(r);
-    return f ? levelsOf(f, r.conditions, sum(r.demand.slice(0, skipped))) : periods.map(() => "unknown" as const);
+    return f ? levelsOf(f, r.conditions, Math.max(0, -(r.carried ?? 0)) + sum(r.demand.slice(0, skipped))) : periods.map(() => "unknown" as const);
   }, [figures, periods, skipped]);
   const short = useMemo(() => {
     const count = periods.map(() => 0);
