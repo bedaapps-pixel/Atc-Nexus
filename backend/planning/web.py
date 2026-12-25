@@ -5,22 +5,24 @@ from __future__ import annotations
 import functools
 import json
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
-from django.core.exceptions import SuspiciousOperation
+from django.core.exceptions import ImproperlyConfigured, SuspiciousOperation
 from django.db import connection, transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.http.multipartparser import MultiPartParserError
+from django.urls import URLPattern
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS
+from team.rights import REFUSED, known, may
 
-from .models import Event, SignInTry, Site
+from .models import Event, SignInTry, Site, User
 from .steps import standing
 
 log = logging.getLogger("nexus.web")
@@ -34,6 +36,7 @@ UNREADABLE = "The request could not be read."
 TOO_LARGE = "This is larger than Nexus takes: five files of 32 MB at most."
 TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again."
 OTHER_PLAN = "The plan in use changed after this page was opened, so nothing was done. Look at the new one first."
+OPEN = "open"  # in place of a right: whoever asks, also without a sign-in
 WRITTEN = "Nexus-Written"  # the header with which a page says which writing of the plan it shows (`Batch.written`)
 
 
@@ -50,20 +53,31 @@ def readable(text: str) -> bool:
     return "\0" not in text and not any("\ud800" <= c <= "\udfff" for c in text)
 
 
+def needs(user: User, right: str) -> None:
+    """Asked at every request, and never remembered (R054)."""
+    if not may(user, right):
+        raise Stop(403, "not_allowed", REFUSED[right])
+
+
 def call(
     method: str,
     *,
+    right: str | None = None,
     open_to_all: bool = False,
     new_password: bool = False,
-    publish: bool = False,
     reads: bool = False,
     most: int = BODY_MOST,
 ):
-    """Every address of the API goes through here. What is not said to be open asks for a sign-in. `reads`: the answer
-    is read from a plan although it is asked for with a POST, as a file is.
+    """Every address of the API goes through here, and names the `right` it asks for (`team/rights.py`), or says that it
+    is open. One that does neither stops the start (`every_one_asks`). `reads`: the answer is read from a plan although
+    it is asked for with a POST, as a file is.
 
     Who asks and how much they send comes first. Then the form token is looked for, and that reads the whole request.
     """
+    if open_to_all and right is not None:
+        raise ImproperlyConfigured("An address is open to all, or it asks for a right.")
+    if right is not None:
+        known(right)
 
     def wrap(view: Callable[..., Any]):
         @csrf_protect
@@ -83,8 +97,7 @@ def call(
                         raise Stop(401, "sign_in", "Sign in to go on.")
                     if user.must_change and not new_password:
                         raise Stop(403, "new_password", "Choose your own password first.")
-                    if publish and not user.may_publish:
-                        raise Stop(403, "not_allowed", "Your account cannot change the plan.")
+                    needs(user, inner.asks[method])
                 if int(request.META.get("CONTENT_LENGTH") or 0) > most:
                     raise Stop(413, "too_large", TOO_LARGE if most > LIST_MOST else TOO_LONG)
                 if not all(map(readable, request.GET.values())):
@@ -103,9 +116,41 @@ def call(
             response["Cache-Control"] = "no-store"
             return response
 
+        inner.asks = {method: OPEN if open_to_all else right}
         return inner
 
     return wrap
+
+
+def asks(right: str, view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
+    """Names in `urls.py` the right of a view that names none itself."""
+    if [*getattr(view, "asks", {}).values()] != [None]:
+        raise ImproperlyConfigured(f"{view.__module__}.{view.__name__} is no call, or names its right itself.")
+    view.asks = dict.fromkeys(view.asks, known(right))
+    return view
+
+
+def one_address(read: Callable[..., HttpResponse], write: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
+    """A GET and a POST at the same address. Each asks for its own right."""
+
+    def either(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        return (write if request.method == "POST" else read)(request, *args, **kwargs)
+
+    either.asks = read.asks | write.asks
+    return either
+
+
+def every_one_asks(patterns: Iterable[Any], page: Callable[..., HttpResponse]) -> None:
+    """Called where the addresses are listed: nothing starts with one that names no right. Only `page`, the empty
+    pages of the application, stands outside."""
+    for p in patterns:
+        if not isinstance(p, URLPattern):
+            raise ImproperlyConfigured(f"“{p.pattern}” is a list of addresses. Name each of them in nexus/urls.py.")
+        if p.callback is page:
+            continue
+        named = getattr(p.callback, "asks", None)
+        if not named or None in named.values():
+            raise ImproperlyConfigured(f"“{p.pattern}” names no right (web.call), so Nexus does not start.")
 
 
 @contextmanager

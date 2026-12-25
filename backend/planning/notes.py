@@ -121,7 +121,7 @@ def _named(orders: Collection[str]) -> str:
 # ------------------------------------------------------------------ the addresses
 
 
-@call("POST", publish=True)
+@call("POST", right="reasons")
 def reasons(request):
     data = body(request)
     read = _orders(data.get("orders"))
@@ -159,7 +159,7 @@ def _version(given: Any) -> bool:
     return type(given) is int and given >= 0
 
 
-@call("POST", publish=True)
+@call("POST", right="reasons")
 def messages(request):
     """Copying needs no right and asks nobody. Only the mark comes here. `supplier` is the key of who answers."""
     data = body(request)

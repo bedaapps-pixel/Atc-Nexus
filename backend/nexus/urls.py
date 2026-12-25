@@ -16,7 +16,9 @@ from planning import (
     rules,
     views,
 )
+from planning.web import asks, every_one_asks
 
+# Each view names the right it asks for (`right=` of `planning.web.call`), or `asks` names it here.
 urlpatterns = [
     path("api/me", views.me),
     path("api/sign-in", views.sign_in),
@@ -62,9 +64,9 @@ urlpatterns = [
     path("api/pairs/both", pairs.both),
     path("api/pairs/undo", pairs.undo),
     path("api/rules", rules.fixed),
-    path("api/reports", reports.listed),
-    path("api/reports/<str:name>.xlsx", reports.excel),
-    path("api/reports/<str:name>", reports.report),
+    path("api/reports", asks("read", reports.listed)),
+    path("api/reports/<str:name>.xlsx", asks("export", reports.excel)),
+    path("api/reports/<str:name>", asks("read", reports.report)),
     path("api/views", kept.either),
     path("api/views/open", kept.open_with),
     path("api/views/delete", kept.remove),
@@ -72,3 +74,4 @@ urlpatterns = [
     re_path(r"^api/(?P<rest>.*)$", views.unknown),
     re_path(r"^.*$", views.page),
 ]
+every_one_asks(urlpatterns, page=views.page)

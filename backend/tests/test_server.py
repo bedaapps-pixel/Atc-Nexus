@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from planning import jobs, store
 from planning.models import BATCH_TABLES, STEP_TABLES, Batch, Event, Need, Order, SignInTry, Site, User
+from team.models import Grant
 from tests.make import fixture, order_row, receipt_row, stock_row
 
 pytestmark = pytest.mark.django_db
@@ -30,7 +31,12 @@ def fresh():
 
 
 def person(name="planner", *, publish=True, must_change=False) -> Client:
-    User.objects.create_user(name, password=PASSWORD, is_superuser=publish, must_change=must_change, first_name="Pat")
+    """An account as they were before there were rights: who does not publish reads, and takes the Excel files (R057)."""
+    user = User.objects.create_user(
+        name, password=PASSWORD, is_superuser=publish, must_change=must_change, first_name="Pat"
+    )
+    if not publish:
+        Grant.objects.create(user=user, right="export")
     c = Client(headers={"host": "localhost"})
     assert post(c, "/api/sign-in", name=name, password=PASSWORD).status_code == 200
     return c
@@ -687,6 +693,7 @@ def account(name, *options, password="A-First-Word-2030"):
 
 
 def test_t020_an_account_reads_unless_it_is_given_the_right_to_publish():
+    account("keeper", "--may-publish")  # the last Super Admin cannot be lowered (R055)
     reader, said = account("sara", "--full-name", "Sara")
     assert not reader.may_publish and "reads" in said
     owner, said = account("beth", "--may-publish")
@@ -698,6 +705,7 @@ def test_t020_an_account_reads_unless_it_is_given_the_right_to_publish():
 
 
 def test_t020_an_account_can_be_closed_and_is_out_at_once():
+    account("keeper", "--may-publish")  # the last Super Admin cannot be closed (R055)
     account("beth", "--may-publish")
     c = Client()
     assert post(c, "/api/sign-in", name="beth", password="A-First-Word-2030").status_code == 200

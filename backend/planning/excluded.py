@@ -23,7 +23,20 @@ from .orders import UNREAD, cause
 from .search import typed, wanted
 from .steps import in_period
 from .store import Line, lines
-from .web import LIST_MOST, OTHER_PLAN, UNREADABLE, Stop, active, body, call, note, readable, whole, with_steps
+from .web import (
+    LIST_MOST,
+    OTHER_PLAN,
+    UNREADABLE,
+    Stop,
+    active,
+    body,
+    call,
+    note,
+    one_address,
+    readable,
+    whole,
+    with_steps,
+)
 
 type Key = tuple[str, str]  # a whole code with its unit
 
@@ -266,12 +279,12 @@ def _site() -> Site:
     return Site.objects.select_related("active").get(pk=1)
 
 
-@call("GET")
+@call("GET", right="read")
 def listed(request: HttpRequest) -> dict[str, Any]:
     return the_list(_site())
 
 
-@call("GET", publish=True)
+@call("GET", right="leave_out")
 def find(request: HttpRequest) -> dict[str, Any]:
     text, category = request.GET.get("text", ""), request.GET.get("category", "")
     if not typed(text) and not category:
@@ -280,13 +293,13 @@ def find(request: HttpRequest) -> dict[str, Any]:
     return found(active().active, there, text, category)
 
 
-@call("POST", publish=True, reads=True, most=LIST_MOST)
+@call("POST", right="leave_out", reads=True, most=LIST_MOST)
 def look(request: HttpRequest) -> dict[str, Any]:
     codes = _codes(body(request).get("codes"))
     return freed(with_steps(None).active, set(codes)) | {"months": DEFAULT_MONTHS}
 
 
-@call("POST", publish=True, most=LIST_MOST)
+@call("POST", right="leave_out", most=LIST_MOST)
 def add(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     codes, why = _codes(data.get("codes")), data.get("why")
@@ -296,16 +309,14 @@ def add(request: HttpRequest) -> dict[str, Any]:
     return the_list(_site())
 
 
-@call("POST", publish=True, most=LIST_MOST)
+@call("POST", right="leave_out", most=LIST_MOST)
 def back(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     count_again(request.user, _codes(data.get("codes")), _version(data))
     return the_list(_site())
 
 
-def either(request: HttpRequest) -> HttpResponse:
-    """One address for the list and for adding to it."""
-    return (add if request.method == "POST" else listed)(request)
+either = one_address(listed, add)
 
 
 NOTES = [
@@ -318,7 +329,7 @@ NOTES = [
 THERE = {"asked": "Asked for", "idle": "Only in stock", "gone": "Not in the files"}
 
 
-@call("POST", reads=True)
+@call("POST", right="export", reads=True)
 def excel(request: HttpRequest) -> HttpResponse:
     data = body(request)
     site = active(data.get("revision", -1))

@@ -12,6 +12,9 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.management.base import BaseCommand, CommandError
 
 from planning.models import User
+from team.rights import may, one_super_admin_stays
+
+LAST = "This is the last Super Admin who can sign in, so nothing was changed. Give another account the right first."
 
 
 class Command(BaseCommand):
@@ -34,8 +37,9 @@ class Command(BaseCommand):
         if close:
             if not user:
                 raise CommandError(f"There is no account {name}.")
-            user.is_active = False
-            user.save(update_fields=["is_active"])
+            with one_super_admin_stays(CommandError(LAST)):
+                user.is_active = False
+                user.save(update_fields=["is_active"])
             self.stdout.write(f"{name} is closed.")
             return
         user = user or User(username=name)
@@ -54,7 +58,12 @@ class Command(BaseCommand):
             validate_password(password, user)
             user.set_password(password)
         user.must_change, user.is_active = not hashed, True
-        user.save()
-        does = "reads, uploads and publishes" if user.may_publish else "only reads"
+        with one_super_admin_stays(CommandError(LAST)):
+            # Only what was asked for: a right that somebody else took away meanwhile does not come back.
+            named = {"first_name": full_name, "is_superuser": may_publish is not None}
+            changed = ["password", "must_change", "is_active", *(field for field, on in named.items() if on)]
+            user.save(update_fields=changed if user.pk else None)
+        reads = "reads and takes Excel files" if may(user, "export") else "only reads, without Excel files"
+        does = "reads, uploads and publishes" if user.may_publish else reads
         way = "with the password they have" if hashed else "with this password and is asked for a new one"
         self.stdout.write(f"{name} signs in {way}. This account {does}.")

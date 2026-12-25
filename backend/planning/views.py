@@ -20,13 +20,14 @@ from psycopg import Cursor
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
+from team.rights import rights_of
 
 from . import deductions, jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
 from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
 from .models import Batch, Event, Finding, Material, SignInTry, Site, SourceFile, User
 from .periods import view_of
-from .web import Stop, active, address, body, call, let_try, months_of, note, same_plan, whole, with_steps
+from .web import Stop, active, address, body, call, let_try, months_of, needs, note, same_plan, whole, with_steps
 
 FINDINGS_SHOWN = 5000
 COMPARE = (
@@ -38,13 +39,15 @@ COMPARE = (
 
 def _me(request: HttpRequest) -> dict[str, Any]:
     user = request.user
+    rights = rights_of(user) if user.is_authenticated else []
     return {
         "csrf": get_token(request),
+        "rights": rights,  # what the page offers. The server asks again at each address
         "user": {
             "id": user.pk,  # by it a browser that several people use tells what it did for whom
             "fullName": user.shown,
             "mustChange": user.must_change,
-            "mayPublish": user.may_publish,
+            "mayPublish": "publish" in rights,  # for a page of the version before
         }
         if user.is_authenticated
         else None,
@@ -79,7 +82,7 @@ def sign_out(request):
     return _me(request)
 
 
-@call("POST", new_password=True)
+@call("POST", right="read", new_password=True)
 def password(request):
     data, user = body(request), request.user
     old, new = str(data.get("old", "")), str(data.get("new", ""))
@@ -121,7 +124,7 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
     }
 
 
-@call("GET")
+@call("GET", right="read")
 def revision(request):
     """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
     site = Site.objects.select_related("active").get(pk=1)
@@ -138,7 +141,7 @@ def _judged(site: Site, plan: Batch) -> dict[str, Any]:
     return {"written": plan.written, "judging": "due" if plan.due else steps.judging(plan, site.exclusions)}
 
 
-@call("GET")
+@call("GET", right="read")
 def data(request):
     site = Site.objects.select_related("active").get(pk=1)
     batches = Batch.objects.select_related("published_by", "uploaded_by")
@@ -183,7 +186,7 @@ def _waiting(user: User, upload: Batch, site: Site) -> dict[str, Any] | None:
     }
 
 
-@call("POST", publish=True, most=settings.FILES_MAX * MAX_FILE + 1024 * 1024)
+@call("POST", right="publish", most=settings.FILES_MAX * MAX_FILE + 1024 * 1024)
 def upload(request):
     files = request.FILES.getlist("files")
     if request._stream._pos < request._stream.limit:  # cut off: the last file would be missing, and nobody told
@@ -342,7 +345,7 @@ def _locked(request: HttpRequest) -> Site:
     return site
 
 
-@call("POST", publish=True)
+@call("POST", right="publish")
 def publish(request, pk: int):
     """What is published is what the person saw: a fresh preview, compared with the plan in use (p5)."""
     with transaction.atomic():
@@ -377,7 +380,7 @@ def publish(request, pk: int):
     raise Stop(409, "compare", COMPARE)
 
 
-@call("POST", publish=True)
+@call("POST", right="restore")
 def use_again(request, pk: int):
     """Goes back to a plan that was published before. Accounts and history are not touched (p5)."""
     with transaction.atomic():
@@ -399,7 +402,7 @@ def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str,
     return {"revision": site.revision}
 
 
-@call("POST", publish=True)
+@call("POST", right="publish")
 def withdraw(request, pk: int):
     """Drops an upload that was not published."""
     with transaction.atomic():
@@ -412,12 +415,11 @@ def withdraw(request, pk: int):
     return {}
 
 
-@call("GET")
+@call("GET", right="read")
 def findings(request):
     """Of the plan in use, or of the upload that waits: that is when it is time to look (p5)."""
     if request.GET.get("upload"):
-        if not request.user.may_publish:
-            raise Stop(403, "not_allowed", "Your account cannot change the plan.")
+        needs(request.user, "publish")
         batch = Batch.objects.filter(
             pk=whole(request.GET["upload"], "upload", 1, 10**9), state=Batch.State.READY
         ).first()
@@ -437,7 +439,7 @@ def findings(request):
 # ------------------------------------------------------------------ the materials
 
 
-@call("GET")
+@call("GET", right="read")
 def materials(request):
     site = active(request.GET.get("revision"))
     months, view = months_of(request), view_of(request.GET, site.active.cutoff)
@@ -452,7 +454,7 @@ def materials(request):
     }
 
 
-@call("GET")
+@call("GET", right="read")
 def material(request, n: int):
     site = active(request.GET.get("revision"))
     months, view = months_of(request), view_of(request.GET, site.active.cutoff)
@@ -462,7 +464,7 @@ def material(request, n: int):
     return detail
 
 
-@call("GET")
+@call("GET", right="read")
 def idle_materials(request):
     """What nobody asks for, apart from the materials and from every total of them (p17). It was found together with the
     steps, so it is asked for as they are."""
@@ -471,7 +473,7 @@ def idle_materials(request):
     return {"revision": site.revision, "total": len(rows), "rows": rows[: store.IDLE_SHOWN]}
 
 
-@call("GET")
+@call("GET", right="read")
 def shortages(request):
     site = active(request.GET.get("revision"))
     months = months_of(request)
@@ -481,7 +483,7 @@ def shortages(request):
     } | store.shortages(site.active_id, months)
 
 
-@call("POST", reads=True)
+@call("POST", right="export", reads=True)
 def materials_excel(request):
     data = body(request)
     site = active(data.get("revision", -1))
@@ -496,7 +498,7 @@ def materials_excel(request):
     return handed(request, site, "Material Explorer", "materials", len(rows), shown, file)
 
 
-@call("POST", reads=True)
+@call("POST", right="export", reads=True)
 def shortages_excel(request):
     return _excel(request, "Shortage Analysis", "shortages")
 

@@ -21,7 +21,7 @@ from .web import Stop, call, with_steps
 SHOWN = 8  # of each kind
 
 
-@call("GET")
+@call("GET", right="read")
 def find(request):
     site = with_steps(request.GET.get("revision"))
     text = request.GET.get("q", "").strip()

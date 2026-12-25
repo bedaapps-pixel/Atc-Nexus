@@ -366,7 +366,7 @@ def counts(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
     return {k: {"rows": len(some), "pairs": len({(x["code"], x["uom"]) for x in some})} for k, some in of.items()}
 
 
-@call("GET")
+@call("GET", right="read")
 def buying(request):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)
@@ -384,7 +384,7 @@ def buying(request):
 # ------------------------------------------------------------------ one supplier
 
 
-@call("GET")
+@call("GET", right="read")
 def supplier(request):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)
@@ -504,7 +504,7 @@ def _waiting(batch: Batch, a: Answer, materials: Mapping[int, Line]) -> list[dic
 # ------------------------------------------------------------------ one material to buy
 
 
-@call("GET")
+@call("GET", right="read")
 def to_buy(request, n: int):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)

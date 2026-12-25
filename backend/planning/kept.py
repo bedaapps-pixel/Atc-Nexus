@@ -10,13 +10,13 @@ from collections.abc import Mapping
 from typing import Any
 
 from django.db import transaction
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest
 from django.utils import timezone
 
 from .models import KeptView, User
 from .reports import REPORTS
 from .search import fold
-from .web import UNREADABLE, Stop, body, call, readable, whole
+from .web import UNREADABLE, Stop, body, call, one_address, readable, whole
 
 NAME_MOST = 60  # letters
 VIEWS_MOST = 30  # of one person on one page
@@ -182,12 +182,13 @@ def _number(data: Mapping[str, Any], name: str, least: int) -> int:
 # ------------------------------------------------------------------ the addresses
 
 
-@call("GET")
+# They are personal: whoever may look keeps their own, and nobody sees those of others (R047).
+@call("GET", right="read")
 def _list(request: HttpRequest) -> dict[str, Any]:
     return {"views": views_of(request.user, _page(request.GET.get("page")))}
 
 
-@call("POST")
+@call("POST", right="read")
 def _keep(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     page, name = _page(data.get("page")), data.get("name")
@@ -199,12 +200,10 @@ def _keep(request: HttpRequest) -> dict[str, Any]:
     return {"views": views_of(request.user, page)}
 
 
-def either(request: HttpRequest) -> HttpResponse:
-    """One address for the views of a page and for keeping one."""
-    return (_keep if request.method == "POST" else _list)(request)
+either = one_address(_list, _keep)
 
 
-@call("POST")
+@call("POST", right="read")
 def open_with(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     page = _page(data.get("page"))
@@ -213,7 +212,7 @@ def open_with(request: HttpRequest) -> dict[str, Any]:
     return {"views": views_of(request.user, page)}
 
 
-@call("POST")
+@call("POST", right="read")
 def remove(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     page = delete(request.user, _number(data, "id", 1), _number(data, "version", 1))

@@ -15,7 +15,7 @@ from . import steps
 from .web import call
 
 
-@call("GET")
+@call("GET", right="read")
 def fixed(request):
     today = timezone.localdate()
     late = date(today.year, 12, rules.DEFERRAL_DAY)

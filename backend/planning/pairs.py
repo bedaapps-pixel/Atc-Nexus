@@ -407,20 +407,20 @@ def _proof(data: Mapping[str, Any]) -> str:
 # ------------------------------------------------------------------ the addresses
 
 
-@call("GET")
+@call("GET", right="read")
 def listed(request: HttpRequest) -> dict[str, Any]:
     site = active(request.GET.get("revision"))
     rows = the_list(site.active)
     return {"revision": site.revision, "toLook": sum(r["look"] for r in rows), "rows": rows}
 
 
-@call("GET")
+@call("GET", right="read")
 def one(request: HttpRequest, order: int, reservation: int) -> dict[str, Any]:
     site = active(request.GET.get("revision"))
     return detail(site.active, _one(site.active, (order, reservation)))
 
 
-@call("POST", publish=True, reads=True)
+@call("POST", right="deduct", reads=True)
 def look(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     two, asked = _two(data), _asked(data)
@@ -431,7 +431,7 @@ def look(request: HttpRequest) -> dict[str, Any]:
     return what_changes(batch, x, *fitted(batch, x, asked))
 
 
-@call("POST", publish=True)
+@call("POST", right="deduct")
 def approve(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     asked, proof = _asked(data), _proof(data)
@@ -450,7 +450,7 @@ def approve(request: HttpRequest) -> dict[str, Any]:
         return detail(batch, x)
 
 
-@call("POST", publish=True)
+@call("POST", right="deduct")
 def both(request: HttpRequest) -> dict[str, Any]:
     """Two real needs. No figure changes: they count in full as before."""
     with _deciding(request, body(request)) as (_, batch, x):
@@ -460,7 +460,7 @@ def both(request: HttpRequest) -> dict[str, Any]:
         return detail(batch, x)
 
 
-@call("POST", publish=True)
+@call("POST", right="deduct")
 def undo(request: HttpRequest) -> dict[str, Any]:
     """Nobody has decided any more. What was taken off counts again as soon as the plan is worked out without it: until
     then its rows stay, since the figures still are without it."""
@@ -505,7 +505,7 @@ def decided(row: Mapping[str, Any]) -> str:
     return "again" if row["again"] else "look" if row["same"] else "none"
 
 
-@call("POST", reads=True)
+@call("POST", right="export", reads=True)
 def excel(request: HttpRequest) -> HttpResponse:
     data = body(request)
     site = active(data.get("revision", -1))

@@ -24,7 +24,9 @@ class User(AbstractUser):
 
     @property
     def may_publish(self) -> bool:
-        return self.is_superuser
+        from team.rights import may  # it needs the tables, and they need this one
+
+        return may(self, "publish")
 
 
 class SignInTry(models.Model):
