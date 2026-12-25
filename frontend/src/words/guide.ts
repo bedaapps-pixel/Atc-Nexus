@@ -9,7 +9,13 @@ import { ACTIONS, TO_DO } from "./actions";
 import { ACTIVITY } from "./activity";
 import { AI_SETTINGS, MINE, SHOWS, WHEN } from "./ai";
 import { AI } from "./ask";
+import { VOICE } from "./voice";
 import { COPY, UNASSIGNED, VIEWS } from "./buying";
+import { HABITS, LIKELY } from "./likely";
+import { MORNING } from "./morning";
+import { ODD } from "./odd";
+import { REPLY } from "./reply";
+import { RESCUE } from "./rescue";
 import { DECIDED, PAIRS, PANEL, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
 import { HANDS } from "./hands";
@@ -116,6 +122,7 @@ export const EVERYONE: Topic[] = [
     title: "Begin the day",
     steps: [
       step`Open ${at.overview}. The line at the top says of which day the files are. When they are too old, it has the colour of a warning.`,
+      step`Read the lines above the figures. ${w(MORNING.changed)} is since the files of before, ${w(MORNING.worst)} is the material that holds the most orders, and ${w(MORNING.start)} says whose answer frees the most. An underlined word opens what it speaks of.`,
       step`Look at ${w(STATE.ready.label)} and the figures beside it. Press one: it opens the orders or materials that it counts.`,
       step`Under ${w(WAYS.answers)} go to ${w(WHAT_IF.label)} and tick who might answer. You see how many orders nothing else holds. The link at the end of a line opens the message to send, or what to buy.`,
       step`Press ${w(WAYS.weeks)} to see what is due, what arrives and what runs out in each week. Press a week to see it in full.`,
@@ -131,6 +138,7 @@ export const EVERYONE: Topic[] = [
       step`Open ${at.orders} and type the number of the order in the search. From any other page ${w(ACCOUNT.search)} in the menu of your account finds it too, or Ctrl and K.`,
       step`Press its underlined name. Its state stands on top, with the day on which it can start.`,
       step`Read ${w(WHAT_TO_DO)}. Each line is one thing that holds the order: how much, by when, and who has to answer.`,
+      step`Press ${w(RESCUE.open)} to see how it can still start on its day: which material another order can hand over because it waits for something else in any case, whom to call, what to buy, and by when. Nexus moves nothing and sends nothing.`,
       step`Is it urgent? Under ${w(HANDS.title)} press ${w(HANDS.open)}. It shows which orders have the material now. Nothing is moved by that.`,
       only("reasons", step`Is everything there, and it still did not start? Press ${w(ASK_WHY.other)} and choose the reason. For several orders, tick them and press ${w(SAY_WHY(ANY))}.`),
     ],
@@ -144,7 +152,18 @@ export const EVERYONE: Topic[] = [
       step`Press ${w(COPY.message)}. It has every delivery that you have to ask about.`,
       step`Paste it into a mail of your own and send it. Nexus sends nothing.`,
       only("reasons", step`The day on which you copied it now stands beside the supplier, so nobody asks twice.`),
+      only("assistant", step`Did they write back? Open the supplier again and press ${w(REPLY.open)}. Paste what they wrote or give the file. Nexus shows which delivery comes when, beside their own words. Compare each line before you keep it.`),
       step`Write the new day into Odoo when the supplier has answered. Nexus counts with it from the next files on.`,
+    ],
+  },
+  {
+    id: "likely",
+    title: "See which deliveries are likely to be late",
+    steps: [
+      step`Open ${at.procurement} and choose ${w(LIKELY.tab)}. It has the deliveries that an order needs and whose day is still to come.`,
+      step`Beside the day a delivery says stands the day it likely comes, by how late its supplier usually was. Press the number under ${w(LIKELY.risk)} to see the orders that would then have to wait.`,
+      step`${w(HABITS.title)} shows the deliveries that came. Nexus says nothing of a supplier before it has seen ten of them, so the first weeks many are not known yet.`,
+      step`It is a guess from the past. No order, no state and no quantity changes by it. Call those first who put the most orders at risk.`,
     ],
   },
   {
@@ -223,6 +242,7 @@ export const EVERYONE: Topic[] = [
       step`Open ${at.data} and put them all under ${w(UPLOAD.files)}.`,
       step`Choose the ${w(UPLOAD.day)}. It decides what is late, so take the real one.`,
       step`Press ${w(UPLOAD.check)}. It takes about a minute, and you can go on working.`,
+      step`Look at ${w(ODD.what)}: a stock that is ten times what it was, another unit, a delivery that moved by a year. Is it as it should be? Press ${w(ODD.right)}. It warns you and stops nothing.`,
       step`Look at what changes and at what was found in the files. Is something wrong? Press ${w(UPLOAD.drop)}, put it right in Odoo and begin again.`,
       step`Press ${w(UPLOAD.publish(ANY))}. Everybody sees the new plan within a minute. Until you press it, nobody sees anything of it.`,
       step`A plan that turned out wrong is not lost: a Super Admin can bring the one before back.`,
@@ -237,6 +257,7 @@ export const EVERYONE: Topic[] = [
       step`Ask in Arabic or English, as you would ask a colleague: which orders wait for this supplier, what runs short first, what if this order starts a week later.`,
       step`Every figure in the answer comes from Nexus, and an underlined name opens its page. What Nexus does not know, the answer says it does not know.`,
       step`Ask for a chart in the same way: late deliveries of each supplier as bars, or the balance of a material over the months as a line.`,
+      step`Is there a microphone in the box? Then the question can be spoken: press it, choose the language, speak, and press ${w(VOICE.finish)}. The words land in the box. Read them before you send them. ${w(VOICE.read)} under an answer reads it to you.`,
       step`It can also write a message to a supplier, prepare a task or tell you when something runs short. Nothing of that happens before you press the button under the answer.`,
     ],
   },
@@ -247,7 +268,8 @@ export const EVERYONE: Topic[] = [
     steps: [
       step`Press ${w(ASK.open)} and say what the report is called and what stands in it: which charts and of what kind, which lists, which columns and in which order, for which months. What you do not say is chosen for you.`,
       step`The name is taken letter for letter, also an Arabic one, and is the name of the file. Everything else in the report is in English.`,
-      only("export", step`Take it under the answer as Excel or as PDF. The first page says the most important thing; the whole lists stand in Excel.`),
+      only("export", step`Take it under the answer as Excel, PDF or PowerPoint. The first page says the most important thing; the whole lists stand in Excel.`),
+      only("export", step`For a meeting, ask for slides for the planning meeting. Each slide says one thing: what can start, what holds the most orders, whom to call, what to buy. The last one is a list to decide on, with room for who and until when. The charts can be changed in PowerPoint.`),
       step`Is something not as you want it? Say only that: take the ring out, call it something else, add the first start. The rest stays as it was.`,
       only("export", step`To have it come by itself, say when, such as every day at seven, and press ${w(ASK.send)}. The report is then made from the plan in use at that hour, and stands in your notices.`),
       only("export", step`Under ${at.reports}, ${w(ASK.mine)} has what you keep. ${w(ASK.now)} makes one at once. ${w(ASK.time)} changes the hour, or keeps it for ${w(ASK.asked)}. The files made for you stand below, for 30 days.`),

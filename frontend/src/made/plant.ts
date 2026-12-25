@@ -7,6 +7,7 @@
 import { addDays, daysBetween } from "hadi-ui";
 import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Origin, SupplierDetail, Waiting } from "../api/buying";
 import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
+import type { Morning } from "../api/morning";
 import type { Critical, LateSupplier, Overview, Readiness } from "../api/overview";
 import { quantity } from "../quantity";
 import { typed, wordsOf } from "../search";
@@ -592,6 +593,21 @@ export class Plant {
     const key = `buy:${row.code}|${row.uom}`;
     const orders = this.waiting(key, months).map((w) => ({ ...w, qty: round(this.orders.find((o) => o.row.n === w.n)!.waits.filter((x) => x.key === key).reduce((s, x) => s + x.qty, 0)) }));
     return { request: row.request!, qty: row.qty!, by: row.target, held: MATERIALS.find((m) => m.n === n)!.held, orders };
+  }
+
+  /** The three sentences of the morning, from the figures of the pages they lead to. The plan before is made up. */
+  morning(revision: number): Morning {
+    const months = 6;
+    const { orders, critical } = this.overview(months, revision);
+    const [worst] = critical.rows;
+    const { actions, calls } = this.buying(months);
+    const late = (n: number) => Math.max(0, ...actions.filter((a) => a.n === n && a.action === "late").map((a) => a.days ?? 0));
+    const start = calls.toSorted((a, b) => b.frees - a.frees || b.orders - a.orders)[0];
+    return {
+      revision, months, cutoff: CUTOFF, ready: orders.ready, short: 9, before: { cutoff: "2026-12-17", ready: Math.max(0, orders.ready - 4), newlyShort: critical.count ? 2 : 0 },
+      worst: worst ? { n: worst.n, code: worst.code, uom: worst.uom, name: worst.name, orders: worst.orders, late: late(worst.n) || null } : null,
+      start: start ? { key: start.key, buy: false, supplier: start.supplier, n: null, code: "", uom: "", frees: start.frees, orders: start.orders } : null,
+    };
   }
 
   private starts = (rows: OrderRow[], months: string[]): Overview["starts"] =>

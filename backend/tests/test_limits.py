@@ -8,6 +8,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 from django.core.files import uploadedfile
@@ -66,6 +67,9 @@ def test_t043_nothing_large_is_read_before_it_is_known_who_sends_it():
     refused(large(planner, "/api/uploads", 5 * 32 * MB + 2 * MB), "too_large", 413)
     for url in ("/api/sign-in", "/api/sign-out", "/api/password", "/api/materials.xlsx", "/api/uploads/1/publish"):
         refused(large(planner, url, MB), "too_large", 413)
+    refused(large(nobody, "/api/replies", 100 * MB), "sign_in", 401)
+    refused(large(reader, "/api/replies", 100 * MB), "not_allowed", 403)
+    refused(large(planner, "/api/replies", 6 * MB), "too_large", 413)
     refused(large(nobody, "/api/sign-in", 5000), "too_large", 413)
     # Only who sends files hears of files.
     said = [large(planner, url, 200 * MB).json()["message"] for url in ("/api/uploads", "/api/materials.xlsx")]
@@ -99,7 +103,7 @@ def test_t043_every_change_asks_for_the_form_token():
     del c.defaults["HTTP_X_CSRFTOKEN"]
     asked, patterns = 0, get_resolver().url_patterns
     for p in patterns:
-        url = "/" + str(p.pattern).replace("<int:pk>", "1").replace("<int:n>", "1")
+        url = "/" + str(p.pattern).replace("<int:pk>", "1").replace("<int:n>", "1").replace("<uuid:key>", str(uuid4()))
         if url.startswith("/api/") and (r := post(c, url)).status_code != 405:
             refused(r, "form", 403)
             asked += 1

@@ -34,7 +34,9 @@ class Unnamed:
             return tuple(key.rsplit("|", 1)) in self.keys
         if kind != About.DELIVERY:
             return False
-        code, uom = key.split("|")[-2:]
+        return self.delivers(*key.split("|")[-2:])
+
+    def delivers(self, code: str, uom: str) -> bool:
         return (code, uom) in self.keys or code in self.codes
 
 

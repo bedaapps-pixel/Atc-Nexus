@@ -9,6 +9,7 @@ export const UPLOAD = {
   day: "Day the files were taken from Odoo",
   check: "Check the files",
   drop: "Drop the upload",
+  upTo: (month: string) => `Both plans are read up to ${month} for this.`,
   publish: (day: string) => `Publish the plan of ${day}`,
   /** The plans of before, and the button that brings one of them back. */
   others: "Other plans",

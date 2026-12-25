@@ -7,11 +7,17 @@ import { Wider } from "./hooks";
 import { StepsHere, arrived, isLast, isReached, step, type Steps } from "./steps";
 import { SIDE } from "./words/panel";
 
+/** A panel that needs another width than the others on its page, and keeps it under a name of its own. app.css has its `usual` too. */
+interface Own {
+  name: string;
+  usual: number;
+}
+
 /**
  * The side panel of every page: the one of the library, whose width can be pulled, and from which one goes on to the next
  * row of the list. Both are Nexus' own until hadi-ui has them. The width is kept under the name that the library will use.
  */
-export function SidePanel({ children, quiet, ...panel }: SidePanelProps) {
+export function SidePanel({ children, quiet, own, ...panel }: SidePanelProps & { own?: Own }) {
   const steps = use(StepsHere);
   const mark = useRef<HTMLElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -37,7 +43,7 @@ export function SidePanel({ children, quiet, ...panel }: SidePanelProps) {
   }, [there]);
   return (
     <>
-      <Grip />
+      <Grip own={own} />
       <Beneath {...panel} quiet={quiet || stepped}>
         {children}
         <i hidden ref={mark} />
@@ -104,11 +110,13 @@ const BY = 16;
 const REST = 350;
 
 /** The edge between the list and its panel. Under 900px the panel stands in place of the list, and there is none. */
-function Grip() {
+function Grip({ own }: { own?: Own }) {
   const { pathname } = useLocation();
+  const wide = useMedia("(min-width: 1201px)");
   // As the library will name it: `panel.orders`, `panel.accounts`.
-  const name = `panel.${pathname.split("/").filter(Boolean).at(-1) ?? "page"}`;
-  return useMedia("(max-width: 900px)") ? null : <Edge key={name} name={name} least={300} leaves={480} usual={416} says="--nx-panel" label={SIDE.width} />;
+  const name = `panel.${own?.name ?? pathname.split("/").filter(Boolean).at(-1) ?? "page"}`;
+  const usual = own && wide ? Math.min(own.usual, window.innerWidth / 2) / use(Wider) : 416;
+  return useMedia("(max-width: 900px)") ? null : <Edge key={name} name={name} least={300} leaves={480} usual={usual} says="--nx-panel" label={SIDE.width} />;
 }
 /** That of the assistant, which stands beside every page. */
 export const AssistantGrip = () => (useMedia("(max-width: 967px)") ? null : <Edge name="panel.assistant" least={320} leaves={648} usual={400} says="--nx-ask" label={SIDE.assistant} />);

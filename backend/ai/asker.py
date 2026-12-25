@@ -53,6 +53,23 @@ class Ended(Exception):
         self.why = why
 
 
+def within_month() -> None:
+    most = Setting.now().month_most
+    if most is not None and money.spent_in_month() >= most:
+        raise Ended("month")
+
+
+def ended_by(stop: str) -> Ended:
+    """Why no answer comes, from what the provider stopped at."""
+    return Ended({"refusal": "declined", "max_tokens": "long"}.get(stop, "fault"))
+
+
+def trouble(why: str = "") -> None:
+    """Whether the provider takes questions of ours: `key` and `credit` last until it takes one again."""
+    why = "" if why == "away" else why
+    Setting.objects.filter(pk=1).exclude(trouble=why).update(trouble=why)
+
+
 class Stopped(Exception):
     """The person stopped it."""
 
@@ -66,7 +83,7 @@ def answer(ask: Ask, provider: Provider) -> None:
     except Ended as e:
         _close(ask, Ask.State.FAILED, why=e.why)
     except Away as e:
-        Setting.objects.filter(pk=1).update(trouble="" if e.why == "away" else e.why)
+        trouble(e.why)
         _close(ask, Ask.State.FAILED, why=e.why)
     except Exception as e:
         log.error("a question could not be answered: %s", type(e).__name__)  # its words can hold the question
@@ -75,7 +92,7 @@ def answer(ask: Ask, provider: Provider) -> None:
         Talk.objects.filter(pk=ask.talk_id).update(said=[], ledger={}, revision=0)
         _close(ask, Ask.State.FAILED, why="fault")
     else:
-        Setting.objects.filter(pk=1).exclude(trouble="").update(trouble="")
+        trouble()
         _close(ask, Ask.State.DONE, answer={"text": said, "places": places, "about": about, "plan": plan})
 
 
@@ -141,7 +158,7 @@ def _said(ask: Ask, provider: Provider, desk: Desk, messages: list[dict[str, Any
             broken = True  # nothing of it is kept, and the same question often goes well the second time
             continue
         if reply.stop not in ("tool_use", "end_turn"):
-            raise Ended("declined" if reply.stop == "refusal" else "long" if reply.stop == "max_tokens" else "fault")
+            raise ended_by(reply.stop)
         messages.append({"role": "assistant", "content": reply.content})
         if reply.stop == "tool_use":
             last = bool(told_last) or step >= STEPS_MOST - 1 - WRITTEN_AGAIN or spent >= money.ONE_MOST
@@ -169,9 +186,7 @@ def _still_open(ask: Ask, desk: Desk) -> None:
     desk.user.refresh_from_db()
     if not desk.user.is_active or not may(desk.user, "assistant"):
         raise Ended("not_allowed")
-    most = Setting.now().month_most
-    if most is not None and money.spent_in_month() >= most:
-        raise Ended("month")
+    within_month()
     if Site.objects.values_list(*PLAN).get(pk=1) != (desk.site.revision, desk.site.exclusions, desk.batch.written):
         raise Ended("plan")
 
