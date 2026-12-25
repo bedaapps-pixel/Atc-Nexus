@@ -27,7 +27,7 @@ from team.acts import UNKNOWN
 from team.rights import rights_of
 from team.turns import glance
 
-from . import deductions, door, jobs, kept, steps, store
+from . import deductions, door, jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
 from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
 from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
@@ -60,7 +60,7 @@ COMPARE = (
 # ------------------------------------------------------------------ the person
 
 
-def _me(request: HttpRequest) -> dict[str, Any]:
+def me_of(request: HttpRequest) -> dict[str, Any]:
     user = request.user
     rights = rights_of(user) if user.is_authenticated else []
     return {
@@ -81,7 +81,7 @@ def _me(request: HttpRequest) -> dict[str, Any]:
 
 @call("GET", open_to_all=True)
 def me(request):
-    return _me(request)
+    return me_of(request)
 
 
 @call("POST", open_to_all=True, most=4096)  # anyone may send this, so many at once must cost nothing
@@ -101,7 +101,7 @@ def sign_in(request):
         raise
     login(request, user)
     note(user.username, "signed_in")
-    response = JsonResponse(_me(request))
+    response = JsonResponse(me_of(request))
     door.remember(request, response, user)
     return response
 
@@ -125,7 +125,7 @@ def sign_out(request):
     logout(request)
     if who:
         note(who, "signed_out")
-    return _me(request)
+    return me_of(request)
 
 
 @call("POST", right="read", new_password=True, act="changed_password")
@@ -156,7 +156,7 @@ def password(request):
         user.save(update_fields=["password", "must_change"])
     update_session_auth_hash(request, user)
     note(user.username, "changed_password")
-    response = JsonResponse(_me(request))
+    response = JsonResponse(me_of(request))
     door.remember(request, response, user)
     return response
 
@@ -202,21 +202,10 @@ def _judged(site: Site, plan: Batch) -> dict[str, Any]:
 
 @call("GET", right="read")
 def data(request):
-    return _data(request)
+    return data_of(request)
 
 
-@call("GET", open_to_all=True)
-def start(request):
-    """All that a page has to know before it asks for its figures, in one answer: who is there (`me`), the plans
-    (`data`) and the kept views of every page (`views`). It is asked for before the program is there. Whoever could not
-    ask for a part of it by itself does not find it here either."""
-    out = {"me": _me(request), "data": None, "views": None}
-    if request.user.is_authenticated and not request.user.must_change and "read" in out["me"]["rights"]:
-        out |= {"data": _data(request), "views": kept.of_every_page(request.user)}
-    return out
-
-
-def _data(request: HttpRequest) -> dict[str, Any]:
+def data_of(request: HttpRequest) -> dict[str, Any]:
     site = Site.objects.select_related("active").get(pk=1)
     batches = Batch.objects.select_related("published_by", "uploaded_by")
     # Whoever only reads hears of a plan when it is published.

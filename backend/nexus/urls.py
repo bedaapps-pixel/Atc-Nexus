@@ -17,6 +17,7 @@ from planning import (
     reports,
     ring,
     rules,
+    start,
     views,
 )
 from planning.web import asks, every_one_asks
@@ -25,7 +26,7 @@ from team import accounts, activity, bell, errors, own, tasks
 # Each view names the right it asks for (`right=` of `planning.web.call`), or `asks` names it here.
 urlpatterns = [
     path("api/me", views.me),
-    path("api/start", views.start),
+    path("api/start", start.start),
     path("api/sign-in", views.sign_in),
     path("api/sign-out", views.sign_out),
     path("api/password", views.password),

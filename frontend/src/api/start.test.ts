@@ -1,0 +1,57 @@
+/** The first question of a page that opens: one answer in place of three, and each part by itself when it does not come. */
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const user = { id: 7, fullName: "Pat", mustChange: false, mayPublish: true };
+const me = { csrf: "x", rights: ["read"], user, own: null };
+const data = { revision: 3, written: 2, published: [] };
+const views = { orders: [{ id: 1, name: "Mine", opens: true, version: 1, at: "", state: { at: {}, table: {}, heads: {} } }], materials: [] };
+
+const asked: string[] = [];
+const answers = (of: Record<string, unknown>) =>
+  vi.stubGlobal("fetch", async (url: string) => {
+    asked.push(url);
+    return url in of ? Response.json(of[url]) : new Response("Not found", { status: 404 });
+  });
+/** A window that opens: nothing was read in it. */
+const opened = async () => {
+  vi.resetModules();
+  return { ...(await import("./start")), ...(await import("./views")) };
+};
+beforeEach(() => void (asked.length = 0));
+afterEach(() => vi.unstubAllGlobals());
+
+it("brings who is there, the plans and the kept views, and the plans are asked for from the second time on", async () => {
+  answers({ "/api/start": { me, data, views }, "/api/data": { ...data, revision: 4 } });
+  const page = await opened();
+  page.begin();
+  const plans = vi.fn();
+  expect(await page.whoIsThere(plans)).toMatchObject({ id: 7 });
+  expect(plans).toHaveBeenCalledExactlyOnceWith(data);
+  expect(page.viewsKnown("orders")).toHaveLength(1);
+  expect(page.viewsKnown("materials")).toEqual([]);
+  expect(await page.readPlans()).toEqual(data);
+  expect(asked).toEqual(["/api/start"]);
+  expect(await page.readPlans()).toMatchObject({ revision: 4 });
+  expect(asked).toEqual(["/api/start", "/api/data"]);
+});
+it.each([
+  ["nobody is signed in", { ...me, user: null, rights: [] }, null],
+  ["a password has to be chosen first", { ...me, user: { ...user, mustChange: true } }, { id: 7 }],
+])("%s: no plan comes along", async (_, who, there) => {
+  answers({ "/api/start": { me: who, data: null, views: null } });
+  const page = await opened();
+  page.begin();
+  const plans = vi.fn();
+  const found = await page.whoIsThere(plans);
+  if (there) expect(found).toMatchObject(there);
+  else expect(found).toBeNull();
+  expect(plans).not.toHaveBeenCalled();
+});
+it("the version before does not know it: each part is asked for by itself", async () => {
+  answers({ "/api/me": me, "/api/data": data });
+  const page = await opened();
+  page.begin();
+  expect(await page.whoIsThere(() => {})).toMatchObject({ id: 7 });
+  expect(await page.readPlans()).toEqual(data);
+  expect(asked).toEqual(["/api/start", "/api/me", "/api/data"]);
+});

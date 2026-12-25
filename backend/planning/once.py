@@ -30,6 +30,7 @@ from .models import BATCH_TABLES, Batch, Deduction, Event, Note, Pair, Site, Use
 log = logging.getLogger("nexus.once")
 
 ROOM = 12 * 1024 * 1024  # bytes of finished answers in each of the two processes: some eighty lists of a whole plant
+MOST = 500  # answers, also when they are small
 QUALITY = 5  # of brotli: a fifth smaller than gzip, in the same time
 
 type Beside = tuple[set[str], Callable[[Site], Hashable]]
@@ -86,7 +87,7 @@ class Answer:
         self.small = brotli.compress(whole, quality=QUALITY)
 
 
-_kept: OrderedDict[Hashable, Answer] = OrderedDict()
+_kept: OrderedDict[str, Answer] = OrderedDict()
 _places = Lock()
 
 
@@ -95,18 +96,18 @@ def forget() -> None:
         _kept.clear()
 
 
-def _find(key: Hashable) -> Answer | None:
+def _find(key: str) -> Answer | None:
     with _places:
         if found := _kept.get(key):
             _kept.move_to_end(key)
         return found
 
 
-def _keep(key: Hashable, answer: Answer) -> None:
+def _keep(key: str, answer: Answer) -> None:
     """The one that nobody asked for the longest makes room."""
     with _places:
         _kept[key] = answer
-        while len(_kept) > 1 and sum(len(a.small) for a in _kept.values()) > ROOM:
+        while len(_kept) > MOST or (len(_kept) > 1 and sum(len(a.small) for a in _kept.values()) > ROOM):
             _kept.popitem(last=False)
 
 
@@ -132,11 +133,12 @@ def once(*beside: str):
         def inner(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
             site = Site.objects.select_related("active").get(pk=1)
             asked = tuple(sorted((k, *v) for k, v in request.GET.lists()))
-            key = (
+            of = (
                 *(view.__module__, view.__name__, args, tuple(sorted(kwargs.items())), asked),
                 *(site.revision, site.exclusions, timezone.localdate(), _of_plan(site)),
                 *(BESIDE[name][1](site) for name in beside),
             )
+            key = hashlib.sha256(repr(of).encode()).hexdigest()  # the names of all accounts are in it, so it is short
             found = _find(key)
             if found is None:
                 reads = _Reads()
