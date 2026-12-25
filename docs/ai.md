@@ -31,6 +31,10 @@ A report can also be a PowerPoint file (`powerpoint` among its `files`), from th
 
 `backend/ai/paper_slides.py` writes the slides and `slide_frame.py` what is around them, without a library: python-pptx brings Pillow along, which had an open fault on 25 December 2026. The charts are PowerPoint's own, with their figures in a small workbook inside. Table `suppliers` of the assistant has the rows of Procurement by supplier, with how many orders one answer would free.
 
+## Speaking
+
+A Super Admin opens it under Settings, Ask AI (`voice` in `ai_setting`, `POST /api/ai/voice`); until then there is no microphone, and the pages are sent with `microphone=()`. The provider of the assistant takes no sound, so the browser itself turns speech into words, at its maker, with every name in it. The owner agreed to Google and Apple on 25 December 2026, so `recognition()` in `frontend/src/voice.ts` gives the microphone only to Chrome and to Safari; any other browser shows none. The words land in the box, and the person sends them. An answer is read aloud only by a voice that is on the device: one that is not would send the answer away.
+
 ## Where it runs
 
 A container of its own, `assistant` in `compose.yaml`, on the image of the application. It takes the questions from the database, three at a time, and makes the reports that somebody wants at an hour. The application only writes a question down and reads its answer.

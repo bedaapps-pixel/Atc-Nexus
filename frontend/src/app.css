@@ -2074,6 +2074,127 @@ a.nx-over-bar:hover {
     opacity: 0.35;
   }
 }
+/* Speaking: the microphone before “Send”, and over the foot of the panel what is heard. */
+.nx-mic {
+  margin-inline-start: auto;
+}
+.hd-askbox-end > .nx-mic + .hd-btn.hd-end {
+  margin-inline-start: 4px;
+}
+.nx-mic .hd-btn {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 50%;
+  border-color: transparent;
+  background: var(--hd-brand-tint);
+  color: var(--hd-brand);
+}
+.nx-heard {
+  order: -1;
+  margin: 0;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-table);
+}
+.nx-listen {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--hd-space-5);
+  padding: 28px 24px max(26px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: #0d3b26;
+  color: #fff;
+}
+.nx-listen > * {
+  justify-self: center;
+}
+.nx-listen > p {
+  justify-self: stretch;
+  max-block-size: 40dvh;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.nx-listen > p span {
+  opacity: 0.65;
+}
+.nx-listen-bars {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 48px;
+}
+.nx-listen-bars i {
+  inline-size: 5px;
+  block-size: 100%;
+  border-radius: 3px;
+  background: #6fd6a3;
+  transform: scaleY(0.12);
+}
+.nx-listen-bars[data-speaking] i {
+  animation: nx-heard 0.7s ease-in-out infinite alternate;
+}
+.nx-listen-bars i:nth-child(3n + 1) {
+  animation-delay: -0.45s;
+}
+.nx-listen-bars i:nth-child(4n + 2) {
+  animation-delay: -0.2s;
+  animation-duration: 0.9s;
+}
+.nx-listen-bars i:nth-child(5n + 3) {
+  animation-delay: -0.6s;
+  animation-duration: 0.55s;
+}
+@keyframes nx-heard {
+  to {
+    transform: scaleY(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-listen-bars[data-speaking] i {
+    animation: none;
+    transform: scaleY(0.5);
+  }
+}
+.nx-listen-does {
+  display: grid;
+  grid-template-columns: 56px 76px 56px;
+  align-items: center;
+  justify-items: center;
+  gap: 28px;
+}
+.nx-listen-does button {
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff1f;
+  color: #fff;
+  cursor: pointer;
+}
+.nx-listen-does .nx-listen-stop {
+  inline-size: 72px;
+  block-size: 72px;
+  background: #fff;
+  color: #0d3b26;
+}
+.nx-listen-does button:focus-visible {
+  outline: 2px solid #6fd6a3;
+  outline-offset: 3px;
+}
+.nx-listen-stop svg {
+  fill: currentColor;
+}
+.nx-aloud {
+  justify-self: start;
+}
 /* Its settings, over the whole width. */
 .nx-ai,
 .nx-ai-limits {

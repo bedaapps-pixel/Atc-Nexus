@@ -11,7 +11,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, connection, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.http import FileResponse, HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
@@ -31,6 +31,7 @@ from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
 from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
 from .periods import view_of
 from .web import (
+    POLICY,
     Stop,
     active,
     address,
@@ -598,4 +599,16 @@ def page(request):
         return HttpResponse("The pages are not built.", status=503, content_type="text/plain")
     response = FileResponse(index.open("rb"), content_type="text/html; charset=utf-8")
     response["Cache-Control"] = "no-cache"
+    if _listens():
+        response["Permissions-Policy"] = POLICY.replace("microphone=()", "microphone=(self)")
     return response
+
+
+def _listens() -> bool:
+    """Whether a page may ask for the microphone. A page comes also while the database does not answer."""
+    from ai.models import Setting
+
+    try:
+        return Setting.listens()
+    except DatabaseError:
+        return False

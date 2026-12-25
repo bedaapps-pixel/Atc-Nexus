@@ -6,7 +6,7 @@
 import type { AiAnswers } from "./shape";
 
 export const aiAnswers = {
-  "opening": {"why": "", "words": "", "talk": null},
+  "opening": {"why": "", "words": "", "voice": false, "talk": null},
   "answers": [
     {
       "key": "00000000-0000-4000-8000-000000000000",
@@ -236,6 +236,7 @@ export const aiAnswers = {
     "version": 1,
     "month": {"spent": 0.08, "most": 50, "near": false, "asks": 8},
     "day": 20,
+    "voice": false,
     "there": true,
     "trouble": "",
     "rated": {"good": 0, "wrong": 0},
@@ -249,6 +250,7 @@ export const aiAnswers = {
   "day": {
     "why": "day",
     "words": "You have reached your limit for today. The assistant is back tomorrow.",
+    "voice": false,
     "talk": {
       "key": "00000000-0000-4000-8000-000000000008",
       "asks": [
@@ -259,6 +261,7 @@ export const aiAnswers = {
   "off": {
     "why": "off",
     "words": "The assistant is not available just now. Everything else in Nexus works.",
+    "voice": false,
     "talk": {
       "key": "00000000-0000-4000-8000-000000000008",
       "asks": [
