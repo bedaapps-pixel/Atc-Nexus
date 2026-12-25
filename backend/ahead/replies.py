@@ -283,8 +283,9 @@ def promises(request: HttpRequest) -> dict[str, Any]:
 def _promise(x: Standing, unnamed: Unnamed) -> dict[str, Any]:
     p = x.promise
     return {
-        "id": p.pk, "delivery": p.delivery, "uom": p.uom, "qty": number(x.qty), "day": p.day, "words": unnamed.of(p.words),
-        "by": p.by.shown, "at": p.at, "passed": p.day < timezone.localdate(), "again": x.again,
+        "id": p.pk, "delivery": p.delivery, "uom": p.uom, "qty": number(x.qty), "day": p.day,
+        "words": unnamed.of(p.words), "by": p.by.shown, "at": p.at,
+        "passed": p.day < timezone.localdate(), "again": x.again,
     }  # fmt: skip
 
 
