@@ -28,7 +28,7 @@ Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then i
 | `backend/tests/test_lists_excel.py`, `frontend/e2e/xlsx.spec.ts` | The Excel files of MO Readiness, the readiness chart, Procurement and Material Plan: every cell against the answer of the page, the words of the pages, the figures of the book, a filter that changes no figure; and as a browser saves them | the same; the second as `nexus.spec.ts`, after it |
 | `backend/tests/test_answers.py`, `frontend/src/made/answers.test.ts` | The types and the made-up answers of the pages are those of the server. The first keeps the real answers to one made-up plan, with every state, kind and cause, in `frontend/src/made/answers.ts`; `tsc` reads it as the types of `src/api`; the second holds the made-up plant against it. After a wanted change of an answer: `WRITE_ANSWERS=1 python -m pytest tests/test_answers.py` | `python -m pytest` in `backend`, then `npm run check` in `frontend` |
 | `backend/tests/test_edges.py`, `test_review.py` | Each rule on both sides of its limit; what the readers of review 1 found, each as a case | the same |
-| `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others | the same |
+| `backend/tests/test_limits.py` | What is too large, cut off or cannot be read, and the wrong passwords of others: from one address, from many, and many at once | the same |
 | `frontend/src/pages.test.tsx` | The pages, with answers made up | `npm run check` in `frontend` |
 | `frontend/src/pages/materials-book.test.tsx` | Material Explorer as page 17 has it, on the real answers of `src/made/materials.ts`: columns, older demand, 0 and dash, the names of page 14, copying, what nobody asks for, what each figure opens and that it adds up | the same |
 | `frontend/src/pages/plan.test.tsx` | Material Plan (p18), on the same answers: closing from its parts, gap beside it, credited apart from open, a late delivery alone, what is older, dashes where nobody knows, the list as in Material Explorer, the way here and back | the same |
@@ -136,6 +136,7 @@ P is the line in `product.md`.
 |---|---|---|---|
 | Sign-in | A wrong name; a wrong password | One and the same sentence for both | P10 |
 | Sign-in | Five wrong passwords for one name | “Too many tries”, a quarter of an hour | P10 |
+| Sign-in | Ten wrong passwords for one name from several places, then the right one: in a new browser, and in one that was used before | The new one waits until ten minutes after the last of them, the other comes in | P10 |
 | First sign-in | The new password equal to the old one; two that differ; a short one | Each is refused with its reason | P10 |
 | Account, in the menu | Light, Dark, As the computer | The whole page follows; it stays after a reload | P13 |
 | | The same on a phone, out of the menu at the top | Each can be pressed | P14 |

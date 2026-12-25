@@ -34,6 +34,7 @@ const NO_ANSWER = "Nexus does not answer. Check the connection, then try again."
 /** What the web server before Nexus says in words of its own: too much was sent (413), or in too long an address (414, 431). */
 const TOO_LONG = "This is more than Nexus takes at once. Make the search shorter or take off a filter, then try again.";
 const TOO_LARGE = "These files are larger than Nexus takes: five files of 32 MB at most.";
+const TOO_OFTEN = "Too many requests came from your network at once. Wait a minute, then try again.";
 
 async function call(url: string, init: RequestInit = {}): Promise<Response> {
   let r: Response;
@@ -46,6 +47,8 @@ async function call(url: string, init: RequestInit = {}): Promise<Response> {
   }
   if (r.ok) return r;
   const body: { code?: string; message?: string } = await r.json().catch(() => ({}));
+  // The proxy in front says this without words of its own (compose.traefik.yaml).
+  if (r.status === 429 && !r.headers.get("Content-Type")?.startsWith("application/json")) throw new ApiError("busy", TOO_OFTEN);
   if (!body.code && [413, 414, 431].includes(r.status)) throw new ApiError("too_large", init.body instanceof FormData ? TOO_LARGE : TOO_LONG);
   throw new ApiError(body.code ?? "offline", body.message ?? NO_ANSWER, body);
 }
