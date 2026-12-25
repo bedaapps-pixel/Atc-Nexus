@@ -8,6 +8,7 @@ import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";
 import { nearest } from "./search";
+import { choose } from "./test-choose";
 
 
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
@@ -187,7 +188,7 @@ it("T027: shows no old rows under a new period that could not be read", async ()
   open("/materials");
   await screen.findByText("RM-1");
   answers["/api/materials"] = [500, { code: "fault", message: "Nexus could not do that. Try again." }];
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Period" }), "12");
+  await choose(screen.getByRole("combobox", { name: "Period" }), "12");
   expect(await screen.findByText("The materials could not be read")).toBeTruthy();
   expect(screen.queryByText("RM-1")).toBeNull();
 });
@@ -586,7 +587,7 @@ describe("T038: every page in every state", () => {
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, ["a.xlsx", "b.xlsx", "c.xlsx"].map((n) => new File(["x"], n)));
     expect(screen.getByText("One more file is needed.")).toBeTruthy();
     await pickDay("5");
-    await userEvent.click(screen.getByRole("link", { name: "Material Explorer" }));
+    await userEvent.click(screen.getByRole("link", { name: "Explorer" }));
     await screen.findByText("RM-1");
     at({ today: "2030-01-13" });
     answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
@@ -627,7 +628,7 @@ describe("T038: every page in every state", () => {
   it("shows a filter that is on, also when no material has it any more", async () => {
     open("/materials?view=all&category=OLD");
     expect(await screen.findByText("No material fits")).toBeTruthy();
-    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Category" }).value).toBe("OLD");
+    expect(screen.getByRole<HTMLButtonElement>("combobox", { name: "Category" }).value).toBe("OLD");
   });
   it("tells one code in two units apart in the search, and keeps the period", async () => {
     answers["/api/materials"] = [200, { revision: 1, months, rows: [row, { ...row, n: 2, uom: "M" }] }];

@@ -11,6 +11,7 @@ import { answers } from "../made/answers";
 import { CUTOFF, Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
 import { NO_DAY, STATE, VIEWS } from "../words/orders";
+import { choose } from "../test-choose";
 
 const REAL = answers.orders.rows as OrderRow[];
 const asked: { url: string; body?: string }[] = [];
@@ -132,7 +133,7 @@ describe("a link from another page opens exactly its rows", () => {
   it("one month, as Overview has it, and nothing falls back to six", async () => {
     open(to.orders({ months: 1 }));
     await waitFor(() => expect(foot()).toBe(new Plant().list(1, 7).rows.length));
-    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Period" }).selectedOptions[0]!.textContent).toBe("1 month");
+    expect(screen.getByRole<HTMLButtonElement>("combobox", { name: "Period" }).textContent).toBe("1 month");
     expect(asked.some((a) => /\/api\/orders\?.*months=1$/.test(a.url))).toBe(true);
   });
   it("the orders that ask for one component", async () => {
@@ -174,8 +175,8 @@ describe("the search and the filters", () => {
     const router = open("/orders?view=data");
     await table();
     const pick = async (type: string, label: RegExp) => {
-      await userEvent.click(document.querySelector(".nx-held button")!);
-      await userEvent.type(await screen.findByRole("combobox", { name: /What holds it/ }), type);
+      await userEvent.click(screen.getByRole("combobox", { name: "What holds it" }));
+      await userEvent.type(await screen.findByRole("combobox", { name: "Search: What holds it" }), type);
       const option = screen.getByRole("option", { name: label });
       const n = Number(/(\d+)$/.exec(option.textContent!)![1]);
       await userEvent.click(option);
@@ -187,6 +188,37 @@ describe("the search and the filters", () => {
     expect(new URLSearchParams(router.state.location.search).get("held")).toBe("supplier:Hexley Gauges");
     expect(await pick("bl-0010", /^BL-0010/)).toBe(data.filter((r) => r.held.some((h) => h.material === "BL-0010")).length);
     expect(await pick("components", /^Order without components/)).toBe(data.filter((r) => r.held.some((h) => h.cause === "no_components")).length);
+  });
+  it("counts what holds an order as it filters, also while only those with one thing are shown", async () => {
+    open("/orders?alone=1");
+    await table();
+    await userEvent.click(screen.getByRole("combobox", { name: "What holds it" }));
+    const many = screen.getAllByRole("option").slice(1, 40).map((o) => [o.dataset.value!, Number(o.querySelector("b")!.textContent)] as const);
+    await userEvent.keyboard("{Escape}");
+    const kinds = ["supplier:", "material:", "cause:"].flatMap((kind) => many.filter(([value]) => value.startsWith(kind)).slice(0, 3));
+    expect(kinds.length).toBeGreaterThan(4);
+    for (const [value, n] of kinds) {
+      await choose(screen.getByRole("combobox", { name: "What holds it" }), value);
+      await waitFor(() => expect([value, foot()]).toEqual([value, n]));
+    }
+  });
+  it("says beside each choice how many orders it leaves, with all else that is chosen", async () => {
+    open("/orders?view=ready&start=come");
+    await table();
+    for (const name of ["Start", "State in Odoo", "Product group"]) {
+      if (name === "State in Odoo") await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+      const box = screen.getByRole("combobox", { name });
+      await userEvent.click(box);
+      const many = screen.getAllByRole("option").flatMap((o) => (o.dataset.value ? [[o.dataset.value, Number(o.querySelector("b")!.textContent)] as const] : []));
+      await userEvent.keyboard("{Escape}");
+      expect(many.length).toBeGreaterThan(0);
+      for (const [value, n] of many) {
+        await choose(screen.getByRole("combobox", { name }), value);
+        await waitFor(() => expect([name, value, foot()]).toEqual([name, value, n]));
+      }
+      // The one that leaves most stays, so that the next filter counts under it.
+      await choose(screen.getByRole("combobox", { name }), many.toSorted((a, b) => b[1] - a[1])[0]![0]);
+    }
   });
   it("narrows by the month of the start, by how long ago it was, by group and by the state in Odoo", async () => {
     open("/orders");
@@ -202,13 +234,13 @@ describe("the search and the filters", () => {
       ["none", (r: OrderRow) => !r.start],
       ["", () => true],
     ] as const) {
-      await userEvent.selectOptions(start, value);
+      await choose(start, value);
       await waitFor(() => expect([value, foot()]).toEqual([value, plant.filter(fits).length]));
     }
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "State in Odoo" }), "In Progress");
+    await choose(screen.getByRole("combobox", { name: "State in Odoo" }), "In Progress");
     const group = plant.find((r) => r.group && r.state === "In Progress")!.group;
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Product group" }), group);
+    await choose(screen.getByRole("combobox", { name: "Product group" }), group);
     await waitFor(() => expect(foot()).toBe(plant.filter((r) => r.group === group && r.state === "In Progress").length));
     expect(screen.getByRole("button", { name: "Filters2" })).toBeTruthy();
     // Every number follows the filters.

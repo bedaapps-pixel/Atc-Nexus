@@ -10,6 +10,7 @@ import { giveTask, type AboutKind } from "../api/tasks";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
 import { ABOUT, FORM, TASKS } from "../words/tasks";
+import { choicesOf, choose } from "../test-choose";
 
 let asked: { url: string; body?: Record<string, unknown> }[] = [];
 /** What the server says of tasks about a thing, in place of the made-up one. */
@@ -49,8 +50,9 @@ const press = async (name: string | RegExp, where: HTMLElement) => userEvent.cli
 const give = async (words: string) => {
   const form = await screen.findByRole("dialog", { name: TASKS.give });
   await userEvent.type(within(form).getByRole("textbox", { name: FORM.title }), words);
-  await within(form).findByRole("option", { name: /^Omar/ });
-  await userEvent.selectOptions(within(form).getByRole("combobox", { name: FORM.who }), "2");
+  const who = within(form).getByRole("combobox", { name: FORM.who });
+  await waitFor(async () => expect((await choicesOf(who)).some((name) => name.startsWith("Omar"))).toBe(true));
+  await choose(who, "2");
   await userEvent.click(within(form).getByRole("button", { name: FORM.give }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 };

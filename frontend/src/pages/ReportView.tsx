@@ -1,11 +1,12 @@
 import { ChevronLeft, SlidersHorizontal } from "lucide-react";
-import { Badge, Button, Empty, Field, Link as HadiLink, Notice, Popover, SearchInput, Select, useHadi, useMedia, type Column, type Format } from "hadi-ui";
+import { Badge, Button, Empty, Field, Link as HadiLink, Notice, Popover, SearchInput, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { isOpen, to } from "../addresses";
 import { longExcel, report, reportExcel, reports, type Cell, type Report, type ReportColumn, type ReportFilter, type ReportRow, type Share } from "../api/reports";
 import { ofReports } from "../api/views";
+import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
 import { useKept, type Begins } from "../KeptViews";
@@ -114,7 +115,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
     kept.choose(kept.all.find((v) => String(v.id) === view) ?? null);
   };
   const strip = useRef<HTMLDivElement>(null);
-  const pick = useRef<HTMLSelectElement>(null);
+  const pick = useRef<HTMLButtonElement>(null);
   // What was pressed went with the report before: its place here has the focus. Back finds it by itself (`useBack`).
   const { state } = useLocation();
   const focus = useNavigationType() === "POP" ? undefined : (state as Begins | null)?.focus;
@@ -126,7 +127,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const views = (
     <>
       <HadiLink className="hd-link nx-up" href={to.reports()} aria-label={REPORTS.all}><ChevronLeft aria-hidden /><span>{REPORTS.all}</span></HadiLink>
-      <Select ref={pick} className="nx-report" aria-label={REPORTS.choose} value={whole?.id ?? ""} onChange={(e) => lead(e.target.value, "report")} options={heads?.map((r) => ({ value: r.id, label: r.name })) ?? [{ value: "", label: data?.name ?? "" }]} />
+      <Chooser ref={pick} className="nx-report" label={REPORTS.choose} value={whole?.id ?? ""} onChange={(v) => lead(v, "report")} options={heads?.map((r) => ({ value: r.id, label: r.name })) ?? [{ value: "", label: data?.name ?? "" }]} />
       {tabs && <Views ref={strip} label={REPORTS.ofIt(whole.name)} value={kept.on ? `${id} ${kept.on.id}` : id} onChange={choose} tabs={tabs} />}
     </>
   );
@@ -135,7 +136,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
 
   const choice = (f: ReportFilter) => (
     <Field key={f.id} label={f.label}>
-      <Select placeholder={f.all} value={get(f.id)} onChange={(e) => set({ [f.id]: e.target.value })} options={[...new Set([...(get(f.id) ? [get(f.id)] : []), ...valuesOf(data!, f, get)])].map((v) => ({ value: v, label: named(f, v) }))} />
+      <Chooser label={f.label} all={f.all} value={get(f.id)} onChange={(v) => set({ [f.id]: v })} options={[...new Set([...(get(f.id) ? [get(f.id)] : []), ...valuesOf(data!, f, get)])].map((v) => ({ value: v, label: named(f, v) }))} />
     </Field>
   );
   /** Another period: a month end that is not in it goes. */
@@ -153,10 +154,10 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const filters = (
     <>
       <SearchInput label={REPORTS.search} placeholder={REPORTS.placeholder} value={view.typed} onChange={view.type} />
-      <Select className="nx-pick" aria-label={REPORTS.first} value={String(nth)} onChange={(e) => start(Number(e.target.value))} options={all.map((m, i) => ({ value: String(i), label: REPORTS.from(month(m)) }))} />
+      <Chooser label={REPORTS.first} value={String(nth)} onChange={(v) => start(Number(v))} options={all.map((m, i) => ({ value: String(i), label: REPORTS.from(month(m)) }))} />
       <Period months={months} plan={plan} onChange={show} />
-      {data?.ends && <Select className="nx-pick" aria-label={REPORTS.end} placeholder={REPORTS.lowest} value={end} onChange={(e) => set({ end: e.target.value })} options={firsts.map((m) => ({ value: m.slice(0, 7), label: REPORTS.endOf(month(m)) }))} />}
-      <Select className="nx-pick" aria-label={REPORTS.group} value={group?.id ?? FLAT} onChange={(e) => set({ by: e.target.value === usual ? null : e.target.value })} options={[...(data?.groups ?? []).map((g) => ({ value: g.id, label: g.label })), { value: FLAT, label: REPORTS.noGroup }]} />
+      {data?.ends && <Chooser label={REPORTS.end} all={REPORTS.lowest} value={end} onChange={(v) => set({ end: v })} options={firsts.map((m) => ({ value: m.slice(0, 7), label: REPORTS.endOf(month(m)) }))} />}
+      <Chooser label={REPORTS.group} value={group?.id ?? FLAT} onChange={(v) => set({ by: v === usual ? null : v })} options={[...(data?.groups ?? []).map((g) => ({ value: g.id, label: g.label })), { value: FLAT, label: REPORTS.noGroup }]} />
       {small ? filters_.map(choice) : (
         <Popover
           label="Filters"

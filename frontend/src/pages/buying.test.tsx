@@ -12,6 +12,7 @@ import { answers } from "../made/answers";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
 import { ACTIONS } from "../words/actions";
+import { choose } from "../test-choose";
 
 const posted: Record<string, unknown>[] = [];
 /** `real`: the list and the suppliers are those that the tests of the server wrote down. */
@@ -166,7 +167,7 @@ describe("the filters", () => {
     const router = open("/procurement?action=late&origin=local&months=3");
     await table();
     await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Country" }), "Saudi Arabia");
+    await choose(await screen.findByRole("combobox", { name: "Country" }), "Saudi Arabia");
     expect(router.state.location.search).toBe("?action=late&origin=local&months=3&country=Saudi+Arabia");
     await userEvent.click(screen.getByRole("button", { name: "Take the filters off" }));
     expect(router.state.location.search).toBe("?action=late&months=3");
