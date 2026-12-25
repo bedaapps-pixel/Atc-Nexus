@@ -321,7 +321,7 @@ export const FOLLOWING_STORY = {
     worse: (name: string) => `See what holds ${name}`,
     short: (name: string) => `See what can be done for ${name}`,
     better: (name: string) => `Go on with ${name}`,
-    gone: (n: number) => ({ says: `Take the star off ${s(n, "it", "them")}`, why: `This plan does not have ${s(n, "it", "them")} any more` }),
+    gone: (n: number) => ({ says: "Take the star off what is gone", why: `This plan does not have ${s(n, "it", "them")} any more` }),
     begin: { says: "Choose what you want to follow", why: "Press the star beside an order" },
   },
   next: `And who has to hear of all this? ${PAGE.reports} goes on from here.`,

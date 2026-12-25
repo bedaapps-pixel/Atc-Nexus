@@ -1,10 +1,10 @@
 # T150 · What changed, stars and notes
 State: built. After: T127. Feature: P061, P062, P063. Rules: R071, R072, R073.
-Release: of its own, after the one that leaves materials out of all of Nexus (A067).
+Release: joint, with the timeline, the maps and the ticked rows.
 
 ## What
 - A mark beside each order and material that stands better, worse or is new since the plan before, with what it was and what it is. A filter, and the count at the foot.
-- A star for each person, a page “Following”, and one notice when a new plan changed some of it.
+- A star for each person, a page “Following”, and one notice when a new plan changed some of it. Over ticked rows one press puts it on all of them.
 - Notes of the team on an order or a material, seen by everybody.
 
 ## Why now

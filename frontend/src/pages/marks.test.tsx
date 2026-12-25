@@ -188,6 +188,19 @@ describe("the star", () => {
     written();
     await waitFor(async () => expect(on(await star(code))).toBe(true));
   });
+  it("stands on all the ticked rows with one press, and comes off all of them with the next", async () => {
+    const answer = serve();
+    const { follows } = await said<Marks>(answer, "/api/marks?kind=order&revision=7");
+    const { rows } = await said<{ rows: { ref: string }[] }>(answer, "/api/orders?revision=7&months=6");
+    const refs = [follows.find((ref) => rows.some((r) => r.ref === ref))!, rows.find((r) => !follows.includes(r.ref))!.ref];
+    open("/orders?view=all");
+    for (const ref of refs) await userEvent.click(within(await row(ref)).getByRole("checkbox"));
+    await userEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    for (const ref of refs) expect(on(await star(ref))).toBe(true);
+    await userEvent.click(await screen.findByRole("button", { name: STAR.stop }));
+    for (const ref of refs) expect(on(await star(ref))).toBe(false);
+    await waitFor(() => expect(sent("/api/follow").map((b) => [[...(b.keys as string[])].sort(), b.on])).toEqual([[refs.toSorted(), true], [refs.toSorted(), false]]));
+  });
   it("whoever only reads has stars of their own", async () => {
     serve("reads");
     open("/orders");
