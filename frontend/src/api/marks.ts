@@ -49,7 +49,7 @@ export interface Followed<Row> {
   change: Change | null;
 }
 /** One that no open order asks for has no figures of any month. */
-export type FollowedMaterial = MaterialRow | (IdleMaterial & { conditions: [] });
+export type FollowedMaterial = MaterialRow | (Omit<IdleMaterial, "onHand" | "held"> & { conditions: []; /** Not known of one that is only on its way. */ onHand: number | null; held: number | null });
 export const materialState = ({ conditions: [first] }: Pick<FollowedMaterial, "conditions">): MaterialState => (first === "risk" ? "wait" : (first ?? "idle"));
 export interface Following extends Than {
   /** The star that was given last comes first. */

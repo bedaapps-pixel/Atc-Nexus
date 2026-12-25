@@ -7,7 +7,7 @@ import { may } from "../api/session";
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Follow, MarkFilter, MarksFoot, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
+import { Changed, Follow, MarkFilter, MarksFoot, MarksSmall, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Code, CopyButton, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
 import { inAddress } from "../range";
 import { useOffer } from "../ring/offers";
@@ -189,7 +189,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               }
               note={
                 <>
-                  {tab.means} {PRESS} <MarksFoot marks={marks} onMark={(m) => set({ view: "all", mark: m })} />
+                  {tab.means} {PRESS} <MarksFoot marks={marks} many={(by) => leaves({ category, todo, marked: by }).length} onMark={(m) => set({ view: "all", mark: m })} />
                   {later && ` ${CARRIED_MEANS(format.month(range.every[range.skip - 1]))}`}
                   {!whole && ` ${JUDGED}`}
                   {!whole && !later && ` “${NO_DATE}”: ${NO_DATE_MEANS}`}
@@ -212,6 +212,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           ) : nobody.busy ? null : (
             <SidePanel title={open.split("|")[0]} onClose={close} panelKey={open}>
               <p>{open.split("|")[0]} is not in the plan in use. {EXCLUDED.absent}</p>
+              {marks?.follows(open) && <Follow marks={marks} about={{ kind: "material", key: open, label: open.split("|")[0]! }} />}
+              <Remarks about={{ kind: "material", key: open, label: open.split("|")[0]! }} closed />
             </SidePanel>
           )
         ) : null)
@@ -226,6 +228,7 @@ function Unasked({ of: m, marks, mayExclude, onClose }: { of: IdleMaterial; mark
   return (
     <SidePanel title={m.code} sub={<><Code>{m.name}</Code><Follow marks={marks} about={about} /></>} onClose={onClose} panelKey={keyOf(m)}>
       <Status tone="neutral">{IDLE.label}</Status>
+      <Changed marks={marks} of={about.key} />
       <p>{IDLE.means}</p>
       <Facts items={[{ label: `On hand, in ${m.uom}`, value: quantity(m.onHand) }, { label: "On quality hold", value: quantity(m.held) }]} />
       <Remarks about={about} />
@@ -262,15 +265,18 @@ interface Layout extends Pick<Shown, "by" | "periods" | "rows"> {
   onOpen: (r: Row, at?: string) => void;
 }
 /** The code opens the material, and beside it, or under a long one, it can be copied. */
-const codeColumn = <T extends { code: string }>(phone: boolean, narrow: boolean, onOpen: (r: T) => void): Column<T> => ({
+const codeColumn = <T extends { code: string; uom: string }>(phone: boolean, narrow: boolean, marks: Marks | null, onOpen: (r: T) => void): Column<T> => ({
   id: "code",
   header: "Code",
   value: (r) => r.code,
   cell: (r) => (
-    <span className="nx-both">
-      <button type="button" className="hd-open" onClick={() => onOpen(r)}><strong>{r.code}</strong></button>
-      <CopyButton>{r.code}</CopyButton>
-    </span>
+    <>
+      <span className="nx-both">
+        <button type="button" className="hd-open" onClick={() => onOpen(r)}><strong>{r.code}</strong></button>
+        <CopyButton>{r.code}</CopyButton>
+      </span>
+      {phone && <span className="nx-marks-small"><MarksSmall marks={marks} of={keyOf(r)} /></span>}
+    </>
   ),
   width: narrow ? 96 : phone ? 126 : 150,
   pinned: true,
@@ -315,9 +321,9 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, mar
   const plain = { kind: "number", filterable: false } as const;
   const whole = by === "month";
   return [
-    codeColumn(phone, narrow, onOpen),
+    codeColumn(phone, narrow, marks, onOpen),
     ...(phone ? [short, name] : [name, short]),
-    ...marksColumn(marks, (r: Row) => keyOf(r), (r) => r.code),
+    ...(phone ? [] : marksColumn(marks, (r: Row) => keyOf(r), (r) => r.code)),
     { id: "waiting", header: "Affected orders", kind: "number", value: (r) => r.waiting, width: 84, hidden: true },
     { id: "uom", header: "Unit", value: (r) => r.uom, width: 60, filterable: false, sortable: false, hidden: true },
     { ...plain, id: "onHand", header: "On Hand", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 75 },
@@ -405,9 +411,9 @@ function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }:
   };
 }
 const idleColumns = (phone: boolean, narrow: boolean, marks: Marks | null, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [
-  codeColumn(phone, narrow, onOpen),
+  codeColumn(phone, narrow, marks, onOpen),
   { ...nameColumn<IdleMaterial>(phone, (r) => <Unit of={r.uom} />), width: phone ? 160 : 420 },
-  ...marksColumn(marks, (r: IdleMaterial) => keyOf(r), (r) => r.code),
+  ...(phone ? [] : marksColumn(marks, (r: IdleMaterial) => keyOf(r), (r) => r.code)),
   { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.onHand, cell: (r) => inList(r.onHand), width: 96, filterable: false },
   { id: "held", header: "QC Hold", kind: "number", value: (r) => r.held, cell: (r) => inList(r.held), width: 96, filterable: false },
 ];

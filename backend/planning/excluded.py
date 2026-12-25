@@ -145,6 +145,14 @@ def found(plan: Batch, there: Collection[Key], text: str, category: str) -> dict
 # ------------------------------------------------------------------ before it is saved
 
 
+def judged(revision: Any) -> Site:
+    """The plan in use, once it is worked out with the list as it is now: only then can be said what a change does."""
+    site = with_steps(revision)
+    if (stands := judging(site.active, site.exclusions)) != "ready" or site.active.due:
+        stop_waiting("never" if stands == "never" else "pending")
+    return site
+
+
 def freed(plan: Batch, chosen: Collection[Key]) -> dict[str, Any]:
     """What becomes of the orders of the plan without these materials, whenever they start. `held`: how many wait for
     one of them now. `freed`: how many of those nothing would hold any more. `moved`: every order that would stand in
@@ -316,10 +324,7 @@ def find(request: HttpRequest) -> dict[str, Any]:
 @call("POST", right="leave_out", reads=True, most=LIST_MOST)
 def look(request: HttpRequest) -> dict[str, Any]:
     codes = _codes(body(request).get("codes"))
-    site = with_steps(None)
-    if (stands := judging(site.active, site.exclusions)) != "ready" or site.active.due:
-        stop_waiting("never" if stands == "never" else "pending")
-    return freed(site.active, set(codes))
+    return freed(judged(None).active, set(codes))
 
 
 @call("POST", right="leave_out", most=LIST_MOST, act="excluded")

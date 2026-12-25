@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("team", "0005_one_super_admin"),
+        ("team", "0006_settings"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

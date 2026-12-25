@@ -28,10 +28,12 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
   const phone = useMedia("(max-width: 640px)");
   const view: View = get("view") === "materials" ? "materials" : "orders";
   const text = get("q");
-  const list = useList("following", plan.revision, view);
-  const answer = useAnswer(`${plan.revision}`, () => following(plan.revision), onStop);
+  const list = useList(`following-${view}`, plan.revision, view);
   // Those of the lists, so a star that is taken off here is off there, and the notes are the same.
   const marks = { orders: useMarks("order"), materials: useMarks("material", plan.defaultMonths) };
+  // Read again when the plan before is worked out.
+  const between = marks.orders?.said?.why === "pending";
+  const answer = useAnswer(`${plan.revision} ${between}`, () => following(plan.revision), onStop);
   const { data } = answer;
 
   const found = useMemo(() => {
@@ -44,15 +46,17 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
   // While a star is taken off its row stays, so that a wrong press can be put right at once. The next time the page is opened it is gone.
   const still = (of: View) => (data?.[of] ?? []).filter((x) => !marks[of] || marks[of].busy || marks[of].follows(x.key)).length;
 
+  // An Excel file has what the pages of the lists have, and MO Readiness reaches twelve months.
+  const end = monthsAfter(active.cutoff)[12] ?? "9999";
+  const inFile = { orders: ({ row }: Followed<OrderRow>) => (row && (!row.start || row.start < end) ? [row.n] : []), materials: ({ row }: Followed<FollowedMaterial>) => (row && "n" in row ? [row.n] : []) };
+  const lacks = found[view].length > (view === "orders" ? found.orders.flatMap(inFile.orders) : found.materials.flatMap(inFile.materials)).length;
   const columns = { orders: orderColumns(format, active.cutoff, marks.orders, !!data?.than), materials: materialColumns(format, marks.materials, !!data?.than) };
   const write = () => {
     if (view === "orders") {
-      // An Excel file reaches as far as MO Readiness does.
-      const end = monthsAfter(active.cutoff)[12] ?? "9999";
-      const now = shown(found.orders, columns.orders, list.state).rows.flatMap(({ row }) => (row && (!row.start || row.start < end) ? [row.n] : []));
+      const now = shown(found.orders, columns.orders, list.state).rows.flatMap(inFile.orders);
       excel.write(now.length, ORDERS, () => ordersExcel(plan.revision, 12, "all", now, FOLLOWING.title));
     } else {
-      const now = shown(found.materials, columns.materials, list.state).rows.flatMap(({ row }) => (row && "n" in row ? [row.n] : []));
+      const now = shown(found.materials, columns.materials, list.state).rows.flatMap(inFile.materials);
       excel.write(now.length, MATERIALS, () => materialsExcel(plan.revision, plan.defaultMonths, now, FOLLOWING.title, {}));
     }
   };
@@ -64,7 +68,7 @@ export function FollowingView({ plan, active, user, onStop }: PageProps) {
     ) : (
       <Empty title={FOLLOWING.none[view]} action={<Button onClick={() => void go(view === "orders" ? to.orders() : to.materials())}>{FOLLOWING.open[view]}</Button>}>{FOLLOWING.noneMeans[view]}</Empty>
     ),
-    note: [FOLLOWING.means, data?.than && `${FOLLOWING.change}: the files of ${format.date(data.than.cutoff)}.`, marks[view]?.fault && MARKS.failed(marks[view].fault)].filter(Boolean).join(" "),
+    note: [FOLLOWING.means, data?.than && `${FOLLOWING.change}: the files of ${format.date(data.than.cutoff)}.`, between && MARKS.between, lacks && FOLLOWING.excel, marks[view]?.fault && MARKS.failed(marks[view].fault)].filter(Boolean).join(" "),
   };
   return (
     <DataPage
@@ -114,7 +118,7 @@ function told<Row>(kind: MarkKind, format: Format, marks: Marks | null, held: bo
   const said = (r: Followed<Row>) => (r.change ? changeSaid(kind, r.change, format) : held && r.row ? FOLLOWING.same : "");
   return {
     change: {
-      id: "change", header: FOLLOWING.change, value: said, width: 230, filterable: false, sortable: false,
+      id: "change", header: FOLLOWING.change, value: said, width: 280, filterable: false, sortable: false,
       cell: (r) => {
         const { change } = r;
         if (!change) return <span className="hd-muted">{said(r) || "—"}</span>;
@@ -149,7 +153,7 @@ function materialColumns(format: Format, marks: Marks | null, held: boolean): Co
     { id: "name", header: "Description", value: (r) => r.row?.name, width: 220, filterable: false, cell: ({ row }) => (row ? <Two first={row.name} then={"category" in row ? row.category : IDLE.label} /> : "—") },
     { id: "state", header: FOLLOWING.now, value: ({ row }) => (row ? stateSaid("material", materialState(row)) : FOLLOWING.gone), width: 200, cell: ({ row }) => (row ? <Status tone={toneOf("material", materialState(row))}>{stateSaid("material", materialState(row))}</Status> : <Gone />) },
     change,
-    { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.row?.onHand, width: 90, filterable: false, cell: ({ row }) => (row ? inList(row.onHand) : "—") },
+    { id: "onHand", header: "On Hand", kind: "number", value: (r) => r.row?.onHand, width: 90, filterable: false, cell: ({ row }) => (row?.onHand != null ? inList(row.onHand) : "—") },
     { id: "short", header: "Short from", kind: "date", value: (r) => (r.row && "shortFrom" in r.row ? r.row.shortFrom : null), width: 104, filterable: false, cell: ({ row }) => (row && "shortFrom" in row && row.shortFrom ? format.monthShort(row.shortFrom) : "—") },
     note,
   ];

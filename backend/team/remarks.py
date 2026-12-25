@@ -11,6 +11,7 @@ from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
 
+from planning.kept import mine
 from planning.models import User
 from planning.web import UNREADABLE, Stop, active, body, call, note, one_address, speaks_of
 
@@ -21,6 +22,7 @@ from .rights import SUPER_ADMIN, role
 from .tasks import person_of, text_of
 
 WORDS_MOST = 1000
+THING_MOST = 200  # that stand at one order or material: all of them are read at once
 HOUR_MOST = 200  # of one person: a stolen session cannot fill what everybody reads
 GONE = "This note is not there any more."
 NOT_YOURS = "Only whoever wrote a note can take it back, or a Super Admin."
@@ -53,9 +55,12 @@ def of(user: User, kind: str, key: str) -> dict[str, Any]:
 def write(by: User, kind: str, key: str, words: str, press: uuid.UUID) -> None:
     things.needs(active().active, kind, [key])
     with transaction.atomic():
+        mine(by)
         since = timezone.now() - timedelta(hours=1)
         if Remark.objects.filter(by=by, at__gt=since).count() >= HOUR_MOST:
             raise Stop(429, "too_many", f"{HOUR_MOST} notes in an hour are the most. Try again later.")
+        if Remark.objects.filter(kind=kind, key=key, taken_at=None).exclude(press=press).count() >= THING_MOST:
+            raise Stop(409, "too_many", f"{THING_MOST} notes stand here, and that is the most. Take some back first.")
         one, new = Remark.objects.get_or_create(
             press=press, defaults={"kind": kind, "key": key, "words": words, "by": by}
         )

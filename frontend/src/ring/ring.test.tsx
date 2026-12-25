@@ -104,9 +104,9 @@ describe("what it is about", () => {
 describe("the seven places", () => {
   it("are the first ones until somebody chooses, and one that is gone gives its place to the next that stands nowhere", () => {
     expect(placed([], () => true)).toEqual(START);
-    const chosen = ["own-1", "go", "show", "excel", "search", "last", "late"];
+    const chosen = ["own-1", "morning", "go", "show", "excel", "search", "last"];
     expect(placed(chosen, () => true)).toEqual(chosen);
-    expect(placed(chosen, (id) => id !== "own-1")).toEqual(["morning", ...chosen.slice(1)]);
+    expect(placed(chosen, (id) => id !== "own-1")).toEqual(["ai", ...chosen.slice(1)]);
   });
 });
 
@@ -115,7 +115,7 @@ describe("a ring of one's own", () => {
     serve(() => [404, { code: "not_found", message: "Not found." }]);
     open("/shortages");
     await ring();
-    expect(pieces()).toEqual(["My morning", "Go to", "Show", "Export the list", "Search", "Last opened", "Late deliveries", "Macros"]);
+    expect(pieces()).toEqual(["Ask AI", "My morning", "Go to", "Show", "Export the list", "Search", "Last opened", "Macros"]);
     press(/^Macros/);
     expect(isOff(screen.getByRole("menuitem", { name: /^Choose my ring/ }))).toBe(true);
     expect(isOff(screen.getByRole("menuitem", { name: /^New macro/ }))).toBe(true);
@@ -134,20 +134,20 @@ describe("a ring of one's own", () => {
     await choose(at(2), "show");
     expect([at(2).value, at(3).value]).toEqual(["show", "go"]);
     await user.click(box.getByRole("button", { name: "Delete Mine 1" }));
-    expect(at(1).value).toBe("morning");
+    expect(at(1).value).toBe("ai");
     await user.click(at(1));
     expect(screen.queryByRole("option", { name: "Mine 1" })).toBeNull();
     expect(screen.getByRole("option", { name: "Mine 2" })).toBeTruthy();
     await user.keyboard("{Escape}");
     await user.click(box.getByRole("button", { name: "Save my ring" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(sent).toEqual([{ places: ["morning", "show", "go", ...START.slice(3)], macros: [macro(2)], version: 4 }]);
+    expect(sent).toEqual([{ places: ["ai", "show", "go", "morning", ...START.slice(4)], macros: [macro(2)], version: 4 }]);
     await ring();
-    expect(pieces().slice(0, 3)).toEqual(["My morning", "Show", "Go to"]);
+    expect(pieces().slice(0, 3)).toEqual(["Ask AI", "Show", "Go to"]);
   });
 
   it("is not written over when another window changed it: that one is shown, and saved over only then", async () => {
-    const other: Ring = { places: ["late", ...START.slice(1, 6), "morning"], macros: [], version: 7 };
+    const other: Ring = { places: ["late", ...START.slice(1, 6), "ai"], macros: [], version: 7 };
     let kept = other;
     serve((body) => {
       if (!body) return [200, { places: [], macros: [], version: 0 }];

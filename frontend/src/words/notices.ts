@@ -3,13 +3,14 @@ import type { Format } from "hadi-ui";
 import { to } from "../addresses";
 import type { Changed, FollowedChange, Notice } from "../api/notices";
 import { conditionSaid } from "../words";
+import { FILE } from "./ai";
 import { stateSaid } from "./marks";
 import { STATE } from "./orders";
 
 export const NOTICES = {
   tab: "Notices",
   title: "Notices",
-  means: "Only what concerns you, and never what you did yourself. Kept for 90 days. Nothing is sent out of Nexus.",
+  means: "Only what concerns you. Kept for 90 days. Nothing is sent out of Nexus.",
   all: "Mark all as read",
   unread: "Not read yet",
   more: "Show more",
@@ -47,14 +48,20 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
   if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
   if (n.kind === "followed") {
-    const { did, cutoff, things, more } = n.of;
-    const [first] = things;
+    const { did, cutoff, followed, others } = n.of;
+    const [first] = followed;
     return {
       title: `${did === "published" ? "New files" : "The files of before"}: what you follow changed`,
       // Empty: all of it is about materials that are excluded by now.
-      body: things.length ? `${[...things.map((t) => followedSays(t, format)), ...(more ? [`${format.number(more)} more`] : [])].join("; ")}. Files of ${format.date(cutoff)}, by ${by}.` : "",
+      body: followed.length ? `${[...followed.map((t) => followedSays(t, format)), ...(others ? [`${format.number(others)} more`] : [])].join("; ")}. Files of ${format.date(cutoff)}, by ${by}.` : "",
       href: to.following({ view: first?.kind === "material" ? "materials" : undefined }),
     };
+  }
+  if (n.kind === "paper") return { title: `“${n.of.title}” is ready`, body: `${n.of.files.map((f) => FILE[f]).join(" and ")}, from the files of ${format.date(n.of.cutoff)}.`, href: to.mine() };
+  if (n.kind === "alert") {
+    const rest = n.of.new - n.of.names.length;
+    const named = [...n.of.names, ...(rest > 0 && n.of.names.length ? [`${format.number(rest)} more`] : [])].join(", ");
+    return { title: `${n.of.title}: ${format.number(n.of.new)} new`, body: `${named ? `${named}. ` : ""}${format.number(n.of.all)} in all, from the files of ${format.date(n.of.cutoff)}.`, href: to.table(n.of.table) };
   }
   const { did, cutoff, tasks, things, more } = n.of;
   const named = [...things.map(nowSays), ...(more ? [`${format.number(more)} more`] : [])].join("; ");

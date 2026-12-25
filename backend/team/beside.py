@@ -15,7 +15,7 @@ from planning.models import Batch
 from . import things
 
 SAYS = {changes.BETTER: "Got better", changes.WORSE: "Got worse", changes.NEW: "New in this plan"}
-MATERIAL_STATE = {str(k): words for k, words in CONDITIONS.items()}
+MATERIAL_STATE = {str(k): words for k, words in CONDITIONS.items()} | {"idle": "No open order asks for it"}
 
 
 def cells[Row](

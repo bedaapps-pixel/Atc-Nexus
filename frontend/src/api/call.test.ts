@@ -1,6 +1,6 @@
 /** What a person reads when the web server before Nexus answers in its place. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, get, send } from "./call";
+import { ApiError, get, nameOf, send } from "./call";
 
 const answer = (status: number, body: string, type = "text/html") => vi.stubGlobal("fetch", async () => new Response(body, { status, headers: { "Content-Type": type } }));
 const said = (asked: Promise<unknown>) => asked.then(() => "", (e: ApiError) => e.message);
@@ -20,4 +20,12 @@ describe("too much, or too long an address", () => {
     answer(502, "Bad gateway");
     expect(await said(get("/api/data"))).toBe("Nexus does not answer. Check the connection, then try again.");
   });
+});
+
+describe("the name of a file", () => {
+  it.each([
+    ['attachment; filename="What is missing.xlsx"', "What is missing.xlsx"],
+    ["attachment; filename*=utf-8''%D9%85%D8%AA%D8%A7%D8%A8%D8%B9%D8%A9%207.pdf", "متابعة 7.pdf"],
+    ["attachment", undefined],
+  ])("is read from %s", (said, name) => expect(nameOf(said)).toBe(name));
 });

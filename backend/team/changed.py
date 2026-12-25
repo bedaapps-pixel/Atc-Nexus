@@ -117,7 +117,12 @@ FIRST = (changes.WORSE, changes.GONE, changes.BETTER, changes.NEW, changes.OTHER
 
 
 def _of_stars(by: User, did: str, before: Batch, after: Batch, at: datetime) -> None:
-    """Whoever published hears of theirs too: they do not know what the new files say of them."""
+    """Whoever published hears of theirs too: they do not know what the new files say of them. Nobody hears of a plan
+    that cannot be compared (R071): what the pages would not say is not told either."""
+    try:
+        changes.comparable(before, after)
+    except changes.NoneBefore:
+        return
     stars: dict[int, set[tuple[str, str]]] = defaultdict(set)
     keys: dict[str, set[str]] = defaultdict(set)
     for user, kind, key in (
@@ -134,7 +139,7 @@ def _of_stars(by: User, did: str, before: Batch, after: Batch, at: datetime) -> 
     for user, theirs in stars.items():
         some = [_said(*x) for x in now if x[:2] in theirs]
         if some:
-            notices.write(user, by, notices.FOLLOWED, at, did=did, cutoff=after.cutoff.isoformat(), things=some)
+            notices.write(user, by, notices.FOLLOWED, at, did=did, cutoff=after.cutoff.isoformat(), followed=some)
 
 
 def _said(kind: str, key: str, of: changes.Change) -> dict[str, Any]:

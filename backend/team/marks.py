@@ -12,7 +12,7 @@ from django.http import HttpRequest
 from engine.rules import MAX_MONTHS
 from planning import changes, store
 from planning.changes import Change, Changes, NoneBefore, Stand
-from planning.models import Batch
+from planning.models import Batch, Receipt
 from planning.orders import order_rows
 from planning.reports.frame import pair_of
 from planning.web import DEFAULT_MONTHS, active, call, months_of, with_steps
@@ -44,8 +44,8 @@ def _found(was: Batch | None, now: Batch, kind: str, months: int, keys: Collecti
     return changes.orders(was, now, keys) if kind == ORDER else changes.materials(was, now, months, keys)
 
 
-def _idle(of: Stand | None) -> bool:
-    return of is not None and of.state == "idle"
+def _listed(of: Stand | None) -> bool:
+    return of is not None and of.state != "idle"
 
 
 @call("GET", right="read")
@@ -61,8 +61,9 @@ def listed(request: HttpRequest) -> dict[str, Any]:
         was, than = _before(site.active)
         found = _found(was, site.active, kind, months)
     # The list of materials has what orders ask for. What none asks for any more has left it.
-    asked = [x for x in found.values() if not (_idle(x.before) and (_idle(x.now) or not x.now))]
-    count = Counter(changes.GONE if _idle(x.now) else x.what for x in asked)
+    count = Counter(
+        x.what if _listed(x.now) else changes.GONE for x in found.values() if _listed(x.now) or _listed(x.before)
+    )
     return than | {
         "revision": site.revision,
         "counts": {what: count[what] for what in changes.EVERY},
@@ -101,8 +102,14 @@ def _orders(batch: Batch, refs: Collection[str]) -> dict[str, Any]:
 
 
 def _materials(batch: Batch, keys: Collection[str]) -> dict[str, Any]:
-    """One that is in stock and that no open order asks for has no figures of any month: `conditions` is empty."""
+    """One that no open order asks for has no figures of any month: `conditions` is empty. One that is only on its way
+    has none of the stock file either."""
     if not keys:
         return {}
-    idle = {key: x | {"conditions": []} for x in store.not_requested(batch.pk, "") if (key := pair_of(x)) in keys}
-    return idle | {pair_of(x): x for x in store.material_rows(batch.pk, DEFAULT_MONTHS, {*keys})}
+    coming = Receipt.shown.filter(batch=batch, code__in={key.rpartition("|")[0] for key in keys})
+    none = {"conditions": [], "onHand": None, "held": None}
+    idle = {pair_of(x): x | none for x in coming.order_by("-n").values("code", "uom", "name")}
+    idle |= {pair_of(x): x | {"conditions": []} for x in store.not_requested(batch.pk, "")}
+    return {key: idle[key] for key in keys if key in idle} | {
+        pair_of(x): x for x in store.material_rows(batch.pk, DEFAULT_MONTHS, {*keys})
+    }

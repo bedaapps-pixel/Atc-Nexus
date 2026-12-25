@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, DataTable, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
+import { Button, Empty, Facts, Failed, Field, IconButton, Loading, Notice, SearchInput, Section, Status, useHadi, useMedia, type Column, type DataTableProps } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "react";
 import { useNavigate } from "react-router";
@@ -8,8 +8,8 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { Changed, Follow, MarkFilter, MarksFoot, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
-import { Bar, Code, List, Named, Period, Taken, To, ToOrder, Top, Views, spanOf, useExcel, type PageProps } from "../parts";
+import { Changed, Follow, MarkFilter, MarksFoot, MarksSmall, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
+import { Bar, Code, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
@@ -50,13 +50,14 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
   const marked = useMarked(marks, mark);
   const fitting = useMemo(() => (data?.rows ?? []).filter(finder(text)), [data, text]);
   const rows = useMemo(() => fitting.filter((r) => marked(keyOf(r))), [fitting, marked]);
+  const many = (by: typeof marked) => fitting.filter((r) => by(keyOf(r))).length;
   const reach = (m: string | null) => set(inAddress(m));
   useOffer("months", { at: months, show: reach });
   const period = <Period months={months} plan={plan} onChange={reach} />;
   const filters = open ? undefined : (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
-      <MarkFilter marks={marks} value={mark} onChange={(v) => set({ mark: v })} many={(by) => fitting.filter((r) => by(keyOf(r))).length} />
+      <MarkFilter marks={marks} value={mark} onChange={(v) => set({ mark: v })} many={many} />
       {period}
     </>
   );
@@ -96,7 +97,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
       }
       table={
         !open ? (
-          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={awaiting(answer, marks, mark)} rows={rows} marks={marks} mark={mark} onMark={(m) => set({ mark: m })} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null, mark: null })} />
+          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={awaiting(answer, marks, mark)} rows={rows} many={many} marks={marks} mark={mark} onMark={(m) => set({ mark: m })} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null, mark: null })} />
         ) : (
           <div className="nx-page nx-scroll">
             {error && !busy ? (
@@ -205,7 +206,7 @@ function Table<T>(props: Omit<DataTableProps<T>, "columns"> & { columns: Column<
   useEdge(box);
   return (
     <div ref={box} className="nx-list nx-plain">
-      <DataTable {...props} columns={props.columns.map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" zoom={false} />
+      <SmallTable {...props} columns={props.columns.map((c, i) => ({ ...c, pinned: i === 0, filterable: false, sortable: false }))} phone="cards" />
     </div>
   );
 }
@@ -354,6 +355,8 @@ interface EveryProps extends Pick<PageProps, "onStop"> {
   answer: ReturnType<typeof useAnswer<Awaited<ReturnType<typeof materials>>>>;
   /** What the search and the marks leave. */
   rows: MaterialRow[];
+  /** How many a mark would leave. */
+  many: (marked: (key: string) => boolean) => number;
   marks: Marks | null;
   mark: string;
   onMark: (mark: string) => void;
@@ -363,7 +366,7 @@ interface EveryProps extends Pick<PageProps, "onStop"> {
   onOpen: (r: MaterialRow) => void;
   onAll: () => void;
 }
-function Every({ ref, view, onStop, plan, answer, rows, marks, mark, onMark, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
+function Every({ ref, view, onStop, plan, answer, rows, many, marks, mark, onMark, text, mayPublish, toolbar, onOpen, onAll }: EveryProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const { data } = answer;
@@ -380,7 +383,7 @@ function Every({ ref, view, onStop, plan, answer, rows, marks, mark, onMark, tex
   const gap = of("gap", MONTH.gap, (l) => l.r.gaps[l.i] ?? null, 82, "gap");
   const closing = of("closing", MONTH.closing, (l) => l.r.balances[l.i] ?? null, phone ? 92 : 104);
   const columns: Column<Line>[] = [
-    { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <Named code={l.r.code} under={[phone && l.r.uom, inDoubt(l.r)].filter(Boolean).join(", ")} off={l.r.off} />, width: phone ? 126 : 132, pinned: true, filterable: false },
+    { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <Named code={l.r.code} under={phone ? <>{[l.r.uom, inDoubt(l.r)].filter(Boolean).join(", ")} <MarksSmall marks={marks} of={keyOf(l.r)} /></> : inDoubt(l.r)} off={l.r.off} />, width: phone ? 126 : 132, pinned: true, filterable: false },
     { id: "month", header: "Month", kind: "date", value: (l) => l.month, cell: (l) => `${format.monthShort(l.month)}\u00a0${l.month.slice(0, 4)}`, width: 82 },
     ...(phone ? [] : marksColumn(marks, (l: Line) => keyOf(l.r), (l) => l.r.code)),
     ...(phone ? [gap, closing] : []), // beside the month without moving the list
@@ -418,7 +421,7 @@ function Every({ ref, view, onStop, plan, answer, rows, marks, mark, onMark, tex
           noun={ROWS}
           onOpen={(l) => onOpen(l.r)}
           empty={text || mark ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}
-          note={<>{LIST} <MarksFoot marks={marks} onMark={onMark} /></>}
+          note={<>{LIST} <MarksFoot marks={marks} many={many} onMark={onMark} /></>}
         />
       </div>
     </>

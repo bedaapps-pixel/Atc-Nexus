@@ -72,7 +72,10 @@ class Source:
         """The Excel file of Shortage Analysis: its columns, and by their ids what stands in them, for each material
         that the page shows. From a later month on, as Material Explorer has that file (p20)."""
         by_n = {x.n: x for x in self.lines}
-        rows = [by_n[x["n"]] for x in self._shortages["rows"] if x["actions"]]
+        return self.sheet_of([by_n[x["n"]] for x in self._shortages["rows"] if x["actions"]])
+
+    def sheet_of(self, rows: Sequence[Line]) -> tuple[list[Column], list[dict[str, Any]]]:
+        """The same of these materials."""
         view = View(self.firsts[0], self.months) if self.skip else None
         periods = {x.n: series for x, series in cut(self.batch, view)} if view else None
         columns, cells = material_sheet(self.batch, rows, self.months, view, periods)

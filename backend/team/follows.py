@@ -34,9 +34,9 @@ def follow(user: User, kind: str, keys: Collection[str], on: bool) -> None:
     things.needs(active().active, kind, keys)
     with transaction.atomic():
         mine(user)
-        there = set(Follow.objects.filter(user=user).values_list("kind", "key"))
-        new = [key for key in keys if (kind, key) not in there]
-        if len(there) + len(new) > MOST:
+        there = {k: set(of(user, k)) for k in (things.ORDER, things.MATERIAL)}
+        new = [key for key in keys if key not in there[kind]]
+        if sum(map(len, there.values())) + len(new) > MOST:
             raise Stop(409, "too_many", FULL)
         Follow.objects.bulk_create(Follow(user=user, kind=kind, key=key) for key in new)
 

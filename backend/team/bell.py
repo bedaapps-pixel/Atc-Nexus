@@ -41,9 +41,18 @@ def _row(
     if "to" in says:
         says["to"] = people[says["to"]].shown
     if "role" in says:
-        says = {"role": ROLE_WORDS[ROLES.index(says["role"])], "given": [RIGHT_WORDS[r] for r in says["given"]]}
-    if "things" in says:
+        given = [RIGHT_WORDS[r] for r in says["given"] if r in RIGHT_WORDS]
+        says = {"role": ROLE_WORDS[ROLES.index(says["role"])], "given": given}
+    if "followed" in says:
+        named = _things({"things": says["followed"]}, excluded)
+        # A page that was opened before this version reads `things`, `tasks` and `more`, and knows no such change.
+        says |= {"followed": named["things"], "others": named["more"], "things": [], "tasks": 0, "more": 0}
+    elif "things" in says:
         says |= _things(says, excluded)
+    if "names" in says:  # an alert
+        there = [x for x in says["names"] if x not in excluded.codes]
+        gone = len(says["names"]) - len(there)
+        says |= {"names": there, "new": says["new"] - gone, "all": says["all"] - gone}
     by = people[n.detail["by"]]
     return {
         "id": n.pk,

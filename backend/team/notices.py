@@ -1,5 +1,6 @@
 """What concerns one person, said to that person inside Nexus and nowhere else (T124, R063). A notice is written in the
-same transaction as what it speaks of, never to whoever did it, and goes after 90 days. Nothing hangs on one: the
+same transaction as what it speaks of, and goes after 90 days. Never to whoever did it, but for what a new plan says of
+what they follow: that they do not know. Nothing hangs on one: the
 history of a task and the activity say all of it for good.
 
 Read and marked in `bell.py`. What another plan changed about the tasks of a person: `changed.py`.
@@ -29,8 +30,13 @@ TAKEN = "taken"  # to whoever had it: `to`, the number of whoever has it now
 SAID = "said"  # to whoever has it and whoever gave it: `words`
 DONE = "done"  # the same
 RIGHTS = "rights"  # to whose they are: `role`, `given`
-FOLLOWED = "followed"  # `did`, `cutoff`, `things`: what this person follows, each as it stood and as it stands
+FOLLOWED = "followed"  # `did`, `cutoff`, `followed`: what this person follows, each as it stood and as it stands
 PLAN = "plan"  # `did`, `cutoff`, `things`: all that changed for this person, each with how many tasks speak of it
+# From Nexus itself, to whoever asked for it (ai/regular.py).
+PAPER = "paper"  # a report that was asked for is there: `title`, `paper`, `files`, `rows`, `cutoff`
+ALERT = "alert"  # what somebody waits to hear of: `title`, `new`, `all`, `names`, `table`, `cutoff`
+# After a version is taken back there may be some that only the later one knew: they are not counted and not shown.
+KINDS = (GIVEN, HANDED, TAKEN, SAID, DONE, RIGHTS, PLAN, FOLLOWED, PAPER, ALERT)
 
 
 def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
@@ -42,6 +48,11 @@ def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | Non
 def write(to: int, by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
     """Also to whoever did it, where they do not know what came of it: what a new plan says of what they follow."""
     Notice.objects.create(to_id=to, kind=kind, task=task, at=at, detail={"by": by.pk} | detail)
+
+
+def from_nexus(to: User, kind: str, at: datetime, /, **detail: Any) -> None:
+    """Nobody did it: the person asked for it before."""
+    Notice.objects.create(to=to, kind=kind, at=at, detail={"by": to.pk} | detail)
 
 
 def day(of: date | None) -> str | None:
@@ -61,7 +72,7 @@ def unread(user: User) -> dict[str, int | None]:
 
 def theirs(user: User) -> QuerySet[Notice]:
     """Those of a person, without the ones about a task that speaks of an excluded material."""
-    return left_out.shown(Notice.objects.filter(to=user))
+    return left_out.shown(Notice.objects.filter(to=user, kind__in=KINDS))
 
 
 def clean_up() -> None:

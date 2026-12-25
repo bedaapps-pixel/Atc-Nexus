@@ -7,7 +7,7 @@ import { keyOf, shortages, shortagesExcel, type ShortageRow, type ToDo } from ".
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { useKept } from "../KeptViews";
-import { MarkFilter, MarksFoot, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
+import { MarkFilter, MarksFoot, MarksSmall, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, List, Named, Period, To, Top, monthsOf, useExcel, type PageProps } from "../parts";
 import { useOffer } from "../ring/offers";
 import { inList, quantity } from "../quantity";
@@ -139,7 +139,7 @@ export function ShortageView({ plan, active, user, onStop }: PageProps) {
               <>
                 {SHORTAGE}
                 {unasked > 0 && <> No open order asks for {format.count(unasked, MATERIALS)} with a late delivery: <To href={to.procurement({ view: "material", action: "late", months })} or="Procurement">Procurement</To> has {unasked === 1 ? "it" : "them"}.</>}
-                {" "}<MarksFoot marks={marks} onMark={(m) => set({ mark: m })} />
+                {" "}<MarksFoot marks={marks} many={(by) => leaves({ marked: by }).length} onMark={(m) => set({ mark: m })} />
               </>
             }
             empty={
@@ -172,7 +172,7 @@ function columnsOf(day: (iso: string | null) => string, phone: boolean, marks: M
     id, header, kind: "number", value, width: 75, filterable: false,
     cell: (r) => { const q = value(r); return <span data-tone={q !== null && red?.(q) ? "danger" : undefined}>{inList(q)}</span>; },
   });
-  const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <Named code={r.code} under={phone ? r.uom : undefined} off={r.off} />, width: phone ? 126 : 124, pinned: true, filterable: false };
+  const code: Column<ShortageRow> = { id: "code", header: "Code", value: (r) => r.code, cell: (r) => <Named code={r.code} under={phone ? <>{r.uom} <MarksSmall marks={marks} of={keyOf(r)} /></> : undefined} off={r.off} />, width: phone ? 126 : 124, pinned: true, filterable: false };
   const name: Column<ShortageRow> = { id: "name", header: "Description", value: (r) => r.name, cell: (r) => <Two of={r.name} under={r.uom} />, width: 130, filterable: false };
   const category: Column<ShortageRow> = {
     id: "category", header: "Category", value: (r) => r.category, width: 100, filterable: false,

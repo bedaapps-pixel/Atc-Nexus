@@ -417,18 +417,18 @@ body {
    menu open; what is chosen has more room than “anything”. */
 @media (min-width: 901px) {
   .nx-pick.nx-held {
-    inline-size: 150px;
+    inline-size: calc(150px * var(--nx-wider, 1));
     max-inline-size: none;
   }
   .nx-pick.nx-held[data-on] {
-    inline-size: 230px;
+    inline-size: calc(230px * var(--nx-wider, 1));
   }
   .nx-pick.nx-start {
-    max-inline-size: 140px;
+    max-inline-size: calc(140px * var(--nx-wider, 1));
   }
   .hd-toolbar:has(> .nx-held) .hd-search {
     flex: 1 1 164px;
-    max-inline-size: 242px;
+    max-inline-size: calc(242px * var(--nx-wider, 1));
   }
 }
 /* How many wait for a date: late, the number moves nothing. */
@@ -541,7 +541,7 @@ body {
 /* Drawn as blocks, and its roles are said in the page: so a browser leaves out the work for rows that are out of sight. */
 .nx-groups {
   display: block;
-  min-inline-size: 1024px; /* beside the open menu on 1280, less a scroll bar of Windows */
+  min-inline-size: calc(1024px * var(--nx-wider, 1)); /* beside the open menu on 1280, less a scroll bar of Windows */
 }
 .nx-groups :is(thead, tbody) {
   display: block;
@@ -604,7 +604,7 @@ body {
 /* What to do and with which material: one name for the row, which stays in place. */
 .nx-pair {
   display: grid;
-  grid-template-columns: 122px minmax(0, 1fr);
+  grid-template-columns: calc(122px * var(--nx-wider, 1)) minmax(0, 1fr);
   align-items: center;
   gap: var(--hd-space-2);
 }
@@ -940,7 +940,7 @@ a.nx-band-n:hover strong {
 /* A view and what stands beside it. */
 .nx-over-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 396px;
+  grid-template-columns: minmax(0, 1fr) calc(396px * var(--nx-wider, 1));
   gap: 14px;
 }
 /* A long list moves in its own frame, as high as the drawing beside it. */
@@ -1396,7 +1396,7 @@ a.nx-band-n:hover strong {
 }
 .nx-over-bar {
   display: grid;
-  grid-template-columns: 148px minmax(0, 1fr) minmax(36px, auto);
+  grid-template-columns: calc(148px * var(--nx-wider, 1)) minmax(0, 1fr) minmax(calc(36px * var(--nx-wider, 1)), auto);
   align-items: center;
   gap: 10px;
   min-block-size: 34px;
@@ -1449,9 +1449,13 @@ a.nx-over-bar:hover {
   block-size: 9px;
   border-radius: 2px;
 }
-@media (max-width: 1500px) {
+/* By the room the page has, and not by the window: the assistant beside it takes 400 of it. */
+.nx-over {
+  container: over / inline-size;
+}
+@container over (max-width: 1380px) {
   .nx-over-main {
-    grid-template-columns: minmax(0, 1fr) 350px;
+    grid-template-columns: minmax(0, 1fr) calc(350px * var(--nx-wider, 1));
   }
   .nx-band {
     grid-template-columns: max-content minmax(0, 1fr);
@@ -1490,13 +1494,13 @@ a.nx-over-bar:hover {
   }
 }
 /* A few groups beside the two tables have thicker bars, so that they fill the box. */
-@media (min-width: 1501px) {
+@container over (min-width: 1381px) {
   .nx-over-below:not([data-all]) .nx-group-bars[data-few] {
     --nx-thick: 56px;
   }
 }
 /* The flow needs the whole width, so what stands beside it goes under it. */
-@media (max-width: 1250px) {
+@container over (max-width: 1130px) {
   .nx-band {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -1515,13 +1519,13 @@ a.nx-over-bar:hover {
     max-block-size: 70vh;
   }
 }
-@media (min-width: 901px) and (max-width: 1250px) {
+@container over (min-width: 869px) and (max-width: 1130px) {
   .nx-ifs ol {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-@media (max-width: 900px) {
+@container over (max-width: 868px) {
   .nx-over-below,
   .nx-over-below[data-all] {
     grid-template-columns: minmax(0, 1fr);
@@ -1530,7 +1534,12 @@ a.nx-over-bar:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 640px) {
+@container over (min-width: 609px) and (max-width: 800px) {
+  .nx-band li h2 {
+    font-size: 12px;
+  }
+}
+@container over (max-width: 608px) {
   .nx-hero {
     gap: 8px;
   }
@@ -1555,7 +1564,7 @@ a.nx-over-bar:hover {
     grid-column: 1 / -1;
   }
   .nx-over-bar {
-    grid-template-columns: 132px minmax(0, 1fr) minmax(30px, auto);
+    grid-template-columns: calc(132px * var(--nx-wider, 1)) minmax(0, 1fr) minmax(calc(30px * var(--nx-wider, 1)), auto);
     min-block-size: 44px;
   }
   .nx-over-bars p {
@@ -1953,7 +1962,7 @@ a.nx-over-bar:hover {
 }
 .nx-means > div {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: calc(210px * var(--nx-wider, 1)) minmax(0, 1fr);
   align-items: center;
   gap: var(--hd-space-4);
   padding-block: 7px;
@@ -2557,6 +2566,110 @@ a.nx-over-bar:hover {
     display: none;
   }
 }
+/* The assistant. The frame of the box to ask in moves through colours (the owner's wish); it stands still for whoever
+   asked the computer for less movement. */
+@property --nx-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes nx-turn {
+  to {
+    --nx-turn: 360deg;
+  }
+}
+.hd-assistant .hd-askbox {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--hd-surface), var(--hd-surface)) padding-box,
+    conic-gradient(from var(--nx-turn), var(--hd-brand), #35b6a5, #5f8dff, #b07cff, #ef7fb0, #f0a848, var(--hd-brand)) border-box;
+  animation: nx-turn 8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-assistant .hd-askbox {
+    animation: none;
+  }
+}
+/* The box has no words under it. */
+.hd-assistant-foot > .hd-note:empty {
+  display: none;
+}
+.nx-foot [aria-busy="true"] svg {
+  animation: nx-waits 1.2s ease-in-out infinite alternate;
+}
+@keyframes nx-waits {
+  to {
+    opacity: 0.35;
+  }
+}
+/* Its settings, over the whole width. */
+.nx-ai,
+.nx-ai-limits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-5);
+}
+@media (min-width: 901px) {
+  .nx-ai-limits {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+.nx-ai-limits .hd-section {
+  align-content: start;
+}
+.nx-ai-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
+  gap: var(--hd-space-4);
+}
+.nx-ai-form > div {
+  display: grid;
+  gap: var(--hd-space-2);
+}
+.nx-ai-form > button {
+  justify-self: start;
+  margin-block-start: 22px;
+}
+
+/* What stands under an answer of the assistant, each in a card as wide as the words. */
+.nx-shown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hd-space-2);
+  padding: var(--hd-space-3);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-block);
+}
+.nx-shown > strong {
+  overflow-wrap: anywhere;
+}
+/* A sentence under a head belongs to it, and the table begins a little under both. */
+.nx-ai .hd-note + * {
+  margin-block-start: var(--hd-space-3);
+}
+.nx-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+.nx-when,
+.nx-when fieldset {
+  display: grid;
+  gap: var(--hd-space-4);
+}
+.nx-when fieldset {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.nx-when legend {
+  margin-block-end: var(--hd-space-2);
+  font-weight: 600;
+}
 
 /* ---- Charts (Plot.tsx), on the card of Hadi. Grey is asked for, blue has a day, amber has none, and below zero is red. */
 [data-look="need"] {
@@ -2582,6 +2695,25 @@ a.nx-over-bar:hover {
 }
 [data-look="check"] {
   --fill: var(--hd-unknown-fill);
+}
+/* What has no meaning of its own is told apart, and no more, by the colours of the library in their order. */
+[data-look="plain0"] {
+  --fill: var(--hd-brand);
+}
+[data-look="plain1"] {
+  --fill: var(--hd-hue-1);
+}
+[data-look="plain2"] {
+  --fill: var(--hd-hue-2);
+}
+[data-look="plain3"] {
+  --fill: var(--hd-hue-3);
+}
+[data-look="plain4"] {
+  --fill: var(--hd-hue-4);
+}
+[data-look="plain5"] {
+  --fill: var(--hd-hue-5);
 }
 .nx-plot :is(rect, circle)[data-look] {
   fill: var(--fill);
@@ -3034,7 +3166,7 @@ tr[data-ring] > * {
 /* Three places that stay where they are, so that the eye finds each one down the list. */
 .nx-marks {
   display: grid;
-  grid-template-columns: 28px 24px auto;
+  grid-template-columns: 16px 24px auto;
   align-items: center;
   justify-content: start;
   column-gap: 2px;
@@ -3103,6 +3235,22 @@ tr[data-ring] > * {
 .hd-row > .nx-follows {
   margin-block-start: 0;
 }
+/* On a phone, under a code. */
+.nx-marks-small:empty {
+  display: none;
+}
+.nx-marks-small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-sign, .nx-noted) {
+  vertical-align: middle;
+}
+:is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-sign, .nx-noted) svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
 .nx-marks-state {
   display: flex;
   flex-wrap: wrap;
@@ -3154,6 +3302,13 @@ tr[data-ring] > * {
 @media (hover: none) {
   .nx-marks .nx-star {
     pointer-events: none;
+  }
+  /* What is gone from the plan has no panel with more to say, so on Following it is pressed itself. */
+  .nx-cards .nx-marks .nx-star {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 @media print {

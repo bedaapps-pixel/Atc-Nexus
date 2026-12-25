@@ -104,12 +104,15 @@
   font-size: 12px;
 }
 
-/* ---- The foot: who is signed in, and the bell ---- */
+/* ---- The foot: who is signed in, the assistant, the ring and the bell ---- */
 .nx-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 4px;
   padding-inline: 4px 6px;
+}
+.nx-foot > :first-child {
+  margin-inline-end: auto;
 }
 /* Who is signed in, and under it the ring and the bell side by side: three lines would take the room of an entry. */
 .hd-side[data-narrow] .nx-foot {
@@ -120,6 +123,10 @@
 }
 .hd-side[data-narrow] .nx-foot > :first-child {
   margin-inline: 20%;
+}
+/* With the assistant there are four: two lines of two, also before the ring is there. */
+.hd-side[data-narrow] .nx-foot:has(> .nx-foot-ask) > :first-child {
+  margin-inline: 0;
 }
 .nx-who {
   display: grid;

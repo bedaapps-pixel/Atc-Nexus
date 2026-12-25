@@ -9,7 +9,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useView } from "../hooks";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
-import { MarkFilter, MarksFoot, MarksLine, awaiting, awaits, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
+import { Follow, MarkFilter, MarksFoot, MarksLine, awaiting, awaits, Remarks, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Two, Views, useExcel, type PageProps } from "../parts";
 import { inList } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
@@ -259,7 +259,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                 <Empty title={tab.none} />
               )
             }
-            note={<>{[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")} <MarksFoot marks={marks} onMark={(m) => view.set({ view: null, mark: m })} /></>}
+            note={<>{[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")} <MarksFoot marks={marks} many={(by) => but("mark").filter((r) => by(r.ref)).length} onMark={(m) => view.set({ view: null, mark: m })} /></>}
           />
         }
         panel={
@@ -269,6 +269,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             ) : !beyond.busy && known && (
               <SidePanel title={view.open} onClose={view.close} panelKey={view.open}>
                 {beyond.error ? <p>{beyond.error.message}</p> : <p>It is not among the open orders that start within twelve months: it starts later, or it is not in the plan in use.</p>}
+                <Follow marks={marks} about={{ kind: "order", key: view.open, label: view.open }} />
+                <Remarks about={{ kind: "order", key: view.open, label: view.open }} />
               </SidePanel>
             )
           )

@@ -148,6 +148,14 @@ As the book has it: states on MO Readiness (p12), supplier or material in Procur
 - A list that filters by product group or SEC item without changing its quantities says so in a line over the table.
 - Columns keep the width that their longest figure needs. At 1440 Procurement, MO Readiness and Shortage Analysis show every column, and Material Explorer two fixed columns and three whole months, up to −9,999,999. What is further right comes by moving the list; no figure is cut in the middle.
 
+## The tour of the first sign-in
+
+Five steps on the real pages, in the order of a morning: the first page, the states of the orders, the suppliers and what to do, the day of the files, the search and the help. The page goes dark but for the place that is spoken of, and a card stands beside it, never on it while there is room. It is a window: nothing under it is pressed by mistake, and Escape leaves it. It begins by itself once, on Overview, when there is a plan to show, and afterwards stands in the menu of the account. A step is two sentences at most and calls things by the names they have on the page. A new page gets no step of its own: five is the most that somebody reads before beginning.
+
+## Text and spacing
+
+Each person chooses in the menu of the account: letters of 13, 15 or 17 px in a table, and rows close together or with room. Everything begins as it always was: 13 px, close. The columns widen by the same share as the letters (`useWider`, `--nx-wider`), so what fits at first fits in every size and the list becomes wider instead of cutting a figure. A width that somebody pulled is kept as it would be at 13 px. A new width in `app.css` that holds text is multiplied by `var(--nx-wider, 1)`; paper does not change.
+
 ## Pictures
 
 | Page and view | Picture |
@@ -214,13 +222,13 @@ The drawing leaves out: choosing the month end in QC hold impact (R052), the pho
 
 ## Marks, stars and notes
 
-One slim column, Marks, right after the code or the order on MO Readiness, Material Explorer, Material Plan and Shortage Analysis: an arrow or “New”, the star, and the notes with their number. Each has its own place in it, so that the eye finds it down the list, and no other column and no height of a row changed. The star of a row that is not followed shows when the mouse or the keyboard is on the row. On a phone the card says the same in words, and the star is pressed in the panel, where a finger has room.
+One slim column, Marks, beside what names the row on MO Readiness, Material Explorer, Material Plan and Shortage Analysis: an arrow, or a plus for what is new, the star, and a sign for notes. Each has its own place in it, so that the eye finds it down the list, and no other column and no height of a row changed. The star of a row that is not followed shows when the mouse or the keyboard is on the row. On a phone the card of an order says the same in words, the lists of materials have the signs small under the code, and the star is pressed in the panel, where a finger has room. Only on Following it is pressed in the row, since what is gone from the plan has little of a panel.
 
 - An arrow is green and points up, or red and points down: the direction says it without the colour. Most rows have none. Another day alone is said in the panel, or half of all rows would have a mark.
-- The foot of the list says how many got better, worse or are new, of all there is. A press on one shows those alone. On a phone the rows need that line, and the filter has the same counts.
+- The foot of the list says how many got better, worse or are new among its rows, with the filters that are on. A press on one shows those alone, and as many. On a phone the rows need that line, and the filter has the same counts.
 - Following is a page of the menu, after Tasks: what each stands at now, what it was, and the last note. A star that is taken off leaves its row there until the page is opened again, so that a slip is put right with one more press.
 - In a panel the star stands under the name, “Was …, now …” above the figures, and the notes after them.
-- Without a plan before this one there is no arrow and no line at the foot. While the one before is still worked out, the foot says so.
+- Without a plan before this one there is no arrow and no line at the foot. While the one before is still worked out, the foot says so, and nothing can be filtered by it.
 
 ## The words of piece 2
 

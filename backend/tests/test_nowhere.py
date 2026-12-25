@@ -7,12 +7,16 @@ import zipfile
 from datetime import date
 
 import pytest
+from django.utils import timezone
 
+from ai.models import Ask, Regular, Talk
+from ai.query import Query
 from nexus.urls import urlpatterns
-from planning.models import Material, Site
+from planning.models import Material, Site, User
 from planning.reports import REPORTS
 from planning.views import page
 from team.models import Task, TaskLine
+from team.notices import ALERT, from_nexus
 from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
 from tests.test_left_out import NOV, back, exclude, get, judge
 from tests.test_pairs import PROOF
@@ -27,8 +31,10 @@ NAMES_IT = {  # the list of what is excluded, what was done, and the search in t
 }  # fmt: skip
 NOT_ABOUT_MATERIALS = {
     "api/me", "api/rules", "api/accounts", "api/people", "api/people/<int:pk>/photo", "api/faults", "api/health",
-    "api/views", "api/me/profile", "api/views/reports", "api/ring",
+    "api/views", "api/me/profile", "api/views/reports", "api/ring", "api/ai/settings",
 }  # fmt: skip
+# A file that was made before is what it was on its day, like one that somebody took to their own computer.
+MADE_BEFORE = {"api/ai/papers/<uuid:key>.xlsx", "api/ai/papers/<uuid:key>.pdf"}
 
 
 @pytest.fixture
@@ -110,7 +116,29 @@ def asked(c, before):
         "api/marks": [("marks", {"kind": kind}) for kind in ("material", "order")],
         "api/following": [("following", {})],
         "api/remarks": [("remarks", {"kind": "material", "key": f"{x}|{UNIT}"}) for x in (CODE, IDLE)],
+        "api/ai": [("ai", {})],
+        "api/ai/mine": [("ai/mine", {})],
+        "api/ai/talks/<uuid:key>": [(f"ai/talks/{before['talk']}", {})],
     }  # fmt: skip
+
+
+def said_before(user):
+    """An answer of the assistant with its name, its description under a bar and a figure of it; an alert about it
+    alone, and what that one told."""
+    places = {
+        "M1": {"kind": "material", "label": CODE, "name": NAME, "uom": UNIT},
+        "a1": {"value": 5, "kind": "number", "unit": UNIT, "of": f"Shortage, {CODE}"},
+        "c1": {"title": f"{CODE} and more", "labels": [NAME, "Wire"], "series": [], "kind": "bars"},
+    }
+    answer = {"text": "[[M1]] lacks [[a1]]. [[c1]]", "places": places, "about": [{"shown": f"Code is {CODE}"}]}
+    talk = Talk.objects.create(user=user)
+    Ask.objects.create(talk=talk, key=uuid.uuid4(), question="What is short?", state=Ask.State.DONE, answer=answer)
+    query = Query("materials", where=(("code", "is", (CODE,)),)).kept()
+    recipe = {"query": query, "column": "", "op": "", "value": "", "head": ""}
+    Regular.objects.create(user=user, key=uuid.uuid4(), kind=Regular.Kind.ALERT, title="It is short", recipe=recipe)
+    tell = {"title": "It is short", "table": "materials", "cutoff": "2026-12-01"}
+    from_nexus(user, ALERT, timezone.now(), names=[CODE, "RM-02"], new=2, all=2, **tell)
+    return talk.key
 
 
 def taken(c):
@@ -180,6 +208,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     for i, key in enumerate(keys):
         said = {"about": {"kind": "material", "key": key}, "words": "Quirk sends it", "key": str(uuid.UUID(int=i))}
         assert post(other, "/api/remarks", **said).status_code == 200
+    talk = said_before(User.objects.get(pk=me))
     send(c, files(hold=[stock_row("RM-01", 1)]))
     before = {
         "orders": get(c, "orders")["rows"],
@@ -188,6 +217,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         "suppliers": [x["key"] for x in get(c, "buying")["calls"]],
         "pair": pair["pair"],
         "tasks": given.values(),
+        "talk": talk,
         "upload": work().pk,
     }
     assert "supplier:Quirk Supplies" in before["suppliers"]
@@ -195,7 +225,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     then = everything(c, before)
     routes = {str(p.pattern): p.callback for p in urlpatterns if p.callback is not page}
     can_say = {x for x, view in routes.items() if "GET" in view.asks or x.endswith(".xlsx")} - {"^api/(?P<rest>.*)$"}
-    assert set(then) | NAMES_IT | NOT_ABOUT_MATERIALS == can_say, "name the new address here"
+    assert set(then) | NAMES_IT | NOT_ABOUT_MATERIALS | MADE_BEFORE == can_say, "name the new address here"
     silent = {route for route, said in then.items() if SIGN not in said}
     # What says nothing of it before proves nothing afterwards: these hold no name of a material, only counts.
     only_counts = {"api/revision", "api/data", "api/pairs", "api/reports", "api/notices", "api/overview/weeks"}
@@ -220,7 +250,9 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     # The orders say that something is left out, and never what.
     assert {x["ref"][-1]: x["leftOut"] for x in get(c, "orders")["rows"]} == {"1": 1, "2": 1, "4": 1, "5": 1, "6": 1}
     assert [x["title"] for x in get(c, "tasks")["rows"]] == ["Look at order"]
-    assert get(c, "revision", team=1)["tasks"]["mine"] == 1 == len(get(c, "notices")["rows"])
+    assert get(c, "revision", team=1)["tasks"]["mine"] == 1
+    told, given_to = (x["of"] for x in get(c, "notices")["rows"])
+    assert (told["names"], told["new"], told["all"]) == (["RM-02"], 1, 1) and given_to == {"due": None}
     assert SIGN in str(get(c, "excluded")).lower() and SIGN in str(get(c, "activity")).lower()
     # An old window cannot change a task that is not there, nor read its notice: both come back as they were.
     kept = [*Task.objects.order_by("pk").values()], TaskLine.objects.count()

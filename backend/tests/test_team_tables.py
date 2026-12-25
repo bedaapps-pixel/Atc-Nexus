@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from planning import jobs
 from planning.models import Batch, Event, Site, User
-from team.models import Fault, Follow, Grant, Notice, Photo, Profile, Remark, Task, TaskLine, Turn
+from team.models import Fault, Follow, Grant, Notice, Photo, Profile, Remark, Setting, Task, TaskLine, Turn
 from team.rights import rights_of
 from tests.test_server import fresh, more, person, post, publish, send, work  # noqa: F401
 
@@ -197,13 +197,14 @@ def test_i07_going_back_dropping_an_upload_and_the_clean_up_leave_every_row_of_t
     Task.objects.filter(pk=given(who).pk).update(done_at=timezone.now(), done_by=who)
     Grant.objects.create(user=who, right="export")
     Profile.objects.create(user=who, position="Planner")
+    Setting.objects.create(user=who, name="tour", value=1)
     Photo.objects.create(user=who, picture=b"\x89PNG", kind="png")
     Notice.objects.create(to=who, kind="given", task=task)
     Fault.objects.create(place="here", kind="OSError", version="1")
     Follow.objects.create(user=who, kind="order", key="WO/1")
     Remark.objects.create(kind="order", key="WO/1", words="Ask on Sunday", by=who, press=uuid.uuid4())
     was = everything()
-    assert all(was.values()) and len(was) == 12
+    assert all(was.values()) and len(was) == 13
 
     assert post(c, f"/api/plans/{first.pk}/use", revision=2).status_code == 200
     send(c, more(3), cutoff="2026-12-03")

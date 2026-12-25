@@ -9,7 +9,7 @@ from typing import Any
 from django.db.models import Count, TextField, Value
 from django.db.models.functions import Concat
 
-from planning.models import Batch, Idle, Material, Order
+from planning.models import Batch, Idle, Material, Order, Receipt
 from planning.web import UNREADABLE, Stop, readable
 
 from . import left_out
@@ -40,13 +40,13 @@ def thing_of(given: Any) -> tuple[str, str]:
 
 
 def there(batch: Batch, kind: str, keys: Collection[str]) -> set[str]:
-    """Which of them the plan has: also a material that is in stock and that no order asks for."""
+    """Which of them the plan has: also a material that is in stock or on its way and that no order asks for."""
     if kind == ORDER:
         return set(Order.objects.filter(batch=batch, ref__in=keys).values_list("ref", flat=True))
     name = Concat("code", Value("|"), "uom", output_field=TextField())
     found = (
         table.shown.filter(batch=batch).annotate(key=name).filter(key__in=keys).values_list("key", flat=True)
-        for table in (Material, Idle)
+        for table in (Material, Idle, Receipt)
     )
     return set(shown(kind, set().union(*found)))
 

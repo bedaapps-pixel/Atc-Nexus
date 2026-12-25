@@ -60,6 +60,18 @@ class Photo(OfPerson):
     at = models.DateTimeField(default=timezone.now)
 
 
+class Setting(models.Model):
+    """One thing that a person set for themselves, by the name that the pages have for it (`own.py`)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    name = models.CharField(max_length=80)
+    value = models.JSONField()
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "name"], name="one_setting")]  # noqa: RUF012
+
+
 class Task(models.Model):
     """Given to one person at a time. It changes no figure and is never deleted (R061)."""
 

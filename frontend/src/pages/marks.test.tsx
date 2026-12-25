@@ -104,6 +104,30 @@ describe("what changed", () => {
     await screen.findAllByRole("button", { name: /^Follow /, hidden: true });
     expect(screen.queryByText(/Since the files of/)).toBeNull();
   });
+  it.each([["/shortages"], ["/orders?months=1&view=ready"], ["/materials?view=short"]])("the foot of %s promises no more than a press shows", async (at) => {
+    serve();
+    open(at);
+    const part = await screen.findByRole("button", { name: /got (worse|better)$/ }).catch(async () => (await screen.findAllByRole("button", { name: /got (worse|better)$/ }))[0]!);
+    const many = Number(part.textContent!.split(" ")[0]);
+    await userEvent.click(part);
+    await waitFor(() => expect(document.querySelectorAll(".nx-list tbody .nx-sign").length).toBe(many));
+  });
+  it("the marks of other months do not stand on these rows", async () => {
+    serve();
+    instead["/api/marks?kind=material&revision=7&months=12"] = [() => new Promise(() => undefined)];
+    const router = open("/materials?view=all");
+    await waitFor(() => expect(document.querySelector(".nx-list tbody .nx-sign")).toBeTruthy());
+    await router.navigate("/materials?view=all&months=12");
+    await waitFor(() => expect(document.querySelector(".nx-list tbody .nx-sign")).toBeNull());
+  });
+  it("a filter that nothing can answer takes no row away", async () => {
+    serve();
+    instead["/api/marks"] = [() => Response.json({ code: "fault", message: "Not now." }, { status: 500 })];
+    open("/orders?view=all&mark=worse");
+    expect(await screen.findByText(/Not now\./)).toBeTruthy();
+    expect(await row("P/MO/26001")).toBeTruthy();
+    expect(screen.queryByText("No order fits")).toBeNull();
+  });
   it("the list stays when the marks cannot be read, and says why", async () => {
     instead = { "/api/marks": [refusal("Nexus could not do that.")] };
     serve();
@@ -147,6 +171,22 @@ describe("the star", () => {
     answerIt();
     await waitFor(() => expect(sent("/api/follow").map((b) => b.on)).toEqual([true, false])); // the second waits for the first
     await waitFor(async () => expect(on(await star(FREE))).toBe(false));
+  });
+  it("stays on when an answer from before it was written comes in between", async () => {
+    const answer = serve();
+    const old = await said<Marks>(answer, "/api/marks?kind=material&revision=7&months=6");
+    const { rows } = await said<{ rows: { code: string; uom: string }[] }>(answer, "/api/materials?revision=7&months=6");
+    const { code, uom } = rows.find((r) => !old.follows.includes(`${r.code}|${r.uom}`))!;
+    const key = `${code}|${uom}`;
+    let written = () => undefined as void;
+    instead["/api/follow"] = [() => new Promise((ok) => { written = () => ok(Response.json({ follows: [key, ...old.follows] })); })];
+    instead["/api/marks?kind=material&revision=7&months=12"] = [() => Response.json(old)];
+    const router = open("/materials?view=all");
+    await userEvent.click(await star(code));
+    await router.navigate("/materials?view=all&months=12");
+    await waitFor(() => expect(asked.some((a) => a.url.includes("months=12") && a.url.startsWith("/api/marks"))).toBe(true));
+    written();
+    await waitFor(async () => expect(on(await star(code))).toBe(true));
   });
   it("whoever only reads has stars of their own", async () => {
     serve("reads");
@@ -224,6 +264,14 @@ describe("the page of what I follow", () => {
     expect((await row("P/MO/00990")).textContent).toContain(FOLLOWING.gone);
     expect(screen.getByRole("tab", { name: /^Orders/ }).textContent).toBe(`Orders${all.orders.length}`);
   });
+  it("what left the plan keeps its notes to read, and its star comes off in the panel too", async () => {
+    serve();
+    instead["/api/remarks"] = [() => Response.json({ notes: [{ id: 9, by: { id: 2, fullName: "Omar Planner", photo: null }, at: "2026-12-20T09:20:00Z", words: "It was cancelled.", mayTakeBack: false }], last: { count: 1, words: "It was cancelled.", by: "Omar Planner", at: "2026-12-20T09:20:00Z" } })];
+    open("/orders?view=all&open=P/MO/00990");
+    expect(await screen.findByText("It was cancelled.")).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Following P/MO/00990" }));
+    expect(await screen.findByRole("button", { name: "Follow P/MO/00990" })).toBeTruthy();
+  });
   it("a star that is taken off leaves its row until the page is opened again, so that it can be put back", async () => {
     serve();
     open("/following");
@@ -255,7 +303,7 @@ describe("the page of what I follow", () => {
 });
 
 it("a notice says how each thing stood and how it stands, and leads to the page", () => {
-  const of = (things: object[], more = 0) => saysOfNotice({ id: 1, kind: "followed", at: "2026-12-21T07:00:00Z", read: false, by: { id: 2, fullName: "Omar Planner", photo: null }, task: null, of: { did: "published", cutoff: "2026-12-20", things, more } } as unknown as Notice, format);
+  const of = (followed: object[], others = 0) => saysOfNotice({ id: 1, kind: "followed", at: "2026-12-21T07:00:00Z", read: false, by: { id: 2, fullName: "Omar Planner", photo: null }, task: null, of: { did: "published", cutoff: "2026-12-20", followed, others, things: [], tasks: 0, more: 0 } } as unknown as Notice, format);
   expect(of([{ kind: "order", label: "P/MO/1", before: "ready", now: "late" }, { kind: "material", label: "RM-1", before: "enough", now: "short" }, { kind: "order", label: "P/MO/2", before: "late", now: "" }], 2)).toEqual({
     title: "New files: what you follow changed",
     body: "P/MO/1 was “Ready Now”, now “Late Material”; RM-1 was “Enough”, now “Runs short”; P/MO/2 is not in this plan any more; 2 more. Files of 20 Dec 2026, by Omar Planner.",

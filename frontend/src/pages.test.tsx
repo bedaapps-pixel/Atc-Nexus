@@ -354,7 +354,7 @@ describe("T030: the table shows what the person came for", () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));
     open("/materials");
     await screen.findByText("RM-1");
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).slice(0, 5)).toEqual(["Code", "Short", "Description", "Marks", "On Hand"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).slice(0, 5)).toEqual(["Code", "Short", "Description", "On Hand", "QC Hold"]);
     vi.unstubAllGlobals();
   });
   it("forgets the sorting of last time, and keeps the widths", async () => {

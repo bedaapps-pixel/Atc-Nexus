@@ -88,7 +88,8 @@ def test_r071_new_gone_and_another_day():
     assert [of["changed"][ONE][k]["start"] for k in ("before", "now")] == ["2026-12-20", "2026-12-21"]
     assert (of["counts"]["gone"], of["counts"]["new"], of["counts"]["other"]) == (1, 1, 1)
     of = marks(s, "material")
-    assert {k: x["what"] for k, x in of["changed"].items()} == {"RM-03|KG": "new"} and of["counts"]["gone"] == 1
+    assert {k: x["what"] for k, x in of["changed"].items()} == {"RM-03|KG": "new", CORE: "better"}
+    assert of["changed"][CORE]["now"]["state"] == "idle" and of["counts"]["gone"] == 1  # it is on its way for nobody
 
 
 def test_r071_the_day_of_all_material_of_an_order_that_can_start_says_nothing():
@@ -103,7 +104,9 @@ def test_r071_every_state_of_an_order_is_worse_than_the_one_after_it():
     turn = [changes.Stand(x.value) for x in Status]
     for i, was in enumerate(turn):
         for j, now in enumerate(turn):
-            want = changes.OTHER if i == j else changes.BETTER if j > i else changes.WORSE
+            # The last two: it can start today, and it waits for no raw material at all.
+            alike = i == j or min(i, j) == len(turn) - 2
+            want = changes.OTHER if alike else changes.BETTER if j > i else changes.WORSE
             assert changes._of_order(was, now) == want
 
 
@@ -135,14 +138,27 @@ def test_r071_a_material_that_orders_begin_or_cease_to_ask_for_says_the_same_eve
         of = marks(s, "material")
         assert row["change"] == of["changed"]["RM-03|KG"]
         (notice, *_) = done(s.get("/api/notices"))["rows"]
-        (thing,) = notice["of"]["things"]
+        (thing,) = notice["of"]["followed"]
         assert [thing["before"], thing["now"]] == [row["change"][k]["state"] for k in ("before", "now")]
         return row["change"]["what"], thing["before"], thing["now"], of["counts"]["gone"]
 
     publish(s, some_plan(orders=with_it, stock=idle))
     assert said() == ("worse", "idle", "short", 0)
+    short = [x["n"] for x in done(s.get("/api/shortages"))["rows"]]
+    for path in ("materials", "shortages"):
+        _, rows = sheet(s, path, rows=short)
+        assert {x["Material Code"]: x["State Before"] for x in rows}["RM-03"] == "No open order asks for it"
     publish(s, some_plan(orders=with_it[:1], stock=idle))
     assert said() == ("better", "short", "idle", 1)  # it has left the list of what orders ask for
+
+
+def test_r071_a_new_code_that_nobody_asks_for_is_not_counted_as_gone():
+    s = chief()
+    publish(s, some_plan())
+    publish(s, some_plan(stock=[stock_row("RM-01", 9), stock_row("RM-02", 1, 4), stock_row("RM-08", 3)]))
+    of = marks(s, "material")
+    assert of["changed"]["RM-08|KG"]["what"] == "new"
+    assert (of["counts"]["gone"], of["counts"]["new"]) == (0, 0)  # no list of what orders ask for has it
 
 
 def test_r071_nothing_is_marked_while_one_of_the_two_plans_is_worked_out():
@@ -278,11 +294,12 @@ def test_r072_another_plan_tells_whoever_follows_also_who_published_it():
     publish(s, covered())
     assert sorted(Notice.objects.values_list("to__username", "kind")) == [("ann", "followed"), ("chief", "followed")]
     of = told(a)["rows"][0]["of"]
-    assert (of["did"], of["cutoff"], of["more"]) == ("published", "2026-12-01", 0)
-    assert of["things"][0] == {"kind": "material", "label": "RM-02", "before": "wait", "now": "enough"}
-    assert of["things"][1] == {
+    assert (of["did"], of["cutoff"], of["others"]) == ("published", "2026-12-01", 0)
+    assert (of["things"], of["tasks"], of["more"]) == ([], 0, 0)  # for a page from before this version
+    assert of["followed"][0] == {"kind": "material", "label": "RM-02", "before": "wait", "now": "enough"}
+    assert of["followed"][1] == {
         "kind": "order", "label": TWO, "before": "data", "now": "ready",
-    } | {k: v for k, v in of["things"][1].items() if k == "ready"}  # fmt: skip
+    }  # fmt: skip
     assert told(s)["unread"] == 1 and told(b)["rows"] == [] == told(c)["rows"]
 
 
@@ -292,8 +309,8 @@ def test_r072_another_start_and_what_is_gone_are_told_the_worst_first():
     done(star(s, ONE, TWO))
     publish(s, some_plan(orders=[order_row(ONE, day(21), 5, code="RM-01", so="S-1")]))
     of = told(s)["rows"][0]["of"]
-    assert [(x["label"], x["now"]) for x in of["things"]] == [(TWO, ""), (ONE, "ready")]
-    assert of["things"][1]["start"] == ["2026-12-20", "2026-12-21"] and "ready" not in of["things"][1]
+    assert [(x["label"], x["now"]) for x in of["followed"]] == [(TWO, ""), (ONE, "ready")]
+    assert of["followed"][1]["start"] == ["2026-12-20", "2026-12-21"] and "ready" not in of["followed"][1]
 
 
 def test_r072_the_same_plan_again_and_a_star_that_was_taken_off_tell_nobody():
@@ -304,6 +321,16 @@ def test_r072_the_same_plan_again_and_a_star_that_was_taken_off_tell_nobody():
     assert not Notice.objects.exists()
     done(star(s, TWO, on=False))
     publish(s, covered(), cutoff=day(2))
+    assert not Notice.objects.exists()
+
+
+def test_r072_nobody_hears_of_a_change_that_the_files_did_not_make():
+    """The list of excluded materials changed, and the plan in use is not judged with it yet."""
+    s = chief()
+    publish(s, some_plan())
+    done(star(s, ONE, TWO))
+    exclude(s, ("RM-02", "KG"), worker=False)
+    publish(s, some_plan(), cutoff=day(2))
     assert not Notice.objects.exists()
 
 
@@ -442,7 +469,49 @@ def test_r073_nobody_fills_what_everybody_reads(monkeypatch):
     done(write(s))
 
 
+def test_r073_no_more_stand_at_one_thing_than_are_read_at_once(monkeypatch):
+    s = chief()
+    publish(s, some_plan())
+    monkeypatch.setattr(remarks, "THING_MOST", 1)
+    press = str(uuid.uuid4())
+    (one,) = done(write(s, press=press))["notes"]
+    assert len(done(write(s, press=press))["notes"]) == 1  # the same press again
+    refused(write(s), 409, "too_many")
+    done(write(s, ONE))
+    done(post(s, f"/api/remarks/{one['id']}/back"))
+    done(write(s))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_r073_many_at_the_same_moment_do_not_get_round_the_most(monkeypatch):
+    Site.objects.get_or_create(pk=1)
+    s = chief()
+    publish(s, some_plan())
+    monkeypatch.setattr(remarks, "HOUR_MOST", 2)
+    said = at_once(*[lambda: write(s).status_code] * 6)
+    assert sorted(said) == [200, 200, 429, 429, 429, 429] and Remark.objects.count() == 2
+
+
+def test_r072_r073_what_is_only_on_its_way_has_a_star_and_notes():
+    """A late delivery of something that no order asks for and that the stock file does not name."""
+    s = chief()
+    publish(s, some_plan(receipts=[receipt_row("IN/7", day(3), 4, code="RM-09")]))
+    done(star(s, "RM-09|KG", kind="material"))
+    done(write(s, "RM-09|KG", kind="material"))
+    (of,) = done(s.get("/api/following"))["materials"]
+    assert (of["row"]["code"], of["row"]["onHand"], of["row"]["conditions"]) == ("RM-09", None, [])
+
+
 # ------------------------------------------------------------ an excluded material
+
+
+def test_r042_a_unit_with_a_line_in_it_hides_no_less():
+    key = ("RM-05", "B|KG")
+    s = chief()
+    publish(s, some_plan(stock=[stock_row("RM-01", 9), stock_row("RM-05", 2, uom=key[1])]))
+    done(star(s, "|".join(key), kind="material"))
+    exclude(s, key, worker=False)
+    assert marks(s, "material")["follows"] == []
 
 
 def test_r042_an_excluded_material_has_no_mark_no_star_and_no_note():
@@ -451,7 +520,7 @@ def test_r042_an_excluded_material_has_no_mark_no_star_and_no_note():
     done(star(s, CORE, WIRE, kind="material"))
     note = done(write(s, CORE, "Secret of the bolt", kind="material"))["notes"][0]["id"]
     publish(s, covered())
-    assert CORE in marks(s, "material")["changed"] and len(told(s)["rows"][0]["of"]["things"]) == 1
+    assert CORE in marks(s, "material")["changed"] and len(told(s)["rows"][0]["of"]["followed"]) == 1
     exclude(s, ("RM-02", "KG"), worker=False)  # at once, before the plan is judged with it
     of = marks(s, "material")
     assert CORE not in str(of) and "Secret" not in str(of) and of["follows"] == [WIRE]
@@ -459,7 +528,7 @@ def test_r042_an_excluded_material_has_no_mark_no_star_and_no_note():
     refused(write(s, CORE, kind="material"), 404, "gone")
     refused(star(s, CORE, kind="material"), 404, "gone")
     refused(post(s, f"/api/remarks/{note}/back"), 404, "gone")
-    assert told(s)["rows"][0]["of"]["things"] == []
+    assert told(s)["rows"][0]["of"]["followed"] == []
     back(s, ("RM-02", "KG"))
     assert marks(s, "material")["follows"] == [WIRE, CORE] and len(notes(s, CORE, "material")) == 1
     exclude(s, ("RM-02", "KG"))

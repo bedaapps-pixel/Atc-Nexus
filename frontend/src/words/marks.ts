@@ -33,13 +33,14 @@ export const MARKS = {
   choice: { worse: "Got worse", better: "Got better", new: "New in this plan", followed: "I follow", noted: "With a note" },
   sign: { better: "Got better", worse: "Got worse", new: "New", gone: "No longer open", other: "Another day" } satisfies Record<What, string>,
   was: (state: string) => `was ${state}`,
+  between: "The plan before this one is still being worked out. What changed shows here by itself.",
   since: (cutoff: string) => `Since the files of ${cutoff}`,
 };
 export type Mark = keyof typeof MARKS.choice;
 
-/** At the foot of a list: what became of all there is, whatever is filtered. Its parts that can be pressed name their filter. */
+/** At the foot of a list: what became of its rows. Its parts that can be pressed name their filter. */
 export function footSaid({ than, why, counts }: Pick<Marks, "than" | "why" | "counts">, format: Format): { says: string; parts: { says: string; mark?: Mark }[] } | null {
-  if (why === "pending") return { says: "The plan before this one is still being worked out. What changed shows here by itself.", parts: [] };
+  if (why === "pending") return { says: MARKS.between, parts: [] };
   if (!than) return null;
   const n = (what: What) => format.number(counts[what]);
   const parts = [
@@ -48,7 +49,7 @@ export function footSaid({ than, why, counts }: Pick<Marks, "than" | "why" | "co
     ...(counts.new ? [{ says: `${n("new")} new`, mark: "new" as const }] : []),
     ...(counts.gone ? [{ says: `${n("gone")} no longer there` }] : []),
   ];
-  return { says: `${MARKS.since(format.date(than.cutoff))}:`, parts: parts.length ? parts : [{ says: "nothing got better or worse" }] };
+  return { says: `${MARKS.since(format.date(than.cutoff))}:`, parts: parts.length ? parts : [{ says: "nothing here got better or worse" }] };
 }
 
 export const STAR = {
@@ -71,7 +72,7 @@ export const FOLLOWING = {
   views: { orders: "Orders", materials: "Materials" },
   means: "Only you see your stars. When a new plan changes one of these, you hear it in Notices.",
   gone: "Not in this plan",
-  goneMeans: "It is done or cancelled in Odoo, or it is excluded. Take the star off when it is not needed any more.",
+  goneMeans: "The files of this plan do not have it. Take the star off when it is not needed any more.",
   same: "As before",
   now: "Now",
   change: "Since the plan before",
@@ -79,5 +80,6 @@ export const FOLLOWING = {
   none: { orders: "You follow no order", materials: "You follow no material" },
   noneMeans: { orders: "Press the star beside an order in MO Readiness, or Follow in its panel.", materials: "Press the star beside a material in Material Explorer, or Follow in its panel." },
   open: { orders: "Open MO Readiness", materials: "Open Material Explorer" },
+  excel: "The Excel file leaves out what this plan does not list with its figures.",
   failed: "What you follow could not be read",
 };

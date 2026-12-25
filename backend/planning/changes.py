@@ -11,14 +11,17 @@ from typing import NamedTuple
 
 from engine.advice import Advice
 from engine.model import SEVERITY, Status
+from engine.rules import MAX_MONTHS
 from engine.steps import material_key
 
 from . import store
 from .jobs import plan_changes
-from .models import Batch, Idle, Order, Site
+from .models import Batch, Idle, Order, Receipt, Site
 from .steps import judging, standing
 
 BETTER, WORSE, NEW, GONE, OTHER = EVERY = "better", "worse", "new", "gone", "other"
+# An order without a raw material waits for nothing, as one that is ready.
+RANK = SEVERITY | {Status.NONE: SEVERITY[Status.READY]}
 # Of a material, by what is said of it first (`material_state`). One that no open order asks for lacks nothing either.
 TURN = {"check": 0, "short": 1, "wait": 2, "enough": 3, "idle": 3}
 
@@ -49,19 +52,24 @@ type Changes = Mapping[str, Change]  # by the reference of an order, or by `code
 
 
 def before(batch: Batch) -> Batch:
-    """The plan that was in use before this one, while it is still kept. Both have to be judged with the list of
-    excluded materials as it is now, or a change of that list would look like one of the files."""
+    """The plan that was in use before this one, while it is still kept."""
     change = plan_changes().first()
     there = Batch.objects.filter(pk=(change and change.detail.get("before")) or 0).exclude(pk=batch.pk).first()
     if there is None:
         raise NoneBefore("none", "There is no plan before this one to compare with.")
+    comparable(there, batch)
+    return there
+
+
+def comparable(was: Batch, now: Batch) -> None:
+    """Both have to be judged with the list of excluded materials as it is now, or a change of that list would look like
+    one of the files."""
     exclusions = Site.objects.values_list("exclusions", flat=True).get(pk=1)
-    stand = {f(x) for x in (batch, there) for f in (standing, lambda b: judging(b, exclusions))}
+    stand = {f(x) for x in (now, was) for f in (standing, lambda b: judging(b, exclusions))}
     if "never" in stand:
         raise NoneBefore("never", "The plan before this one cannot be compared with it.")
     if stand != {"ready"}:
         raise NoneBefore("pending", "The plan before this one is still being worked out.")
-    return there
 
 
 # ------------------------------------------------------------------ orders
@@ -96,7 +104,7 @@ def _stands(batch: int, refs: Collection[str] | None = None) -> dict[str, Stand]
 def _of_order(was: Stand, now: Stand) -> str:
     if was.state == now.state:
         return OTHER
-    return BETTER if SEVERITY[Status(now.state)] > SEVERITY[Status(was.state)] else WORSE
+    return _judged(RANK[Status(was.state)], RANK[Status(now.state)])
 
 
 # ------------------------------------------------------------------ materials
@@ -115,26 +123,32 @@ def materials(was: Batch, now: Batch, months: int, keys: Collection[str] | None 
     return _compared(material_stands(was.pk, months, keys), material_stands(now.pk, months, keys), _of_material)
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=MAX_MONTHS)
 def _materials(was: int, was_written: int, now: int, now_written: int, months: int) -> Changes:
     return _compared(material_stands(was, months), material_stands(now, months), _of_material)
 
 
 def material_stands(batch: int, months: int, keys: Collection[str] | None = None) -> dict[str, Stand]:
-    """`idle`: it is in stock, and no open order asks for it."""
+    """`idle`: it is in stock or on its way, and no open order asks for it."""
     codes = None if keys is None else {key.rpartition("|")[0] for key in keys}
-    idle = Idle.shown.filter(batch=batch)
-    out = {material_key(x): Stand("idle") for x in (idle if codes is None else idle.filter(code__in=codes))}
+    out = {}
+    for table in (Receipt, Idle):
+        rows = table.shown.filter(batch=batch)
+        rows = rows if codes is None else rows.filter(code__in=codes)
+        out |= {f"{code}|{uom}": Stand("idle") for code, uom in rows.values_list("code", "uom").distinct()}
     out |= {material_key(m): Stand(material_state(of)) for m, of in store.conditions(batch, months, codes)}
     return out if keys is None else {key: out[key] for key in keys if key in out}
 
 
 def _of_material(was: Stand, now: Stand) -> str:
-    a, b = TURN[was.state], TURN[now.state]
-    return OTHER if a == b else BETTER if b > a else WORSE
+    return _judged(TURN[was.state], TURN[now.state])
 
 
 # ------------------------------------------------------------------ both
+
+
+def _judged(was: int, now: int) -> str:
+    return OTHER if was == now else BETTER if now > was else WORSE
 
 
 def _compared(old: Mapping[str, Stand], new: Mapping[str, Stand], judge: Callable[[Stand, Stand], str]) -> Changes:
