@@ -29,7 +29,8 @@ export const ofPlan = story<Materials>({
     const qtyOf = (q: number | null) => `${inList(q)} ${one.uom}`;
     const [demand, incoming] = [sum(one.demand), sum(one.incoming)];
     const falls = one.balances.findIndex((b) => b !== null && b < 0);
-    const known = one.balances.flatMap((b, i) => (b === null ? [] : [{ b, m: firsts[i]! }]));
+    const hangs = one.hangs.indexOf(true);
+    const known = one.balances.flatMap((b, i) => (b === null ? [] : [{ b, m: firsts[i]!, hangs: one.hangs[i] }]));
     const until = format.month(firsts.at(-1));
     const place = (r: MaterialRow) => to.procurement({ view: "material", open: keyOf(r), months });
     return {
@@ -45,9 +46,9 @@ export const ofPlan = story<Materials>({
         drawn: <Rows rows={[{ id: "demand", part: "confirm", n: demand ?? 0, figure: qtyOf(demand), label: now.demand }, { id: "incoming", part: "covered", n: incoming ?? 0, figure: qtyOf(incoming), label: now.incoming }, ...(one.credit ? [{ id: "credit", part: "late" as const, n: one.credit, figure: qtyOf(one.credit), label: now.late }] : [])]} />,
       },
       means: {
-        title: !known.length ? means.unknown : falls < 0 ? means.lasts(until) : means.falls(format.month(firsts[falls])),
-        text: !known.length ? means.unknownText : falls < 0 ? means.lastsText : means.fallsText(qtyOf(one.balances.at(-1) ?? null), until),
-        drawn: known.length > 0 && <Columns columns={known.map(({ b, m }) => ({ id: m, label: format.monthShort(m), n: b, figure: inList(b), part: b < 0 ? "short" : "ready" }))} />,
+        title: !known.length ? means.unknown : falls < 0 ? (hangs < 0 ? means.lasts(until) : means.hangs) : means.falls(format.month(firsts[falls])),
+        text: !known.length ? means.unknownText : falls < 0 ? (hangs < 0 ? means.lastsText : means.hangsText(format.month(firsts[hangs]))) : means.fallsText(qtyOf(one.balances.at(-1) ?? null), until),
+        drawn: known.length > 0 && <Columns columns={known.map(({ b, m, hangs }) => ({ id: m, label: format.monthShort(m), n: b, figure: inList(b), part: b < 0 ? "short" : hangs ? "late" : "ready" }))} />,
       },
       decide: decided(SAYS.next, [
         ...one.actions.filter((a) => a.qty !== 0).map(({ kind, qty }) => ({ id: kind, part: PART_OF[kind], n: 1, figure: kind === "check" || qty === null ? "!" : qtyOf(qty), says: decide[kind](one.code), why: DO[kind].means, href: kind === "check" ? to.material(one, months) : place(one) })),

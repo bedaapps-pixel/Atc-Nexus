@@ -215,9 +215,18 @@ jobs:
       - if: vars.NEXUS_DOMAIN != ''
         env: { WHERE: "https://${{ vars.NEXUS_DOMAIN }}/api/health" }
         run: |
-          for _ in $(seq 1 80); do
-            if curl -fsS --max-time 10 "$WHERE" | grep -q "\"version\": *\"${GITHUB_SHA:0:12}\""; then echo "It runs."; exit 0; fi
+          # The releases of the next ones stand behind this, so it does not wait for ever: a release takes two to five minutes.
+          END=$((SECONDS + 360)) SAID=
+          while [ $SECONDS -lt $END ]; do
+            if SAID=$(curl -fsS --connect-timeout 5 --max-time 10 "$WHERE"); then
+              if grep -q "\"version\": *\"${GITHUB_SHA:0:12}\"" <<<"$SAID"; then echo "It runs."; exit 0; fi
+              ANSWERED=yes
+            fi
             sleep 15
           done
-          echo "The server did not take ${GITHUB_SHA:0:12}. What it said stands there in .git/nexus-release.log." >&2
+          if [ -n "${ANSWERED:-}" ]; then
+            echo "The site answers, and not with ${GITHUB_SHA:0:12}. What the server said stands there in .git/nexus-release.log." >&2
+          else
+            echo "The site did not answer this machine of GitHub once. That says nothing about the release: ask $WHERE from elsewhere which version runs." >&2
+          fi
           exit 1

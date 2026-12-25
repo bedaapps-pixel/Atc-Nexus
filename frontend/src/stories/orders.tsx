@@ -37,7 +37,7 @@ function tell([b, { rows: list }]: [Board, Orders], of: Of): Tale {
   return {
     asks: {
       lit: [".nx-views"],
-      title: asks.title(parts.ready, says(rows.length), rows.length),
+      title: asks.title(parts.ready, format.number(parts.ready), says(rows.length), rows.length),
       text: asks.text(holds, format.number(holds)) + (parts.covered ? asks.after(parts.covered, format.number(parts.covered)) : ""),
       drawn: rows.length > 0 && <Strip parts={PARTS.map((part) => ({ id: part, part, n: parts[part], label: HELD.includes(part) ? now.label(part) : PART[part].label }))} />,
     },
@@ -58,7 +58,7 @@ function tell([b, { rows: list }]: [Board, Orders], of: Of): Tale {
       !!first?.frees && (buys
         ? { id: "buy", part: "short", n: first.frees, ...decide.buy(buys.code, first.frees), href: buys.here ? to.procurement({ view: "material", action: "purchase", months, q: buys.code }) : to.material(buys, months) }
         : { id: "ask", part: dated(first.who) ? "late" : "confirm", n: first.frees, ...decide.ask(nameOf(first.who), dated(first.who), first.frees), href: to.supplier(first.who.key, months) }),
-      { id: "short", part: "short", n: parts.short, ...decide.short, href: to.procurement({ view: "material", action: "purchase", months }) },
+      { id: "short", part: "short", n: parts.short, ...decide.short, href: to.orders({ view: "short", months }) },
       { id: "old", part: "none", n: old, ...decide.old(old), href: to.orders({ view: "all", start: "old", months }) },
       { id: "fix", part: "fix", n: parts.fix, ...decide.fix(format.number(parts.fix + parts.confirm)), href: to.orders({ view: "data", months }) },
     ]),

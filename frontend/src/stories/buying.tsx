@@ -17,7 +17,8 @@ export const ofBuying = story<Buying>({
     const { asks, now, means, decide } = SAYS;
     const late = calls.filter((c) => c.dates);
     const kinds = (Object.keys(ACTIONS) as Action[]).filter((a) => counts[a].pairs);
-    const [slow] = late;
+    const slow = late.reduce((a, b) => (b.dates > (a?.dates ?? 0) ? b : a), late[0]);
+    const same = late.filter((c) => c.dates === slow?.dates).length;
     const waited = calls.filter((c) => c.orders).sort((a, b) => b.frees - a.frees || b.orders - a.orders);
     const [first] = waited;
     const still = late.reduce((sum, c) => sum + c.still, 0);
@@ -31,7 +32,7 @@ export const ofBuying = story<Buying>({
       },
       now: {
         lit: [".nx-groups .nx-head", ".nx-list"],
-        title: slow ? now.title(nameOf(slow), format.count(slow.dates, DELIVERIES)) : now.none,
+        title: slow ? now.title(nameOf(slow), format.count(slow.dates, DELIVERIES), format.number(same), same) : now.none,
         text: slow ? now.text : now.noneText,
         drawn: slow && <Rows rows={late.map((c) => ({ id: c.key, part: "late", n: c.dates, label: nameOf(c), why: c.oldest ? now.oldest(format.count(c.oldest, DAYS)) : undefined }))} />,
       },
@@ -42,9 +43,10 @@ export const ofBuying = story<Buying>({
         drawn: first && <Rows rows={waited.map((c) => ({ id: c.key, n: c.orders, free: c.frees, label: nameOf(c), why: c.first ? means.first(format.date(c.first)) : undefined }))} />,
       },
       decide: decided(SAYS.next, [
-        first && { id: "call", part: "covered", n: first.orders, ...decide.call(nameOf(first), first.orders), href: to.supplier(first.key, months) },
-        { id: "still", part: "late", n: still, ...decide.still(still), href: to.procurement({ action: "late", months }) },
+        first && { id: "call", part: "ready", n: first.orders, ...decide.call(nameOf(first), first.orders), href: to.supplier(first.key, months) },
+        { id: "late", part: "late", n: late.length, ...decide.late(late.length, still, format.number(still)), href: to.procurement({ action: "late", months }) },
         { id: "buy", part: "short", n: counts.purchase.pairs, ...decide.buy(counts.purchase.pairs), href: act("purchase") },
+        { id: "expedite", part: "covered", n: counts.expedite.pairs, ...decide.expedite(counts.expedite.pairs), href: act("expedite") },
         { id: "hold", part: "none", n: counts.hold.pairs, ...decide.hold(), href: act("hold") },
         { id: "verify", part: "confirm", n: counts.verify.pairs, ...decide.verify(), href: act("verify") },
       ]),

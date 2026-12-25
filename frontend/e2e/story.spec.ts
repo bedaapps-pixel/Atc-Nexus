@@ -1,6 +1,6 @@
 /** The stories of the pages (StoryCard.tsx) in a browser: whole and readable on each screen, and beside what they light. What they say: src/stories.test.tsx. */
 import { expect, type Page } from "@playwright/test";
-import { inside, readable, SCREENS, test } from "./made";
+import { inside, PHONE, readable, SCREENS, test } from "./made";
 
 const PAGES = ["data", "overview", "orders", "shortages", "materials", "plan", "procurement", "tasks", "reports"];
 /** The parts that show a place on the page. */
@@ -51,6 +51,21 @@ test("in the dark every part can be read, and in the largest letters too", async
     await inside(page);
     await readable(page, ".nx-story");
   }
+});
+
+test.describe("largest letters on a phone", () => {
+  test.use(PHONE);
+  test("nothing runs over the edge of the card", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("hadi.size", JSON.stringify({ text: "larger", room: "comfortable" })));
+    for (const at of ["orders", "procurement"]) {
+      await begin(page, `/${at}`);
+      for (const part of ["Question", "Now", "Meaning", "Decisions"]) {
+        await card(page).getByRole("button", { name: part, exact: true }).click();
+        expect(await card(page).evaluate((e) => e.scrollWidth - e.clientWidth), `${at}, ${part}`).toBeLessThanOrEqual(0);
+      }
+      await page.keyboard.press("Escape");
+    }
+  });
 });
 
 test("one tale: the next page tells its own by itself, and Back does not tell it again", async ({ page }) => {

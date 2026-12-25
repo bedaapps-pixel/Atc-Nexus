@@ -48,7 +48,7 @@ describe("the stories", () => {
       expect(title()).not.toBe(STORY.failed);
       heads.push(title());
     }
-    const ways = document.querySelectorAll(".nx-story-ways a").length;
+    const ways = document.querySelectorAll(".nx-story-ways :is(a, button)").length;
     expect(heads.at(-1)).toBe(DECIDE.title(ways));
     expect(new Set(heads).size).toBe(4);
   });
@@ -92,8 +92,42 @@ describe("the stories", () => {
       await told();
       const short = title() === "No material runs short" ? "0" : /^([\d,]+) of /.exec(title())![1];
       expect([at, short]).toEqual([at, shown("Runs short")]);
+      await userEvent.click(card().getByRole("button", { name: BEATS.decide }));
+      const check = card().queryByRole("link", { name: /^\d+\s*Put the files right/ })?.querySelector("b")!.textContent;
+      expect([at, check ?? "0"]).toEqual([at, shown("To check")]);
       cleanup();
     }
+  });
+
+  it("says that it is of the whole plant while the page is filtered", async () => {
+    open("/orders");
+    await tell();
+    await told();
+    expect(screen.queryByText(STORY.whole)).toBeNull();
+    cleanup();
+    open("/orders?q=X");
+    await tell();
+    await told();
+    expect(screen.getByText(STORY.whole)).toBeTruthy();
+  });
+
+  it("goes on by itself when the plan has been worked out, and does not call that a failure", async () => {
+    serve("pending");
+    open("/orders");
+    await tell();
+    await waitFor(() => expect(title()).toBe(STORY.working), { timeout: 5000 });
+    expect(card().queryByRole("button", { name: STORY.retry })).toBeNull();
+  });
+
+  it("leads on Data to the place on the page itself", async () => {
+    const at = open("/data");
+    await tell();
+    await told();
+    await userEvent.click(card().getByRole("button", { name: BEATS.decide }));
+    await userEvent.click(card().getByRole("button", { name: /right in Odoo/ }));
+    expect(document.querySelector(".nx-story")).toBeNull();
+    expect(at()).toBe("/data");
+    await waitFor(() => expect(document.querySelector('[aria-label="Findings in the files"]')!.closest(".hd-section")!.contains(document.activeElement)).toBe(true));
   });
 
   it("goes by the keys, and does not run over its ends", async () => {
@@ -121,6 +155,9 @@ describe("the stories", () => {
     open("/overview");
     await tell();
     await waitFor(() => expect(title()).toBe(STORY.failed), { timeout: 5000 });
+    serve();
+    await userEvent.click(card().getByRole("button", { name: STORY.retry }));
+    await waitFor(() => expect(title()).toMatch(/can start/), { timeout: 5000 });
     cleanup();
     open("/guide");
     await screen.findByRole("heading", { name: /guide/i }, { timeout: 5000 });

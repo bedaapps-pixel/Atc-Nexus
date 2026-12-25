@@ -83,6 +83,8 @@ export const to = {
   runShort: (months?: Months) => address("/materials", { months }),
   /** The whole list of Material Explorer, or only what fits `q`. */
   materials: (of: { q?: string; months?: Months; /** What is to be done about them. */ do?: ActionKind } = {}) => address("/materials", { view: "all", ...of }),
+  /** What has to be put right in the files, or whose totals differ. */
+  toCheck: (months?: Months) => address("/materials", { view: "check", months }),
   /** All that is in stock and no open order asks for. */
   unasked: () => address("/materials", { view: "idle" }),
   /** One of these, found by its code and opened. */

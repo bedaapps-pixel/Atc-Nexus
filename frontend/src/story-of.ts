@@ -1,6 +1,7 @@
 /** Which pages have a story, in the order of one tale: from the files that come in to the reports that go out. */
 import { createContext } from "react";
 import { isOpen, to } from "./addresses";
+import type { ApiError } from "./api/call";
 import type { Batch, Data } from "./api/data";
 import type { User } from "./api/session";
 import { reaching, type Months } from "./range";
@@ -35,5 +36,7 @@ export interface ToldOf {
   plan: Data;
   active: Batch;
   user: User;
+  /** As for the pages: the plan was changed by somebody else, or the sign-in ran out. */
+  onStop: (e: ApiError) => void;
 }
 export const Told = createContext<ToldOf | null>(null);

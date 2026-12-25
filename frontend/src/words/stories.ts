@@ -45,6 +45,7 @@ export const OVERVIEW_STORY = {
     title: (before: number, now: number, says: (n: number) => Said) => (before === now ? `${says(now)} ${s(now, "order", "orders")} can start, as many as in the plan before` : `Orders that can start went from ${says(before)} to ${says(now)}`),
     first: (ready: Said, all: Said) => `${ready} of ${all} can start now`,
     text: "Every morning begins with the same question: does the plant stand better than last time?",
+    alone: "Every plan begins with the same question: how much of it can start?",
   },
   now: {
     title: {
@@ -54,8 +55,8 @@ export const OVERVIEW_STORY = {
       hold: (n, says) => `${says} ${s(n, "material lies", "materials lie")} on hold while orders wait`,
     } as Record<Exclude<Action, "verify">, (n: number, says: Said) => string>,
     text: "That is what stands in the way most often. A material can stand in more than one line.",
-    none: "No material stands in the way",
-    noneText: "Every open order has its materials in stock or gets them in time.",
+    none: "Nothing has to be bought or asked for",
+    noneText: "No purchase, no delivery that is late or comes too late, and no stock on hold.",
   },
   means: {
     title: (materials: Said, n: number, month: Said) => `If nobody acts, ${materials} ${s(n, "is", "are")} below zero at the end of ${month}`,
@@ -74,7 +75,7 @@ export const OVERVIEW_STORY = {
 
 export const ORDERS_STORY = {
   asks: {
-    title: (ready: number, all: Said, n: number) => (!n ? "No order is open in these months" : n === 1 ? `The one open order ${ready ? "can" : "cannot"} start now` : `${ready || "None"} of ${all} can start now`),
+    title: (ready: number, says: Said, all: Said, n: number) => (!n ? "No order is open in these months" : n === 1 ? `The one open order ${ready ? "can" : "cannot"} start now` : `${ready ? says : "None"} of ${all} can start now`),
     text: (held: number, says: Said) => `Every open order asks the same: is my material here?${held ? ` ${says} ${s(held, "has", "have")} to hear no, and this page says why.` : ""}`,
     after: (n: number, says: Said) => ` ${says} more ${s(n, "waits", "wait")} for deliveries that arrive in time, so there nobody has to act.`,
   },
@@ -86,7 +87,7 @@ export const ORDERS_STORY = {
       fix: (says, n) => `${says} ${s(n, "waits", "wait")} for the files to be put right`,
     } as Record<Part, (says: Said, n: number) => string>,
     only: "That is what holds every order that cannot start.",
-    text: (held: Said) => `That is the largest part of the ${held} that cannot start. Each is counted once, under the reason that weighs most.`,
+    text: (held: Said) => `No other reason holds more of the ${held} that cannot start. Each is counted once, under the reason that weighs most.`,
     none: "Nothing holds an order",
     noneText: "All of them have their material, or it arrives in time.",
     /** What a reason means for whoever plans. */
@@ -109,7 +110,7 @@ export const ORDERS_STORY = {
     ask: (who: string, dated: boolean, n: number) => ({ says: `Ask ${who} for ${dated ? "an earlier day" : "a new date"}`, why: `Nothing else holds ${s(n, "it", "them")}` }),
     buy: (code: string, n: number) => ({ says: `Buy ${code}`, why: `Nothing else holds ${s(n, "it", "them")}` }),
     old: (n: number) => ({ says: `Ask whether ${s(n, "it is", "they are")} still needed`, why: "The start passed more than 30 days ago" }),
-    short: { says: "Order what is missing", why: "Something is neither in stock nor ordered" },
+    short: { says: "See what they lack", why: "Something is neither in stock nor ordered" },
     fix: (data: Said) => ({ says: "Put the files right in Odoo", why: `Among the ${data} under ${STATE.data.label}` }),
   },
   next: `And which materials are behind the shortages? ${PAGE.shortages} goes on from here.`,
@@ -123,8 +124,9 @@ export const SHORTAGES_STORY = {
     fine: "Nothing to do",
   },
   now: {
-    title: (code: string, orders: Said) => `${code} affects the most: ${orders}`,
-    text: "No others touch as many orders, so ask about these first.",
+    /** `same`: how many of them affect as many. */
+    title: (code: string, orders: Said, same: Said, n: number) => (n === 1 ? `${code} affects the most: ${orders}` : `${same} materials affect the most: ${orders} each`),
+    text: "Where one material touches many orders, one answer helps them all. So ask about these first.",
     none: "No order is affected",
     noneText: "What needs something here is needed by no order in these months.",
   },
@@ -162,19 +164,26 @@ export const MATERIALS_STORY = {
     text: "Each bar is a month, and counts what falls below zero in it for the first time. The first bars are for today, the last ones still have time.",
     none: "No month is short of anything",
     noneText: "What is in stock and on its way lasts to the end.",
+    /** For months that begin later than the plan. */
+    later: (materials: Said, month: Said) => `In ${month} it is ${materials}`,
+    laterText: "Each bar is a month, and counts what is below zero in it and was not in the months of this page before it. The months before these are not told here.",
   },
   means: {
-    title: (n: number, says: Said) => `${says} of them ${s(n, "has", "have")} nothing on the way`,
-    all: "All of them have something on the way, and it is not enough",
-    text: "Where nothing is on the way, only a purchase helps. Where something is, the supplier may bring it earlier or send more.",
+    title: (n: number, says: Said) => `${says} of them ${s(n, "gets", "get")} nothing in these months`,
+    all: "All of them get something in these months, and it is not enough",
+    text: "A delivery may still stand before these months or after them. So open a material and look, before anybody buys twice.",
     fine: "Nobody has to act",
     fineText: "Every material that orders ask for is there, or on its way.",
-    none: "Nothing on the way",
-    some: "On the way, not enough",
+    look: (n: number, says: Said) => `${says} ${s(n, "material needs", "materials need")} somebody all the same`,
+    lookText: "Nothing runs short, but something comes late, lies on hold or has to be put right first. The decisions say which.",
+    none: "Nothing arrives",
+    some: "It arrives, not enough",
   },
   decide: {
     buy: (n: number) => ({ says: `Buy ${s(n, "it", "them")}`, why: "Stock and deliveries do not cover the need" }),
     advance: (n: number) => ({ says: `Bring the ${s(n, "delivery", "deliveries")} forward`, why: `${s(n, "It comes", "They come")} after an order starts` }),
+    confirm: (n: number) => ({ says: `Ask when ${s(n, "it arrives", "they arrive")}`, why: "The day has passed, and nobody has given a new one" }),
+    check: (n: number) => ({ says: `Put the files right for ${s(n, "it", "them")}`, why: "Until then nobody knows how much is needed" }),
     hold: (n: number) => ({ says: "Ask quality for a release", why: `${s(n, "It has", "They have")} stock on hold that orders miss` }),
     idle: (n: number) => ({ says: `Decide what becomes of ${s(n, "it", "them")}`, why: "In stock, and no open order asks for it" }),
     follow: (code: string, n: number) => ({ says: `Follow ${code} to the end`, why: `${s(n, "This order waits", "So many orders wait")} for it` }),
@@ -185,8 +194,8 @@ export const MATERIALS_STORY = {
 export const PLAN_STORY = {
   asks: {
     title: (code: string, usable: Said) => `${code} begins with ${usable}`,
-    why: "Of all that runs short, the most orders wait for this one.",
-    any: "Open another one in the list to hear of that.",
+    why: "Of all that runs short, for no other do more orders wait.",
+    any: "Open another one in the list, and the story is of that one.",
     text: "Every plan begins with what can be used today: on hand, less what is on hold.",
     none: "No open order asks for a material",
     rows: { onHand: "On hand", held: "On hold", opening: "Usable" },
@@ -204,6 +213,8 @@ export const PLAN_STORY = {
     fallsText: (last: Said, month: Said) => `Each bar is what is left at the end of a month. At the end of ${month} it is ${last}.`,
     lasts: (month: Said) => `It lasts through the end of ${month}`,
     lastsText: "Each bar is what is left at the end of a month. None falls below zero.",
+    hangs: "It lasts only if the late delivery still comes",
+    hangsText: (month: Said) => `From ${month} on part of what is left is a delivery whose day has passed, and nobody has given a new one.`,
     unknown: "Nobody can say how long it lasts",
     unknownText: "Something in the files is missing or does not agree. Put it right first.",
     none: "There is no balance to follow",
@@ -226,7 +237,7 @@ export const BUYING_STORY = {
     text: "Every missing material ends with a name: somebody to call, or something to buy. These are the materials under each step.",
   },
   now: {
-    title: (who: string, deliveries: Said) => `${who} is behind the most: ${deliveries}`,
+    title: (who: string, deliveries: Said, same: Said, n: number) => (n === 1 ? `${who} is behind the most: ${deliveries}` : `${same} suppliers are behind the most: ${deliveries} each`),
     text: "Their day has passed, and nobody has given a new one. Until then no order can count on them.",
     oldest: (days: Said) => `The oldest is ${days} late`,
     none: "No delivery is late",
@@ -242,7 +253,8 @@ export const BUYING_STORY = {
   },
   decide: {
     call: (who: string, n: number) => ({ says: `Call ${who}`, why: `${s(n, "This order waits", "So many orders wait")} for it. The words are ready to copy` }),
-    still: (n: number) => ({ says: `Ask whether ${s(n, "it is", "they are")} still coming`, why: `${s(n, "This delivery is", "These deliveries are")} more than 60 days late` }),
+    late: (n: number, still: number, says: Said) => ({ says: `Ask ${s(n, "this supplier", "these suppliers")} for a new date`, why: still ? `${says} of their deliveries ${s(still, "is", "are")} more than 60 days late: ask whether ${s(still, "it still comes", "they still come")}` : `${s(n, "It has a delivery", "They have deliveries")} past the day` }),
+    expedite: (n: number) => ({ says: `Ask for ${s(n, "this material", "these materials")} earlier`, why: `${s(n, "It comes", "They come")} after an order starts` }),
     buy: (n: number) => ({ says: `Hand ${s(n, "it", "them")} over to be bought`, why: "Stock and deliveries do not cover the need" }),
     hold: () => ({ says: "Ask quality for a release", why: "There is stock on hold that may help" }),
     verify: () => ({ says: "Find out which total is right", why: "Nobody should buy before that" }),
@@ -259,7 +271,7 @@ export const TASKS_STORY = {
     others: "With others",
   },
   now: {
-    title: (who: string, tasks: Said) => `${who} has the most: ${tasks}`,
+    title: (who: string, tasks: Said, same: Said, n: number) => (n === 1 ? `${who} has the most: ${tasks}` : `${same} people have the most: ${tasks} each`),
     text: "Where many tasks lie with one person, the next one may wait there too.",
     part: (n: Said) => `Counted from the ${n} that wait the longest.`,
     late: (n: number) => `${n} past ${s(n, "its", "their")} day`,
@@ -288,7 +300,7 @@ export const REPORTS_STORY = {
     empty: "Empty today",
   },
   now: {
-    title: (name: string, rows: Said, n: number) => `${name} is the longest, with ${rows} ${s(n, "row", "rows")}`,
+    title: (name: string, rows: Said, n: number) => `No report is longer than ${name}: ${rows} ${s(n, "row", "rows")}`,
     none: "No report has a row today",
     text: "A long report is for looking things up, not for a meeting.",
   },
@@ -297,6 +309,6 @@ export const REPORTS_STORY = {
     none: "There is nothing to send",
     text: "The short ones are what somebody has to act on. Under each stands who it is for.",
   },
-  decide: { send: (name: string) => `Open ${name}, and send it` },
+  decide: { send: (name: string, excel: boolean) => (excel ? `Open ${name}, and send it` : `Read ${name}`) },
   next: `Tomorrow new files come in, and the tale begins again on the page ${PAGE.data}.`,
 };

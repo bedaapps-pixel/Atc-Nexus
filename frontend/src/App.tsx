@@ -1,7 +1,7 @@
 import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
 import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
-import { Component, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
 import { ApiError, get, showing } from "./api/call";
@@ -248,7 +248,6 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const [toured, setToured] = useState(false);
   const { revision, defaultMonths, upload, today, written, judging, judgedWith } = plan.data ?? {};
   const active = plan.data?.published.find((b) => b.inUse);
-  const story = useMemo(() => (plan.data && active ? { plan: plan.data, active, user } : null), [plan.data, active, user]);
   const tour = !!active && (touring || (!!own && !toured && own.read(NAMES.tour) !== THIS_TOUR && pathname === to.overview()));
   // It goes from page to page, and is on until it is ended.
   if (tour && !touring) setTouring(true);
@@ -402,7 +401,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       {plan.data ? (
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
-        <Told value={story}>
+        <Told value={plan.data && active ? { plan: plan.data, active, user, onStop: stop } : null}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
         {isOn("ring") && active && (
           <Suspense>

@@ -153,9 +153,9 @@ Five steps on the real pages, in the order of a morning: the first page, the sta
 
 ## The story of a page
 
-An open book on every page tells what the page is about, as a tale and not as a list of its buttons. It has four parts, always the same: the question the page answers, what happens on it now, what that means, and what there is to decide. Each part is one sentence with a figure, a line under it and one small drawing, and beside the first three the place on the page is lit that holds the figure. The last part is at most four decisions, each a button to the place where it is taken; when there is nothing to decide it says so. Nine pages are nine chapters: Data, Overview, MO Readiness, Shortage Analysis, Material Explorer, Material Plan, Procurement, Tasks, Reports. The last button opens the next one, which tells its own. It opens only when somebody asks for it.
+An open book on every page tells what the page is about, as a tale and not as a list of its buttons. It has four parts, always the same: the question the page answers, what happens on it now, what that means, and what there is to decide. Each part is one sentence with a figure, a line under it and one small drawing, and beside the first three the place on the page is lit that holds the figure. The last part is at most six decisions, each a button to the place where it is taken; when there is nothing to decide it says so. Nine pages are nine chapters: Data, Overview, MO Readiness, Shortage Analysis, Material Explorer, Material Plan, Procurement, Tasks, Reports. The last button opens the next one, which tells its own. It opens only when somebody asks for it.
 
-The figures come from the same answers as the page, never from a calculation of the story. A new page gets a line in `CHAPTERS` (`src/story-of.ts`), a file in `src/stories` and its words in `src/words/stories.ts`.
+The figures come from the same answers as the page, never from a calculation of the story, and are of the whole plant: on a filtered page the card says so. A new page gets a line in `CHAPTERS` (`src/story-of.ts`), a file in `src/stories` and its words in `src/words/stories.ts`.
 
 ## Text and spacing
 

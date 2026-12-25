@@ -1,5 +1,6 @@
 import { to } from "../addresses";
 import { reports, type Reports } from "../api/reports";
+import { may } from "../api/session";
 import { Plate } from "../Models";
 import { REPORTS_STORY as SAYS } from "../words/stories";
 import { decided } from "./decided";
@@ -33,7 +34,7 @@ export const ofReports = story<Reports>({
         text: means.text,
         drawn: brief.length > 0 && <Rows rows={brief.map((r, i) => ({ id: r.id, part: PARTS[i], n: r.rows, label: r.name, why: r.whom }))} />,
       },
-      decide: decided(SAYS.next, brief.slice(0, 4).map((r, i) => ({ id: r.id, part: PARTS[i]!, n: r.rows, says: decide.send(r.name), why: r.whom, href: to.report(r.id) }))),
+      decide: decided(SAYS.next, brief.slice(0, 4).map((r, i) => ({ id: r.id, part: PARTS[i]!, n: r.rows, says: decide.send(r.name, may(of.user, "export")), why: r.whom, href: to.report(r.id) }))),
     };
   },
 });

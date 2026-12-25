@@ -1,5 +1,5 @@
 import { to } from "../addresses";
-import { idleMaterials, keyOf, materialPeriods, materials, type Figures, type IdleMaterials, type MaterialPeriods, type Materials } from "../api/materials";
+import { idleMaterials, keyOf, materialPeriods, materials, type ActionKind, type Figures, type IdleMaterials, type MaterialPeriods, type Materials } from "../api/materials";
 import { viewOf } from "../pages/periods";
 import { Reel } from "../Models";
 import { CONDITION, GROUPS, MATERIALS } from "../words";
@@ -21,14 +21,17 @@ export const ofMaterials = story<[Materials | MaterialPeriods, IdleMaterials]>({
   read: (of) => Promise.all([list(of), idleMaterials("", of.revision)]),
   tell([{ rows: every, months: firsts }, idle], of) {
     const rows: Figures[] = every;
-    const { format, months } = of;
+    const { format, months, active } = of;
     const { asks, now, means, decide } = SAYS;
     const short = rows.filter((r) => r.conditions.includes("short"));
     const each = firsts.map((m) => ({ m, n: short.filter((r) => r.shortFrom?.slice(0, 7) === m.slice(0, 7)).length }));
     const begins = each.find((x) => x.n);
     const [none, some, unknown] = [false, true, null].map((is) => short.filter((r) => comes(r) === is).length) as [number, number, number];
     const top = short.filter((r) => r.waiting).sort((a, b) => b.waiting! - a.waiting!)[0];
-    const has = (kind: "buy" | "advance" | "hold") => rows.filter((r) => r.actions.some((a) => a.kind === kind)).length;
+    const look = rows.filter((r) => r.actions.length || r.conditions.includes("check")).length;
+    const check = rows.filter((r) => r.conditions.includes("check")).length;
+    const later = !!firsts[0] && firsts[0].slice(0, 7) > active.cutoff.slice(0, 7);
+    const has = (kind: ActionKind) => rows.filter((r) => r.actions.some((a) => a.kind === kind)).length;
     return {
       asks: {
         lit: [".nx-views"],
@@ -38,18 +41,20 @@ export const ofMaterials = story<[Materials | MaterialPeriods, IdleMaterials]>({
       },
       now: {
         lit: [".nx-list thead", ".nx-list"],
-        title: begins ? now.title(format.count(begins.n, MATERIALS), format.month(begins.m)) : now.none,
-        text: begins ? now.text : now.noneText,
+        title: begins ? now[later ? "later" : "title"](format.count(begins.n, MATERIALS), format.month(begins.m)) : now.none,
+        text: begins ? now[later ? "laterText" : "text"] : now.noneText,
         drawn: begins && <Columns columns={each.map((x) => ({ id: x.m, label: format.monthShort(x.m), n: x.n, part: "short" }))} />,
       },
       means: {
-        title: !short.length ? means.fine : none ? means.title(none, format.number(none)) : means.all,
-        text: short.length ? means.text : means.fineText,
+        title: !short.length ? (look ? means.look(look, format.number(look)) : means.fine) : none ? means.title(none, format.number(none)) : means.all,
+        text: short.length ? means.text : look ? means.lookText : means.fineText,
         drawn: short.length > 0 && <Strip parts={[{ id: "none", part: "short", n: none, label: means.none }, { id: "some", part: "late", n: some, label: means.some }, { id: "unknown", part: "fix", n: unknown, label: CONDITION.check.label }]} />,
       },
       decide: decided(SAYS.next, [
         { id: "buy", part: "short", n: has("buy"), ...decide.buy(has("buy")), href: to.materials({ months, do: "buy" }) },
         { id: "advance", part: "covered", n: has("advance"), ...decide.advance(has("advance")), href: to.materials({ months, do: "advance" }) },
+        { id: "confirm", part: "late", n: has("confirm"), ...decide.confirm(has("confirm")), href: to.materials({ months, do: "confirm" }) },
+        { id: "check", part: "fix", n: check, ...decide.check(check), href: to.toCheck(months) },
         { id: "hold", part: "none", n: has("hold"), ...decide.hold(has("hold")), href: to.materials({ months, do: "hold" }) },
         { id: "idle", part: "none", n: idle.total, ...decide.idle(idle.total), href: to.unasked() },
         top && { id: keyOf(top), part: "confirm", n: top.waiting!, ...decide.follow(top.code, top.waiting!), href: to.short(top, months) },

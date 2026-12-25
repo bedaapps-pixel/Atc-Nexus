@@ -37,6 +37,7 @@ export const ofShortages = story<Shortages>({
     const [buy, call] = [many(["purchase"]), many(["expedite", "late"])];
     const soon = rows.filter((r) => first(r) === "purchase" && r.first).map((r) => r.first!).sort()[0];
     const [top] = worst;
+    const same = worst.filter((r) => r.waiting === top?.waiting).length;
     return {
       asks: {
         lit: [".hd-pagebar-views"],
@@ -46,7 +47,7 @@ export const ofShortages = story<Shortages>({
       },
       now: {
         lit: ['.nx-list th:has([title^="Affected orders"])', ".nx-list"],
-        title: top ? now.title(top.code, format.count(top.waiting!, ORDERS)) : now.none,
+        title: top ? now.title(top.code, format.count(top.waiting!, ORDERS), format.number(same), same) : now.none,
         text: top ? now.text : now.noneText,
         drawn: top && <Rows rows={worst.map((r) => ({ id: keyOf(r), part: TO_DO[first(r)].part, n: r.waiting!, label: r.code, why: r.name }))} />,
       },

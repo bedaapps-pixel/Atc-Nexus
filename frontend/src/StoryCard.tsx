@@ -7,6 +7,7 @@ import { useAnswer, useView } from "./hooks";
 import { Lit } from "./Lit";
 import { monthsIn } from "./range";
 import { STORIES } from "./stories";
+import type { Told } from "./stories/kit";
 import { chapters, goOnAt, type ToldOf } from "./story-of";
 import { BEATS, STORY, type Beat } from "./words/story";
 import "./story.css";
@@ -16,7 +17,10 @@ export interface StoryProps extends ToldOf {
 }
 const ORDER = Object.keys(BEATS) as Beat[];
 
-export function StoryCard({ plan, active, user, onDone }: StoryProps) {
+/** What narrows a page down in its address. The story does not go by it, and says so. */
+const NARROWS = ["q", "group", "category", "sec", "supplier", "origin", "country", "held", "material", "action", "do", "start", "kind", "who"];
+
+export function StoryCard({ plan, active, user, onStop, onDone }: StoryProps) {
   const { format } = useHadi();
   const go = useNavigate();
   const { pathname } = useLocation();
@@ -24,7 +28,7 @@ export function StoryCard({ plan, active, user, onDone }: StoryProps) {
   const months = monthsIn(get, plan.defaultMonths);
   const { sign, read, tell } = STORIES[pathname]!;
   const of = { revision: plan.revision, get, months, open, plan, active, user, format };
-  const { data, error, busy } = useAnswer(`${pathname} ${plan.revision} ${months} ${get("by")}`, () => read(of), () => undefined);
+  const { data, error, busy, waits, again } = useAnswer(`${pathname} ${plan.revision} ${months} ${get("by")}`, () => read(of), onStop);
   const [n, setN] = useState(0);
   const next = useRef<HTMLButtonElement>(null);
   const beat = ORDER[n]!;
@@ -32,7 +36,11 @@ export function StoryCard({ plan, active, user, onDone }: StoryProps) {
   const all = chapters();
   const at = all.findIndex((c) => c.path === pathname);
   const after = all[at + 1] ?? all[0]!;
-  const told = data !== null ? tell(data, of)[beat] : { title: error && !busy ? STORY.failed : STORY.busy, text: error && !busy ? error.message : "" };
+  const failed = !!error && !busy && !waits;
+  const told: Told = data !== null ? tell(data, of)[beat]
+    : waits === "pending" ? { title: STORY.working, text: STORY.workingText }
+    : waits ? { title: STORY.never, text: STORY.neverText }
+    : failed ? { title: STORY.failed, text: error.message, drawn: <Button onClick={again}>{STORY.retry}</Button> } : { title: STORY.busy, text: "" };
   const turn = (by: number) => setN(Math.max(0, Math.min(ORDER.length - 1, n + by)));
   const goOn = () => {
     onDone();
@@ -54,9 +62,10 @@ export function StoryCard({ plan, active, user, onDone }: StoryProps) {
       <div className="nx-story-told" aria-live="polite">
         <h2 id="nx-story-title">{told.title}</h2>
         <p id="nx-story-text">{told.text}</p>
+        {data !== null && NARROWS.some((name) => get(name)) && <p className="hd-note">{STORY.whole}</p>}
       </div>
       {/* The ways out of the story lead to other pages, some to this one: it ends with them. */}
-      {told.drawn && <div onClick={(e) => { if (!e.ctrlKey && !e.metaKey && (e.target as Element).closest("a")) onDone(); }}>{told.drawn}</div>}
+      {told.drawn && <div onClick={(e) => { if (!e.ctrlKey && !e.metaKey && (e.target as Element).closest(".nx-story-ways :is(a, button)")) onDone(); }}>{told.drawn}</div>}
       <div className="nx-tour-foot">
         {n > 0 && <Button variant="quiet" className="nx-tour-skip" onClick={() => turn(-1)}>{STORY.back}</Button>}
         {last ? <Button ref={next} variant="main" onClick={goOn}>{at === all.length - 1 ? STORY.again(after.page) : STORY.on(after.page)}</Button> : <Button ref={next} variant="main" onClick={() => turn(1)}>{STORY.next}</Button>}

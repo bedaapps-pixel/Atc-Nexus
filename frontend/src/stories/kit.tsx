@@ -124,17 +124,24 @@ export interface Way {
   figure?: string;
   says: string;
   why: string;
-  href: string;
+  href?: string;
+  /** In place of `href`: where on this page it is done. */
+  at?: string;
 }
+/** Once the story has closed, which gives the focus back to its sign. */
+const goThere = (at: string) => setTimeout(() => {
+  const there = document.querySelector<HTMLElement>(at);
+  there?.scrollIntoView({ block: "start" });
+  (there?.matches("[tabindex]") ? there : there?.querySelector<HTMLElement>("button, a, input, [tabindex]"))?.focus({ preventScroll: true });
+});
 export function Ways({ ways }: { ways: Way[] }) {
   const { format } = useHadi();
   return (
     <ul className="nx-story-ways">
-      {ways.map((w) => (
-        <li key={w.id} data-part={w.part}>
-          <To href={w.href}><b>{w.figure ?? format.number(w.n)}</b><span><strong>{w.says}</strong><small>{w.why}</small></span><ArrowRight aria-hidden /></To>
-        </li>
-      ))}
+      {ways.map((w) => {
+        const said = <><b>{w.figure ?? format.number(w.n)}</b><span><strong>{w.says}</strong><small>{w.why}</small></span><ArrowRight aria-hidden /></>;
+        return <li key={w.id} data-part={w.part}>{w.at ? <button type="button" onClick={() => goThere(w.at!)}>{said}</button> : <To href={w.href!}>{said}</To>}</li>;
+      })}
     </ul>
   );
 }

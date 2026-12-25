@@ -10,7 +10,7 @@ import { chosen as ordersOf, groupOf, nameOf, PARTS, type Part } from "../board"
 import { dims, useAnswer, useLoad, useView } from "../hooks";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
-import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../range";
+import { asked, countOf, monthsAfter, monthsIn, rangeOf, spanOf, type Months } from "../range";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ACTIONS, FIRST, TO_DO } from "../words/actions";
@@ -136,10 +136,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
 }
 
 /** The months of the figures, for the pages they open: the numbers of these, or the same range where it begins later. */
-const lengths = ({ cutoff, months }: Overview): Record<"orders" | "materials", Months> => {
-  const of = (all: string[]) => (all[0]!.slice(0, 7) > cutoff.slice(0, 7) ? rangeOf(all[0]!, all.length) : all.length);
-  return { orders: of(months.orders), materials: of(months.materials) };
-};
+const lengths = ({ cutoff, months }: Overview): Record<"orders" | "materials", Months> => ({ orders: spanOf(months.orders, cutoff), materials: spanOf(months.materials, cutoff) });
 
 /** The first and the last month of a range of one's own (p17), out of those the plan has. */
 function Own({ of, cutoff, onChange }: { of: Months; cutoff: string; onChange: (from: string, count: number) => void }) {
