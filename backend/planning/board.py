@@ -21,11 +21,11 @@ from engine.rules import By, days_of
 from engine.steps import Kind
 
 from .jobs import plans_in_line
-from .models import Batch, Material, Order, Receipt, Wait
+from .models import Batch, Material, Order, Receipt, Site, Wait
 from .orders import rows_of
 from .periods import firsts_of, range_of
 from .periods import series as series_of
-from .steps import LATE, in_period
+from .steps import LATE, in_period, judging
 from .store import lines, number
 from .web import Stop, call, whole, with_steps
 
@@ -151,6 +151,8 @@ def board(request):
         # The first so many: their Start is not after the day of the files.
         "passed": sum(1 for o in found if o.start and o.start <= batch.cutoff),
         "plans": [] if skip else plans_ready(batch, months),
+        # Some of them are being judged again, and stand here in a moment.
+        "pending": not skip and any(judging(x, site.exclusions) == "pending" for x in plans_in_line(batch.pk)),
     }
 
 
@@ -189,9 +191,12 @@ def _waits(
 
 def plans_ready(batch: Batch, months: int) -> list[dict[str, Any]]:
     """Ready Now of the plans that are kept, by product group: the one in use last, and of each as many months from
-    its own day on (R069)."""
-    out = []
-    for x in plans_in_line(batch.pk).only("cutoff"):
+    its own day on (R069). Without those that were judged with another list of excluded materials than the one of now:
+    an order that waits for such a material alone would be ready in one plan and not in the other."""
+    exclusions, out = Site.objects.get().exclusions, []
+    for x in plans_in_line(batch.pk):
+        if judging(x, exclusions) != "ready":
+            continue
         ready = in_period(x, months).filter(status=Status.READY).values_list("group").annotate(Count("n"))
         out.append({"cutoff": x.cutoff, "ready": dict(ready)})
     return out

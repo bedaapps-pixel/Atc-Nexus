@@ -86,6 +86,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
   // Nobody stands beside it to press “Try again”.
   const failed = [main, orders, history].filter((x) => x.error && !x.busy);
   useWhileSeen(() => failed.forEach((x) => x.again()), failed.length ? 30_000 : null);
+  useWhileSeen(() => { if (!orders.busy) orders.again(); }, orders.data?.pending ? 30_000 : null);
 
   const alone = history.data?.plans.length === 1;
   const pages = ids.filter((p) => !now.off.includes(p) && !(p === "plans" && alone));

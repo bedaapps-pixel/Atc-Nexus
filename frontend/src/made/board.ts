@@ -57,7 +57,7 @@ export function boardFrom(rows: OrderRow[], actions: ActionRow[], cutoff: string
   const less = (part: number) => Object.fromEntries(Object.entries(ready).map(([g, n]) => [g, Math.round((n * part) / 100)]));
   return {
     revision, cutoff, weeks, states: STATES, groups, answers: keys.map((k) => answers.get(k)!), sets: sets.map((s) => (s ? s.split(",").map(Number) : [])), orders,
-    passed: rows.filter((r) => r.passed !== null).length, plans: skip ? [] : [...BEFORE.map(([cutoff, part]) => ({ cutoff, ready: less(part) })), { cutoff, ready }],
+    passed: rows.filter((r) => r.passed !== null).length, plans: skip ? [] : [...BEFORE.map(([cutoff, part]) => ({ cutoff, ready: less(part) })), { cutoff, ready }], pending: false,
   };
 }
 

@@ -104,6 +104,12 @@ export function once<T>(url: string, revision: number, fresh = Infinity): Promis
   answer.catch(() => kept.get(url)?.answer === answer && kept.delete(url));
   return answer;
 }
+/** The same, of plans that may still be judged again (`waits`): such an answer is not kept. The rest is known a minute later, and nothing would tell. */
+export const untilJudged = <T>(url: string, revision: number, waits: (said: T) => boolean): Promise<T> =>
+  once<T>(url, revision).then((said) => {
+    if (waits(said)) forget(url);
+    return said;
+  });
 /** What was read of it in this window, however long ago, or is on its way. Nothing is fetched. */
 export const readBefore = <T>(url: string) => kept.get(url)?.answer as Promise<T> | undefined;
 /** Nothing of the plan stays in this window after a sign-out. With the start of an address: only those are asked for again. */

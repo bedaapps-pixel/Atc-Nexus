@@ -2893,6 +2893,7 @@ export const answers = {
     },
     "passed": 2,
     "plans": [{"cutoff": "2026-12-01", "ready": {"TX": 5}}],
+    "pending": false,
   },
   "weeks": {
     "revision": 1,

@@ -9,7 +9,7 @@ import { overview, type Critical, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
 import { chosen as ordersOf, groupOf, groupsOf, nameOf, PARTS, readyOver, type Part } from "../board";
-import { dims, useAnswer, useLoad, useView } from "../hooks";
+import { dims, useAnswer, useLoad, useView, useWhileSeen } from "../hooks";
 import { Morning, useMorning } from "../Morning";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
@@ -48,6 +48,7 @@ export function OverviewView({ plan, active, user, onStop }: PageProps) {
   const { data, error, busy, again, waits } = answer;
   // The figures come first; what the drawing is made of comes beside them.
   const drawn = useLoad(waits ? null : `${plan.revision} ${months}`, () => readBoard(plan.revision, months), onStop);
+  useWhileSeen(() => { if (!drawn.busy) drawn.again(); }, drawn.data?.pending ? 30_000 : null);
   const summary = useMorning(plan.revision, onStop);
 
   const inGroup = among(group);

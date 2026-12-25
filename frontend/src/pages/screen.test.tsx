@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forget } from "../api/call";
+import type { Board } from "../api/board";
 import type { Overview } from "../api/overview";
 import type { Plans } from "../api/plans";
 import { App } from "../App";
@@ -182,6 +183,23 @@ describe("the large screen", () => {
     expect(await screen.findByText(/^stock covers all/)).toBeTruthy();
     expect(screen.queryByText(/than in the plan of/)).toBeNull();
     broken = undefined;
+    await pass(31);
+    expect(await screen.findByText(/than in the plan of/)).toBeTruthy();
+  });
+
+  it("takes an older plan in as soon as it is judged with the materials that are excluded now", async () => {
+    const plant = pretend();
+    let judged = false;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      const answer = await plant(url, init);
+      if (judged || !url.startsWith("/api/overview/board?")) return answer;
+      const of = (await answer.json()) as Board;
+      return Response.json({ ...of, plans: of.plans.slice(-1), pending: true });
+    }));
+    await open();
+    press(SCREEN.pause);
+    expect(await screen.findByText(/^stock covers all/)).toBeTruthy();
+    judged = true;
     await pass(31);
     expect(await screen.findByText(/than in the plan of/)).toBeTruthy();
   });
