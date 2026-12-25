@@ -220,3 +220,25 @@ test("on paper everything stands under each other, and nothing is cut", async ({
     await page.setViewportSize({ width: 1440, height: 900 });
   }
 });
+
+test("the printed page keeps its drawing, has no sheet without a word, and is as long in the largest letters", async ({ page }) => {
+  test.slow(); // printed four times
+  await page.addInitScript(() => localStorage.setItem("hadi.size", JSON.stringify({ text: new URLSearchParams(location.search).get("text"), room: "compact" })));
+  // A browser counts the sheets while the paper still stands upright, which is as narrow as a small screen.
+  const sheets = async (at: string, drawing: string) => {
+    await page.goto(at);
+    await expect(page.locator(drawing)).toBeVisible();
+    await page.evaluate((d) => {
+      const seen = window as unknown as { lost: boolean };
+      seen.lost = false;
+      new MutationObserver(() => { seen.lost ||= !document.querySelector(d); }).observe(document.body, { childList: true, subtree: true });
+    }, drawing);
+    const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+    expect(await page.evaluate(() => (window as unknown as { lost: boolean }).lost), `${at}: the drawing is on the paper`).toBe(false);
+    return (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  };
+  const first = await sheets("/overview?text=normal", ".nx-flow-room > svg");
+  expect(first).toBeLessThanOrEqual(4);
+  expect(await sheets("/overview?text=larger", ".nx-flow-room > svg")).toBe(first);
+  expect(await sheets("/overview?view=weeks&text=larger", ".nx-hz > svg")).toBe(await sheets("/overview?view=weeks&text=normal", ".nx-hz > svg"));
+});

@@ -1,10 +1,10 @@
-import { Button, Empty, Tooltip, useHadi, useMedia } from "hadi-ui";
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Button, Empty, Tooltip, useHadi } from "hadi-ui";
+import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { to } from "../addresses";
 import type { Board } from "../api/board";
 import type { ApiError } from "../api/call";
 import { answersOf, chosen, count, flowOf, freedBy, gains, NAMED, nameOf, PARTS, thingOf, type Answer, type Flow, type FlowNode, type NodeId, type Part, type Ribbon } from "../board";
-import { useRoom, type useView } from "../hooks";
+import { useRoom, useWindow, type useView } from "../hooks";
 import { To } from "../parts";
 import type { Months } from "../range";
 import { ANSWERS, ORDERS } from "../words";
@@ -32,7 +32,7 @@ const AND = "\n";
 /** First view (T129): when the orders start, where they stand, whose answer they wait for, and what an answer would free. `onFreed` hears how many. */
 export function ByAnswer({ board, group, months, view, pressed, onStop, children }: ViewProps & { children: (freed: number) => ReactNode }) {
   const { format } = useHadi();
-  const small = useMedia("(max-width: 900px)");
+  const small = useWindow("(max-width: 900px)");
   const rows = useMemo(() => chosen(board, group), [board, group]);
   const found = useMemo(() => answersOf(board, rows), [board, rows]);
   const flow = useMemo(() => flowOf(board, rows, found), [board, rows, found]);
@@ -213,7 +213,7 @@ function FlowChart({ flow, freed, words, open, onOpen, title }: ChartProps) {
       ) : table ? (
         <Matrix flow={flow} words={words} freed={freed} label={title} />
       ) : (
-        <div className="nx-flow-room" ref={box}>
+        <div className="nx-flow-room" ref={box} style={{ "--nx-shape": w / h } as CSSProperties}>
           <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="group" aria-label={title} onPointerLeave={() => setOver(null)}>
             {FLOW.columns.map((name, i) => <text key={name} className="nx-says" x={i ? nodes.find((n) => n.column === i)!.x + (i === 2 ? BAR : 0) : 0} y={12}>{name}</text>)}
             <g className="nx-ribbons" data-at={at ? "" : undefined}>
