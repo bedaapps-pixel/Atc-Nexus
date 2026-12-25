@@ -325,7 +325,7 @@ describe("Requirements, whose rows the server gives out in parts (T111)", () => 
     expect(said().get("page")).toBe("2");
     expect((await lines(whole)).map((l) => l[1])).toEqual(whole.rows.slice(10, 20).map((r) => `${r.cells[0]}row ${quantity(r.under!.ref as number)}`));
     // On paper stands a part, and the sheet says which.
-    expect(document.querySelector<HTMLElement>(".nx-paper")!.dataset.says).toContain(`Requirements · files of 20 Dec 2026 · plan 7 · rows 11 to 20 of ${total}`);
+    expect(document.querySelector<HTMLElement>(".nx-paper")!.dataset.says).toContain(`Requirements · 6 months · files of 20 Dec 2026 · plan 7 · rows 11 to 20 of ${total}`);
     await userEvent.click((await drawnRows(whole))[0]!.querySelector(".hd-open")!);
     await waitFor(() => expect(router.state.location.pathname).toBe("/orders"));
     await router.navigate(-1);
