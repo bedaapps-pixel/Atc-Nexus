@@ -179,7 +179,7 @@ export const markSaid = (chosen: string) => partsOf(chosen).map((m) => MARKS.cho
 
 /** `many`: how many rows a choice leaves with the other filters on. */
 export const MarkFilter = ({ marks, value, many, onChange }: { marks: Marks | null; value: string; many: (marked: (key: string) => boolean) => number; onChange: (value: string) => void }) =>
-  marks && !marks.fault && <Chooser label={MARKS.title} several={MARKS.several} all={MARKS.all} value={value} onChange={onChange} options={Object.entries(choicesOf(marks)).map(([mark, label]) => ({ value: mark, label, count: many(markedBy(marks, mark)) }))} />;
+  marks && !marks.fault && <Chooser className="nx-marked" label={MARKS.title} several={MARKS.several} all={MARKS.all} value={value} onChange={onChange} options={Object.entries(choicesOf(marks)).map(([mark, label]) => ({ value: mark, label, count: many(markedBy(marks, mark)) }))} />;
 
 /** At the foot of a list: what became of its rows since the plan before. `many`: how many a press on a part shows. On a phone the rows need its lines, and the filter has the same counts. */
 export function MarksFoot({ marks, many, onMark }: { marks: Marks | null; many: (marked: (key: string) => boolean) => number; onMark: (mark: Mark) => void }) {

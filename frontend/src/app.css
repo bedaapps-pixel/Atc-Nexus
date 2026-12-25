@@ -571,6 +571,19 @@ body {
     flex: 1 1 100%;
   }
 }
+/* A filter more, on lists that have six already: each is as wide as what it says, so all of it stands on one line at 1440. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  .hd-toolbar:has(> .nx-marked) .hd-search {
+    flex: 1 1 124px;
+    max-inline-size: 260px;
+  }
+  .hd-toolbar:has(> .nx-marked):has(> .nx-shapes) > .nx-pick:not([data-on]) {
+    max-inline-size: calc(138px * var(--nx-wider, 1));
+  }
+  .hd-toolbar:has(> .nx-marked) > .nx-pick.nx-marked:not([data-on]) {
+    max-inline-size: calc(106px * var(--nx-wider, 1));
+  }
+}
 /* What takes the filters off comes after them. The search gives it its room, so that a filter does not bring a second line. */
 @media (min-width: 901px) and (max-width: 1599px) {
   .hd-toolbar:has(> .nx-clear) .hd-search {
@@ -2258,7 +2271,7 @@ a.nx-over-bar:hover {
   white-space: nowrap;
 }
 /* Six filters stand on one line at 1280, with Views, Columns and Full screen beside them. */
-.hd-toolbar:has(> [aria-label="First month"], > * > [aria-label="First month"]) .hd-search {
+.hd-toolbar:not(:has(> .nx-marked)):has(> [aria-label="First month"], > * > [aria-label="First month"]) .hd-search {
   flex: 1 0 180px;
   max-inline-size: 260px;
 }
