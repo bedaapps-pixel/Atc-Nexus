@@ -1,7 +1,7 @@
 /** What the pages share, so that one thing has one form on each of them. What a single page needs stands in its own file. */
 import { Copy } from "lucide-react";
 import { Button, DataTable, Empty, IconButton, Link as HadiLink, Notice, PageBar, Select, Tabs, daysBetween, useHadi, useMedia, useToast, type DataTableProps, type Format, type Tab } from "hadi-ui";
-import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { use, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { isOpen, to } from "./addresses";
 import type { ApiError } from "./api/call";
@@ -9,13 +9,14 @@ import type { Batch, Data } from "./api/data";
 import type { ExcludedBy } from "./api/materials";
 import type { User } from "./api/session";
 import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } from "./range";
-import { copy, useAct, useSpot, type Answered, type ListState } from "./hooks";
+import { copy, TakesFiles, useAct, useSpot, type Answered, type ListState } from "./hooks";
 import { useEdge } from "./edge";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { CONDITION, DAYS, EXCLUDED, NO_SEC, ORDERS, TOO_WIDE } from "./words";
 import { asksIn } from "./words/buying";
 import { TAKEN } from "./words/data";
+import { EXPORT } from "./words/menu";
 import { OUTSIDE } from "./words/periods";
 
 /** What the frame gives to a page. It is opened only when there is a plan. */
@@ -53,6 +54,8 @@ export interface TopProps {
   months?: Months;
   /** From `useExcel`. Left out: no button. */
   excel?: ExcelProps;
+  /** Which of its rows a sheet of paper has, where the page shows a part of them. */
+  part?: string;
   /** What went wrong with something that was asked for on this page. */
   fault?: string;
   /** From `useKept`: what of a kept view is not there any more. */
@@ -61,7 +64,7 @@ export interface TopProps {
 /** How small a list is drawn on paper, at most and as a rule, and the room of a sheet that lies on its side, less its edges. */
 const [SMALLEST, USUAL, SHEET] = [0.32, 0.62, 1050];
 /** On paper the bar is gone, and a list without its day is worth nothing: the head of the sheet says what it is of. The widest list of the page says how small it is drawn (app.css). */
-export function Paper({ title, plan, active, shows, months }: Pick<TopProps, "title" | "plan" | "active" | "shows" | "months">) {
+export function Paper({ title, plan, active, shows, months, part }: Pick<TopProps, "title" | "plan" | "active" | "shows" | "months" | "part">) {
   const { format } = useHadi();
   const line = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -84,15 +87,15 @@ export function Paper({ title, plan, active, shows, months }: Pick<TopProps, "ti
     print.addEventListener("change", measure);
     return () => print.removeEventListener("change", measure);
   }, []);
-  const says = ["Nexus", title, shows, typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`];
+  const says = ["Nexus", title, shows, typeof months === "number" ? `${months} ${months === 1 ? "month" : "months"}` : months && spanOf(months, format), `files of ${format.date(active.cutoff)}`, `plan ${plan.revision}`, part];
   return <p className="nx-paper" ref={line} data-says={says.filter(Boolean).join(" · ")} aria-hidden><Mark size={18} moves="still" /></p>;
 }
 /** The one line over a page: its views, which plan it shows, and Export at the far end, also beside an open panel. */
-export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, months, excel, fault, notice }: TopProps) {
+export function Top({ title, views, filters, on, noTable, plan, active, mayPublish, shows, months, excel, part, fault, notice }: TopProps) {
   const small = useSmall();
   return (
     <>
-      <Paper {...{ title, plan, active, shows, months }} />
+      <Paper {...{ title, plan, active, shows, months, part }} />
       <PageBar
         label={`${title}: views and filters`}
         views={<>{views}<FullBeside /></>}
@@ -242,9 +245,8 @@ interface ExcelProps {
   busy: boolean;
 }
 /** The green button, in one place on every page (p18). */
-export const Excel = ({ onWrite, busy }: ExcelProps) => (
-  <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>Export</Button>
-);
+export const Excel = ({ onWrite, busy }: ExcelProps) =>
+  use(TakesFiles) && <Button variant="main" className="nx-excel" busy={busy} title="An Excel file of what this page shows" onClick={onWrite}>{EXPORT}</Button>;
 /** Writes a file once, however often it is pressed, and says how much is in it. */
 export function useExcel(onStop: (e: ApiError) => void) {
   const { format } = useHadi();
@@ -303,6 +305,10 @@ export function List<T>({ list, answer, failed, mayPublish, plain, instead, ...t
     </div>
   );
 }
+
+/** Around a `List` whose rows have nothing to press. On a phone, where each is a card, they would leave the keyboard nothing to move them with: so this takes it. */
+export const Record = ({ label, children }: { label: string; children: ReactNode }) =>
+  useMedia("(max-width: 640px)") ? <div className="nx-scroll nx-record" role="region" aria-label={label} tabIndex={0}>{children}</div> : children;
 
 /** The plan is there, and what its orders wait for is not. */
 export function Waits({ of, mayPublish }: { of: "pending" | "never"; mayPublish: boolean }) {

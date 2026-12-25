@@ -19,7 +19,7 @@ KEPT="${SAVED%.dump.gpg}.env.gpg"
 gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$NEXUS_BACKUP_KEY" -d "$KEPT" | cmp - .env || { echo "The secrets are not in the backup." >&2; exit 1; }
 if grep -aqF "$(tail -1 .env)" "$KEPT"; then echo "The secrets are not encrypted." >&2; exit 1; fi
 if grep -aq PGDMP "$SAVED"; then echo "The backup is not encrypted." >&2; exit 1; fi
-sql "update planning_site set active_id = null; truncate planning_user, planning_need cascade;"
+sql "update planning_site set active_id = null; drop table planning_user, planning_need cascade;"
 # The version of .env has to start, not the one a shell happens to name.
 [ -z "$MADE" ] || export NEXUS_VERSION=of-the-shell
 ./scripts/restore.sh "$SAVED" --yes

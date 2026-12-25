@@ -2,6 +2,7 @@ import { Badge, Button, Facts, Failed, Loading, Notice, Section, SidePanel, Stat
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderLine, type Todo } from "../api/orders";
+import { may } from "../api/session";
 import { bring, useAnswer, useOpened } from "../hooks";
 import { Code, Excluded, OrderName, To, ago, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
@@ -10,9 +11,10 @@ import { isOn } from "../switches";
 import { DAYS, EXCLUDED, NO_SEC, ROLE } from "../words";
 import { asksIn } from "../words/buying";
 import { TAKEN } from "../words/data";
-import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHY, canStart } from "../words/orders";
+import { ASK_WHY, COME, HELD, NOT_STARTED, NO_START, SEC_FROM, STATE, TODO, UNCONFIRMED, WHAT_TO_DO, WHY, canStart } from "../words/orders";
 import { OrderHands } from "./OrderHands";
 import { stands, type Asked } from "./ReasonDialog";
+import { TasksAbout } from "./TasksAbout";
 
 export interface PanelProps extends Omit<PageProps, "onChange"> {
   /** The row of the order in this plan. */
@@ -60,8 +62,9 @@ export function OrderPanel({ n, turn, part, onPart, months, plan, active, user, 
         </div>
         {o.leftOut > 0 && <LeftOut data={data} months={months} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
-        <Reason data={data} may={user.mayPublish} onReason={onReason} />
+        <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} />
+        <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
         <Parts title="It is a part of" of={data.partOf ? [data.partOf] : []} onFollow={onFollow} />
@@ -125,7 +128,7 @@ interface Shown {
 function WhatToDo({ data, months, format }: Shown) {
   if (!data.todo.length) return null;
   return (
-    <Section title="What to do" level={3}>
+    <Section title={WHAT_TO_DO} level={3}>
       <ol className="hd-lines nx-lines">{data.todo.map((t, i) => <Entry key={i} t={t} months={months} format={format} />)}</ol>
     </Section>
   );
@@ -208,6 +211,14 @@ const FIGURES: { head: string; of: (l: OrderLine) => number | null }[] = [
   { head: "Dated", of: (l) => l.dated },
   { head: "Missing", of: (l) => l.missing },
 ];
+/** In the colours of the states of page 12 that they lead to. Missing raises no alert where the material is excluded (R042). */
+const FROM = (l: OrderLine) => [["good", l.stock], ["unsure", l.overdue], ["ahead", l.dated], [l.excluded ? "need" : "less", l.missing]] as const;
+const SAID = [["good", "In stock"], ["unsure", "Late"], ["ahead", "Dated"], ["less", "Missing"]] as const;
+/** The figures under it as one bar. Where one is not known there is none. */
+const From = ({ l }: { l: OrderLine }) =>
+  !l.need || FROM(l).some(([, q]) => q === null) ? null : (
+    <span className="nx-made-of" aria-hidden>{FROM(l).map(([look, q]) => q! > 0 && <i key={look} data-look={look} style={{ flexGrow: q! / l.need!, flexBasis: 0 }} />)}</span>
+  );
 /** What holds it, and the rest on demand (p18). The name stands over the figures, so that seven digits have their room. */
 function Materials({ data, months, format }: Shown) {
   const [every, setEvery] = useOpened(`all of ${data.order.ref}`);
@@ -223,6 +234,7 @@ function Materials({ data, months, format }: Shown) {
       end={more && <button type="button" className="hd-link" aria-expanded={every} onClick={() => setEvery(!every)}>{every ? "Show only what holds it" : "Show all materials"}</button>}
     >
       {unknown}
+      {lines.some((l) => l.need) && <ul className="hd-legend nx-made-of-legend" aria-hidden>{SAID.map(([look, name]) => <li key={look}><i data-look={look} />{name}</li>)}</ul>}
       {lines.length > 0 && (
         <table className="hd-table nx-shares">
           <caption className="hd-sr">{every ? "All its materials" : "What holds it"}: how much it needs, and where that comes from</caption>
@@ -244,6 +256,7 @@ function Materials({ data, months, format }: Shown) {
                       asksIn(l.row),
                     ].filter(Boolean).join(". ")}
                   </small>
+                  <From l={l} />
                 </th>
               </tr>
               <tr>

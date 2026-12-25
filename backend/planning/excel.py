@@ -4,11 +4,15 @@ the other lists (`lists_excel`) have in common with it."""
 from __future__ import annotations
 
 import io
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+import re
+import zipfile
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from itertools import islice
 from typing import Any
+from xml.sax.saxutils import escape
 
 import xlsxwriter
 from django.http import HttpRequest, HttpResponse
@@ -77,9 +81,12 @@ def words_of(data: Mapping[str, Any]) -> str:
     return shown if len(shown) <= SHOWN_MOST else shown[: SHOWN_MOST - 1] + "…"
 
 
-def handed(request: HttpRequest, site: Site, report: str, target: str, rows: int, shown: str, file: bytes):
+def handed(
+    request: HttpRequest, site: Site, report: str, target: str, rows: int, shown: str, file: bytes, **more: str
+) -> HttpResponse:
     """The file, under the name of its page and the day of the files. That it was taken stays written down."""
-    note(request.user.username, "exported", target, revision=site.revision, rows=rows, shown=shown)
+    told = {"report": report, "revision": site.revision, "rows": rows, "shown": shown}
+    note(request.user.username, "exported", target, **told, **more)
     response = HttpResponse(file, content_type=XLSX)
     response["Content-Disposition"] = f'attachment; filename="Nexus {report} {site.active.cutoff}.xlsx"'
     return response
@@ -90,6 +97,16 @@ class Column:
     head: str
     width: int = 13
     month: bool = False  # its days stand for whole months
+    id: str = ""  # where a report shows it too (`reports/shortages.py`)
+
+
+@dataclass(slots=True)
+class Sheet:
+    name: str
+    columns: Sequence[Column]
+    rows: Iterable[Sequence[Any]]
+    count: int
+    stay: int = 2  # so many columns stand still when the sheet is moved
 
 
 def workbook(
@@ -100,10 +117,17 @@ def workbook(
     notes: Iterable[tuple[str, str]],
     stay: int = 2,
 ) -> bytes:
-    """The two sheets of page 20. The first `stay` columns stand still when the sheet is moved.
+    """The two sheets of page 20.
 
     A cell holds what it is: a text, a quantity, a day. None: it does not have this. `UNKNOWN`: it has, and nobody
     knows it."""
+    return _bound(report, site, [Sheet("Data", columns, rows, len(rows), stay)], notes)
+
+
+def _bound(
+    report: str, site: Site, sheets: Sequence[Sheet], notes: Iterable[tuple[str, str]], *, sample: bool = False
+) -> bytes:
+    """`sample`: in place of the rows, one cell of each kind that there is (`long_workbook`)."""
     out = io.BytesIO()
     book = xlsxwriter.Workbook(out, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
     head = book.add_format({"bold": True, "text_wrap": True, "valign": "top", "bg_color": "#E4EFE8", "bottom": 1})
@@ -113,26 +137,30 @@ def workbook(
     grey = book.add_format({"font_color": "#8A6100", "align": "right"})
     bold = book.add_format({"bold": True})
 
-    sheet = book.add_worksheet("Data")
-    for c, column in enumerate(columns):
-        sheet.write_string(0, c, column.head, head)
-        sheet.set_column(c, c, column.width)
-    for r, row in enumerate(rows, start=1):
-        for c, (column, value) in enumerate(zip(columns, row, strict=True)):
-            if value is None or value == "":
-                continue
-            if value is UNKNOWN:
-                sheet.write_string(r, c, "unknown", grey)
-            elif isinstance(value, str):
-                sheet.write_string(r, c, value, text)
-            elif isinstance(value, date):
-                sheet.write_datetime(r, c, value, month if column.month else day)
-            else:
-                sheet.write_number(r, c, float(value), whole if value == int(value) else part)
-    sheet.freeze_panes(1, stay)
-    sheet.set_row(0, 48)
-    if rows:
-        sheet.autofilter(0, 0, len(rows), len(columns) - 1)
+    for of in sheets:
+        sheet = book.add_worksheet(of.name)
+        for c, column in enumerate(of.columns):
+            sheet.write_string(0, c, column.head, head)
+            sheet.set_column(c, c, column.width)
+        if sample:
+            for c, style in enumerate((text, whole, part, month, day, grey)):
+                sheet.write_blank(1, c, None, style)
+        for r, row in enumerate(() if sample else of.rows, start=1):
+            for c, (column, value) in enumerate(zip(of.columns, row, strict=True)):
+                if value is None or value == "":
+                    continue
+                if value is UNKNOWN:
+                    sheet.write_string(r, c, "unknown", grey)
+                elif isinstance(value, str):
+                    sheet.write_string(r, c, value, text)
+                elif isinstance(value, date):
+                    sheet.write_datetime(r, c, value, month if column.month else day)
+                else:
+                    sheet.write_number(r, c, float(value), whole if value == int(value) else part)
+        sheet.freeze_panes(1, of.stay)
+        sheet.set_row(0, 48)
+        if of.count:
+            sheet.autofilter(0, 0, of.count, len(of.columns) - 1)
 
     said = book.add_worksheet("Report Notes")
     for r, (name, value) in enumerate(notes):
@@ -145,13 +173,82 @@ def workbook(
     return out.getvalue()
 
 
+# ------------------------------------------------------------------ a file with more rows than fit in memory
+
+_ROW_2 = re.compile(r'<row r="2".*?</row>', re.S)
+_NO_XML = re.compile("[\x00-\x08\x0b\x0c\x0d\x0e-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
+_BEGIN = date(1899, 12, 30)  # from which Excel counts its days
+_TOGETHER = 500  # rows
+
+
+def long_workbook(report: str, site: Site, sheets: Sequence[Sheet], notes: Iterable[tuple[str, str]]) -> bytes:
+    """The same as `workbook`, for a hundred thousand rows and more. The library would hold every cell, or write each
+    sheet out in full beside itself: more than the application has, in memory or in `/tmp`. So it makes the file without
+    the rows, and they are written into it here, one after the other and compressed at once. Nothing but the finished
+    file is held."""
+    empty = zipfile.ZipFile(io.BytesIO(_bound(report, site, sheets, notes, sample=True)))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as book:
+        for part in empty.namelist():
+            inside = empty.read(part)
+            of = next((s for i, s in enumerate(sheets, start=1) if part == f"xl/worksheets/sheet{i}.xml"), None)
+            if of is None:
+                book.writestr(part, inside)
+                continue
+            xml = inside.decode()
+            sample = _ROW_2.search(xml)
+            styles = re.findall(r' s="(\d+)"', sample[0])
+            before = re.sub(r'(<dimension ref="A1:)[^"]+', rf"\g<1>{_named(len(of.columns) - 1)}{of.count + 1}",
+                            xml[: sample.start()])  # fmt: skip
+            with book.open(part, "w", force_zip64=True) as to:
+                to.write(before.encode())
+                rows = _in_xml(of, styles)
+                while some := "".join(islice(rows, _TOGETHER)):
+                    to.write(some.encode())
+                to.write(xml[sample.end() :].encode())
+    return out.getvalue()
+
+
+def _named(column: int) -> str:
+    """0 is A, 26 is AA."""
+    return (_named(column // 26 - 1) if column > 25 else "") + chr(65 + column % 26)
+
+
+def _in_xml(of: Sheet, styles: Sequence[str]) -> Iterator[str]:
+    """Each row as a sheet of Excel has it, its cells as `_bound` writes them."""
+    text, whole, part, month, day, grey = styles
+    columns = [(_named(c), month if column.month else day) for c, column in enumerate(of.columns)]
+    for r, row in enumerate(of.rows, start=2):
+        cells = []
+        for (name, dated), value in zip(columns, row, strict=True):
+            if value is None or value == "":
+                continue
+            if value is UNKNOWN:
+                cells.append(f'<c r="{name}{r}" s="{grey}" t="inlineStr"><is><t>unknown</t></is></c>')
+            elif isinstance(value, str):
+                said = escape(_NO_XML.sub(lambda m: f"_x{ord(m[0]):04X}_", value))
+                cells.append(
+                    f'<c r="{name}{r}" s="{text}" t="inlineStr"><is><t xml:space="preserve">{said}</t></is></c>'
+                )
+            elif isinstance(value, date):
+                cells.append(f'<c r="{name}{r}" s="{dated}"><v>{(value - _BEGIN).days}</v></c>')
+            else:
+                style = whole if value == int(value) else part
+                cells.append(f'<c r="{name}{r}" s="{style}"><v>{float(value):.16G}</v></c>')
+        yield f'<row r="{r}">{"".join(cells)}</row>'
+
+
+def period_of(batch: Batch, months: int, view: View | None = None) -> str:
+    firsts = months_from(view.first if view else batch.cutoff, months)
+    return f"{firsts[0]:%b %Y} to {firsts[-1]:%b %Y}{BY[view.by] if view else ''}"
+
+
 def about(
     report: str, site: Site, months: int, shown: str, rows: int, user: User, view: View | None = None
 ) -> list[tuple[str, str]]:
     """Of which day, which plan and which rows a file is: what stands first in its notes."""
     batch = site.active
     assert batch and batch.published_at
-    firsts = months_from(view.first if view else batch.cutoff, months)
     excluded = Material.objects.filter(batch=batch, excluded=True).count()
     list_of = {
         "ready": "",
@@ -161,7 +258,7 @@ def about(
     return [
         ("Report", report),
         ("Snapshot date", f"{batch.cutoff:%d %b %Y}"),
-        ("Period", f"{firsts[0]:%b %Y} to {firsts[-1]:%b %Y}{BY[view.by] if view else ''}"),
+        ("Period", period_of(batch, months, view)),
         ("Shown", shown),
         ("Rows", str(rows)),
         ("Plan revision", str(site.revision)),
@@ -232,7 +329,7 @@ MONTH_NOTES = [
 ]
 
 
-def _period_notes(view: View, later: bool) -> list[tuple[str, str]]:
+def period_notes(view: View, later: bool) -> list[tuple[str, str]]:
     usable = "On hand less the quality hold on the day of the files, and never below zero."
     late = f"“{UNCONFIRMED}” shows how much of the balance they are, with the day the oldest was due."
     if later:
@@ -294,13 +391,11 @@ def named(m: Month, by: By) -> str:
 def _of_periods(view: View, cutoff: date) -> list[Column]:
     """Three for each period, as page 20 has them; the one without a day has no demand."""
     out = []
-    for m in Cut(cutoff, view).shown:
+    for i, m in enumerate(Cut(cutoff, view).shown):
         name = named(m, view.by)
-        if m.last is None:
-            out += [Column(f"{name} Incoming"), Column(f"{name} Balance")]
-        else:
-            demand = f"{name} Demand{' + Backlog' if m.first == month_of(cutoff) else ''}"
-            out += [Column(demand), Column(f"{name} Incoming"), Column(f"{name} Balance")]
+        if m.last is not None:
+            out.append(Column(f"{name} Demand{' + Backlog' if m.first == month_of(cutoff) else ''}", id=f"d{i}"))
+        out += [Column(f"{name} Incoming", id=f"i{i}"), Column(f"{name} Balance", id=f"b{i}")]
     return out
 
 
@@ -314,51 +409,47 @@ def _on_a_day(series: Iterable[Month]) -> list[Any]:
     return [-m.missed.qty if m.missed else None if m.closing is not None else UNKNOWN for m in series if m.last]
 
 
-def materials_book(
+def material_sheet(
+    batch: Batch,
     rows: Sequence[Line],
-    site: Site,
     months: int,
-    shown: str,
-    user: User,
-    report: str,
     view: View | None = None,
     cut: Mapping[int, Sequence[Month]] | None = None,
-) -> bytes:
-    """`view` with `cut`, the periods of each material by its `n`: other ones than the months from that of the files."""
-    batch = site.active
-    assert batch
-    firsts = months_from(view.first if view else batch.cutoff, months)
+) -> tuple[list[Column], Callable[[Line], list[Any]]]:
+    """The columns of page 20 for these materials, and what stands in them. Monthly shortages has the same (T110)."""
     later = bool(view and view.skips(batch.cutoff))
     twice = any(x.off for x in rows)
+    begin = month_of(view.first if view else batch.cutoff)
+    days = [(i, m) for i, m in enumerate(Cut(batch.cutoff, view).shown) if m.last] if view else []
     columns = [
-        Column("Material Code", 24),
-        Column("Material Description", 48),
-        Column("On Hand"),
-        Column("QC Hold Qty"),
-    ]
-    if view:
-        columns += _of_periods(view, batch.cutoff)
-    else:
-        for i, first in enumerate(firsts):
-            month = f"{first:%b %Y}"
-            demand = f"{month} Demand{' + Backlog' if i == 0 else ''}"
-            columns += [Column(demand), Column(f"{month} Incoming"), Column(f"{month} Balance")]
-    columns += [
-        Column("UoM"),
-        Column("Category", 26),
-        *([Column("Carried In")] if later else []),
-        *map(Column, ("Usable Opening", "Demand of the Period", "Incoming of the Period", "Shortage of the Period")),
-        Column("Closing Balance"),
-        Column("State", 28),
-        Column("Short From", month=True),
-        *map(Column, ("Orders Affected", "First Affected Start")),
-        *([] if later else [Column(f"Overdue Demand in {firsts[0]:%b %Y}")]),
-        *map(Column, ("Purchase Required", "Expedite Delivery", "Late Delivery")),
-        Column(UNCONFIRMED, 26),
-        *map(Column, ("Oldest Was Due", "Days Overdue", "QC Hold Review")),
-        Column("Exceptions", 26),
-        *([Column(TWICE)] if twice else []),
-        *(Column(f"{named(m, view.by)} {ON_A_DAY}") for m in (Cut(batch.cutoff, view).shown if view else ()) if m.last),
+        Column("Material Code", 24, id="code"),
+        Column("Material Description", 48, id="name"),
+        Column("On Hand", id="onHand"),
+        Column("QC Hold Qty", id="held"),
+        *_of_periods(view or View(begin, months), batch.cutoff),
+        Column("UoM", id="uom"),
+        Column("Category", 26, id="category"),
+        *([Column("Carried In", id="carried")] if later else []),
+        Column("Usable Opening", id="opening"),
+        Column("Demand of the Period", id="demand"),
+        Column("Incoming of the Period", id="incoming"),
+        Column("Shortage of the Period", id="shortage"),
+        Column("Closing Balance", id="closing"),
+        Column("State", 28, id="state"),
+        Column("Short From", month=True, id="shortFrom"),
+        Column("Orders Affected", id="orders"),
+        Column("First Affected Start", id="first"),
+        *([] if later else [Column(f"Overdue Demand in {begin:%b %Y}", id="older")]),
+        Column("Purchase Required", id="purchase"),
+        Column("Expedite Delivery", id="expedite"),
+        Column("Late Delivery", id="late"),
+        Column(UNCONFIRMED, 26, id="credit"),
+        Column("Oldest Was Due", id="oldest"),
+        Column("Days Overdue", id="days"),
+        Column("QC Hold Review", id="hold"),
+        Column("Exceptions", 26, id="exceptions"),
+        *([Column(TWICE, id="off")] if twice else []),
+        *(Column(f"{named(m, view.by)} {ON_A_DAY}", id=f"p{i}") for i, m in days),
     ]
     since = late_since(batch.pk)
 
@@ -394,12 +485,32 @@ def materials_book(
             *(_on_a_day(cut[x.n]) if cut else ()),
         ]
 
+    return columns, cells
+
+
+def materials_book(
+    rows: Sequence[Line],
+    site: Site,
+    months: int,
+    shown: str,
+    user: User,
+    report: str,
+    view: View | None = None,
+    cut: Mapping[int, Sequence[Month]] | None = None,
+) -> bytes:
+    """`view` with `cut`, the periods of each material by its `n`: other ones than the months from that of the files."""
+    batch = site.active
+    assert batch
+    later = bool(view and view.skips(batch.cutoff))
+    twice = any(x.off for x in rows)
+    columns, cells = material_sheet(batch, rows, months, view, cut)
+
     notes = [
         *about(report, site, months, shown or "All materials", len(rows), user, view),
         ("Scope", "Raw materials and consumables of the open orders. Every quantity is in the unit of its row."),
         ("Quantities", "Plant-wide. A filter chooses which rows are here and never changes a quantity."),
         ("On Hand", "As in Odoo, with the held quantity in it. It can be below zero."),
-        *(_period_notes(view, later) if view else MONTH_NOTES),
+        *(period_notes(view, later) if view else MONTH_NOTES),
         (
             "Shortage of the Period",
             "What the orders of each month miss at its end, added up over the months. Each need counts in its own "

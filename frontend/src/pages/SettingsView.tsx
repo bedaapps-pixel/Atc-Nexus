@@ -1,10 +1,11 @@
-import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, SearchInput, Section, Select, SidePanel, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
+import { Button, Checkbox, Empty, Failed, Field, Loading, Notice, PageBar, SearchInput, Section, Select, SidePanel, TextInput, useConfirm, useHadi, useMedia, useToast, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { to } from "../addresses";
 import type { ApiError } from "../api/call";
 import { countAgain, exclude, excludedExcel, find, list, listThere, look, MOST, WHY_MOST, type ExcludedList, type ExcludedRow, type Key } from "../api/excluded";
 import { keyOf } from "../api/materials";
+import { may, type User } from "../api/session";
 import { useAct, useAnswer, useList, useView } from "../hooks";
 import { Bar, List, To, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
@@ -56,7 +57,8 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
   };
 
   const filters = <SearchInput label="Search the excluded materials" placeholder={LIST.search} value={view.typed} onChange={view.type} />;
-  const adding = user.mayPublish && view.open === ADD;
+  const mayExclude = may(user, "leave_out");
+  const adding = mayExclude && view.open === ADD;
   return (
     <>
       {dialog}
@@ -66,7 +68,7 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
           <>
             <Top
               title="Settings"
-              views={<SettingsTabs value="excluded" excluded={data ? data.rows.length : answer.busy ? null : undefined} />}
+              views={<SettingsTabs value="excluded" user={user} excluded={data ? data.rows.length : answer.busy ? null : undefined} />}
               filters={filters}
               shows={text && `“${text}”`}
               on={text ? 1 : 0}
@@ -77,7 +79,7 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
               fault={fault || excel.fault}
             />
             {!!data?.alike.length && (
-              <Notice action={user.mayPublish && !adding && <Button onClick={() => view.show(ADD)}>{LIST.look(data.alike.length)}</Button>}>{LIST.alike(data.alike.length, named(data.alike.map((a) => a.code)))}</Notice>
+              <Notice action={mayExclude && !adding && <Button onClick={() => view.show(ADD)}>{LIST.look(data.alike.length)}</Button>}>{LIST.alike(data.alike.length, named(data.alike.map((a) => a.code)))}</Notice>
             )}
           </>
         }
@@ -89,14 +91,14 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
               failed="The list of excluded materials could not be read"
               mayPublish={user.mayPublish}
               label={LIST.title}
-              toolbar={<>{user.mayPublish && <Button variant="main" onClick={() => view.show(ADD)}>{LIST.add}</Button>}<Bar>{filters}</Bar></>}
-              columns={columnsOf(format, phone, user.mayPublish ? { busy, onBack: (r) => void back([r]) } : undefined)}
+              toolbar={<>{mayExclude && <Button variant="main" onClick={() => view.show(ADD)}>{LIST.add}</Button>}<Bar>{filters}</Bar></>}
+              columns={columnsOf(format, phone, mayExclude ? { busy, onBack: (r) => void back([r]) } : undefined)}
               rows={rows}
               rowKey={keyOf}
               noun={MATERIALS}
               plain={phone}
               phone="cards"
-              bulk={user.mayPublish && !phone ? (of, clear) => <Button busy={busy} onClick={() => void back(of, clear)}>{BACK.many(format.count(of.length, MATERIALS))}</Button> : undefined}
+              bulk={mayExclude && !phone ? (of, clear) => <Button busy={busy} onClick={() => void back(of, clear)}>{BACK.many(format.count(of.length, MATERIALS))}</Button> : undefined}
               empty={all.length ? <Empty title={LIST.noneFits} action={<Button onClick={() => view.set({ q: null })}>{NO_FILTERS}</Button>} /> : <Empty title={LIST.none}>{LIST.noneMeans}</Empty>}
               note={LIST.foot}
             />
@@ -119,6 +121,11 @@ export function SettingsView({ plan, active, user, onStop, onChange }: PageProps
       />
     </>
   );
+}
+
+/** Before the first plan there is nothing to exclude, and the other views are reached from here all the same: the accounts are made first (T119). */
+export function SettingsBegin({ user, children }: { user: User; /** What the frame says while there is no plan. */ children: ReactNode }) {
+  return <DataPage title="Settings" strip={<PageBar label="Settings: views" views={<SettingsTabs value="excluded" user={user} />} />} table={children} />;
 }
 
 /** Nothing of it can be filtered from its head, so that Export writes what the page shows. */

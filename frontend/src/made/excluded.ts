@@ -245,6 +245,6 @@ export const excludedAnswers = {
     "gone": {"status": 404, "body": {"code": "gone", "message": "CORE-1 is not on the list, so nothing was changed."}},
     "text": {"status": 400, "body": {"code": "text", "message": "Type the beginning of a code, or choose a category."}},
     "why": {"status": 400, "body": {"code": "why", "message": "Say why, in 300 letters at most."}},
-    "not_allowed": {"status": 403, "body": {"code": "not_allowed", "message": "Your account cannot change the plan."}},
+    "not_allowed": {"status": 403, "body": {"code": "not_allowed", "message": "Your account cannot change which materials are excluded."}},
   },
 } satisfies ExcludedAnswers;

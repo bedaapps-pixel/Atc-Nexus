@@ -35,7 +35,7 @@ NO_START = "This order has no start date. Nothing is given out to it until it ha
 NOTHING_LEFT = "None of it can change hands: the other order has none from stock, or this one has all it needs."
 
 
-@call("GET")
+@call("GET", right="read")
 def letting_go(request, n: int):
     """What the order and its parts orders have from stock, who could start if they let it go, and from whom each
     material that holds them could come."""
@@ -57,7 +57,7 @@ def letting_go(request, n: int):
     }
 
 
-@call("GET")
+@call("GET", right="read")
 def handing_over(request, n: int, giver: int):
     """What becomes of everyone when the order gets this quantity of what another one has from stock. Without a
     quantity it is as much as can change hands."""

@@ -6,13 +6,17 @@ import { addDays } from "hadi-ui";
 import type { Batch, Data } from "../api/data";
 import type { Key } from "../api/excluded";
 import type { Reason, There } from "../api/orders";
+import type { Packed } from "../api/reports";
+import type { Right } from "../api/session";
 import { answers } from "./answers";
 import { found } from "./find";
 import { Hands } from "./hands";
+import { part } from "./parts";
 import { materialAnswers } from "./materials";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
 import { monthsAfter, rangeOf, type Months } from "../range";
+import { Team } from "./room";
 import { Stockroom } from "./stock";
 import { Twice } from "./twice";
 import { Shelf } from "./views";
@@ -25,11 +29,13 @@ export const SCENES = {
   noplan: "No plan yet",
   old: "The files are nine days old",
   reads: "Whoever is signed in only reads",
+  nofiles: "With reads: and takes no Excel files either, as a Viewer who was not given them",
   pending: "The steps are still worked out: 409 steps_pending, for ten seconds",
   never: "The steps of this plan cannot be worked out: 409 steps_never",
   stale: "Somebody publishes another plan after the first answers: 409 stale",
   changed: "Somebody else wrote a reason just before: 409 changed, once",
   failed: "The server fails at every list and panel",
+  parts: "Requirements comes in parts of ten rows",
   slow: "Every answer takes two seconds",
   excluded: "Two materials are excluded, one of them in no file of this plan any more",
   another: "Somebody else excludes a material just before: 409 changed, once",
@@ -37,6 +43,7 @@ export const SCENES = {
   confirm: "The same after new files: a deduction of before asks to be confirmed",
   stays: "With twice: the plan cannot be worked out again, so what was decided is taken back",
   theirs: "Somebody else's upload is worked out and waits for them to publish it",
+  mine: "My upload is worked out and waits for me to publish it",
   nocopy: "The browser refuses to copy",
 } as const;
 export type Scene = keyof typeof SCENES;
@@ -49,6 +56,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const is = (s: Scene) => scenes.includes(s);
   const size = { only: is("one") ? "one" : is("empty") ? "none" : is("calm") ? "ready" : undefined } as const;
   const leftOut = new LeftOut(size);
+  const team = new Team({ none: is("calm"), another: is("another"), me: is("reads") ? 3 : 1, all: !is("reads") });
   const twice = is("twice") || is("confirm") ? new Twice({ again: is("confirm"), fails: is("stays"), reads: is("reads"), another: is("another") }) : null;
   if (is("excluded")) {
     leftOut.byAnother({ code: "ZZ-0001", uom: "PC", why: "Left over from an old job", by: "Ann Planner", at: "2026-11-03T08:00:00Z" });
@@ -73,7 +81,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     judgedWith = leftOut.list().version;
     written++;
   };
-  const user = { id: is("reads") ? 2 : 1, fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
+  const user = { id: is("reads") ? 3 : 1, fullName: is("reads") ? "Rana Reader" : "Ann Planner", mustChange: false, mayPublish: !is("reads") };
+  const rights: Right[] = is("reads") ? ["read", "tasks", ...(is("nofiles") ? [] : ["export" as const])] : ["read", "tasks", "export", "reasons", "publish", "leave_out", "deduct", "tasks_all", "restore", "accounts", "activity"];
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();
@@ -88,7 +97,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   };
   /** All that the server says of an upload to whoever did not make it. */
   const theirs: Batch = { id: 4, state: "ready", cutoff: CUTOFF, uploadedBy: "Omar Planner", uploadedAt: `${TODAY}T07:00:00Z`, publishedBy: null, publishedAt: null, until: `${TODAY}T08:00:00Z`, inUse: false, problems: [], summary: {} as Batch["summary"], mine: false };
-  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
+  const mine: Batch = {
+    ...batch, id: 5, state: "ready", cutoff: TODAY, uploadedAt: `${TODAY}T07:00:00Z`, publishedBy: null, publishedAt: null, until: `${TODAY}T08:00:00Z`, inUse: false,
+    summary: { ...batch.summary, conditions: { short: 11, risk: 3, wait: 3, check: 2, enough: 6 }, against: { conditions: batch.summary.conditions, newlyShort: 3, noLongerShort: 1 } as Batch["summary"]["against"] },
+    files: ["orders", "stock", "hold", "receipts", "reference"].map((role, i) => ({ role, name: `${role}.xlsx`, rows: i === 4 ? null : 120 * (i + 1), kept: i === 4 })),
+  };
+  const data = (): Data => ({ revision, today, staleAfter: 4, defaultMonths: 6, upload: is("theirs") ? theirs : is("mine") ? mine : null, published: is("noplan") ? [] : [batch], working: true, written, judging: due === null ? "ready" : "pending", judgedWith, excluded });
 
   /** What was asked, and the answer: a status with a body. */
   const answer = (path: string, ask: URLSearchParams, body: Record<string, unknown>, seen?: string): [number, unknown] => {
@@ -98,13 +112,18 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const refuse = (what: keyof typeof answers.refusals): [number, unknown] => [answers.refusals[what].status, answers.refusals[what].body];
     const count = Number(ask.get("months") ?? 6);
     const months: Months = ask.has("from") ? rangeOf(ask.get("from")!, count) : count;
-    if (path === "/api/me") return [200, { csrf: "made", user: signedIn ? user : null }];
-    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", user: signedIn ? user : null }];
+    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
     if (is("failed") && path === "/api/pairs") return say(500, "fault", "Nexus could not do that. Try again.");
+    if (/^\/api\/(accounts|activity|faults|people|tasks|notices|me\/)/.test(path)) {
+      if (is("failed")) return say(500, "fault", "Nexus could not do that. Try again. If it happens again, tell a Super Admin this number: E-3.");
+      const all = path === "/api/people" || path.startsWith("/api/tasks") || path.startsWith("/api/notices") || path.startsWith("/api/me/") || (path === "/api/faults" && "page" in body);
+      return is("reads") && !all ? refuse("not_allowed") : (team.answer(path, ask, body) ?? say(404, "missing", "There is no made-up answer for this."));
+    }
     const small = twice?.answer(path, ask, body, seen);
     if (small) return small;
     if (path === "/api/data") return [200, data()];
-    if (path === "/api/revision") return [200, { revision, today, steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
+    if (path === "/api/revision") return [200, { revision, today, ...(ask.has("team") && { tasks: team.glance() }), steps: is("never") ? "never" : is("pending") ? "pending" : "ready", written, judging: due === null ? "ready" : "pending" }];
     if (path === "/api/rules") return is("failed") ? say(500, "fault", "Nexus could not do that. Try again.") : [200, answers.rules];
     if (path === "/api/findings") return [200, { total: 0, rows: [] }];
 
@@ -131,7 +150,11 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (is("stale") && ++lists === 3) revision++;
     if (said !== revision) return refuse("stale");
     if (seen !== undefined && Number(seen) !== written) return refuse("stale");
-    if (path.endsWith(".xlsx")) return [200, body];
+    if (path.endsWith(".xlsx")) {
+      const of = /^\/api\/reports\/(\w+)\.xlsx$/.exec(path)?.[1];
+      if (of) shelf.taken[`report-${of}`] = `${TODAY}T10:00:00Z`;
+      return [200, body];
+    }
     if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
     const n = Number(path.split("/").at(-1));
     // By week, or from a later month on, it says what the real one did of a smaller plan: the plant does not know days.
@@ -157,8 +180,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     // What the real server said of another plan, for the reports show what a page has and work nothing out.
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
-    if (report) return ((r) => (r ? [200, { ...r, revision }] : say(404, "gone", "There is no such report.")))((answers.report as Record<string, object>)[report[1]!]) as [number, unknown];
-    if (path === "/api/overview") return [200, { ...plant.overview(months, revision), ...(ask.get("critical") === "all" && { critical: plant.overview(months, revision, Infinity).critical }) }];
+    if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
+    if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];
     if (path === "/api/buying") return [200, plant.buying(months)];
     if (path === "/api/buying/supplier") return ((s) => (s ? [200, s] : refuse("goneSupplier")))(plant.supplier(ask.get("key") ?? "", months)) as [number, unknown];
     if (/^\/api\/buying\/material\/\d+$/.test(path)) return ((m) => (m ? [200, m] : refuse("goneToBuy")))(plant.bought(n, months)) as [number, unknown];

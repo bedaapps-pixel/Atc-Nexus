@@ -37,7 +37,21 @@ def c():
 def get(c, path, **asked):
     r = c.get(f"/api/{path}", asked)
     assert r.status_code == 200, r.json()
-    return r.json()
+    return unpacked(r.json())
+
+
+def unpacked(said):
+    """The rows of a report with their texts in them, as the page reads them (`report` in frontend/src/api/reports.ts)."""
+    if "texts" in said:
+        texts = said.pop("texts")
+        assert len(set(texts)) == len(texts)
+        kinds = [x["kind"] for x in said["columns"]]
+        for x in said["rows"]:
+            x["opens"], x["asks"] = texts[x["opens"]], x.get("asks", [])
+            x["cells"] = [
+                v if k == "number" or v in ("", None) else texts[v] for k, v in zip(kinds, x["cells"], strict=True)
+            ]
+    return said
 
 
 def rows_of(c, name, months=6):
@@ -143,7 +157,8 @@ def in_time(what, most=5):
 
 
 def test_t089_c5_every_figure_is_that_of_its_page_on_the_plant_sized_sample_and_in_time(c, tmp_path):
-    """A plan of the plant's size: rows and file each in under 5 seconds, also when nobody asked before."""
+    """A plan of the plant's size: rows and file each in under 5 seconds, also when nobody asked before. The file of a
+    long one in under 30 (T111)."""
     when = date(2030, 1, 15)
     write(tmp_path, when, plant())
     inputs = read_batch([Upload(f.name, f.read_bytes()) for f in sorted(tmp_path.iterdir())], when).inputs
@@ -154,8 +169,9 @@ def test_t089_c5_every_figure_is_that_of_its_page_on_the_plant_sized_sample_and_
         said = in_time(lambda r=r: get(c, f"reports/{r.id}", months=12))
         lines.cache_clear()
         asked = {"months": 12, "rows": [x["key"] for x in said["rows"]], "columns": [x["id"] for x in said["columns"]]}
-        asked |= {"revision": said["revision"], "group": r.groups[0].id, "shown": "All"}
-        answer = in_time(lambda r=r, asked=asked: post(c, f"/api/reports/{r.id}.xlsx", **asked))
+        asked |= {"revision": said["revision"], "group": r.groups[0].id, "ask": {}, "shown": "All"}
+        write_it = lambda r=r, asked=asked: post(c, f"/api/reports/{r.id}.xlsx", **asked)  # noqa: E731
+        answer = in_time(write_it, 30 if r.long else 5)
         assert answer.status_code == 200, answer.content[:200]
     seen = held_against_its_page(c, 12)
     assert seen["buy"] > 50 and seen["late"] > 50 and seen["ready"] > 500, seen
@@ -263,7 +279,7 @@ def test_t089_p20_the_file_is_the_page_its_rows_its_columns_and_how_many_a_group
     for x in set(states):
         n = states.count(x)
         assert said[f"State: {x}"] == f"{n} {'order' if n == 1 else 'orders'}"
-    assert said["Report"] == "Readiness of orders" and said["Snapshot date"] == f"{CUTOFF:%d %b %Y}"
+    assert said["Report"] == "MO readiness" and said["Snapshot date"] == f"{CUTOFF:%d %b %Y}"
     assert said["Figures"] == SAME.format("“MO Readiness”") and {"Period", "Plan revision", "Shown", "Rows"} <= set(
         said
     )
@@ -356,3 +372,14 @@ def test_t089_every_report_is_declared_whole():
         assert all(f.asks or f.id in ids for f in r.filters) and all(g.id in ids for g in r.groups) and r.groups
         assert len({f.id for f in r.filters}) == len(r.filters)
         assert {x.kind for x in r.columns if x.id in {g.id for g in r.groups}} == {"text"}
+
+
+def test_t114_a_page_of_the_release_before_gets_the_texts_in_their_places(c):
+    """Two versions answer side by side at a release, and a tab may stay open longer."""
+    a_plan()
+    for r in REPORTS:
+        plain = c.get(f"/api/reports/{r.id}", {"months": 6}).json()
+        packed = c.get(f"/api/reports/{r.id}", {"months": 6, "packed": 1}).json()
+        assert "texts" not in plain and "texts" in packed, r.id
+        assert all("asks" in x and isinstance(x["opens"], str) for x in plain["rows"]), r.id
+        assert plain == unpacked(packed), r.id

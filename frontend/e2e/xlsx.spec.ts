@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   test.skip(!["Overview", "MO Readiness", "Procurement", "Material Plan"].every((of) => there.includes(of)), "The pages are not switched on in this Nexus");
 });
 
-async function written(page: Page, name: string): Promise<[Row[], Record<string, string>]> {
+async function written(page: Page, name: string, has = ["Data", "Report Notes"]): Promise<[Row[], Record<string, string>]> {
   const saved = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
   const file = await saved;
@@ -24,7 +24,7 @@ async function written(page: Page, name: string): Promise<[Row[], Record<string,
   const path = test.info().outputPath("file.xlsx");
   await file.saveAs(path);
   const [sheets, rows, notes] = JSON.parse(execFileSync("python3", ["-c", READ, path], { encoding: "utf8", maxBuffer: 2 ** 28 })) as [string[], Row[], Record<string, string>];
-  expect(sheets).toEqual(["Data", "Report Notes"]);
+  expect(sheets).toEqual(has);
   await expect(page.getByText(`${rows.length.toLocaleString("en")} `, { exact: false }).filter({ hasText: /written to Excel\.$/ }).first()).toBeVisible();
   return [rows, notes];
 }
@@ -105,4 +105,39 @@ test("Material Plan: a row for each material and month, as the list has them, an
   const [months, notes] = await written(page, "Material Plan");
   expect(months.map((r) => r.Demand)).toEqual(one.demand);
   expect(notes.Shown).toBe(`${one.code}, ${one.uom}`);
+});
+
+test("a report: its columns, its rows and their order are those of the page, also of one that comes in parts (T111, T114)", async ({ page }) => {
+  await page.goto("/reports");
+  await page.getByRole("link", { name: "Purchase review" }).click();
+  const heads = async (name: string) => { await expect(page.getByRole("table", { name }).locator("tbody td").first()).toBeVisible(); return (await page.getByRole("table", { name }).getByRole("columnheader").allInnerTexts()).map((h) => h.trim()).filter((h) => h && h !== "Details"); };
+  const buy = await heads("Purchase review");
+  const [file] = await written(page, "Purchase review");
+  expect(buy.every((h) => h in file[0]!)).toBe(true);
+  const seen = await page.getByRole("table", { name: "Purchase review" }).locator("tbody .hd-open").allInnerTexts();
+  expect(seen.length).toBeGreaterThan(3);
+  for (const [i, code] of seen.entries()) expect(code).toContain(String(file[i]!.Material));
+
+  await page.getByRole("combobox", { name: "Report", exact: true }).selectOption("Requirements");
+  const all = await heads("Requirements");
+  const total = page.getByText(/^1 to \d+ of [\d,]+ requirements$/);
+  await expect(total).toBeVisible();
+  const whole = await total.innerText();
+  await page.getByRole("columnheader").getByRole("button", { name: "Needs", exact: true }).click();
+  await expect(page.getByRole("columnheader", { name: /Needs/ })).toHaveAttribute("aria-sort", "ascending");
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByRole("combobox", { name: "State" }).selectOption("Uncovered Shortage");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => total.innerText()).not.toBe(whole);
+  const many = Number((await total.innerText()).replace(/^.* of /, "").replace(/\D/g, ""));
+  const [lines, notes] = await written(page, "Requirements", ["Data", "Sources", "Report Notes"]);
+  expect(lines).toHaveLength(many);
+  expect(all.every((h) => h in lines[0]!)).toBe(true);
+  expect(new Set(lines.map((r) => r.State))).toEqual(new Set(["Uncovered Shortage"]));
+  const first = await page.getByRole("table", { name: "Requirements" }).locator("tbody .hd-open").allInnerTexts();
+  expect(first.length).toBeGreaterThan(3);
+  for (const [i, said] of first.entries()) expect(said.replace(/,/g, "")).toContain(`${lines[i]!.Order}\nrow ${lines[i]!["Source Row"]}`);
+  // From stock, late, dated and uncovered come to the need (R050).
+  for (const r of lines) expect(["From stock", "Late, no date", "Dated", "Uncovered"].reduce((sum, h) => sum + Number(r[h]), 0)).toBeCloseTo(Number(r.Needs), 6);
+  expect(notes.Shown).toBe("State: Uncovered Shortage");
 });

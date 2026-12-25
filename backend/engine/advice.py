@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
+from typing import NamedTuple
 
 from .model import ZERO, Pool
 from .months import Month, ledger
@@ -47,6 +48,22 @@ class Advice:
 def freed(on_hand: Decimal | None, opening: Decimal | None) -> Decimal | None:
     """What the release of the quality hold would add. More can be on hold than there is."""
     return None if on_hand is None or opening is None else max(ZERO, on_hand) - opening
+
+
+class Release(NamedTuple):
+    """What the release of a quality hold would do for one month end (C36, R052). It is a view: what is on hold is
+    supply nowhere."""
+
+    short: Decimal  # what is missing then
+    relief: Decimal
+    rest: Decimal
+
+
+def release(closing: Decimal, freed: Decimal) -> Release:
+    """`closing`: the balance of that month end. `freed`: what the release would add."""
+    short = max(ZERO, -closing)
+    relief = min(short, freed)
+    return Release(short, relief, short - relief)
 
 
 def advise(
@@ -94,7 +111,7 @@ def advise(
             actions.append((Action.BUY, buy))
     if freed and (buy > 0 or advance > 0 or used > 0):
         # What of it would cover the lowest month (page 14). It is worth a look also when nothing is below zero.
-        actions.append((Action.HOLD, min(max(ZERO, -lowest), freed)))
+        actions.append((Action.HOLD, release(lowest, freed).relief))
     return Advice(conditions or [Condition.ENOUGH], actions, short_from, lowest, waiting, disputed, months)
 
 

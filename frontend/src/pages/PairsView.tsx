@@ -2,6 +2,7 @@ import { Button, Empty, SearchInput, Status, useHadi, useMedia, type Column, typ
 import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
 import { pairs, pairsExcel, type PairRow } from "../api/pairs";
+import { may } from "../api/session";
 import { useAnswer, useList, useView } from "../hooks";
 import { Bar, List, Top, useExcel, type PageProps } from "../parts";
 import { wordsOf } from "../search";
@@ -76,7 +77,7 @@ export function PairsView({ plan, active, user, onStop, onChange }: PageProps) {
             key={keyOf(opened)}
             two={opened.pair}
             plan={plan}
-            mayPublish={user.mayPublish}
+            mayDecide={may(user, "deduct")}
             onStop={onStop}
             onDecided={() => {
               answer.again();

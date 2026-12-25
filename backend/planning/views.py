@@ -20,11 +20,15 @@ from psycopg import Cursor
 
 from engine.rules import DEFAULT_MONTHS, MAX_MONTHS, STALE_AFTER, months_from
 from engine.workbooks import MAX_FILE, REFERENCE
+from team import changed
+from team.acts import UNKNOWN
+from team.rights import rights_of
+from team.turns import glance
 
 from . import deductions, door, jobs, steps, store
 from .excel import chosen, handed, materials_book, words_of
-from .jobs import PLAN_CHANGES, PREVIEW_LASTS, kept_plans
-from .models import Batch, Event, Finding, Material, SignInTry, Site, SourceFile, User
+from .jobs import PREVIEW_LASTS, kept_plans, plan_changes
+from .models import Batch, Finding, Material, SignInTry, Site, SourceFile, User
 from .periods import view_of
 from .web import (
     Stop,
@@ -36,8 +40,11 @@ from .web import (
     let_try,
     may_try,
     months_of,
+    needs,
+    not_done,
     note,
     same_plan,
+    speaks_of,
     whole,
     with_steps,
 )
@@ -52,13 +59,15 @@ COMPARE = (
 
 def _me(request: HttpRequest) -> dict[str, Any]:
     user = request.user
+    rights = rights_of(user) if user.is_authenticated else []
     return {
         "csrf": get_token(request),
+        "rights": rights,  # what the page offers. The server asks again at each address
         "user": {
             "id": user.pk,  # by it a browser that several people use tells what it did for whom
             "fullName": user.shown,
             "mustChange": user.must_change,
-            "mayPublish": user.may_publish,
+            "mayPublish": "publish" in rights,  # for a page of the version before
         }
         if user.is_authenticated
         else None,
@@ -77,6 +86,22 @@ def sign_in(request):
     # “Ann” and “ann” are one person, for the door and for the count of wrong tries.
     person = User.objects.filter(username__iexact=name).first()
     counted = counted_as(person.username if person else name)
+    try:
+        user = _right_password(request, person, name, counted, password)
+    except Stop as e:
+        # Whose name it is stands in the activity only when there is such an account: people type their password into
+        # the wrong box. A sign-in that found no place to wait was never tried.
+        if e.body["code"] != "busy":
+            not_done(person.username if person else UNKNOWN, "signed_in", e.body["code"])
+        raise
+    login(request, user)
+    note(user.username, "signed_in")
+    response = JsonResponse(_me(request))
+    door.remember(request, response, user)
+    return response
+
+
+def _right_password(request: HttpRequest, person: User | None, name: str, counted: str, password: str) -> User:
     browser = door.known(request, person)
     where, own = browser or address(request), bool(browser)
     may_try(counted, where, own=own)  # who has to wait anyway takes nobody's turn
@@ -86,20 +111,19 @@ def sign_in(request):
     if user is None:
         raise Stop(401, "wrong", "The name or the password is wrong.")
     SignInTry.objects.filter(name=counted, address=where).delete()
-    login(request, user)
-    note(user.username, "signed_in")
-    response = JsonResponse(_me(request))
-    door.remember(request, response, user)
-    return response
+    return user
 
 
 @call("POST", open_to_all=True)
 def sign_out(request):
+    who = request.user.username  # blank: nobody was signed in, or not any more
     logout(request)
+    if who:
+        note(who, "signed_out")
     return _me(request)
 
 
-@call("POST", new_password=True)
+@call("POST", right="read", new_password=True, act="changed_password")
 def password(request):
     data, user = body(request), request.user
     old, new = str(data.get("old", "")), str(data.get("new", ""))
@@ -117,9 +141,14 @@ def password(request):
         validate_password(new, user)
     except ValidationError as e:
         raise Stop(400, "new", " ".join(e.messages)) from None
-    user.set_password(new)  # every other session of the account ends with this
-    user.must_change = False
-    user.save(update_fields=["password", "must_change"])
+    with transaction.atomic():
+        # A Super Admin may have given another one while this was looked at: that one stays (R054).
+        now = User.objects.select_for_update(no_key=True).get(pk=user.pk)
+        if now.password != user.password or not now.is_active:
+            raise Stop(409, "changed", "The password was changed meanwhile, so nothing was changed. Sign in again.")
+        user.set_password(new)  # every other session of the account ends with this
+        user.must_change = False
+        user.save(update_fields=["password", "must_change"])
     update_session_auth_hash(request, user)
     note(user.username, "changed_password")
     response = JsonResponse(_me(request))
@@ -146,11 +175,14 @@ def _batch(b: Batch, site: Site) -> dict[str, Any]:
     }
 
 
-@call("GET")
+@call("GET", right="read")
 def revision(request):
-    """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`)."""
+    """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`).
+    `team=1`: with what concerns the person who asks, which pages without the team never ask for."""
     site = Site.objects.select_related("active").get(pk=1)
     out = {"revision": site.revision, "today": timezone.localdate()}
+    if request.GET.get("team"):
+        out["tasks"] = glance(request.user)
     if site.active is None:
         return out
     return out | {"steps": steps.standing(site.active)} | _judged(site, site.active)
@@ -163,7 +195,7 @@ def _judged(site: Site, plan: Batch) -> dict[str, Any]:
     return {"written": plan.written, "judging": "due" if plan.due else steps.judging(plan, site.exclusions)}
 
 
-@call("GET")
+@call("GET", right="read")
 def data(request):
     site = Site.objects.select_related("active").get(pk=1)
     batches = Batch.objects.select_related("published_by", "uploaded_by")
@@ -208,7 +240,7 @@ def _waiting(user: User, upload: Batch, site: Site) -> dict[str, Any] | None:
     }
 
 
-@call("POST", publish=True, most=settings.FILES_MAX * MAX_FILE + 1024 * 1024)
+@call("POST", right="publish", most=settings.FILES_MAX * MAX_FILE + 1024 * 1024, act="uploaded")
 def upload(request):
     files = request.FILES.getlist("files")
     if request._stream._pos < request._stream.limit:  # cut off: the last file would be missing, and nobody told
@@ -217,6 +249,7 @@ def upload(request):
         cutoff = date.fromisoformat(request.POST.get("cutoff", ""))
     except ValueError:
         raise Stop(400, "cutoff", "Choose the day the files were taken from Odoo.") from None
+    speaks_of(request, f"Files of {_day(cutoff)}")
     if cutoff > timezone.localdate():
         raise Stop(400, "cutoff", "The day of the files cannot be after today.")
     if not 4 <= len(files) <= settings.FILES_MAX:
@@ -247,6 +280,7 @@ def upload(request):
                 request.user.username,
                 "uploaded",
                 str(batch.pk),
+                ref=batch.pk,
                 cutoff=str(cutoff),
                 files=[f.name[:255] for f in files],
             )
@@ -335,7 +369,7 @@ def _other_classification(site: Site) -> date | None:
     if site.active is None:
         return None
     left = []  # since the last publication
-    for what, detail in Event.objects.filter(what__in=PLAN_CHANGES).order_by("-pk").values_list("what", "detail"):
+    for what, detail in plan_changes().values_list("what", "detail"):
         if what != "used_again":
             break
         left.append(detail["before"])
@@ -367,7 +401,7 @@ def _locked(request: HttpRequest) -> Site:
     return site
 
 
-@call("POST", publish=True)
+@call("POST", right="publish", act="published")
 def publish(request, pk: int):
     """What is published is what the person saw: a fresh preview, compared with the plan in use (p5)."""
     with transaction.atomic():
@@ -402,7 +436,7 @@ def publish(request, pk: int):
     raise Stop(409, "compare", COMPARE)
 
 
-@call("POST", publish=True)
+@call("POST", right="restore", act="used_again")
 def use_again(request, pk: int):
     """Goes back to a plan that was published before. Accounts and history are not touched (p5)."""
     with transaction.atomic():
@@ -416,15 +450,17 @@ def use_again(request, pk: int):
 
 
 def _use(request: HttpRequest, site: Site, batch: Batch, what: str) -> dict[str, Any]:
-    before = site.active_id
+    before, was = site.active_id, site.active
     site.active, site.revision = batch, site.revision + 1
     site.save(update_fields=["active", "revision"])
     jobs.compare_again()
-    note(request.user.username, what, str(batch.pk), before=before, revision=site.revision)
+    now = {"cutoff": str(batch.cutoff), "revision": site.revision}
+    note(request.user.username, what, str(batch.pk), ref=batch.pk, before=before, **now)
+    changed.tell(request.user, what, was, batch, timezone.now())
     return {"revision": site.revision}
 
 
-@call("POST", publish=True)
+@call("POST", right="publish", act="withdrew")
 def withdraw(request, pk: int):
     """Drops an upload that was not published."""
     with transaction.atomic():
@@ -433,16 +469,15 @@ def withdraw(request, pk: int):
             raise Stop(409, "gone", "This upload cannot be dropped now.")
         _only_theirs(request.user, batch)
         batch.delete()
-    note(request.user.username, "withdrew", str(pk))
+    note(request.user.username, "withdrew", str(pk), ref=pk, cutoff=str(batch.cutoff))
     return {}
 
 
-@call("GET")
+@call("GET", right="read")
 def findings(request):
     """Of the plan in use, or of the upload that waits: that is when it is time to look (p5)."""
     if request.GET.get("upload"):
-        if not request.user.may_publish:
-            raise Stop(403, "not_allowed", "Your account cannot change the plan.")
+        needs(request.user, "publish")
         batch = Batch.objects.filter(
             pk=whole(request.GET["upload"], "upload", 1, 10**9), state=Batch.State.READY
         ).first()
@@ -462,7 +497,7 @@ def findings(request):
 # ------------------------------------------------------------------ the materials
 
 
-@call("GET")
+@call("GET", right="read")
 def materials(request):
     site = active(request.GET.get("revision"))
     months, view = months_of(request), view_of(request.GET, site.active.cutoff)
@@ -477,7 +512,7 @@ def materials(request):
     }
 
 
-@call("GET")
+@call("GET", right="read")
 def material(request, n: int):
     site = active(request.GET.get("revision"))
     months, view = months_of(request), view_of(request.GET, site.active.cutoff)
@@ -487,7 +522,7 @@ def material(request, n: int):
     return detail
 
 
-@call("GET")
+@call("GET", right="read")
 def idle_materials(request):
     """What nobody asks for, apart from the materials and from every total of them (p17). It was found together with the
     steps, so it is asked for as they are."""
@@ -496,7 +531,7 @@ def idle_materials(request):
     return {"revision": site.revision, "total": len(rows), "rows": rows[: store.IDLE_SHOWN]}
 
 
-@call("GET")
+@call("GET", right="read")
 def shortages(request):
     site = active(request.GET.get("revision"))
     months = months_of(request)
@@ -506,7 +541,7 @@ def shortages(request):
     } | store.shortages(site.active_id, months)
 
 
-@call("POST", reads=True)
+@call("POST", right="export", reads=True, act="exported")
 def materials_excel(request):
     data = body(request)
     site = active(data.get("revision", -1))
@@ -521,7 +556,7 @@ def materials_excel(request):
     return handed(request, site, "Material Explorer", "materials", len(rows), shown, file)
 
 
-@call("POST", reads=True)
+@call("POST", right="export", reads=True, act="exported")
 def shortages_excel(request):
     return _excel(request, "Shortage Analysis", "shortages")
 

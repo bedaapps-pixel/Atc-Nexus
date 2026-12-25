@@ -84,7 +84,7 @@ for (const { name, of } of SCREENS) {
       if (name === "390") await page.getByRole("button", { name: /menu/i }).first().click();
       const links = page.getByRole("navigation").getByRole("link");
       await expect(links.first()).toBeVisible();
-      expect(await links.allInnerTexts()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Data", "Settings"]);
+      expect(await links.allInnerTexts()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", "Tasks\n4", "Data", "Settings"]); // four are open and mine
       expect(await links.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
     });
 

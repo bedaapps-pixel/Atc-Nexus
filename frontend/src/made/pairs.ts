@@ -802,6 +802,8 @@ export const pairAnswers = {
         {"group": "", "state": "short", "orders": 3, "unconfirmed": 0},
         {"group": "", "state": "ready", "orders": 1, "unconfirmed": 0},
       ],
+      "starts": [{"short": 5, "late": 1, "ready": 1}, {}, {}, {}, {}, {}],
+      "below": [3, 3, 3, 3, 3, 3],
       "critical": {
         "count": 3,
         "rows": [
@@ -1028,7 +1030,7 @@ export const pairAnswers = {
   "refusals": {
     "had": {"status": 400, "body": {"code": "had", "message": "That is more than the line has that is reduced. At most 6 KG can be taken off.", "row": 0}},
     "proof": {"status": 400, "body": {"code": "proof", "message": "Say how you know that it is one need. Without that nothing is taken off."}},
-    "not_allowed": {"status": 403, "body": {"code": "not_allowed", "message": "Your account cannot change the plan."}},
+    "not_allowed": {"status": 403, "body": {"code": "not_allowed", "message": "Your account cannot decide what is written twice."}},
     "changed": {
       "status": 409,
       "body": {
@@ -2056,6 +2058,8 @@ export const pairAnswers = {
         {"group": "", "state": "short", "orders": 3, "unconfirmed": 0},
         {"group": "", "state": "ready", "orders": 1, "unconfirmed": 0},
       ],
+      "starts": [{"late": 1, "none": 1, "ready": 2, "short": 3}, {}, {}, {}, {}, {}],
+      "below": [2, 2, 2, 2, 2, 2],
       "critical": {
         "count": 2,
         "rows": [

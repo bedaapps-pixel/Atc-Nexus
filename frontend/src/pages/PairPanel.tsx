@@ -14,14 +14,14 @@ import { Changes } from "./OrderHands";
 interface Props {
   two: Two;
   plan: Data;
-  mayPublish: boolean;
+  mayDecide: boolean;
   onStop: (e: ApiError) => void;
   /** Something was decided here: the list and the plan are read again. */
   onDecided: () => void;
   onClose: () => void;
 }
 /** The two side by side, what a person may take off with proof, and what would change by it. Nothing is filled in, and nothing is taken off by itself. */
-export function PairPanel({ two, plan, mayPublish, onStop, onDecided, onClose }: Props) {
+export function PairPanel({ two, plan, mayDecide, onStop, onDecided, onClose }: Props) {
   const { format } = useHadi();
   const toast = useToast();
   const [confirm, dialog] = useConfirm();
@@ -87,7 +87,7 @@ export function PairPanel({ two, plan, mayPublish, onStop, onDecided, onClose }:
         {p.off.length > 0 && <Taken p={p} />}
         {fault && <Notice tone="danger">{fault}</Notice>}
         {p.decision === "look" && !due && p.same > 0 && (
-          mayPublish ? (
+          mayDecide ? (
             <Take
               key={`${plan.revision} ${p.version}`}
               p={p}
@@ -104,7 +104,7 @@ export function PairPanel({ two, plan, mayPublish, onStop, onDecided, onClose }:
             </>
           )
         )}
-        {p.decision !== "look" && !due && mayPublish && <span><Button busy={busy} disabled={!free} onClick={() => void takeBack()}>{p.decision === "off" ? PANEL.undo : PANEL.again}</Button></span>}
+        {p.decision !== "look" && !due && mayDecide && <span><Button busy={busy} disabled={!free} onClick={() => void takeBack()}>{p.decision === "off" ? PANEL.undo : PANEL.again}</Button></span>}
         <p className="hd-note">{PANEL.foot}</p>
       </div>
     </SidePanel>

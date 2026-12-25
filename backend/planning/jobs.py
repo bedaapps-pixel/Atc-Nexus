@@ -6,15 +6,17 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 from django.db import DatabaseError, connection, transaction
-from django.db.models import Case, F, Model, When
+from django.db.models import Case, F, Model, QuerySet, When
 from django.utils import timezone
 
 from engine import workbooks
 from engine.allocate import plan
 from engine.model import Off, Plan
 from engine.workbooks import REFERENCE, Refused, Upload, read_batch
+from team import faults, notices
 
 from . import bulk, deductions, steps, store
 from .models import BATCH_TABLES, STEP_TABLES, Batch, Event, Order, SignInTry, Site, SourceFile
@@ -25,7 +27,7 @@ log = logging.getLogger("nexus.work")
 PREVIEW_LASTS = timedelta(hours=1)  # p5
 PUBLICATIONS_KEPT = 10  # p5
 TRIES = 2
-PLAN_CHANGES = ("published", "used_again")  # the events after which another plan is in use
+PLAN_CHANGES = ("published", "used_again")  # read through plan_changes()
 FILLING = 2052  # the lock of whoever fills in steps: any number that nothing else uses
 TRIES_AGAIN = 3  # for a plan that is published: its files are not sent again by themselves, so once more
 
@@ -45,9 +47,9 @@ def next_batch() -> Batch | None:
 def take_up_again() -> None:
     """After a stop in the middle: what was being worked out starts again, once."""
     stuck = Batch.objects.filter(state=Batch.State.WORKING)
-    stuck.filter(tries__gte=TRIES).update(
-        state=Batch.State.FAILED, problems=["The calculation stopped twice. Upload the files again."]
-    )
+    for batch in stuck.filter(tries__gte=TRIES).select_related("uploaded_by"):
+        _end(batch, Batch.State.FAILED, ["The calculation stopped twice. Upload the files again."])
+        _not_taken(batch, "stopped")
     stuck.filter(tries__lt=TRIES).update(state=Batch.State.WAITING)
 
 
@@ -56,9 +58,13 @@ def work_out(batch: Batch) -> None:
         written = _work_out(batch)
     except Refused as e:
         _end(batch, Batch.State.REFUSED, e.problems)
-    except Exception:
+        _not_taken(batch, "files", problems=len(e.problems))
+    except Exception as e:
         log.exception("batch %s could not be worked out", batch.pk)
-        _end(batch, Batch.State.FAILED, ["Nexus could not work these files out. The plan in use was not touched."])
+        n = faults.caught(e, "worker")
+        words = "Nexus could not work these files out. The plan in use was not touched."
+        _end(batch, Batch.State.FAILED, [faults.told(words, n)])
+        _not_taken(batch, "fault", **({"fault": faults.number(n)} if n else {}))
     else:
         if written:
             bulk.count(BATCH_TABLES)
@@ -240,8 +246,9 @@ def _fill_steps() -> tuple[type[Model], ...] | None:
         raise  # the database may be away for a moment: the next round tries again
     except Refused as e:
         return _cannot(batch, " ".join(e.problems))
-    except Exception:
+    except Exception as e:
         log.exception("the steps of plan %s", batch.pk)
+        faults.caught(e, "worker")
         return _cannot(batch, "the calculation stopped")
 
 
@@ -287,15 +294,27 @@ def _cannot(batch: Batch, why: str) -> tuple[()]:
     return ()
 
 
+def _not_taken(batch: Batch, why: str, **more: Any) -> None:
+    """The files arrived, and that line says so; that they cannot be a plan is another one, for whoever sent them. Not
+    what is wrong in them: that would be what a file holds."""
+    refused = {"result": Event.Result.REFUSED, "why": why, "cutoff": str(batch.cutoff)}
+    note(batch.uploaded_by.username, "uploaded", str(batch.pk), ref=batch.pk, **refused, **more)
+
+
 def _end(batch: Batch, state: str, problems: list[str]) -> None:
     Batch.objects.filter(pk=batch.pk).update(state=state, problems=problems)
+
+
+def plan_changes() -> QuerySet[Event]:
+    """The lines after which another plan was in use, the newest first. One that was refused changed nothing (R062)."""
+    return Event.objects.filter(what__in=PLAN_CHANGES, result=Event.Result.DONE).order_by("-pk")
 
 
 def kept_plans(active: int | None) -> list[int]:
     """The last ten, the plan in use, and the one that was in use before it: whoever changed the plan can take that
     step back."""
     published = Batch.objects.filter(state=Batch.State.PUBLISHED).order_by("-published_at")
-    change = Event.objects.filter(what__in=PLAN_CHANGES).order_by("-pk").first()
+    change = plan_changes().first()
     before = change and change.detail.get("before")
     return [p for p in (*published.values_list("pk", flat=True)[:PUBLICATIONS_KEPT], active, before) if p]
 
@@ -316,3 +335,5 @@ def clean_up() -> None:
     steps.sweep()
     SignInTry.objects.filter(at__lt=now - timedelta(days=1)).delete()
     SessionStore.clear_expired()
+    faults.clean_up()
+    notices.clean_up()

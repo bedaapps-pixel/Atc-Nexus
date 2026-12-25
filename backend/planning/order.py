@@ -45,7 +45,7 @@ NEXT = {
 MISSING = {"no_category": "category", "no_code": "code", "no_quantity": "quantity", "no_unit": "unit"}
 
 
-@call("GET")
+@call("GET", right="read")
 def order(request, n: int):
     site = with_steps(request.GET.get("revision"))
     detail = order_detail(site.active, n, timezone.localdate())

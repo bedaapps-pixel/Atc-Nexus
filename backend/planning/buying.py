@@ -14,7 +14,7 @@ from typing import Any
 
 from django.utils import timezone
 
-from engine.advice import Action, freed
+from engine.advice import Action, freed, release
 from engine.model import ZERO
 from engine.rules import STILL_COMING, ask_for
 from engine.steps import is_late, material_key, still_coming, supplier_key
@@ -297,18 +297,19 @@ def _to_review(batch: Batch, months: int, skip: int) -> list[dict[str, Any]]:
             own[n][order] = start
     out = []
     for n, (x, relief) in holds.items():
-        short = max(ZERO, -x.advice.lowest)
+        adds = freed(x.on_hand, x.opening)
+        short, _, rest = release(x.advice.lowest, adds)
         worst = next(m.first for m in x.advice.months if m.closing == x.advice.lowest)
         out.append(
             _row(Do.HOLD, material_key(x), _material(x), relief, len(own[n]), min(own[n].values()))
             | {
                 "hold": {
                     "held": number(x.held),
-                    "adds": number(freed(x.on_hand, x.opening)),
+                    "adds": number(adds),
                     "month": worst if short else None,
                     "short": number(short),
                     "relief": number(relief),
-                    "rest": number(short - relief),
+                    "rest": number(rest),
                 }
             }
         )
@@ -366,7 +367,7 @@ def counts(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
     return {k: {"rows": len(some), "pairs": len({(x["code"], x["uom"]) for x in some})} for k, some in of.items()}
 
 
-@call("GET")
+@call("GET", right="read")
 def buying(request):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)
@@ -384,7 +385,7 @@ def buying(request):
 # ------------------------------------------------------------------ one supplier
 
 
-@call("GET")
+@call("GET", right="read")
 def supplier(request):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)
@@ -504,7 +505,7 @@ def _waiting(batch: Batch, a: Answer, materials: Mapping[int, Line]) -> list[dic
 # ------------------------------------------------------------------ one material to buy
 
 
-@call("GET")
+@call("GET", right="read")
 def to_buy(request, n: int):
     batch = with_steps(request.GET.get("revision")).active
     months, skip = range_of(request.GET, batch.cutoff)

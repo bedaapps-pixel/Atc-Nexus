@@ -1,5 +1,7 @@
 # The server, publishing, backup, the way back
 
+What to do, step by step, for whoever looks after the server: [`running.md`](running.md). Here stands how it works and why.
+
 The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس”.
 
 ## How a version comes to the server
@@ -7,7 +9,7 @@ The owner said yes to piece 1 on 24 December 2026, 07:06: “انشر نكسوس
 1. A merge into `main` starts the checks (`.github/workflows/ci.yml`). Mostly the code on `main` is then to the last byte the one whose checks have all just passed on its branch. The release goes by those results and plays nothing twice (`scripts/which-checks.py`, which also says what counts and what never does). In any doubt every check is played on `main`.
 2. When all have passed, there or on the branch, the branch `live` moves to that commit.
 3. The server looks at `live` every minute (`scripts/follow.sh`). A new one is built, the data is backed up, the version is started, and both the application and the worker have to say that they are well (`scripts/release.sh`).
-   Nobody is left without an answer meanwhile: the new application starts beside the old one, and only when it is well the old one is taken out, half a minute later. For that time both answer, the old one on the new tables too. **So a column or a table that a version stops using is taken out one release later, and a new column that must be filled has its value in the database (`db_default`).** Each browser stays with the one that gave it its page (the cookie `nexus_at`, which holds nothing about the person). What it had begun it brings to an end, up to 55 seconds of it. The old way, in the place of the old one and with a few seconds without an answer, is taken by itself when the settings of the application or the database in the `compose` files changed with the version, when the old one is not well itself, and to put data back. The release that brought this in, on 24 December 2026, was still made by the script before it: it had its few seconds once more.
+   Nobody is left without an answer meanwhile: the new application starts beside the old one, and only when it is well the old one is taken out, half a minute later. For that time both answer, the old one on the new tables too. **So a column or a table that a version stops using is taken out one release later, and a new column that must be filled has its value in the database (`db_default`).** An account that the old version makes in that half minute, at the release that brings the rights (T116), has no right to the Excel files afterwards, although every account of before keeps it: the owner sees it in Settings, Accounts, as a Viewer with “None” under “Rights given beside the role”, opens it, ticks “Take Excel files” and saves. Each browser stays with the one that gave it its page (the cookie `nexus_at`, which holds nothing about the person). What it had begun it brings to an end, up to 55 seconds of it. The old way, in the place of the old one and with a few seconds without an answer, is taken by itself when the settings of the application or the database in the `compose` files changed with the version, when the old one is not well itself, and to put data back. The release that brought this in, on 24 December 2026, was still made by the script before it: it had its few seconds once more.
 4. When it is not well, the old one goes on answering, as it did all the time. (Where the settings changed, see 3, it was already taken away, and nobody answers until it is back: about half a minute for a version that ends at once, some minutes for one that hangs.) When the tables had changed, the version before it comes back by itself with the data of a moment before, and for that Nexus stops for a moment. What somebody published while the bad one was tried, a few minutes, is then not in Nexus any more, but in the backup that `restore.sh` makes first; the journal of `nexus-follow` names it. A release that was cut off, by a restart of the server for example, begins with a backup of its own as long as one of the two answers, so what was entered since stays; the tables may then stay as the bad version made them, and the version before it works on them, as in 3. The bad one is not tried again; a newer one is.
 5. The check `live` on GitHub is green only when the site answers with the new version.
 
@@ -20,6 +22,30 @@ A release may be cut off anywhere, by a restart or a full disk. A note stands in
 **The version before must run on the tables of the new one,** because a revert leaves them as they are. So a release only adds: no table or column is taken away or emptied, a new column has its default in the database, and no new tie is held there that the version before does not know. `scripts/try-back.sh` proves it in the job `release`, with the image of `live` and the new one on one database.
 
 Nothing reaches into the server: it asks, with a key that can only read this one repository. The plan spoke of a key that starts the release from outside; this does the same without a door.
+
+## The release that brings the team: who may do what, before and after
+
+No account is new, and each can do afterwards what it could before, but for one step towards less (R057): the first open account that could publish is the Super Admin, a second one becomes an Engineer who uploads and publishes, and no longer leaves materials out, takes off what is written twice or goes back to an earlier plan. A closed one that could publish becomes a Viewer. Whoever looks after the server takes two lists and holds one against the other. They hold names, so they stay on the server or with the owner's papers and never come into this repository.
+
+Before the merge, in the folder Nexus stands in:
+
+```
+docker compose exec -T db psql -U nexus -d nexus -c "select id, username, is_superuser, is_active, md5(password) as password from planning_user order by id"
+```
+
+When the site answers with the new version:
+
+```
+docker compose exec -T db psql -U nexus -d nexus -c "select u.id, username, case when is_superuser then 'Super Admin' when engineer then 'Engineer' else 'Viewer' end as role, is_active, md5(password) as password, string_agg(\"right\", ', ') as given from planning_user u left join team_grant g on g.user_id = u.id group by u.id order by u.id"
+```
+
+- The same lines, with the same number, name, `is_active` and password. (A password that somebody changed in between is another one.)
+- The first line with `is_superuser` and `is_active` both `t` is Super Admin now. Another such line is Engineer with `publish` under `given`. All others are Viewers.
+- Every Viewer of before has `export` under `given`, a closed one too. A Viewer without it was made by the version before during the half minute of the release: see 3 above.
+
+What is new for everybody who may sign in: Tasks, notices, one's own account and the guide. Only a Super Admin sees Accounts, Activity and Errors.
+
+**Going back a version** keeps the tasks, the rights and the photos; the version before does not show them. An Engineer reads there, as a Viewer does, also one who may publish here (`--may-publish` gives it back there, and makes a Super Admin of the account when the new version returns: take it back on the page Accounts), and everybody takes Excel files, for it knows no right to them. An account that it makes has no `export` when the new version is back: the same way as in 3 gives it.
 
 ## The gates before a merge
 
@@ -98,7 +124,7 @@ To open one: `gpg --batch --pinentry-mode loopback --passphrase-file backup.key 
 | Bring one back | `scripts/restore.sh FILE --yes`. What is there now is backed up first |
 | Plans without steps after a release | Nothing to do: the worker fills them in, the plan in use first; ten plans of the plant's size took about a minute on the machine where it was built. One that it cannot do stands in `docker compose logs worker` with the reason, and its pages say so until the next upload |
 | Go back a version | A pull request that reverts the commit on `main`. It comes like any other version. How it passes the gates, and what to do when the site is down: “The gates before a merge”. The new tables stay, and the version before runs on them |
-| An account | `account NAME --full-name "…" [--may-publish]`, a temporary password on the input; `--close` |
+| An account | `account NAME --full-name "…" [--may-publish or --super-admin]`, a temporary password on the input; `--close`. Without either a new account reads and takes no Excel files. The last Super Admin can be neither closed nor lowered, and whoever has open tasks is closed on the page alone, which asks who takes them. What is done here stands in the activity as done “at the server” |
 | “Too many tries for this name”, in a new browser, and it does not end | Somebody goes on guessing at that name. A browser that the person has signed in with before comes in all the same. For a new one: `docker compose exec app python manage.py account NAME --let-in`, and sign in at once: ten more tries by the others close it again, and then the same once more |
 
 ## Tried, and not

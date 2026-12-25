@@ -32,7 +32,20 @@ from .hands import MORE, in_turn, secs_of, sheet
 from .models import Batch, Deduction, Material, Need, Pair, Site
 from .search import wanted
 from .store import number
-from .web import UNREADABLE, Stop, active, body, call, note, readable, same_plan, same_writing, whole, with_steps
+from .web import (
+    UNREADABLE,
+    Stop,
+    active,
+    body,
+    call,
+    note,
+    readable,
+    same_plan,
+    same_writing,
+    speaks_of,
+    whole,
+    with_steps,
+)
 
 type Names = Mapping[tuple[str, str], str]  # of the materials, by code and unit
 
@@ -358,6 +371,7 @@ def _deciding(request: HttpRequest, data: Mapping[str, Any]) -> Iterator[tuple[S
             raise Stop(409, "working", WORKING)
         same_writing(request, batch.written)
         x = _one(batch, two)
+        speaks_of(request, f"{x.order.ref}, {x.reservation.ref}", ref=batch.pk)
         if (x.kept.version if x.kept else 0) != version:
             stop = Stop(409, "changed", CHANGED)
             stop.body["pair"] = detail(batch, x)
@@ -383,7 +397,8 @@ def _write(
     p.by, p.at, p.version = request.user, timezone.now(), p.version + 1
     p.save()
     x.kept = p
-    note(request.user.username, what, str(batch.pk), pair=[p.order_ref, p.reservation_ref], **(told or {}))
+    two = [p.order_ref, p.reservation_ref]
+    note(request.user.username, what, str(batch.pk), ref=batch.pk, pair=two, **(told or {}))
     return p
 
 
@@ -407,20 +422,20 @@ def _proof(data: Mapping[str, Any]) -> str:
 # ------------------------------------------------------------------ the addresses
 
 
-@call("GET")
+@call("GET", right="read")
 def listed(request: HttpRequest) -> dict[str, Any]:
     site = active(request.GET.get("revision"))
     rows = the_list(site.active)
     return {"revision": site.revision, "toLook": sum(r["look"] for r in rows), "rows": rows}
 
 
-@call("GET")
+@call("GET", right="read")
 def one(request: HttpRequest, order: int, reservation: int) -> dict[str, Any]:
     site = active(request.GET.get("revision"))
     return detail(site.active, _one(site.active, (order, reservation)))
 
 
-@call("POST", publish=True, reads=True)
+@call("POST", right="deduct", reads=True)
 def look(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     two, asked = _two(data), _asked(data)
@@ -431,7 +446,7 @@ def look(request: HttpRequest) -> dict[str, Any]:
     return what_changes(batch, x, *fitted(batch, x, asked))
 
 
-@call("POST", publish=True)
+@call("POST", right="deduct", act="taken_off")
 def approve(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     asked, proof = _asked(data), _proof(data)
@@ -450,7 +465,7 @@ def approve(request: HttpRequest) -> dict[str, Any]:
         return detail(batch, x)
 
 
-@call("POST", publish=True)
+@call("POST", right="deduct", act="two_needs")
 def both(request: HttpRequest) -> dict[str, Any]:
     """Two real needs. No figure changes: they count in full as before."""
     with _deciding(request, body(request)) as (_, batch, x):
@@ -460,7 +475,7 @@ def both(request: HttpRequest) -> dict[str, Any]:
         return detail(batch, x)
 
 
-@call("POST", publish=True)
+@call("POST", right="deduct", act="undone")
 def undo(request: HttpRequest) -> dict[str, Any]:
     """Nobody has decided any more. What was taken off counts again as soon as the plan is worked out without it: until
     then its rows stay, since the figures still are without it."""
@@ -505,7 +520,7 @@ def decided(row: Mapping[str, Any]) -> str:
     return "again" if row["again"] else "look" if row["same"] else "none"
 
 
-@call("POST", reads=True)
+@call("POST", right="export", reads=True, act="exported")
 def excel(request: HttpRequest) -> HttpResponse:
     data = body(request)
     site = active(data.get("revision", -1))

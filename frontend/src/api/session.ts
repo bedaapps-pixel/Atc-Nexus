@@ -1,15 +1,20 @@
 /** Who is signed in. */
 import { forget, get, read, send, token } from "./call";
 
+/** What a person may do: the names of `RIGHTS` in `backend/team/rights.py`. The server asks again at each address, so the pages only leave out what it would refuse. */
+export type Right = "read" | "tasks" | "export" | "reasons" | "publish" | "leave_out" | "deduct" | "tasks_all" | "restore" | "accounts" | "activity";
 export interface User {
   /** Not said by the version before, which may answer for a moment at a release. */
   id?: number;
   fullName: string;
   mustChange: boolean;
   mayPublish: boolean;
+  /** Not said by the version before. */
+  rights?: Right[];
 }
 export interface Me {
   csrf: string;
+  rights?: Right[];
   user: User | null;
 }
 let who: number | undefined;
@@ -19,8 +24,11 @@ const keep = (me: Me) => {
   who = me.user?.id;
   if (!me.user) forget();
   token(me.csrf);
-  return me.user;
+  return me.user && { ...me.user, rights: me.rights };
 };
+const FOR_ALL: Right[] = ["read", "tasks", "export"];
+/** Without `rights` the version before answered: whoever publishes may do all, and everyone takes the files. */
+export const may = (user: User, right: Right) => (user.rights ? user.rights.includes(right) : user.mayPublish || FOR_ALL.includes(right));
 export const me = async () => keep(await get<Me>("/api/me"));
 export const signIn = async (name: string, password: string) =>
   keep(await read<Me>(await send("/api/sign-in", { name, password })));

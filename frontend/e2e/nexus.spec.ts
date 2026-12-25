@@ -517,7 +517,7 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   await picture(page, "30a-phone-drop-asks-dark");
   await readable(page, "drop asks, dark");
   // A message that comes meanwhile stands over neither answer: a press on its cross would go through to the one below.
-  await page.route("**/api/revision", (r) => r.fulfill({ status: 400, json: { code: "offline", message: "" } }));
+  await page.route("**/api/revision*", (r) => r.fulfill({ status: 400, json: { code: "offline", message: "" } }));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   const message = page.locator(".hd-toast").filter({ hasText: "Nexus does not answer" });
   await expect(message).toBeVisible();
@@ -525,7 +525,7 @@ test("is whole in the dark, in what opens over a page, and at the door", async (
   expect(said.y).toBeGreaterThanOrEqual(0);
   expect(said.y + said.height).toBeLessThanOrEqual(keep.y);
   await picture(page, "30a-phone-message-over-a-question-dark");
-  await page.unroute("**/api/revision");
+  await page.unroute("**/api/revision*");
   await message.getByRole("button").last().click();
   await expect(message).toBeHidden();
   await expect(page.getByRole("alertdialog", { name: "Drop the upload?" })).toBeVisible();
