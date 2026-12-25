@@ -1,4 +1,4 @@
-/** The words of “Earlier plans” on Shortage Analysis (T140). */
+/** The words of “Earlier plans” on Shortage Analysis (T142). */
 import type { Move } from "../plans";
 import type { Tone } from "../words";
 

@@ -1,4 +1,4 @@
-"""The shortages of the plans that are kept (T140): every figure against what Shortage Analysis says of the same plan."""
+"""The shortages of the plans that are kept (T142): every figure against what Shortage Analysis says of the same plan."""
 
 from datetime import timedelta
 

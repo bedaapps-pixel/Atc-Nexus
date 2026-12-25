@@ -1,4 +1,4 @@
-/** The shortages of the plans before, of the made-up plant (T140). The one in use is what Shortage Analysis says today; the others are made from it. */
+/** The shortages of the plans before, of the made-up plant (T142). The one in use is what Shortage Analysis says today; the others are made from it. */
 import type { MaterialPlans, Plans, PlansRow } from "../api/plans";
 import { BEFORE } from "./board";
 import { CUTOFF, round, type Plant } from "./plant";

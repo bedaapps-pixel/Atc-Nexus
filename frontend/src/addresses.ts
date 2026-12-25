@@ -42,6 +42,8 @@ export interface ProcurementAt {
   part?: string;
 }
 export interface ShortagesAt {
+  /** “Earlier plans”. */
+  view?: "plans";
   months?: number;
   q?: string;
   category?: string;

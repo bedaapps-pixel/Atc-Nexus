@@ -1,4 +1,4 @@
-"""The shortages of the plans that are kept, beside each other (T140): what was missing in each, and whether it became
+"""The shortages of the plans that are kept, beside each other (T142): what was missing in each, and whether it became
 less. Every figure is the one that Shortage Analysis had in that plan. Nothing is judged here."""
 
 from __future__ import annotations

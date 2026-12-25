@@ -19,6 +19,7 @@ import { materialAnswers } from "./materials";
 import { materialFrom, plansFrom } from "./plans";
 import { LeftOut } from "./settings";
 import { CUTOFF, MATERIALS, Plant, TODAY, monthsFrom } from "./plant";
+import type { Own } from "../own";
 import { monthsAfter, rangeOf, type Months } from "../range";
 import { Team } from "./room";
 import { Stockroom } from "./stock";
@@ -52,7 +53,8 @@ export const SCENES = {
   ai_fails: "The provider does not answer",
   mine: "My upload is worked out and waits for me to publish it",
   nocopy: "The browser refuses to copy",
-  first: "The plan in use is the first one: there is none before it",
+  alone: "The plan in use is the first one: there is none before it",
+  first: "Whoever is signed in was never here: the tour begins",
 } as const;
 export type Scene = keyof typeof SCENES;
 
@@ -95,6 +97,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const today = is("old") ? addDays(CUTOFF, 9) : TODAY;
   const began = Date.now();
   const shelf = new Shelf();
+  const own: Own = is("first") ? {} : { tour: 1 };
   let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;
   let revision = 7;
@@ -122,8 +125,12 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     const refuse = (what: keyof typeof answers.refusals): [number, unknown] => [answers.refusals[what].status, answers.refusals[what].body];
     const count = Number(ask.get("months") ?? 6);
     const months: Months = ask.has("from") ? rangeOf(ask.get("from")!, count) : count;
-    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
-    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], user: signedIn ? user : null }];
+    if (path === "/api/me/own") {
+      for (const [name, value] of Object.entries(body.own as Own)) if (value === null) delete own[name]; else own[name] = value;
+      return [200, { kept: Object.keys(body.own as Own).length }];
+    }
+    if (path === "/api/me") return [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
+    if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, { csrf: "made", rights: signedIn ? rights : [], own: signedIn ? own : null, user: signedIn ? user : null }];
     if (path.startsWith("/api/ai")) {
       if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
       return is("reads") ? refuse("not_allowed") : (assistant.answer(path, body) ?? say(404, "missing", "There is no made-up answer for this."));
@@ -201,9 +208,9 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/reports") return [200, { ...answers.reports, revision }];
     const report = /^\/api\/reports\/(\w+)$/.exec(path);
     if (report) return ((r?: Packed) => (r ? [200, { ...(r.long ? part(r, ask, is("parts") ? 10 : r.long.size) : r), revision }] : say(404, "gone", "There is no such report.")))((report[1] === "hold" && (answers.holdAt as Record<string, Packed>)[ask.get("end") ?? ""]) || (answers.report as Record<string, Packed>)[report[1]!]) as [number, unknown];
-    if (path === "/api/shortages/plans") return [200, plansFrom(plant, stock, count, revision, is("first"))];
+    if (path === "/api/shortages/plans") return [200, plansFrom(plant, stock, count, revision, is("alone"))];
     if (path === "/api/shortages/plans/material") {
-      const found = materialFrom(plansFrom(plant, stock, count, revision, is("first")), stock, ask.get("code") ?? "", ask.get("uom") ?? "");
+      const found = materialFrom(plansFrom(plant, stock, count, revision, is("alone")), stock, ask.get("code") ?? "", ask.get("uom") ?? "");
       return found ? [200, found] : say(404, "unknown", "No plan that is kept asks for this material.");
     }
     if (path === "/api/overview") return [200, plant.overview(months, revision, ask.get("critical") === "all" ? Infinity : 10, stock.below(skip, months === 1 ? 3 : count))];

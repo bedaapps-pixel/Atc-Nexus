@@ -22,7 +22,7 @@ import { ShortagesOf } from "./ShortagesOf";
 /** Long enough to read the figure of one plan before the next one comes. */
 const PACE = 1600;
 
-/** The shortages of each plan that is kept, against the one before it (T140). The slider chooses the plan, and the list is that of the chosen one. */
+/** The shortages of each plan that is kept, against the one before it (T142). The slider chooses the plan, and the list is that of the chosen one. */
 export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
   const view = useView();

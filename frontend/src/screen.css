@@ -72,15 +72,15 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.nx-wall-page > main {
+.nx-wall-page > .nx-wall-body {
   display: grid;
   min-block-size: 0;
 }
-.nx-wall-page > main[data-old] {
+.nx-wall-page > .nx-wall-body[data-old] {
   opacity: 0.6;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .nx-wall-page > main > * {
+  .nx-wall-page > .nx-wall-body > * {
     animation: nx-wall-in 420ms var(--hd-ease);
   }
 }

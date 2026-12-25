@@ -1,5 +1,5 @@
 /**
- * How the shortages moved from one plan to the next (T140, R072). The quantities are those of Shortage Analysis in each
+ * How the shortages moved from one plan to the next (T142, R085). The quantities are those of Shortage Analysis in each
  * plan; here two of them are only held against each other, by code and unit.
  */
 import type { Plans, PlansRow } from "./api/plans";

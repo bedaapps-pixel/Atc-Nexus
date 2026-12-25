@@ -1,4 +1,4 @@
-/** The words of the large screen (T141). */
+/** The words of the large screen (T143). */
 export const PAGES = {
   stand: { label: "Where we stand", means: "Ready orders, what is short, what is late" },
   weeks: { label: "Week by week", means: "What is due and what can start" },
@@ -29,13 +29,10 @@ export const SCREEN = {
   one: "One page has to stay.",
   files: (day: string) => `Files of ${day}`,
   old: (days: string) => `${days} old`,
-  silent: (time: string) => `Nexus does not answer. These figures are from ${time}.`,
-  all: "all product groups",
 };
 export const SAYS = {
   due: "Due by then",
   able: "Can start by then",
-  starts: "Orders that start",
   lack: (n: string, all: boolean, one: boolean) => (all ? (one ? "without all its material" : "none has all its material") : `${n} without all their material`),
   fine: "all have their material",
   nothing: "no order starts",

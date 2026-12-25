@@ -1,0 +1,117 @@
+/* The tour of the first sign-in (Tour.tsx): the page goes dark but for one place, and beside it stands a card. */
+.nx-tour {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: var(--hd-text);
+}
+.nx-tour::backdrop {
+  background: none;
+}
+/* The light is a hole: what is dark is its shadow, and it reaches over the whole window. */
+.nx-tour-light {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  border-radius: var(--hd-radius-block);
+  box-shadow: 0 0 0 200vmax var(--hd-scrim);
+  transition: left 260ms var(--hd-ease), top 260ms var(--hd-ease), width 260ms var(--hd-ease), height 260ms var(--hd-ease);
+}
+.nx-tour-light[data-on] {
+  outline: 2px solid var(--hd-brand);
+  outline-offset: 0;
+}
+.nx-tour-card {
+  position: fixed;
+  display: grid;
+  gap: var(--hd-space-3);
+  inline-size: min(380px, 100vw - 24px);
+  padding: var(--hd-space-5);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-dialog, 16px);
+  background: var(--hd-surface);
+  box-shadow: 0 18px 50px #00000040; /* hadi-ok: a shadow over the dark page */
+  transition: left 260ms var(--hd-ease), top 260ms var(--hd-ease);
+}
+/* It is measured before it is seen, and then stands where it belongs. It has the focus from the first moment. */
+.nx-tour-card:not([data-placed]) {
+  opacity: 0;
+}
+.nx-tour-head {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+}
+.nx-tour-head > .nx-model {
+  inline-size: 44px;
+  block-size: 44px;
+}
+.nx-tour-card h2 {
+  margin: 0;
+  font-size: var(--hd-fs-heading);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.nx-tour-card p {
+  margin: 0;
+  line-height: 1.55;
+}
+.nx-tour-card p + p {
+  margin-block-start: var(--hd-space-2);
+}
+.nx-tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: var(--hd-space-2);
+}
+.nx-tour-foot > :not(.nx-tour-skip) {
+  flex: none;
+}
+.nx-tour-foot > .nx-tour-skip {
+  margin-inline-end: auto;
+}
+.nx-tour-steps {
+  display: flex;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+.nx-tour-steps i {
+  inline-size: 10px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--hd-edge);
+  opacity: 0.45;
+}
+.nx-tour-steps i[data-on] {
+  background: var(--hd-brand);
+  opacity: 1;
+}
+.nx-tour-skip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-muted);
+  font: inherit;
+  font-size: var(--hd-fs-note);
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .nx-tour-skip {
+    min-block-size: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-tour-light,
+  .nx-tour-card {
+    transition: none;
+  }
+}

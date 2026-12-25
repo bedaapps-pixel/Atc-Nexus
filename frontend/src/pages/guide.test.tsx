@@ -21,10 +21,14 @@ import { KEPT } from "../words/kept";
 import { ACCOUNT, EXPORT, PAGE, SHORT } from "../words/menu";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "../words/orders";
 import { CRITICAL, OVERDUE, WAYS, WHAT_IF } from "../words/overview";
+import { MOVE, STRIP, VIEW as SHORTAGES_OF } from "../words/plans";
+import { SCREEN } from "../words/screen";
 import { TITLE as RULES } from "../words/rules";
 import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { ROLE } from "../words";
+import { SIZE } from "../words/size";
+import { TOUR } from "../words/tour";
 
 let rights: Right[] | undefined;
 /** What the plan says of the files, in place of what the made-up server says. */
@@ -94,7 +98,8 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "when it comes", go: async () => { open("/reports/mine"); await press(like(ASK.time)); }, press: [ASK.asked] },
   { it: "the settings of the assistant", go: () => open("/settings/assistant"), press: [ASK.save], stands: [ASK.month, ASK.day, ASK.who] },
   { it: "Overview", go: () => open("/overview"), stands: [STATE.ready.label, WAYS.answers, WAYS.weeks, WHAT_IF.label, CRITICAL.label, OVERDUE.label] },
-  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me] },
+  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu, SIZE.title] },
+  { it: "the tour", go: async () => { open("/overview"); await press(/^Account of/); await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu })); }, stands: [TOUR.skip] },
   {
     it: "the panel of an order that waits",
     go: () => open(to.order(ORDERS.find((r) => r.status === "short")!.ref)),
@@ -109,6 +114,9 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     },
     press: [ASK_WHY.other, SAY_WHY("…")],
   },
+  { it: "the earlier plans", go: () => open(to.shortages({ view: "plans" })), press: [SHORTAGES_OF.plans, STRIP.play, MOVE.solved.label] },
+  { it: "the large screen", go: () => open(to.overview()), press: [SCREEN.button] },
+  { it: "its settings", go: () => open(to.screen()), press: [SCREEN.setUp] },
   { it: "Procurement", go: () => open("/procurement"), press: [VIEWS[0].label, ACTIONS.late.label, ACTIONS.purchase.label, COPY.open, COPY.request, UNASSIGNED.label], stands: [ACTIONS.verify.label] },
   { it: "the panel of a supplier", go: async () => { open("/procurement"); await userEvent.click((await screen.findAllByRole("button", { name: like(COPY.open) }))[0]!); }, press: [COPY.message] },
   { it: "Settings", go: () => open("/settings", "excluded"), press: [LIST.title, LIST.add, BACK.button, RULES, ACTIVITY.title, FAULTS.title] },

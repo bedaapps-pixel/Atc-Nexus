@@ -1,4 +1,4 @@
-import { Badge, Button, daysBetween, HadiProvider, IconButton, Link, Loading, Segmented, useHadi, useStored } from "hadi-ui";
+import { Badge, Button, daysBetween, HadiProvider, IconButton, Link, Loading, Segmented, useHadi } from "hadi-ui";
 import { ChevronLeft, ChevronRight, Maximize2, Pause, Play, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -13,7 +13,7 @@ import { Mark } from "../Mark";
 import { monthsOf, type PageProps } from "../parts";
 import { moveOf, stepsOf } from "../plans";
 import { ticksOf } from "../Plot";
-import { fillScreen } from "../screen";
+import { fillScreen, keepHere, keptHere } from "../screen";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
 import { ACTIONS, FIRST, TO_DO } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
@@ -38,9 +38,13 @@ const [WIDE, HIGH] = [1920, 1080];
 const REST = 3500;
 const ids = Object.keys(PAGES) as PageId[];
 
-/** The first page for a television or a meeting (T141): the same figures, a few on each page, and the pages turn by themselves. */
+/** The first page for a television or a meeting (T143): the same figures, a few on each page, and the pages turn by themselves. */
 export function ScreenView(props: PageProps) {
-  const [kept, keep] = useStored<Partial<Chosen>>("nexus.screen", {});
+  const [kept, setKept] = useState<Partial<Chosen>>(keptHere);
+  const keep = (next: Chosen) => {
+    setKept(next);
+    keepHere(next);
+  };
   // What was kept by another version, or by hand, may not fit any more.
   const now: Chosen = { off: ids.filter((p) => Array.isArray(kept.off) && kept.off.includes(p)), every: EVERY.includes(kept.every!) ? kept.every! : FIRST_TIME.every, theme: kept.theme === "light" ? "light" : "dark" };
   if (now.off.length === ids.length) now.off = [];
@@ -144,7 +148,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
             <Button icon={<X />} title={SCREEN.leaves} onClick={() => leave()}>{SCREEN.leave}</Button>
           </div>
         </header>
-        <main key={`${page} ${turn.n}`} data-old={reads.old || undefined}>{drawn[page] || (reads.error && !reads.busy ? <p className="nx-wall-none">{SAYS.failed}</p> : <Loading rows={8} />)}</main>
+        <div className="nx-wall-body" key={`${page} ${turn.n}`} data-old={reads.old || undefined}>{drawn[page] || (reads.error && !reads.busy ? <p className="nx-wall-none">{SAYS.failed}</p> : <Loading rows={8} />)}</div>
         <footer>
           <ol style={{ "--every": `${now.every}s` } as CSSProperties} data-stands={stands || setsUp || undefined}>
             {pages.map((p) => (
