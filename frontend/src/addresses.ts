@@ -165,6 +165,8 @@ const BEHIND: Record<string, Switch> = { "/overview": "overview", "/plan": "plan
 export const MOVED: Record<string, string> = { "/today": "/overview", "/buying": "/procurement" };
 /** Each report has an address of its own under that of their list. */
 export const pageOf = (pathname: string) => (pathname.startsWith("/procurement/reply/") ? "/procurement/reply" : pathname.startsWith("/reports/") && pathname !== "/reports/mine" ? "/reports/" : pathname);
+/** The page that a visitor of an address sees. */
+export const pageAt = (pathname: string) => (pathname === "/" ? "/overview" : (MOVED[pathname] ?? pageOf(pathname)));
 /** Whether the page of an address is released. A link to one that is not is not shown. */
 export function isOpen(href: string): boolean {
   const what = BEHIND[pageOf(href.split("?")[0]!)];

@@ -33,6 +33,7 @@ SIGNED_IN, PUBLISHES = "signed in", "may publish"  # the only two there were bef
 # stands in docs/tasks/T117, line by line.
 ADDRESSES = {
     ("GET", "/api/me"): (OPEN, OPEN),
+    ("GET", "/api/start"): (OPEN, OPEN),
     ("POST", "/api/sign-in"): (OPEN, OPEN),
     ("POST", "/api/sign-out"): (OPEN, OPEN),
     ("POST", "/api/password"): (SIGNED_IN, "read"),

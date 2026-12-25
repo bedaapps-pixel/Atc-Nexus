@@ -4,12 +4,13 @@ import { SignInPage } from "hadi-ui/templates";
 import { Component, lazy, Suspense, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { isOpen, MOVED, to } from "./addresses";
+import { ahead, useAhead } from "./ahead";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
 import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
+import { readPlans, whoIsThere } from "./api/start";
 import type { Glance } from "./api/tasks";
-import { forgetViews } from "./api/views";
 import { Entrance } from "./Entrance";
 import { dropStays, FindsAgain, forgetPlaces, TakesFiles, useAct, useBack, useLoad, useStay, useStays, useWhileSeen, Wider, Written, type Begins } from "./hooks";
 import { PAGES as KEPT, REPORT_PAGE } from "./kept";
@@ -149,7 +150,7 @@ function Door({ theme, onTheme, own, size, onSize, onPerson }: DoorProps) {
   };
   const [why, setWhy] = useState("");
   const { busy, fault, act } = useAct();
-  const ask = useEffectEvent(() => void act(me, setUser));
+  const ask = useEffectEvent(() => void act(() => whoIsThere((plans) => void ahead(location.href, plans)), setUser));
   useEffect(() => ask(), []);
   useEffect(() => { if (user === null) dropStays(); }, [user]);
 
@@ -229,7 +230,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
-  useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
+  useEffect(() => forgetPlaces, []);
   useStays();
   useBack();
   useLayoutEffect(() => leaveFull, [pathname]);
@@ -248,8 +249,9 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const whoIsIt = (e: ApiError) => {
     if (["sign_in", "new_password", "not_allowed"].includes(e.code)) askWho();
   };
-  const plan = useLoad("data", () => get<Data>("/api/data"), whoIsIt);
+  const plan = useLoad("data", readPlans, whoIsIt);
   const { again } = plan;
+  useAhead(plan.data, pages.map((p) => p.href));
   /** What every page does with an answer that says: not you, or not this plan any more. */
   const stop = (e: ApiError) => (e.code === "stale" ? again() : whoIsIt(e));
   /** Asked for from the menu. The first time it comes by itself, on the page that everybody lands on. */

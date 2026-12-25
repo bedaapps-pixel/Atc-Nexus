@@ -11,7 +11,7 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from planning import board, store
+from planning import board, once, store
 from planning.models import Batch, Order, Receipt, Site
 from planning.web import note
 from tests.make import day, line, order, receipt, stock
@@ -254,6 +254,7 @@ def test_t129_who_may_ask_and_what_is_refused(c):
     assert {code(p) for p in wrong} == {(400, "bad_request")}
     assert code("board?revision=9") == (409, "stale")
     Order.objects.filter(batch=batch).update(step="")
+    once.forget()  # the rows of a plan never change without another writing
     assert {code(p) for p in pages} == {(409, "steps_pending")}
 
 

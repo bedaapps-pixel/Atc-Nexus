@@ -10,6 +10,7 @@ const waits = (page: Page) =>
     w.dropped = false;
     const played = async (url: RequestInfo | URL, init?: RequestInit) => {
       if (/^\/api\/uploads\/9\/withdraw/.test(String(url))) return (w.dropped = true), new Response("{}");
+      if (url === "/api/start") return new Response("{}", { status: 404 }); // then the plans are asked for by themselves, below
       const answer = await made(url, init);
       if (!/^\/api\/data/.test(String(url)) || w.dropped) return answer;
       const said = (await answer.json()) as { published: { summary: { conditions: object; findings: object } }[]; upload: unknown };

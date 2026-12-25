@@ -19,6 +19,7 @@ const serve = (...scenes: Scene[]) => {
   const answer = pretend(...scenes);
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (refuses && String(url).endsWith(refuses)) return new Response(JSON.stringify({ code: "not_allowed", message: "Your account cannot take Excel files." }), { status: 403 });
+    if (url === "/api/start") return new Response("Not found", { status: 404 }); // each part is changed below
     const said = await answer(url, init);
     if (url === "/api/data" && older) {
       const data = (await said.json()) as Data;

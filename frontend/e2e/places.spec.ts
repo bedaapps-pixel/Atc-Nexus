@@ -7,15 +7,17 @@ import { cut, inside, PHONE, test, wider } from "./made";
 
 const PAGES = ["/overview", "/overview?from=2027-01&months=11", "/materials", "/plan", "/plan?open=OM-0001|L", "/orders", "/orders?view=ready", "/shortages", "/procurement", "/procurement?view=likely", "/reports/hold", "/reports/requirements", "/data/twice", "/settings"];
 const FULL = "/orders?view=all&start=soon&group=-&odoo=confirmed&alone=1&unconfirmed=1&from=2027-01&months=11&material=RM-0001-WITH-A-LONG-CODE&held=late";
-/** Puts something else in the place of an answer. */
+/** Puts something else in the place of an answer. What is said of the plans comes with the beginning too (`/api/start`). */
 const says = (page: Page, of: string, change: string) =>
   page.addInitScript(([path, body]) => {
     let made = window.fetch;
     const other = async (url: RequestInfo | URL, init?: RequestInit) => {
       const answer = await made(url, init);
-      if (!answer.ok || String(url).split("?")[0] !== path) return answer;
+      const [at] = String(url).split("?");
+      const begins = path === "/api/data" && at === "/api/start";
+      if (!answer.ok || (at !== path && !begins)) return answer;
       const said = await answer.json();
-      new Function("said", body!)(said);
+      new Function("said", body!)(begins ? said.data : said);
       return new Response(JSON.stringify(said), { status: answer.status });
     };
     Object.defineProperty(window, "fetch", { get: () => other, set: (f: typeof fetch) => (made = f) });

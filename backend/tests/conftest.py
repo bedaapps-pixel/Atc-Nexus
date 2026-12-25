@@ -8,6 +8,7 @@ import pytest
 from django.db import connection
 from django.utils import timezone
 
+from planning import once
 from team import tasks, turns
 
 RIYADH = ZoneInfo("Asia/Riyadh")
@@ -43,3 +44,9 @@ def clock(monkeypatch):
     for module in (tasks, turns):
         monkeypatch.setattr(module, "timezone", c)
     return c
+
+
+@pytest.fixture(autouse=True)
+def nothing_kept():
+    """Each test has a database of its own, and what the lists said is kept beside it (planning/once.py)."""
+    once.forget()
