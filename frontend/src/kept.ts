@@ -9,9 +9,9 @@ import { asked, countOf, isRange, monthsAfter, REACH } from "./range";
  * says its own filters (`REPORT_NAMES` and those of the server).
  */
 export const PAGES: Record<string, readonly string[]> = {
-  materials: ["view", "q", "category", "do", "by", "from", "months"],
+  materials: ["view", "q", "category", "do", "by", "from", "months", "show"],
   plan: ["q", "months"],
-  orders: ["view", "q", "start", "held", "kind", "group", "odoo", "material", "alone", "unconfirmed", "months"],
+  orders: ["view", "q", "start", "held", "kind", "group", "odoo", "material", "alone", "unconfirmed", "months", "show"],
   shortages: ["q", "category", "group", "sec", "action", "months"],
   procurement: ["view", "q", "action", "origin", "country", "supplier", "material", "months"],
 };

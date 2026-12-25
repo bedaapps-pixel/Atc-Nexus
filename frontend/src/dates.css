@@ -1,0 +1,581 @@
+/* Rows over dates (DateRows.tsx): the names and the dates stay, the rows move under them. */
+.nx-shapes {
+  display: inline-flex;
+}
+/* On a small screen it stands beside the button of the filters, under the views. */
+@media (max-width: 900px) {
+  .hd-pagebar-views > .nx-shapes {
+    order: 2;
+  }
+}
+.hd-scroll.nx-dates {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  border-block-start: 1px solid var(--hd-border);
+  /* What the keys reach stands clear of the names, of the dates and of what stays at the far edge. */
+  scroll-padding: 60px calc(var(--none) + 8px) 8px calc(var(--names) + 8px);
+}
+.nx-dates-row {
+  display: flex;
+  inline-size: 100%;
+  min-inline-size: calc(var(--names) + var(--before) + var(--least) + var(--after) + var(--none));
+}
+.nx-dates-name,
+.nx-dates-none {
+  position: sticky;
+  z-index: 3;
+  flex: none;
+  box-sizing: border-box;
+  background: var(--hd-surface);
+}
+.nx-dates-name {
+  inset-inline-start: 0;
+  inline-size: var(--names);
+  border-inline-end: 1px solid var(--hd-border);
+}
+.nx-dates-none {
+  inset-inline-end: 0;
+  inline-size: var(--none);
+  border-inline-start: 1px solid var(--hd-border);
+}
+.nx-dates-side {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--before);
+  background: var(--hd-quiet);
+}
+.nx-dates-axis + .nx-dates-side {
+  inline-size: var(--after);
+}
+.nx-dates-axis {
+  position: relative;
+  flex: 1 0 var(--least);
+  min-inline-size: 0;
+}
+
+/* ---------- The dates on top ---------- */
+.nx-dates-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  background: var(--hd-surface);
+  color: var(--hd-muted);
+  font-size: 12px;
+}
+.nx-dates-head > .nx-dates-row {
+  align-items: stretch;
+  min-block-size: 54px;
+  border-block-end: 1px solid var(--hd-edge);
+}
+.nx-dates-head :is(.nx-dates-name, .nx-dates-side, .nx-dates-none) {
+  display: flex;
+  align-items: end;
+  padding: 0 8px 6px;
+  font-weight: 600;
+}
+.nx-dates-head .nx-dates-name {
+  padding-inline-start: var(--hd-gutter);
+}
+.nx-dates-month,
+.nx-dates-cut {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: clip;
+  white-space: nowrap;
+}
+.nx-dates-month {
+  inset-block: 0;
+  padding: 6px 0 0 6px;
+  border-inline-start: 1px solid var(--hd-edge);
+  overflow: visible;
+}
+/* The name of a month stays in sight for as long as something of it does. */
+.nx-dates-month > b {
+  position: sticky;
+  inset-inline-start: calc(var(--names) + 8px);
+  color: var(--hd-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+/* Where months stand close the year has no room: the first one and the panel say it. */
+.nx-dates-month[data-close] small {
+  display: none;
+}
+.nx-dates-month small {
+  font-size: inherit;
+}
+.nx-dates-cut {
+  inset-block: 26px 0;
+  padding: 2px 0 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- A row ---------- */
+.nx-dates-body {
+  position: relative;
+}
+.nx-dates-body > .nx-dates-row {
+  position: absolute;
+  inset-inline-start: 0;
+  block-size: var(--high);
+}
+.nx-dates-body > .nx-dates-row:not(.nx-dates-lines) {
+  border-block-end: 1px solid var(--hd-border);
+  cursor: pointer;
+}
+.nx-dates-body > .nx-dates-row:hover > :is(.nx-dates-name, .nx-dates-none) {
+  background: color-mix(in srgb, var(--hd-text) 4%, var(--hd-surface));
+}
+.nx-dates-body > .nx-dates-row[aria-selected="true"] > :is(.nx-dates-name, .nx-dates-none) {
+  background: var(--hd-brand-tint);
+}
+.nx-dates-body > .nx-dates-row:is(:hover, [aria-selected="true"]) > .nx-dates-axis {
+  background: color-mix(in srgb, var(--hd-text) 3%, transparent);
+}
+.nx-dates .nx-dates-name > button {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  padding: 0 8px 0 var(--hd-gutter);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.nx-dates-name small {
+  color: var(--hd-muted);
+  font-size: 12px;
+}
+.nx-dates :is(button, [data-stop]):focus-visible {
+  outline: 2px solid var(--hd-action);
+  outline-offset: -2px;
+}
+/* The lines of the months run through all rows. */
+.nx-dates-lines {
+  inset-block: 0;
+  block-size: auto !important;
+  pointer-events: none;
+}
+.nx-dates-lines > .nx-dates-axis {
+  margin-inline: calc(var(--names) + var(--before)) calc(var(--after) + var(--none));
+}
+.nx-dates-lines i {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 1px;
+  background: color-mix(in srgb, var(--hd-border) 55%, transparent);
+}
+.nx-dates-lines i[data-month] {
+  background: var(--hd-border);
+}
+.nx-dates .nx-dates-now {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 0;
+  border-inline-start: 2px dotted var(--hd-brand);
+  background: none;
+}
+.nx-dates-head .nx-dates-now {
+  inset-block: auto 0;
+  block-size: 10px;
+}
+
+/* ---------- The strip of an order ---------- */
+.nx-runs {
+  position: absolute;
+  inset-block-start: calc(50% - 1px);
+  block-size: 2px;
+  background: var(--hd-edge);
+}
+.nx-strip {
+  --fill: var(--hd-success-fill);
+  position: absolute;
+  inset-block-start: calc(50% - 8px);
+  box-sizing: border-box;
+  block-size: 16px;
+  min-inline-size: 4px;
+  border: 1px solid var(--fill);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fill) 32%, var(--hd-surface));
+}
+[data-tone="ahead"].nx-strip {
+  --fill: var(--hd-info-fill);
+}
+[data-tone="unsure"].nx-strip {
+  --fill: var(--hd-warning-fill);
+}
+[data-tone="less"].nx-strip {
+  --fill: var(--hd-danger-fill);
+}
+[data-tone="check"].nx-strip {
+  --fill: var(--hd-unknown-fill);
+}
+/* Nobody knows where it ends: so it fades, and has no far edge. */
+.nx-strip[data-open],
+.nx-sign[data-mark-of="open"] {
+  max-inline-size: 150px;
+  border-inline-end: 0;
+  background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--fill) 55%, var(--hd-surface)) 0 3px, color-mix(in srgb, var(--fill) 14%, var(--hd-surface)) 3px 8px);
+  mask-image: linear-gradient(to right, black 30%, transparent);
+}
+.nx-strip > b {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% + 12px);
+  translate: 0 -50%;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nx-strip[data-near] > b {
+  inset-inline: auto 14px;
+  padding-inline: 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fill) 32%, var(--hd-surface));
+}
+.nx-dates-note {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 10px;
+  translate: 0 -50%;
+  color: var(--hd-muted);
+  font-size: 12px;
+}
+.nx-begin {
+  display: inline-block;
+  flex: none;
+  box-sizing: content-box;
+  inline-size: 9px;
+  block-size: 9px;
+  border: 2px solid var(--hd-surface);
+  background: var(--hd-text);
+  rotate: 45deg;
+}
+.nx-dates-axis > .nx-begin {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(50% - 6.5px);
+  margin-inline-start: -6.5px;
+}
+.nx-dates .nx-comes {
+  --fill: var(--hd-info-fill);
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  margin-inline-start: -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.nx-dates .nx-comes[data-late] {
+  --fill: var(--hd-warning-fill);
+}
+.nx-comes::before {
+  content: "";
+  grid-area: 1 / 1;
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 50%;
+  background: var(--fill);
+  box-shadow: 0 0 0 2px var(--hd-surface);
+}
+.nx-comes:has(> span)::before {
+  inline-size: 17px;
+  block-size: 17px;
+  background: color-mix(in srgb, var(--fill) 80%, black);
+}
+.nx-comes > span {
+  grid-area: 1 / 1;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.nx-dates-body .nx-dates-none {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 8px;
+  overflow: clip;
+}
+.nx-dates .nx-undated,
+.nx-dates .nx-far {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--hd-radius-badge);
+  background: color-mix(in srgb, var(--fill) 16%, var(--hd-surface));
+  color: var(--hd-text);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nx-undated::before {
+  content: "";
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 2px;
+  background: var(--fill);
+}
+.nx-dates-body .nx-dates-side {
+  display: flex;
+  align-items: center;
+}
+.nx-dates .nx-far {
+  gap: 5px;
+  inline-size: 100%;
+  block-size: 100%;
+  background: none;
+}
+.nx-far-dot,
+.nx-far-end {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: var(--hd-info-fill);
+}
+.nx-far-end {
+  border-radius: 2px;
+  background: var(--hd-warning-fill);
+}
+
+/* ---------- A square of the map ---------- */
+.nx-square {
+  position: absolute;
+  inset-block: 0;
+  box-sizing: border-box;
+  padding: 1px;
+}
+.nx-square[data-month] {
+  border-inline-start: 1px solid var(--hd-edge);
+}
+.nx-dates .nx-square > button {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--square, none);
+  color: var(--on, var(--hd-text));
+  font: inherit;
+  font-size: 13px;
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+[data-level="enough"] {
+  --square: color-mix(in srgb, var(--hd-success-fill) 13%, var(--hd-surface));
+}
+[data-level="hangs"] {
+  --square: color-mix(in srgb, var(--hd-warning-fill) 34%, var(--hd-surface));
+}
+[data-level="less1"] {
+  --square: color-mix(in srgb, var(--hd-danger-fill) 26%, var(--hd-surface));
+}
+[data-level="less2"] {
+  --square: color-mix(in srgb, var(--hd-danger-fill) 54%, var(--hd-surface));
+}
+[data-level="less3"] {
+  --square: color-mix(in srgb, var(--hd-danger-fill) 88%, black);
+  --on: white;
+}
+/* Enough at the end, and a red corner for the day before it. */
+[data-level="dip"] {
+  --square: linear-gradient(225deg, var(--hd-danger-fill) 9px, color-mix(in srgb, var(--hd-success-fill) 13%, var(--hd-surface)) 9.5px);
+}
+[data-level="unknown"] {
+  --square: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--hd-unknown-fill) 42%, var(--hd-surface)) 0 2px, color-mix(in srgb, var(--hd-unknown-fill) 10%, var(--hd-surface)) 2px 7px);
+}
+[data-level="out"] {
+  --square: var(--hd-quiet);
+  --on: var(--hd-muted);
+}
+.nx-square button > i,
+.hd-root .nx-sign[data-level="comes"] {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--hd-info-fill);
+}
+.nx-square button > i {
+  position: absolute;
+  inset: auto auto 4px 5px;
+  box-shadow: 0 0 0 1.5px var(--hd-surface);
+}
+.hd-root .nx-sign[data-level]:not([data-level="comes"]) {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 3px;
+  background: var(--square);
+}
+/* How many are short in each period, as a small bar with its number. */
+.nx-dates-head:has(.nx-dates-short) > .nx-dates-row {
+  min-block-size: 84px;
+}
+.nx-dates-short {
+  position: absolute;
+  inset: 18px 0 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+}
+.nx-dates-short > i {
+  order: 1;
+  inline-size: min(60%, 30px);
+  border-radius: 2px 2px 0 0;
+  background: var(--hd-danger-fill);
+}
+.nx-dates-short > b {
+  color: var(--hd-text);
+  line-height: 1.25;
+}
+.nx-tip-figure {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+/* ---------- What is said of a mark ---------- */
+.hd-tip.nx-dates-tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  display: grid;
+  gap: 4px;
+  inline-size: max-content;
+  max-inline-size: min(400px, calc(100vw - 16px));
+  pointer-events: none;
+}
+.nx-tip-line {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.nx-tip-line small {
+  display: block;
+  opacity: 0.8;
+}
+
+/* ---------- Around it ---------- */
+.nx-dated > .nx-where {
+  padding: 2px var(--hd-gutter);
+}
+.hd-table-foot.nx-dates-foot {
+  display: grid;
+  gap: 2px;
+  padding-block: 6px;
+}
+.nx-dates-foot > p {
+  margin: 0;
+}
+.hd-legend.nx-dates-legend {
+  gap: 2px 14px;
+  margin: 0;
+  color: var(--hd-text);
+  font-size: var(--hd-fs-note);
+}
+.nx-dates-legend > li {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.hd-root .nx-dates-legend .nx-sign {
+  inline-size: 10px;
+  block-size: 10px;
+  margin-inline-end: 6px;
+}
+.hd-root .nx-sign[data-mark-of="start"] {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 0;
+  background: var(--hd-text);
+  rotate: 45deg;
+}
+.hd-root .nx-sign:is([data-mark-of="bar"], [data-mark-of="open"]) {
+  inline-size: 22px;
+  border: 1px solid var(--fill);
+  border-radius: 3px;
+}
+.hd-root .nx-sign[data-mark-of="bar"] {
+  background: color-mix(in srgb, var(--fill) 32%, var(--hd-surface));
+}
+.hd-root .nx-sign[data-mark-of="open"] {
+  border-inline-end: 0;
+}
+.hd-root .nx-sign[data-mark-of="now"] {
+  inline-size: 0;
+  block-size: 14px;
+  border-inline-start: 2px dotted var(--hd-brand);
+  border-radius: 0;
+  background: none;
+}
+.nx-dates-fault {
+  margin: 0;
+  padding: 4px var(--hd-gutter);
+}
+@media (max-width: 640px) {
+  .hd-table-foot.nx-dates-foot > p {
+    display: none;
+  }
+  .nx-dates-state,
+  .nx-undated > span {
+    display: none;
+  }
+  .nx-dates .nx-dates-name > button,
+  .nx-dates-head .nx-dates-name {
+    padding-inline: 10px 4px;
+  }
+  .nx-dates-body .nx-dates-none {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  .nx-dates .nx-undated {
+    block-size: 20px;
+  }
+}
+@media print {
+  .hd-scroll.nx-dates {
+    overflow: visible;
+  }
+  .nx-dates-body > .nx-dates-row:not(.nx-dates-lines) {
+    position: relative;
+    inset-block-start: auto !important;
+    break-inside: avoid;
+  }
+  .nx-dates * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .nx-dates-tip {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  :is(.nx-strip, .nx-comes::before, .nx-begin, .nx-sign, .nx-undated::before, .nx-runs) {
+    forced-color-adjust: none;
+  }
+}

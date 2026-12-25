@@ -5,6 +5,7 @@
  * answers.test.ts holds it against the real answers in answers.ts.
  */
 import { addDays, daysBetween } from "hadi-ui";
+import type { Mark } from "../api/arrivals";
 import type { Action, ActionRow, Buying, BuyDetail, Call, Counted, Delivery, Origin, SupplierDetail, Waiting } from "../api/buying";
 import type { Check, Fault, Held, Kind, Note, OrderDetail, OrderHead, OrderLine, OrderRow, Orders, State, Todo, Written } from "../api/orders";
 import type { Critical, LateSupplier, Overview, Readiness } from "../api/overview";
@@ -339,6 +340,23 @@ export class Plant {
     for (const r of rows) states[r.status]++;
     const left = this.in(months).filter((o) => o.row.why === "no_start" && !o.row.start && !rows.some((r) => r.n === o.row.n));
     return { revision, months: monthsFrom(months), states, unconfirmed: rows.filter((r) => r.unconfirmed).length, notSearched: code ? left.length : 0, rows };
+  }
+
+  /** What each of these orders waits for with its first usable day, and what stock does not cover and comes in time. */
+  arrivals(orders: number[]): { n: number; marks: Mark[] }[] {
+    return orders.flatMap((n) => {
+      const o = this.orders.find((x) => x.row.n === n);
+      if (!o) return [];
+      const waits = o.waits.map((w): Mark => ({
+        kind: w.kind, code: w.material?.code ?? "", name: w.material?.name ?? "", uom: w.material?.uom ?? "", qty: w.kind === "check" || w.kind === "start" ? null : w.qty,
+        day: w.delivery && !lateBy(w.delivery) ? usableOn(w.delivery.due) : null, due: w.delivery?.due ?? null, supplier: w.delivery ? SUPPLIERS[w.delivery.material.supplier]!.name : "",
+      }));
+      const comes = this.lines(o).filter((l) => l.dated && !l.holds && l.last).map((l): Mark => {
+        const { supplier } = MATERIALS.find((m) => m.code === l.code)!;
+        return { kind: "comes", code: l.code, name: l.name, uom: l.uom, qty: l.dated, day: l.last, due: addDays(l.last!, -1), supplier: SUPPLIERS[supplier]!.name };
+      });
+      return [{ n, marks: [...waits, ...comes].sort((a, b) => (a.day ?? "9999").localeCompare(b.day ?? "9999")) }];
+    });
   }
 
   /** What is to be put right, in the words of the server. */

@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import type { Axis, Cell } from "./dates";
 import { useFullList } from "./full";
 import { useRoom, useStep, type Answered } from "./hooks";
+import { useTurns, Where, type Nearer } from "./nearer";
 import { Waits } from "./parts";
 import { SHAPES, SHOW_AS, type Shape } from "./words/dates";
 import "./dates.css";
@@ -44,6 +45,8 @@ export interface DateRowsProps<R> {
   rows: R[];
   rowKey: (r: R) => string;
   axis: Axis;
+  /** Into the time and out again: the wheel over the dates on top, elsewhere with Ctrl, two fingers, + and −. */
+  near?: Nearer;
   /** What one cut needs at least, in px. With more room they fill the width. */
   least: number;
   sides: Sides;
@@ -60,7 +63,7 @@ export interface DateRowsProps<R> {
   /** What is said of a mark, `data-mark`, or of the row where nothing is marked. */
   tell: (r: R, mark: string) => ReactNode;
   onOpen: (r: R, mark: string) => void;
-  openKey?: string;
+  openKey?: string | null;
   leads?: (r: R) => string | undefined;
   /** Which rows are in sight, from the first to the one after the last. */
   onSeen?: (from: number, to: number) => void;
@@ -69,9 +72,9 @@ export interface DateRowsProps<R> {
 const MORE = 6;
 const HEAD = 54;
 
-export function DateRows<R>({ label, rows, rowKey, axis, least, sides, heads, under, named, high, now, draw, tell, onOpen, openKey, leads, onSeen }: DateRowsProps<R>) {
+export function DateRows<R>({ label, rows, rowKey, axis, near, least, sides, heads, under, named, high, now, draw, tell, onOpen, openKey, leads, onSeen }: DateRowsProps<R>) {
   const box = useRef<HTMLDivElement>(null);
-  const { h: room } = useRoom(box, { w: 900, h: 600 });
+  const { w: wide, h: room } = useRoom(box, { w: 900, h: 600 });
   /** Back finds it where it was left. */
   const [at, setAt] = useStep(`dates ${label}`, () => ({ top: 0, left: 0 }));
   /** The row that Tab comes to; the arrows go from there. */
@@ -140,12 +143,27 @@ export function DateRows<R>({ label, rows, rowKey, axis, least, sides, heads, un
     there[Math.min(place, there.length - 1)]?.focus();
   };
 
+  /** The month under a place of the window; for the keyboard and the button, that of the mark with the focus, else the first in sight. */
+  const monthAt = (x: number | null): string => {
+    const dates = box.current!.querySelector(".nx-dates-head .nx-dates-axis")!.getBoundingClientRect();
+    const mark = document.activeElement?.closest<HTMLElement>(".nx-dates-axis [data-mark]");
+    const at = x ?? (mark ? mark.getBoundingClientRect().left + 6 : null);
+    const share = at === null ? (now ?? 0) : (at - dates.left) / dates.width;
+    return (axis.months.findLast((m) => m.at <= share) ?? axis.months[0]!).key;
+  };
+  useTurns(box, near, monthAt, { wheelOver: ".nx-dates-head" });
+
+  const beside = sides.names + (sides.before ?? 0) + (sides.after ?? 0) + (sides.none ?? 0);
+  const track = Math.max(wide - beside, least * axis.cuts.length);
+  const closeBy = (cells: Cell[], needs: number) => track * Math.min(...cells.map((c) => c.size)) < needs;
+  const [close, tight] = [closeBy(axis.months, 76), closeBy(axis.cuts, 43)];
   const size = { "--names": `${sides.names}px`, "--before": `${sides.before ?? 0}px`, "--after": `${sides.after ?? 0}px`, "--none": `${sides.none ?? 0}px`, "--least": `${least * axis.cuts.length}px`, "--high": `${high}px` } as CSSProperties;
   const said = tip && rows[tip.row] !== undefined ? tell(rows[tip.row]!, tip.mark) : null;
   return (
     <>
+      {near && <Where near={near} month={() => monthAt(null)} />}
       <div
-        ref={box} className="hd-scroll nx-dates" role="grid" aria-label={label} aria-rowcount={rows.length + 1} style={size}
+        ref={box} data-time={near ? "" : undefined} className="hd-scroll nx-dates" role="grid" aria-label={label} aria-rowcount={rows.length + 1} style={size}
         onScroll={(e) => { setAt({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft }); setTip(null); }}
         onPointerOver={(e) => { if (e.pointerType === "mouse") point(e); }} onPointerLeave={() => setTip(null)}
         onFocus={(e) => { if (e.target.matches(":focus-visible")) point(e); }} onBlur={() => setTip(null)}
@@ -156,8 +174,8 @@ export function DateRows<R>({ label, rows, rowKey, axis, least, sides, heads, un
             <div role="columnheader" className="nx-dates-name">{heads.names}</div>
             {!!sides.before && <div role="columnheader" className="nx-dates-side">{heads.before}</div>}
             <div className="nx-dates-axis" {...(named ? { role: "presentation" } : { role: "columnheader", "aria-label": `${axis.months[0]!.label} to ${axis.months.at(-1)!.label}` })}>
-              {axis.months.map((m) => <span key={m.key} className="nx-dates-month" style={over(m)} aria-hidden><b>{m.label}</b></span>)}
-              {axis.cuts.map((c, i) => <span key={c.key} className="nx-dates-cut" style={over(c)} {...(named ? { role: "columnheader", "aria-label": named(i) } : { "aria-hidden": true })}>{axis.cuts.length > axis.months.length && <span>{c.label}</span>}{under?.(i)}</span>)}
+              {axis.months.map((m) => <span key={m.key} className="nx-dates-month" data-close={close || undefined} style={over(m)} aria-hidden><b>{m.label}{m.year && <small> {m.year}</small>}</b></span>)}
+              {axis.cuts.map((c, i) => <span key={c.key} className="nx-dates-cut" style={over(c)} {...(named ? { role: "columnheader", "aria-label": named(i) } : { "aria-hidden": true })}>{axis.cuts.length > axis.months.length && <span>{tight ? c.short : c.label}</span>}{under?.(i)}</span>)}
               {now !== undefined && <i className="nx-dates-now" style={{ insetInlineStart: share(now) }} aria-hidden />}
             </div>
             {!!sides.after && <div role="columnheader" className="nx-dates-side">{heads.after}</div>}
@@ -178,7 +196,7 @@ export function DateRows<R>({ label, rows, rowKey, axis, least, sides, heads, un
     </>
   );
 }
-const share = (of: number) => `${(of * 100).toFixed(3)}%`;
+export const share = (of: number) => `${(of * 100).toFixed(3)}%`;
 export const over = ({ at, size }: Pick<Cell, "at" | "size">): CSSProperties => ({ insetInlineStart: share(at), inlineSize: share(size) });
 
 interface RowProps {
@@ -262,7 +280,7 @@ export function DateFrame({ answer, failed, instead, empty, mayPublish, toolbar,
     <div className="nx-list nx-dated" aria-busy={reading || undefined}>
       {(toolbar || full) && <div className="hd-toolbar">{toolbar}{full}</div>}
       {other ? <div className="nx-scroll">{other}</div> : children}
-      {!other && <div className="hd-table-foot"><span>{note}</span>{legend}</div>}
+      {!other && <div className="hd-table-foot nx-dates-foot">{legend}<p>{note}</p></div>}
     </div>
   );
 }

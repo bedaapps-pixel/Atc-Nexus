@@ -1,10 +1,11 @@
 import { Button, Empty, Facts, SearchInput, SidePanel, Status, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { to } from "../addresses";
 import { idleMaterials, keyOf, materialPeriods, materials, materialsExcel, type ActionKind, type By, type Condition, type Figures, type IdleMaterial, type PeriodRow, type Span } from "../api/materials";
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
+import { DateFrame, Shapes } from "../DateRows";
 import { useAnswer, useList, useTable, useView } from "../hooks";
 import { useKept } from "../KeptViews";
 import { Bar, Code, CopyButton, Excluded, ExcludedStory, List, Taken, To, Top, Views, useExcel, type PageProps } from "../parts";
@@ -14,9 +15,11 @@ import { inList, quantity } from "../quantity";
 import { finder } from "../search";
 import { shown, ticked } from "../table";
 import { EXCLUDED, HANGS, MATERIALS, NO_FILTERS, TABS } from "../words";
+import { MAP } from "../words/dates";
 import { DO, IDLE, LATE, OLDER, PRESS } from "../words/materials";
 import { CARRIED, CARRIED_MEANS, JUDGED, NO_DATE, NO_DATE_MEANS, REACHES } from "../words/periods";
 import { MaterialPanel, partOf } from "./MaterialPanel";
+import { MapLegend, MaterialsMap } from "./MaterialsMap";
 import { TasksAbout } from "./TasksAbout";
 import { MissedOn, Periods, begins, keyIn, named, viewOf } from "./periods";
 
@@ -28,6 +31,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const { get, set, typed, type, open, part, show, close } = useView();
   const excel = useExcel(onStop);
   const phone = useMedia("(max-width: 640px)");
+  const small = useMedia("(max-width: 900px)");
   const narrow = useMedia("(max-width: 389px)");
   const idle = get("view") === "idle";
   const tab = TABS.find((t) => t.id === get("view")) ?? TABS[0]!;
@@ -96,6 +100,18 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   };
 
   useOffer("months", idle ? undefined : { at: range.reach, show: (m) => set(inAddress(m)) });
+  const map = !idle && get("show") === "map";
+  /** The map opens by week, where nobody chose another cut, and the list finds its own again. */
+  const [cutBefore, setCutBefore] = useState("");
+  const shapes = !idle && (
+    <Shapes
+      value={map ? "map" : "list"} other="map"
+      onChange={(s) => {
+        setCutBefore(get("by"));
+        set(s === "map" ? { show: s, near: null, by: get("by") || "week" } : { show: null, near: null, by: cutBefore || null });
+      }}
+    />
+  );
   const filters = (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
@@ -111,14 +127,19 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   const first = data?.months[0];
   const whole = data?.by === "month";
   const later = !!first && first !== range.every[0];
-  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar>{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
+  const nothing = !text && !category && !todo ? (
+    <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
+  ) : (
+    <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>{NO_FILTERS}</Button>} />
+  );
+  const shared = { mayPublish: user.mayPublish, toolbar: <><Bar>{shapes}{filters}</Bar>{kept.button}</>, noun: MATERIALS, openKey: open };
   return (
     <DataPage
       title="Material Explorer"
       strip={
         <Top
           title="Material Explorer"
-          views={
+          views={<>
             <Views
               label="Materials by what they need"
               value={view}
@@ -128,7 +149,8 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
                 { value: "idle", label: IDLE.label, count: nobody.data && !nobody.old ? nobody.data.total : nobody.busy ? null : undefined },
               ]}
             />
-          }
+            {small && shapes}
+          </>}
           shows={words}
           ticks={ticked(columns, list.state, format.monthShort)}
           months={idle ? undefined : months}
@@ -159,6 +181,10 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               empty={text ? <Empty title="No material fits" action={<Button onClick={() => set({ q: null })}>{NO_FILTERS}</Button>} /> : IDLE.none}
               note={nobody.data && nobody.data.total > nobody.data.rows.length ? `${IDLE.means} The first ${nobody.data.rows.length} of ${format.number(nobody.data.total)}, by code: search for the others.` : IDLE.means}
             />
+          ) : map ? (
+            <DateFrame answer={answer} failed="The materials could not be read" empty={rows.length ? null : nothing} mayPublish={user.mayPublish} toolbar={shared.toolbar} legend={<MapLegend />} note={`${tab.means} ${MAP.means}`}>
+              {data && <MaterialsMap key={view} revision={data.revision} by={data.by} months={data.months} periods={data.periods} near={{ said: get("near"), say: (near) => set({ near }) }} rows={shown(rows, columns, list.state).rows} openKey={open} onOpen={show} onStop={onStop} />}
+            </DateFrame>
           ) : (
             <List
               key={view}
@@ -171,13 +197,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               rows={rows}
               rowKey={keyOf}
               leads={to.material}
-              empty={
-                !text && !category && !todo ? (
-                  <Empty title={tab.none(months)}>{view === "short" && "See also what waits for a delivery."}</Empty>
-                ) : (
-                  <Empty title="No material fits" action={<Button onClick={() => set({ q: null, category: null, do: null, view: "all" })}>{NO_FILTERS}</Button>} />
-                )
-              }
+              empty={nothing}
               note={
                 <>
                   {tab.means} {PRESS}

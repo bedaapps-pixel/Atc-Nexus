@@ -6,6 +6,7 @@ import { OF_MATERIAL, to } from "../addresses";
 import { holds, orders, ordersExcel, ordersWith, type Held, type Kind, type OrderRow } from "../api/orders";
 import { may } from "../api/session";
 import { Chooser } from "../Chooser";
+import { DateFrame, Shapes } from "../DateRows";
 import { useAnswer, useList, useView } from "../hooks";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
@@ -17,8 +18,10 @@ import { isOn } from "../switches";
 import { shown } from "../table";
 import { DAYS, EXCLUDED, GROUP, NONE, NO_FILTERS, NO_SEC, ORDERS } from "../words";
 import { TAKEN } from "../words/data";
+import { TIMELINE } from "../words/dates";
 import { ALONE, ASK_WHY, FILTER, HELD, NONE_FITS, NOTHING, NOT_SEARCHED, NOT_STARTED, NO_DAY, PART_OF, SAY_WHY, START, STATE, THROUGH, TODO, UNCONFIRMED_SHORT, VIEWS, WAITS_FOR_DATE, WHY } from "../words/orders";
 import { OrderPanel } from "./OrderPanel";
+import { OrdersTimeline, TimelineLegend } from "./OrdersTimeline";
 import { ReasonDialog, stands, type Asked } from "./ReasonDialog";
 
 /** What can be chosen for “what holds it” besides the keys of the server: a material whatever is asked about it, and a fault wherever it stands. */
@@ -148,6 +151,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   );
   const show = (m: string | null) => view.set(inAddress(m));
   useOffer("months", { at: months, show });
+  const timeline = view.get("show") === "timeline";
+  const shapes = <Shapes value={timeline ? "timeline" : "list"} other="timeline" onChange={(s) => view.set({ show: s === "list" ? null : s, near: null })} />;
   const filters = (
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
@@ -184,6 +189,15 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
     setAsking(null);
     reread();
   };
+  const instead = outside(months, plan, active, answer, view.set);
+  const nothing = chosen ? (
+    <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
+  ) : (
+    <Empty title={tab.none} />
+  );
+  const note = [tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ");
+  // Before the server has looked for a component nobody can say that nothing is found.
+  const answered = { ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) };
   return (
     <>
       <DataPage
@@ -205,6 +219,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
                   onChange={(v) => view.set({ view: v === "all" ? null : v, open: null, part: null })}
                   tabs={VIEWS.map((v) => ({ value: v.id, label: v.label, count: known ? found.filter((r) => v.id === "all" || r.status === v.id).length : null }))}
                 />
+                {small && shapes}
                 {small && waits}
                 {phone && kept.button}
               </>
@@ -222,18 +237,24 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
           />
         }
         table={
-          <List
+          timeline ? (
+            <DateFrame
+              answer={answered} failed="The orders could not be read" instead={instead} empty={rows.length ? null : nothing} mayPublish={user.mayPublish}
+              toolbar={phone ? undefined : <><Bar>{shapes}{filters}</Bar>{kept.button}</>} legend={<TimelineLegend />} note={`${note} ${TIMELINE.means}`}
+            >
+              {data && <OrdersTimeline key={tab.id} {...{ revision, cutoff, onStop }} months={data.months} near={{ said: view.get("near"), say: (near) => view.set({ near }) }} rows={shown(rows, columns, list.state).rows} openKey={view.open} onOpen={view.show} />}
+            </DateFrame>
+          ) : <List
             key={tab.id}
             list={list}
-            // Before the server has looked for a component nobody can say that nothing is found.
-            answer={{ ...answer, busy: answer.busy || asks.busy, old: answer.old || (asks.busy && !rows.length) }}
+            answer={answered}
             failed="The orders could not be read"
-            instead={outside(months, plan, active, answer, view.set)}
+            instead={instead}
             mayPublish={user.mayPublish}
             label={`MO Readiness: ${tab.label}`}
             // One column has no order to choose and nothing to hide.
             plain={phone}
-            toolbar={phone ? undefined : <><Bar>{filters}</Bar>{kept.button}</>}
+            toolbar={phone ? undefined : <><Bar>{shapes}{filters}</Bar>{kept.button}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => r.ref}
@@ -242,14 +263,8 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
             onOpen={(r) => view.show(r.ref)}
             openKey={view.open}
             bulk={may(user, "reasons") && !phone ? (of, clear) => <Button onClick={() => ask(of, clear)}>{SAY_WHY(format.count(of.length, ORDERS))}</Button> : undefined}
-            empty={
-              chosen ? (
-                <Empty title={NONE_FITS.title} action={<Button onClick={reset}>{NO_FILTERS}</Button>}>{[code && NONE_FITS.means, unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}</Empty>
-              ) : (
-                <Empty title={tab.none} />
-              )
-            }
-            note={[tab.means, through && THROUGH(format.count(through, ORDERS), through, code), unsearched && NOT_SEARCHED(unsearched)].filter(Boolean).join(" ")}
+            empty={nothing}
+            note={note}
           />
         }
         panel={
