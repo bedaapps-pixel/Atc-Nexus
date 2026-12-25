@@ -323,8 +323,10 @@ def change(by: User, pk: int, version: int, title: str, words: str, due: date | 
         wrote(task, TaskLine.Kind.CHANGED, by, at, detail=detail)
         for k in other:
             setattr(task, k, now[k])
+        if other.keys() & {"title", "words"}:  # a person's own words now, and nobody knows which materials they are for
+            task.then.pop("names", None)
         task.touched_at, task.version = at, task.version + 1
-        task.save(update_fields=[*other, "touched_at", "version"])
+        task.save(update_fields=[*other, "then", "touched_at", "version"])
         note(by.username, "task_changed", title, ref=pk, changed=[*other])
 
 

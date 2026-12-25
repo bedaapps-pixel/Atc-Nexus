@@ -2,6 +2,7 @@
 only the list, its file and the activity still name it. An address that is added has to be named here too."""
 
 import io
+import json
 import uuid
 import zipfile
 from datetime import date
@@ -13,10 +14,11 @@ from ahead.models import Line, Promise, Reply
 from ai.models import Ask, Regular, Talk
 from ai.query import Query
 from nexus.urls import urlpatterns
-from planning.models import Material, Receipt, Site, User
+from planning.models import Excluded, Material, Receipt, Site, User
 from planning.reports import REPORTS
 from planning.views import page
-from team.models import Task, TaskLine
+from team import left_out
+from team.models import Notice, Task, TaskLine, Turn
 from team.notices import ALERT, from_nexus
 from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
 from tests.test_left_out import NOV, back, exclude, get, judge
@@ -317,6 +319,21 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     assert get(c, "notices")["unread"] == 3
 
 
+def test_r042_a_step_that_a_person_wrote_anew_is_theirs_and_stays(c):
+    publish(c, files())
+    me = User.objects.get().pk
+    task = {"title": f"Buy 5 {UNIT} of {CODE}", "words": "", "who": me, "due": None, "names": [CODE]}
+    task |= {"about": {"kind": "order", "key": "P/MO/00001"}}
+    theirs, moved = (post(c, "/api/tasks", **task | {"key": str(uuid.uuid4())}).json()["id"] for _ in range(2))
+    new = {"version": 1, "title": "Count the shelf", "words": "", "due": None}
+    assert post(c, f"/api/tasks/{theirs}/change", **new).status_code == 200
+    assert (
+        post(c, f"/api/tasks/{moved}/change", **new | {"title": task["title"], "due": "2026-12-28"}).status_code == 200
+    )
+    exclude(c, (CODE, UNIT))
+    assert [x["id"] for x in get(c, "tasks")["rows"]] == [theirs]
+
+
 def test_r042_a_delivery_in_a_unit_that_nobody_asks_for_goes_with_its_code(c):
     """Nobody could exclude it for itself: the plan knows no material in boxes."""
     lots = [receipt_row("IN/BOX", NOV, 2, CODE, "BOX") | {"Contact": "Quirk Supplies"}]
@@ -353,3 +370,17 @@ def test_r042_a_fault_in_a_line_goes_with_the_material_of_that_line_alone(c):
     assert of() == {"P/MO/00002"}
     back(c, (CODE, UNIT))
     assert of() == {"P/MO/00001", "P/MO/00002"}
+
+
+def test_r042_the_lists_of_the_team_stay_cheap_with_many_materials_and_many_excluded(c):
+    """By the price that PostgreSQL itself puts on them, which is the same on a slow machine. From 100,000 on it compiles
+    a question before it asks it, and a page then waits for seconds."""
+    publish(c, files())
+    plan, who = Site.objects.get().active, User.objects.get()
+    like = {"name": "", "category": "", "unread": 0, "months": []}
+    one = Material.objects.filter(batch=plan).values().first()
+    Material.objects.bulk_create(Material(**one | like | {"n": 1000 + i, "code": f"MANY-{i}"}) for i in range(5000))
+    Excluded.objects.bulk_create(Excluded(code=f"MANY-{i}", uom=UNIT, why="", by=who, version=1) for i in range(400))
+    for rows in (Turn.objects.filter(until=None), Notice.objects.filter(to=who)):
+        [asked_] = json.loads(left_out.shown(rows).explain(format="json"))
+        assert asked_["Plan"]["Total Cost"] < 10_000, rows.model

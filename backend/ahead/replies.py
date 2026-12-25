@@ -122,11 +122,12 @@ def _told(r: Reply) -> dict[str, Any]:
     """`found`: each with its place among all that was read. A line of a material that is excluded by now is left out
     (R042), and the others keep their place. The words do not name it either."""
     _stands([r])
-    out = left_out.now()
+    out, unnamed = left_out.now(), Unnamed()
     found = [x | {"n": n} for n, x in enumerate(r.found) if not out.delivers(x["code"], x["uom"])]
     return {
-        "key": r.key, "supplier": r.supplier, "by": r.user.shown, "at": r.at, "source": r.source, "leftOut": r.left_out,
-        "older": r.older, "pieces": Unnamed().of(r.pieces), "state": r.state, "why": r.why, "found": found,
+        "key": r.key, "supplier": r.supplier, "by": r.user.shown, "at": r.at, "older": r.older,
+        "source": unnamed.of(r.source), "leftOut": unnamed.of(r.left_out), "pieces": unnamed.of(r.pieces),
+        "state": r.state, "why": r.why, "found": found,
         "kept": {"by": r.kept_by.shown, "at": r.kept_at} if r.kept_at else None,
     }  # fmt: skip
 

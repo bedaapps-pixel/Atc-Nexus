@@ -159,10 +159,10 @@ def _read(reply: Reply, of: provider.Provider) -> list[dict[str, Any]]:
     if not there:
         raise Ended("gone")
     ledger = Ledger()
-    files, today = of_files(site.active), timezone.localdate()
-    pieces = _masked(reply.pieces, [*files, of_excluded(), of_people()], ledger)
+    known, today = [*of_files(site.active), of_excluded()], timezone.localdate()
+    pieces = _masked(reply.pieces, [*known, of_people()], ledger)
     lines = dict(zip((f"D{i + 1}" for i in range(LINES_MOST)), _likely(there, reply.pieces), strict=False))
-    asked = _asked(lines, pieces, files, ledger, today)
+    asked = _asked(lines, pieces, known, ledger, today)
     for again in range(2):
         within_month()
         if not connection.in_atomic_block:
@@ -193,11 +193,11 @@ def _masked(pieces: Sequence[str], known: Sequence[Names], ledger: Ledger) -> li
 
 
 def _asked(
-    lines: Mapping[str, Open], pieces: Sequence[str], files: Sequence[Names], ledger: Ledger, today: date
+    lines: Mapping[str, Open], pieces: Sequence[str], known: Sequence[Names], ledger: Ledger, today: date
 ) -> str:
     rows = [
         f"{n} | {ledger.name('P', x.po) if x.po else 'no purchase order'} | {ledger.name('M', x.code, uom=x.uom)} | "
-        f"{ledger.text(hidden(x.name, files, ledger))} | {written(number(x.qty))} {x.uom} | {x.due}"
+        f"{ledger.text(hidden(x.name, known, ledger))} | {written(number(x.qty))} {x.uom} | {x.due}"
         for n, x in lines.items()
     ]
     words = [f"{i + 1}. {x}" for i, x in enumerate(pieces)]
