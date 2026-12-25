@@ -78,6 +78,17 @@ describe("the drawing", () => {
     await userEvent.click(screen.getByRole("button", { name: "Put those in stock together" }));
     expect((await pieces()).length).toBe(n);
   });
+  it("the table says of each material when its own delivery comes, not the worst of its supplier", async () => {
+    const both = plant.list(12, 1).rows.map((r) => plant.map(r.n, 1)!).find((d) => d.gives.some((g) => !g.usable && d.gives.some((h) => h.key === g.key && h.usable && h.row !== g.row && !d.gives.some((x) => x.row === h.row && !x.usable))))!;
+    const [bad] = both.gives.filter((g) => !g.usable && both.gives.some((h) => h.key === g.key && h.usable && h.row !== g.row));
+    const good = both.gives.find((h) => h.key === bad!.key && h.usable && h.row !== bad!.row)!;
+    open(to.map(both.order.ref, 12));
+    await userEvent.click(await screen.findByRole("button", { name: "Show as a table" }));
+    const code = both.lines.find((l) => l.row === good.row)!.code;
+    const row = within(await screen.findByRole("table")).getAllByRole("rowheader").find((h) => h.querySelector("strong")!.textContent === code)!.parentElement!;
+    expect(row.textContent).toMatch(/Comes .*, (too late|in time)/);
+    expect(row.textContent).not.toMatch(/unconfirmed|days late/);
+  });
   it("is the same as a table, with every material", async () => {
     open(to.map(FOLDED.order.ref, 6));
     await drawing();

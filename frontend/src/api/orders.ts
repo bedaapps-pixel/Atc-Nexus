@@ -219,6 +219,8 @@ export interface Give {
   days: number | null;
   qty: number | null;
   /** It comes too late for this order, or nobody knows when. */
+  late: boolean;
+  /** The order waits for it as well. Not for what is excluded, nor where the files disagree: nobody is asked then. */
   waits: boolean;
 }
 /** What the drawing of an order needs beside its panel. */

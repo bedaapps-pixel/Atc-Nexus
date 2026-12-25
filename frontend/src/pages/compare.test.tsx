@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { to } from "../addresses";
 import { forget } from "../api/call";
 import { App } from "../App";
+import { materialAnswers } from "../made/materials";
 import { MATERIALS, Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
 import { Stockroom } from "../made/stock";
@@ -37,7 +38,10 @@ const open = (at: string) => {
   return router;
 };
 const chosen = (router: ReturnType<typeof open>) => { const q = new URLSearchParams(router.state.location.search); return [q.get("a"), q.get("b")]; };
-const facing = () => screen.findByRole("table", { name: /^Side by side: / }, { timeout: 5000 });
+const facing = async () => {
+  await waitFor(() => expect(document.querySelector(".nx-vs-verdict")?.textContent).toMatch(/\w/), { timeout: 5000 });
+  return screen.getByRole("table", { name: /^Side by side: / });
+};
 /** What stands left and right of the name of a fact. */
 const facts = async () => Object.fromEntries(within(await facing()).getAllByRole("row").slice(1).map((r) => { const [a, name, b] = [...r.children] as HTMLElement[]; return [name!.textContent!, [a!, b!].map((c) => c.querySelector(".nx-vs-said")!.childNodes[0]!.textContent!)]; }));
 const better = async (name: string) => within(await facing()).getByRole("rowheader", { name }).parentElement!.querySelector<HTMLElement>("[data-better]")?.dataset.side ?? null;
@@ -93,6 +97,58 @@ describe("two orders", () => {
   });
 });
 
+describe("two orders of which something is not known", () => {
+  const blank = rows.find((r) => !r.start)!;
+  it("are not the better ones for it", async () => {
+    open(to.compare("order", blank.ref, ONE.order.ref, 6));
+    const f = await facts();
+    for (const name of ["Materials that hold it", "Materials to buy"]) {
+      expect(f[name]![0]).toBe("Not known");
+      expect(await better(name)).toBeNull();
+    }
+    expect(await better("Answers it waits for")).toBeNull();
+    expect(screen.getByText(/asks for is not known/)).toBeTruthy();
+  });
+  it("have no tick for buying nothing where the files disagree (C43)", async () => {
+    const differ = plant.list(12, 1).rows.map((r) => plant.one(r.n, 1)!).find((d) => d.lines.some((l) => l.holds && l.missing && l.check?.cause === "incoming_differs") && !d.todo.some((t) => t.kind === "buy"))!;
+    const buys = rows.map((r) => plant.one(r.n, 1)!).find((d) => d.todo.some((t) => t.kind === "buy"))!;
+    open(to.compare("order", differ.order.ref, buys.order.ref, 12));
+    expect((await facts())["Materials to buy"]![0]).toBe("0");
+    expect(await better("Materials to buy")).toBeNull();
+  });
+});
+
+describe("never one with itself", () => {
+  const first = { order: rows.find((r) => r.held.length)!.ref, supplier: calls[0]!.key };
+  it.each(["order", "supplier"] as const)("of the kind %s: with only the second in the address, or twice the same one", async (kind) => {
+    const router = open(to.compare(kind, undefined, first[kind], 6));
+    await facing();
+    const name = (side: string) => screen.getByRole("combobox", { name: `${side} ${kind}` }).getAttribute("value");
+    expect(name("Second")).toBe(first[kind]);
+    expect(name("First")).not.toBe(first[kind]);
+    await router.navigate(to.compare(kind, first[kind], first[kind], 6));
+    await waitFor(() => expect(name("First")).toBe(first[kind]));
+    expect(name("Second")).not.toBe(first[kind]);
+  });
+  it("another one is chosen: the other side stays, also the one that the page chose", async () => {
+    const router = open(to.compare("supplier", first.supplier, undefined, 6));
+    await facing();
+    const was = screen.getByRole("combobox", { name: "Second supplier" }).getAttribute("value");
+    await choose(screen.getByRole("combobox", { name: "First supplier" }), calls.find((c) => c.key !== first.supplier && c.key !== was)!.key);
+    await waitFor(() => expect(chosen(router)[1]).toBe(was));
+  });
+  it("whoever chooses by the keyboard keeps their place while the figures are read", async () => {
+    open(to.compare("order", ONE.order.ref, TWO.order.ref, 6));
+    await facing();
+    const swap = screen.getByRole("button", { name: "Change sides" });
+    swap.focus();
+    await userEvent.keyboard("{Enter}");
+    await facing();
+    expect(swap.isConnected).toBe(true);
+    expect(document.activeElement).toBe(swap);
+  });
+});
+
 describe("two materials", () => {
   const [a, b] = MATERIALS.map((m) => stock.detail(m.n, 6)!).filter((m) => m.shortFrom);
   it("say what their panels say, and which orders need both", async () => {
@@ -103,6 +159,25 @@ describe("two materials", () => {
     const both = needBoth(a!, b!);
     if (both.length) expect(screen.getByRole("heading", { name: new RegExp(`\\(${both.length}\\)$`) })).toBeTruthy();
     expect(document.querySelectorAll(".nx-vs-chart").length).toBe(2);
+  });
+  it("of which one cannot be known say so, and not that it is enough", async () => {
+    const blind = MATERIALS.map((m) => stock.detail(m.n, 6)!).find((m) => m.fault && m.lowest === null)!;
+    open(to.compare("material", `${blind.code}|${blind.uom}`, `${a!.code}|${a!.uom}`, 6));
+    expect((await facts())["Runs short in"]![0]).toBe("Not known");
+    expect(verdict()).toContain(`Nobody can say whether ${blind.code} runs short.`);
+    expect(verdict()).not.toMatch(/does not/);
+    expect(document.querySelectorAll(".nx-vs-chart .nx-over-box").length).toBe(1);
+  });
+  it("late quantities are whole also where these months begin after the files", async () => {
+    const { list, detail } = materialAnswers.cut.month;
+    const late = list.rows.find((r) => r.credit && detail.find((d) => d.n === r.n)?.months.every((t) => !t.credit))!;
+    const other = list.rows.find((r) => r.n !== late.n && detail.some((d) => d.n === r.n))!;
+    open(`${to.compare("material", `${late.code}|${late.uom}`, `${other.code}|${other.uom}`)}&from=2027-01&months=6`);
+    expect((await facts())["Late, no new date"]![0]).toBe(`${quantity(late.credit)} ${late.uom}`);
+  });
+  it("without its unit in the address it is named whole", async () => {
+    open("/materials/compare?a=BM-0170&b=BL-0010|PC");
+    expect(await screen.findByText(/BM-0170 is not in these months/)).toBeTruthy();
   });
   it("in two units hold no quantity against the other, and say so", async () => {
     const other = MATERIALS.map((m) => stock.detail(m.n, 6)!).find((m) => m.uom !== a!.uom)!;

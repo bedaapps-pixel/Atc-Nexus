@@ -711,7 +711,7 @@ def test_t130_the_map_is_the_answer_of_the_order_with_what_each_delivery_gives(t
         assert given == [
             {
                 "row": d["lines"][0]["row"], "key": VENDOR, "supplier": "Test Vendor", "transfer": "IN/1", "po": "PO-01",
-                "due": "2026-12-15", "usable": "2026-12-16", "days": None, "qty": qty, "waits": holds,
+                "due": "2026-12-15", "usable": "2026-12-16", "days": None, "qty": qty, "late": holds, "waits": holds,
             }
         ]  # fmt: skip
     one_ = Order.objects.get(ref="P/MO/1").n
@@ -730,6 +730,32 @@ def test_t130_what_deliveries_give_adds_up_to_the_shares_of_every_component():
         for line in d["lines"]:
             if line["overdue"] is not None:
                 assert (given[line["row"], True], given[line["row"], False]) == (line["overdue"], line["dated"])
+
+
+def test_t130_a_delivery_after_the_start_is_late_also_where_nobody_is_asked_for_an_earlier_day(today):
+    """The two files disagree (C43), so there is a check and no "bring it forward": it comes too late all the same."""
+    today(day(8))
+    c = person()
+    lots = [receipt_row("IN/1", day(15), 8)]
+    lines = [order_row("P/MO/1", day(10), 4), order_row("P/MO/2", day(30), 4)]
+    publish(c, fixture(orders=lines, receipts=lots, **stocks(RM_01=(0, 5))), cutoff="2026-12-08")
+    for ref, late in (("P/MO/1", True), ("P/MO/2", False)):
+        d = c.get(f"/api/orders/{Order.objects.get(ref=ref).n}/map").json()
+        assert {t["kind"] for t in d["todo"]} == {"check"}
+        assert [(g["usable"], g["late"], g["waits"]) for g in d["gives"]] == [("2026-12-16", late, False)]
+
+
+def test_t130_a_delivery_is_late_when_it_comes_after_the_start_of_any_order_above_the_part():
+    """The order starts on the 12th, its part on the 8th and the part of that on the 20th: steel of the 11th is too late."""
+    c = person()
+    files = panel()
+    leg = dict(code="STEEL", source="P/MO/2", kind="Semi-FG / Frame", product="[FR-2] Leg")
+    files["orders"][2] = order_row("P/MO/3", day(20), 5, **leg)
+    files["receipts"] = [receipt_row("IN/1", day(10), 5, code="STEEL")]
+    publish(c, fixture(**files))
+    for ref in ("P/MO/1", "P/MO/2"):
+        d = c.get(f"/api/orders/{Order.objects.get(ref=ref).n}/map").json()
+        assert [(g["usable"], g["late"]) for g in d["gives"]] == [("2026-12-11", True)]
 
 
 def test_t130_the_map_says_which_order_each_part_is_made_for():

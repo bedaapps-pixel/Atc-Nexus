@@ -73,6 +73,7 @@
   cursor: pointer;
 }
 .nx-vs-hints button b {
+  white-space: nowrap;
   color: var(--hd-text);
 }
 .nx-vs-hints button:hover {
@@ -188,6 +189,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
+}
+/* Wider than a phone it is moved sideways, and no day is cut into letters. */
+.nx-vs-long .hd-table-auto :is(th, td, b, a, small) {
+  overflow-wrap: break-word;
+}
+.nx-vs-long .hd-table-auto th:first-child {
+  min-inline-size: 112px;
+}
+.nx-vs-day {
+  white-space: nowrap;
+}
+.nx-vs-blank {
+  padding-block: 14px;
 }
 .nx-vs-shares td {
   inline-size: 34%;

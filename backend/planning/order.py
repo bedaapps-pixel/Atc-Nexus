@@ -234,10 +234,23 @@ def _lines(x: Read) -> list[dict[str, Any]]:
     return [line for _, line in sorted(out, key=lambda pair: pair[0])]
 
 
+def _first_start(x: Read, o: Order) -> date:
+    """The earliest start from this part up to the order that is read: what is made for it has to be there by then."""
+    first, been = o.start or date.max, set[int]()
+    while o.n != x.order.n and o.n not in been:  # a file can tie orders in a ring
+        been.add(o.n)
+        o = x.above[o.n]
+        first = min(first, o.start or date.max)
+    return first
+
+
 def _gives(x: Read) -> list[dict[str, Any]]:
     """What a delivery gives to a component of this order or of its parts: the ledger of the plan, in the order of the
-    components. `waits`: it comes too late for it, or nobody knows when."""
-    needs = {need.n for need in x.needs}
+    components. `late`: it comes after the start of the part or of an order above it (R022), or nobody knows when.
+    `waits`: the order waits for it as well. It does not where the files disagree: nobody is asked for
+    an earlier day then. None of an excluded material (R042)."""
+    first = {o.n: _first_start(x, o) for o in x.family}
+    needs = {need.n: first[need.order_n] for need in x.needs}
     shown = {n for n, m in x.materials.items() if not m.excluded}
     takes = Take.objects.filter(batch=x.batch, material_n__in=shown, need_n__in=needs)
     given = sorted(takes.values_list("need_n", "receipt_n", "qty"))
@@ -255,6 +268,7 @@ def _gives(x: Read) -> list[dict[str, Any]]:
             "usable": r.usable,
             "days": (x.batch.cutoff - r.scheduled).days if r.overdue else None,
             "qty": number(qty),
+            "late": r.usable is None or r.usable > needs[need],
             "waits": (need, receipt) in waits,
         }
         for need, receipt, qty in given

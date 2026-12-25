@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { OrderLine, OrderMap } from "./api/orders";
 import { answers } from "./made/answers";
 import { Plant } from "./made/plant";
-import { BUY, drawingOf, FEW, FIX, partOfLine, pathOf, placed, REST, thingsOf, todoOf, treeOf, wayOf, type Box, type Branch, type Drawing } from "./order-map";
+import { BUY, drawingOf, FEW, FIX, partOfLine, pathOf, placed, REST, thingsOf, todoOf, treeOf, unknownIn, wayOf, type Box, type Branch, type Drawing } from "./order-map";
 
 const real = answers.order.map((o, i) => ({ ...o, ...answers.map[i]! }) as OrderMap);
 const plant = new Plant();
@@ -42,6 +42,8 @@ describe("the drawing holds what the server says", () => {
         const tie = x.ties.find((e) => e.from === w.id && x.things.find((t) => t.id === e.to)?.lines.includes(line))!;
         expect(tie, `${d.order.ref} ${g.key}`).toBeTruthy();
         if (g.waits) expect([tie.holds, tie.part], d.order.ref).toEqual([true, expect.stringMatching(/late|confirm/)]);
+        // Also where nobody is asked for an earlier day: it is never said to come in time.
+        if (g.late) expect(tie.part, `${d.order.ref} ${g.key}`).toMatch(/late|confirm/);
         if (g.waits) waited++; else came++;
       }
     }
@@ -51,7 +53,7 @@ describe("the drawing holds what the server says", () => {
     for (const d of every) {
       const x = drawingOf(d, false);
       const from = (id: string) => x.ties.filter((e) => e.from === id).map((e) => e.to).sort();
-      expect(from(BUY), d.order.ref).toEqual(x.things.filter((t) => t.holds && t.missing).map((t) => t.id).sort());
+      expect(from(BUY), d.order.ref).toEqual([...new Set(d.todo.filter((t) => t.kind === "buy").map((t) => `material:${t.material}|${t.uom}`))].filter((id) => x.things.some((t) => t.id === id)).sort());
       expect(from(FIX), d.order.ref).toEqual(x.things.filter((t) => t.lines.some((l) => l.holds && l.check)).map((t) => t.id).sort());
     }
     expect(every.some((d) => drawingOf(d, false).whos.some((w) => w.id === BUY)) && every.some((d) => drawingOf(d, false).whos.some((w) => w.id === FIX))).toBe(true);
@@ -94,12 +96,33 @@ describe("the drawing holds what the server says", () => {
   });
 });
 
+describe("what the files leave open", () => {
+  const differ = every.find((d) => d.lines.some((l) => l.holds && l.missing && l.check?.cause === "incoming_differs") && !d.todo.some((t) => t.kind === "buy"))!;
+  it("says nothing of buying where the files disagree (C43)", () => {
+    expect(drawingOf(differ, true).whos.map((w) => w.id)).not.toContain(BUY);
+    expect(drawingOf(differ, true).whos.map((w) => w.id)).toContain(FIX);
+  });
+  it("says of a component without a code what to do about it, and nothing else", () => {
+    const d = every.find((d) => d.lines.some((l) => !l.code && l.holds))!;
+    const line = d.lines.find((l) => !l.code && l.holds)!;
+    const x = drawingOf(d, true);
+    const its = todoOf(`row:${line.row}`, x, d.todo);
+    expect(its.length).toBeGreaterThan(0);
+    for (const t of its) expect([t.check?.cause, t.check?.row]).toEqual([line.check!.cause, line.check!.row]);
+    expect(todoOf(FIX, x, d.todo)).toEqual(expect.arrayContaining(its));
+  });
+  it("tells an order of which nothing is known from one that asks for nothing", () => {
+    for (const d of every) expect(unknownIn(d) === "itself", d.order.ref).toBe(d.noStart.includes(d.order.ref) || d.todo.some((t) => t.check?.cause === "no_components" && t.check.ref === d.order.ref));
+    expect(every.some((d) => unknownIn(d) === "itself") && every.some((d) => unknownIn(d) === "part")).toBe(true);
+  });
+});
+
 describe("the colour of a material", () => {
   const line = (status: OrderLine["status"], of: Partial<OrderLine> = {}) => partOfLine({ check: null, holds: false, status, ...of });
   const check = {} as OrderLine["check"];
   it("is its own state, as the server says it", () => {
-    expect([line("ready"), line("covered"), line("late", { holds: true }), line("data", { holds: true }), line("short", { holds: true }), line("data", { holds: true, check }), line("covered", { holds: true, check }), line("short", { holds: true, check })])
-      .toEqual(["ready", "covered", "late", "confirm", "short", "fix", "fix", "short"]);
+    expect([line("ready"), line("covered"), line("late", { holds: true }), line("data", { holds: true }), line("short", { holds: true }), line("data", { holds: true, check }), line("covered", { holds: true, check }), line("short", { holds: true, check }), line("short", { holds: true, check: { cause: "incoming_differs" } as OrderLine["check"] })])
+      .toEqual(["ready", "covered", "late", "confirm", "short", "fix", "fix", "short", "fix"]);
   });
 });
 

@@ -59,8 +59,11 @@ export interface TasksAt {
   open?: number;
 }
 type Of = { code: string; uom: string };
-/** From `code|unit`. */
-export const ofKey = (key: string): Of => ({ code: key.slice(0, key.lastIndexOf("|")), uom: key.slice(key.lastIndexOf("|") + 1) });
+/** From `code|unit`. An address that somebody wrote can lack the unit. */
+export const ofKey = (key: string): Of => {
+  const at = key.lastIndexOf("|");
+  return at < 0 ? { code: key, uom: "" } : { code: key.slice(0, at), uom: key.slice(at + 1) };
+};
 /** Before `code|unit`: a `held` that is a material, and no key of an answer. */
 export const OF_MATERIAL = "material:";
 

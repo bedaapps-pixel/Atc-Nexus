@@ -2493,7 +2493,7 @@ a.nx-over-bar:hover {
 .nx-up > svg {
   inline-size: 18px;
 }
-/* The name of a page that no entry of the menu has. On a phone it stands in the head. */
+/* The name of a page that no entry of the menu has. */
 .nx-page-name {
   font-size: calc(15px * var(--nx-wider, 1));
   font-weight: 650;
@@ -2511,7 +2511,7 @@ a.nx-over-bar:hover {
   min-inline-size: 0;
 }
 @media (max-width: 900px) {
-  :is(.hd-pagebar-views > .nx-up > span, .nx-page-name) {
+  .hd-pagebar-views > .nx-up > span {
     display: none;
   }
   .nx-up {
