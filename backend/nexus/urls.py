@@ -115,6 +115,7 @@ urlpatterns = [
     path("api/ai/regulars/<int:pk>", ai.change_regular),
     path("api/ai/papers/<uuid:key>.xlsx", ai.paper_excel),
     path("api/ai/papers/<uuid:key>.pdf", ai.paper_pdf),
+    path("api/ai/papers/<uuid:key>.pptx", ai.paper_powerpoint),
     path("api/ai/talks/<uuid:key>", ai.talk),
     path("api/ai/settings", ai.either),
     path("api/ai/people/<int:pk>", ai.switch),

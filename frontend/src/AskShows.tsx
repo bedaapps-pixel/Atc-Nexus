@@ -1,6 +1,7 @@
 /** What stands under the words of an answer: charts, files to take, what waits for a press, pages to open, messages to copy. */
-import { FileSpreadsheet, FileText, PanelsTopLeft } from "lucide-react";
+import { FileSpreadsheet, FileText, PanelsTopLeft, Presentation } from "lucide-react";
 import { Button, Chart, Link, Notice, Proposal, useHadi, type Format } from "hadi-ui";
+import type { ReactElement } from "react";
 import { useNavigate } from "react-router";
 import { isOpen, to } from "./addresses";
 import { beneath, figure } from "./ai";
@@ -32,13 +33,15 @@ function Drawing({ of }: { of: Drawn }) {
   return <Chart title={of.title} kind={of.kind} unit={of.unit} labels={of.labels.map((l) => labelOf(of, l, format))} series={of.series} height={200} note={of.about} />;
 }
 
+const ICON: Record<FileKind, ReactElement> = { excel: <FileSpreadsheet />, pdf: <FileText />, powerpoint: <Presentation /> };
+
 /** One button for each kind of file that was made. */
 export function TakeFiles({ paper, files, title }: { paper: string; files: FileKind[]; title: string }) {
   const { busy, fault, act } = useAct();
   return (
     <span className="nx-files">
       {files.map((kind) => (
-        <Button key={kind} icon={kind === "excel" ? <FileSpreadsheet /> : <FileText />} aria-label={SHOWS.take(title, FILE[kind])} busy={busy} onClick={() => void act(() => takePaper(paper, kind))}>{FILE[kind]}</Button>
+        <Button key={kind} icon={ICON[kind]} aria-label={SHOWS.take(title, FILE[kind])} busy={busy} onClick={() => void act(() => takePaper(paper, kind))}>{FILE[kind]}</Button>
       ))}
       {fault && <span role="alert" className="hd-error">{fault}</span>}
     </span>

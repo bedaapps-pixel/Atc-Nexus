@@ -1,6 +1,6 @@
 # The assistant
 
-“Ask AI” answers questions about the plan in use, from the figures of Nexus alone, and makes charts, reports, Excel files and PDF files. The owner said yes to it on 25 December 2026. It is closed for everybody until a Super Admin opens it for a person (right `assistant`).
+“Ask AI” answers questions about the plan in use, from the figures of Nexus alone, and makes charts, reports, Excel, PDF and PowerPoint files. The owner said yes to it on 25 December 2026. It is closed for everybody until a Super Admin opens it for a person (right `assistant`).
 
 ## What it may do, and what it never does
 
@@ -24,6 +24,12 @@ An answer that shows something held, late or missing ends with “First step:”
 - What does go out: the words of the question, quantities, days, units, states, and which rows belong together. Nothing says whose plant it is or who asks.
 
 Real data goes to the provider only after the factory has agreed to that in writing. Until then the key stays out of the server.
+
+## Slides for a meeting
+
+A report can also be a PowerPoint file (`powerpoint` among its `files`), from the same set-up as Excel and PDF. A part has three fields more for its slide: `says`, the sentence over it; `points`, up to three beside a chart; `cards`, its rows as six cards. A sentence whose figure is none or zero that day is left out, and the title of the part stands there. “Planning meeting” is Nexus' own (`MEETING` in `backend/ai/reports.py`): what can start, what holds the most orders, whom to call, what to buy, and a last slide to be filled in there with who and until when. It knows nothing of an earlier meeting.
+
+`backend/ai/paper_slides.py` writes the slides and `slide_frame.py` what is around them, without a library: python-pptx brings Pillow along, which had an open fault on 25 December 2026. The charts are PowerPoint's own, with their figures in a small workbook inside. Table `suppliers` of the assistant has the rows of Procurement by supplier, with how many orders one answer would free.
 
 ## Where it runs
 

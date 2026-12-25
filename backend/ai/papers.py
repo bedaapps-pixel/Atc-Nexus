@@ -1,5 +1,5 @@
 """The files that the assistant makes: what is asked of the tables once more, of the plan that is in use then, and
-handed to whoever draws it (`paper_excel.py`, `paper_pdf.py`).
+handed to whoever draws it (`paper_excel.py`, `paper_pdf.py`, `paper_slides.py`).
 
 A report is its set-up and nothing else (`recipe`): which questions, drawn how, under which words. No figure is kept in
 it: where a sentence of the first page has one, it says which (`[[k1]]`, the first of `figures`). So the same set-up can
@@ -10,6 +10,7 @@ be changed by a sentence, kept under its name, and made every morning by Nexus a
     figures                       [{query, column, label, show}]: a number of rows, or the first cell of a column
     decide                        the query whose rows say what to do first, or nothing
     parts                         [{title, about, query, front, table, columns, under, rows, chart}]
+                                  and for slides only, not in every one: {says, points: [{head, words}], cards}
 """
 
 from __future__ import annotations
@@ -32,14 +33,19 @@ from .query import UNIT, Found, Out, Query, Refused, Without, bare, in_words
 from .tables import TABLES
 from .tools import Desk, chart_of, in_time, unit_of
 
-EXCEL, PDF = "excel", "pdf"
-FILES = (EXCEL, PDF)
+EXCEL, PDF, SLIDES = "excel", "pdf", "powerpoint"
+FILES = (EXCEL, PDF, SLIDES)
 AS_FITS, SHEETS = "as_fits", ("as_fits", "portrait", "landscape")
 ROWS_MOST = 1000  # of one part on paper, when somebody asks for all of them
 ALL = "all"  # the column that adds up the others
 DECIDED_MOST = 30  # rows of what to do first that are worked out; a page shows as many as it has room for
 KEY = re.compile(r"\[\[\s*k(\d+)\s*\]\]")
 _NOT_IN_A_FILE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+def of_one(unit: str) -> str:
+    """“1 order”. A unit of a material stays as the files have it."""
+    return {"orders": "order", "days": "day", "deliveries": "delivery", "materials": "material"}.get(unit, unit)
 
 
 @dataclass(slots=True)
@@ -56,7 +62,13 @@ class Figure:
     def said(self) -> str:
         if self.value is None:
             return "none"
-        return f"{shown(self.value, self.kind)} {self.unit}".strip()
+        return f"{shown(self.value, self.kind)} {of_one(self.unit) if self.value == 1 else self.unit}".strip()
+
+
+@dataclass(frozen=True, slots=True)
+class Point:
+    head: str
+    words: str
 
 
 @dataclass(slots=True)
@@ -74,6 +86,10 @@ class Section:
     table: bool  # its rows stand in the PDF, too
     under: int | None  # the column whose words stand over the rows
     most: int  # rows in the PDF; 0: a short list
+    by: str = ""  # the column that they are sorted by
+    says: str = ""  # over its slide, in place of the title
+    points: list[Point] = field(default_factory=list)  # beside its chart, on a slide
+    cards: bool = False  # on a slide its rows stand as cards
     called: dict[str, str] = field(default_factory=dict)  # the description of a code that stands over its rows
     sums: dict[int, Decimal] = field(default_factory=dict)  # by the place of a column, where a total says something
 
@@ -126,7 +142,18 @@ def content(desk: Desk, recipe: Mapping[str, Any]) -> Content:
     site = desk.site
     figures = [figure_of(desk, x) for x in recipe["figures"]]
     sections = [_section(desk, x) for x in recipe["parts"]]
-    said = lambda text: KEY.sub(lambda m: figures[int(m[1]) - 1].said, text)  # noqa: E731
+
+    def said(text: str) -> str:
+        return KEY.sub(lambda m: figures[int(m[1]) - 1].said, text)
+
+    def if_known(text: str) -> str:
+        """Nothing on a day on which one of its figures is none, or zero: what a slide says has to be true then, too."""
+        return said(text) if all(_some(figures[int(m[1]) - 1].value) for m in KEY.finditer(text)) else ""
+
+    for x, part in zip(sections, recipe["parts"], strict=True):
+        x.says, x.cards = if_known(part.get("says", "")), part.get("cards", False)
+        points = [(p, Point(if_known(p["head"]), if_known(p["words"]))) for p in part.get("points", ())]
+        x.points = [p for told, p in points if p.head and (p.words or not told["words"])]
     return Content(
         title=recipe["title"],
         cutoff=site.active.cutoff,
@@ -143,6 +170,10 @@ def content(desk: Desk, recipe: Mapping[str, Any]) -> Content:
         decide=decisions(desk, Query.of(recipe["decide"])) if recipe["decide"] else [],
         sections=sections,
     )
+
+
+def _some(value: Any) -> bool:
+    return bool(value) and value is not UNKNOWN
 
 
 # ------------------------------------------------------------------ the first page
@@ -242,6 +273,7 @@ def _section(desk: Desk, part: Mapping[str, Any]) -> Section:
         most=part["rows"],
         called=_called(desk, columns[under], rows, under) if under is not None else {},
         sums=_sums(columns, rows),
+        by=query.sort,
     )
 
 
@@ -353,7 +385,7 @@ def _sums(columns: Sequence[Out], rows: Sequence[Sequence[Any]]) -> dict[int, De
 
 def make(site: Site, user: User, recipe: Mapping[str, Any], desk: Desk | None = None) -> Paper:
     """Worked out and kept, for this person alone."""
-    from . import paper_excel, paper_pdf
+    from . import paper_excel, paper_pdf, paper_slides
     from .ledger import Ledger
 
     of = content(desk or Desk(user, site, Ledger()), recipe)
@@ -366,6 +398,7 @@ def make(site: Site, user: User, recipe: Mapping[str, Any], desk: Desk | None = 
         rows=sum(len(x.rows) for x in of.sections),
         excel=paper_excel.draw(of) if EXCEL in recipe["files"] else None,
         pdf=paper_pdf.draw(of) if PDF in recipe["files"] else None,
+        powerpoint=paper_slides.draw(of) if SLIDES in recipe["files"] else None,
     )
 
 
