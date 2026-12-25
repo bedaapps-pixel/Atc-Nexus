@@ -11,7 +11,8 @@ import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { wordsOf } from "../search";
 import { isOn } from "../switches";
-import { useWholeColumns } from "../whole";
+import { useEdge } from "../edge";
+import { useFullList } from "../full";
 import { MATERIALS, NO_FILTERS, ORDERS } from "../words";
 import { ACTIONS, FIRST } from "../words/actions";
 import { ACTION_ROWS, COLUMNS, COME, COPY, COUNTS, LATE_LINES, LATE_NEEDED, NO_ACTION, NO_SUPPLIER, ORIGIN, SOON_AS_POSSIBLE, STILL, STILL_MEANS, SUPPLIERS, UNASSIGNED, VIEWS, WAITS, whence } from "../words/buying";
@@ -252,6 +253,7 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
   const zoom = useZoom({ name: "procurement", on: !phone });
   const box = useRef<HTMLDivElement>(null);
   const { data, error, busy, old, again, waits } = answer;
+  const full = useFullList(!waits);
   const tab = VIEWS.find((v) => v.id === by)!;
   const label = `Procurement: ${tab.label}`;
   if (waits) return <Waits of={waits} mayPublish={mayPublish} />;
@@ -280,7 +282,7 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
   return (
     <div ref={box} className="nx-list">
       <div className="hd-table-wrap" data-fill>
-        <div className="hd-toolbar nx-actions-bar">{toolbar}</div>
+        <div className="hd-toolbar nx-actions-bar">{toolbar}{full}</div>
         {body()}
       </div>
     </div>
@@ -296,7 +298,7 @@ interface TableProps extends Pick<GroupedProps, "list" | "by" | "groups" | "open
   busy: boolean;
 }
 function Table({ label, box, list, size, into, busy, by, groups, open, onOpen }: TableProps) {
-  useWholeColumns(box);
+  useEdge(box);
   useSpot(box, list.spot);
   // One ear for all the buttons, so that opening a panel draws only the rows whose mark changes.
   const press = (e: MouseEvent<HTMLElement>) => {

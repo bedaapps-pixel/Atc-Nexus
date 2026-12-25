@@ -11,6 +11,7 @@ import { forgetViews } from "./api/views";
 import { forgetPlaces, useAct, useBack, useLoad, useWhileSeen, Written } from "./hooks";
 import { PAGES as KEPT } from "./kept";
 import { OpensWith } from "./KeptViews";
+import { leaveFull } from "./full";
 import { look } from "./look";
 import { Curtain, Mark, Opens } from "./Mark";
 import { BuyingView, DataView, MaterialsView, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReportsView, RulesView, SettingsView, ShortageView } from "./pages";
@@ -141,6 +142,7 @@ function Frame({ user, theme, onTheme, onUser, onOut }: FrameProps) {
   const pages = PAGES.filter((p) => isOpen(p.href));
   useEffect(() => () => { forgetPlaces(); forgetViews(); }, []);
   useBack();
+  useLayoutEffect(() => leaveFull, [pathname]);
   const toast = useToast();
   const [searching, setSearching] = useState(false);
   const small = useMedia("(max-width: 1023px)");
