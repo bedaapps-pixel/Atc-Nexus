@@ -533,7 +533,6 @@ def test_t073_a_day_that_is_too_late_is_put_right_by_the_two_steps_of_the_messag
     wanted = figures(c)
     Site.objects.update(active=None, revision=0)
     Batch.objects.all().delete()
-    Event.objects.all().delete()
 
     back = publish(c, more(1), cutoff="2026-11-28")
     for files in wrong:
