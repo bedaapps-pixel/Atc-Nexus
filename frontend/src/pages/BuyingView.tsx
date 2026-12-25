@@ -475,7 +475,7 @@ function MaterialHead({ id, m, rows }: { id: string; m: Affecting; rows: ActionR
   return (
     <>
       <span className="nx-head-code"><button type="button" id={id} className="hd-link" data-opens={keyOf(m)}>{m.code}</button><Code>{m.code}</Code></span>
-      <span className="nx-whole">{m.name}</span>
+      <span className="nx-wraps">{m.name}</span>
       <span className="hd-muted">{m.uom}</span>
       <span>{affects(format, m)}</span>
       {hold && <span className="hd-note">{holdSays(format, hold)}</span>}
@@ -489,8 +489,8 @@ const affects = (format: Format, m: Affecting) => (m.orders === null ? "Whom it 
 /** `says`: what stands over the days, where the person has hidden all of them. */
 const MaterialOf = ({ r, says }: { r: ActionRow; says: string | null | false }) => (
   <span className="nx-two">
-    <button type="button" className="hd-link nx-whole" title={r.code} data-opens={keyOf(r)} data-part={r.action}>{r.code}</button>
-    <span className="hd-note nx-whole" title={r.name}>{r.name}</span>
+    <button type="button" className="hd-link nx-wraps" title={r.code} data-opens={keyOf(r)} data-part={r.action}>{r.code}</button>
+    <span className="hd-note nx-wraps" title={r.name}>{r.name}</span>
     {!!r.off && <span className="hd-note"><Taken off={r.off} /></span>}
     {says && <span className="hd-note">{says}</span>}
   </span>
@@ -498,8 +498,8 @@ const MaterialOf = ({ r, says }: { r: ActionRow; says: string | null | false }) 
 const SupplierOf = ({ r }: { r: ActionRow }) =>
   r.supplierKey ? (
     <span className="nx-two">
-      <button type="button" className="hd-link nx-whole" title={r.supplier!} data-opens={r.supplierKey}>{r.supplier}</button>
-      <span className="hd-note nx-whole">{whence(r.origin!, r.country!)}</span>
+      <button type="button" className="hd-link nx-wraps" title={r.supplier!} data-opens={r.supplierKey}>{r.supplier}</button>
+      <span className="hd-note nx-wraps">{whence(r.origin!, r.country!)}</span>
     </span>
   ) : (
     <span className="hd-muted">{r.action === "purchase" ? UNASSIGNED.label : NO_SUPPLIER.label}</span>

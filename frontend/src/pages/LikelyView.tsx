@@ -166,7 +166,7 @@ const Habits = memo(function Habits({ of }: { of: Likely }) {
           <li key={s.supplier} data-few={s.usual === null || undefined}>
             <span className="nx-two"><b className="nx-one" title={s.supplier}>{s.supplier}</b>{s.usual !== null && <span className="hd-note">{format.count(s.days.length, LINES)}</span>}</span>
             {s.usual === null ? (
-              <><span className="nx-few" aria-hidden><i style={{ inlineSize: `${(s.days.length / of.needed) * 100}%` }} /></span><span className="hd-note">{HABITS.of(format.number(s.days.length), format.number(of.needed))}</span></>
+              <><span className="nx-so-far" aria-hidden><i style={{ inlineSize: `${(s.days.length / of.needed) * 100}%` }} /></span><span className="hd-note">{HABITS.of(format.number(s.days.length), format.number(of.needed))}</span></>
             ) : (
               <><Dots of={s} usual={s.usual} place={place} /><strong>{s.usual > 0 ? format.count(s.usual, DAYS) : LIKELY.onDay}</strong></>
             )}
