@@ -1,15 +1,7 @@
 /* ---- The large screen ---- */
-/* It lies over the whole window, and nothing of what stands around a page is there meanwhile: not for the keyboard either. */
-[data-wall] .hd-shell > :not(:has(.nx-wall)) {
-  display: none;
-}
-[data-wall] .hd-shell {
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-}
 .nx-wall {
   position: fixed;
   inset: 0;
-  z-index: 40;
   overflow: hidden;
   background: var(--hd-bg);
   color: var(--hd-text);
@@ -36,6 +28,7 @@
 }
 .nx-wall-page > header {
   display: flex;
+  min-block-size: 72px;
   align-items: center;
   gap: 24px;
 }
@@ -124,17 +117,14 @@
   position: absolute;
   inset: 0;
 }
-.nx-wall-draw text {
+.nx-wall-draw > svg text {
   fill: var(--hd-muted);
   font-size: 24px;
 }
-.nx-wall-draw text:is([data-n], .nx-n) {
+.nx-wall-draw > svg text[data-n] {
   fill: var(--hd-text);
   font-size: 32px;
   font-weight: 700;
-}
-.nx-wall-draw .nx-steps text {
-  font-size: 26px;
 }
 .nx-wall-draw :is(.nx-axis, .nx-rule) {
   stroke: var(--hd-rule);
@@ -226,10 +216,7 @@
 .nx-wall .nx-key .nx-wall-line > i {
   block-size: 6px;
   inline-size: 34px;
-  background: var(--hd-text);
-}
-.nx-wall .nx-key .nx-wall-line[data-of="able"] > i {
-  background: var(--hd-success-fill);
+  background: var(--part);
 }
 .nx-wall-next {
   display: grid;
@@ -286,15 +273,14 @@
   inline-size: 40%;
   max-inline-size: 0;
 }
-.nx-wall-list :is(th, li) :is(b, small),
+.nx-wall-list th :is(b, small),
 .nx-wall-over li :is(b, small) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.nx-wall-list tbody th b,
-.nx-wall-over li b {
+.nx-wall-list tbody th b {
   font-size: 34px;
   font-weight: 700;
 }
@@ -410,6 +396,7 @@
 }
 .nx-wall-over li b {
   font-size: 30px;
+  font-weight: 700;
 }
 .nx-wall-over li {
   padding-block: 6px;
@@ -466,9 +453,6 @@
   }
 }
 /* The buttons come when somebody moves the mouse, in the place of the day and the clock, and go again: they lie over nothing. */
-.nx-wall-page > header {
-  min-block-size: 72px;
-}
 .nx-wall-bar {
   display: flex;
   gap: 16px;

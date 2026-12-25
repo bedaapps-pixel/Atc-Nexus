@@ -77,7 +77,7 @@ describe("the large screen", () => {
     expect(page()).toBe(PAGES[ids[1]!].label);
     key("Escape");
     await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/overview?months=3"));
-    expect(document.documentElement.hasAttribute("data-wall")).toBe(false);
+    expect(await screen.findByRole("navigation")).toBeTruthy();
   });
 
   it("is set up for this browser: pages, seconds and colours, and is found like that again", async () => {
@@ -155,7 +155,7 @@ describe("the large screen", () => {
 
   it("shows nothing but itself, and is not there before it is released", async () => {
     await open();
-    expect(document.documentElement.hasAttribute("data-wall")).toBe(true);
+    expect(screen.queryByRole("navigation")).toBeNull();
     cleanup();
     vi.stubEnv("VITE_ON", "overview,materials");
     const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: ["/screen"] });

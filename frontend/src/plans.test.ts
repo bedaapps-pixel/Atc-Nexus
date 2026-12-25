@@ -33,13 +33,11 @@ it("counts the plans in a row in which something is missing, and stops where not
   expect(lasts(row(1, 2, 3), 2)).toBe(3);
 });
 
-it("puts every material that is short in a plan either under those of before or under the new ones", () => {
+it("counts what each plan brought, and nothing of what is not known", () => {
   const rows = [row(1, 1, 0), row(0, 2, 2), row(3, 0, 0), row(null, 4, 0), row(0, 0, 0), row(1, null, 5)];
-  const steps = stepsOf({ plans: [plan("2026-12-01"), plan("2026-12-08"), plan("2026-12-15")], rows });
-  expect(steps).toEqual([
-    { still: 3, fresh: 0, solved: 0 },
-    { still: 2, fresh: 1, solved: 1 },
-    { still: 2, fresh: 0, solved: 2 },
+  expect(stepsOf({ plans: [plan("2026-12-01"), plan("2026-12-08"), plan("2026-12-15")], rows })).toEqual([
+    { fresh: 0, solved: 0 },
+    { fresh: 1, solved: 1 },
+    { fresh: 0, solved: 2 },
   ]);
-  steps.forEach((s, at) => expect(s.still + s.fresh).toBe(rows.filter((r) => r.shortage[at]).length));
 });

@@ -1,21 +1,22 @@
 import { Badge, Button, daysBetween, HadiProvider, IconButton, Link, Loading, Segmented, useHadi } from "hadi-ui";
 import { ChevronLeft, ChevronRight, Maximize2, Pause, Play, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { to } from "../addresses";
 import { board as readBoard, type Board } from "../api/board";
+import { keyOf } from "../api/materials";
 import { overview, type Overview } from "../api/overview";
 import { plansOf, type Plans } from "../api/plans";
-import { chosen, count, groupOf, lacks, lanesOf, nameOf, partOf, PARTS, type Part } from "../board";
-import { useLoad, useRoom, useView } from "../hooks";
+import { chosen, count, groupOf, groupsOf, lacks, lanesOf, nameOf, partOf, PARTS, readyOver, type Part } from "../board";
+import { useLoad, useRoom, useView, useWhileSeen } from "../hooks";
 import { look } from "../look";
 import { Mark } from "../Mark";
 import { monthsOf, type PageProps } from "../parts";
-import { moveOf, stepsOf, thanBefore } from "../plans";
+import { moveOf, stepsOf } from "../plans";
 import { ticksOf } from "../Plot";
 import { fillScreen, keepHere, keptHere } from "../screen";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
-import { ACTIONS, FIRST, TO_DO } from "../words/actions";
+import { ACTIONS, TO_DO, urgent } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE } from "../words/orders";
 import { BAND, OF_MATERIALS, OF_SHORT, PART, WEEKS, WHOLE_PLANT } from "../words/overview";
@@ -31,12 +32,21 @@ interface Chosen {
   every: number;
   theme: "dark" | "light";
 }
-const FIRST_TIME: Chosen = { off: [], every: 20, theme: "dark" };
+const USUAL = 20;
 /** The page is drawn for this many points and made larger or smaller as a whole, so that it reads the same on every television. */
 const [WIDE, HIGH] = [1920, 1080];
 /** After so long without a move of the mouse the buttons go. */
 const REST = 3500;
 const ids = Object.keys(PAGES) as PageId[];
+/** Out of which answer a page is drawn, and whether it is of the whole plant also when a product group is chosen. */
+const SHOWS: Record<PageId, { from: "main" | "orders" | "history"; plant?: true }> = {
+  stand: { from: "main" },
+  weeks: { from: "orders" },
+  critical: { from: "main", plant: true },
+  suppliers: { from: "main", plant: true },
+  groups: { from: "main", plant: true },
+  plans: { from: "history", plant: true },
+};
 
 /** The first page for a television or a meeting (T143): the same figures, a few on each page, and the pages turn by themselves. */
 export function ScreenView(props: PageProps) {
@@ -46,7 +56,7 @@ export function ScreenView(props: PageProps) {
     keepHere(next);
   };
   // What was kept by another version, or by hand, may not fit any more.
-  const now: Chosen = { off: ids.filter((p) => Array.isArray(kept.off) && kept.off.includes(p)), every: EVERY.includes(kept.every!) ? kept.every! : FIRST_TIME.every, theme: kept.theme === "light" ? "light" : "dark" };
+  const now: Chosen = { off: ids.filter((p) => Array.isArray(kept.off) && kept.off.includes(p)), every: EVERY.includes(kept.every!) ? kept.every! : USUAL, theme: kept.theme === "light" ? "light" : "dark" };
   if (now.off.length === ids.length) now.off = [];
   return (
     <HadiProvider locale="en-GB" density="board" theme={now.theme} look={look} link={Link}>
@@ -69,16 +79,11 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
   const of = `${plan.revision} ${months}`;
   const main = useLoad(of, () => overview(plan.revision, months), onStop);
   const orders = useLoad(of, () => readBoard(plan.revision, months), onStop);
-  const history = useLoad(of, () => plansOf(plan.revision, months), onStop);
+  const [setsUp, setSetsUp] = useState(false);
+  const history = useLoad(now.off.includes("plans") && !setsUp ? null : of, () => plansOf(plan.revision, months), onStop);
   // Nobody stands beside it to press “Try again”.
   const failed = [main, orders, history].filter((x) => x.error && !x.busy);
-  const again = useEffectEvent(() => failed.forEach((x) => x.again()));
-  const broken = failed.length > 0;
-  useEffect(() => {
-    if (!broken) return;
-    const timer = setInterval(() => again(), 30_000);
-    return () => clearInterval(timer);
-  }, [broken]);
+  useWhileSeen(() => failed.forEach((x) => x.again()), failed.length ? 30_000 : null);
 
   const alone = history.data?.plans.length === 1;
   const pages = ids.filter((p) => !now.off.includes(p) && !(p === "plans" && alone));
@@ -87,7 +92,6 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
   const at = Math.max(0, pages.indexOf(turn.page));
   const page = pages[at]!;
   const [stands, setStands] = useState(false);
-  const [setsUp, setSetsUp] = useState(false);
   const step = (by: number) => setTurn(({ n }) => ({ page: pages[(at + by + pages.length) % pages.length]!, n: n + 1 }));
   const next = useEffectEvent(() => step(1));
   useEffect(() => {
@@ -100,7 +104,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     void go(to.overview({ months: months === plan.defaultMonths ? undefined : months, group: group || undefined }));
   };
-  useAlone(leave);
+  useLeaves(leave);
   useAwake();
   const [seen, wake] = useResting(setsUp);
 
@@ -127,7 +131,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
     groups: main.data && <Groups of={main.data} />,
     plans: history.data && <Over of={history.data} />,
   };
-  const reads = page === "weeks" ? orders : page === "plans" ? history : main;
+  const reads = { main, orders, history }[SHOWS[page].from];
   return (
     <div ref={box} className="nx-wall" data-rests={!seen || undefined} data-narrow={narrow || undefined} onPointerMove={wake} onPointerDown={wake} onFocus={wake}>
       <div className="nx-wall-page" style={{ zoom: scale, inlineSize: w / scale, blockSize: narrow ? undefined : h / scale }}>
@@ -135,7 +139,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
           <Mark size={64} moves="lives" />
           <h1 aria-live={stands ? "polite" : "off"}>{PAGES[page].label}</h1>
           <p>
-            {group && <span>{["critical", "suppliers", "groups", "plans"].includes(page) ? WHOLE_PLANT : groupOf(group) || GROUP.none}</span>}
+            {group && <span>{SHOWS[page].plant ? WHOLE_PLANT : groupOf(group) || GROUP.none}</span>}
             <span data-tone={days > plan.staleAfter ? "warning" : undefined}>{SCREEN.files(format.date(active.cutoff))}{days > plan.staleAfter && `, ${SCREEN.old(format.count(days, DAYS))}`}</span>
             <Clock />
           </p>
@@ -148,7 +152,7 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
             <Button icon={<X />} title={SCREEN.leaves} onClick={() => leave()}>{SCREEN.leave}</Button>
           </div>
         </header>
-        <div className="nx-wall-body" key={`${page} ${turn.n}`} data-old={reads.old || undefined}>{drawn[page] || (reads.error && !reads.busy ? <p className="nx-wall-none">{SAYS.failed}</p> : <Loading rows={8} />)}</div>
+        <main className="nx-wall-body" key={`${page} ${turn.n}`} data-old={reads.old || undefined}>{drawn[page] || (reads.error && !reads.busy ? <p className="nx-wall-none">{SAYS.failed}</p> : <Loading rows={8} />)}</main>
         <footer>
           <ol style={{ "--every": `${now.every}s` } as CSSProperties} data-stands={stands || setsUp || undefined}>
             {pages.map((p) => (
@@ -169,21 +173,17 @@ function Wall({ plan, active, onStop, now, onChoose }: PageProps & { now: Chosen
 
 // ------------------------------------------------------------------ the screen itself
 
-/** Nothing stands around it, and Escape leads back: from the whole screen the browser takes the key itself, and says only that it is over. */
-function useAlone(leave: () => void) {
+/** Escape leads back: from the whole screen the browser takes the key itself, and says only that it is over. */
+function useLeaves(leave: () => void) {
   const left = useEffectEvent(leave);
-  useLayoutEffect(() => {
-    document.documentElement.toggleAttribute("data-wall", true);
+  useEffect(() => {
     let was = !!document.fullscreenElement;
     const turned = () => {
       if (was && !document.fullscreenElement) left();
       was = !!document.fullscreenElement;
     };
     document.addEventListener("fullscreenchange", turned);
-    return () => {
-      document.removeEventListener("fullscreenchange", turned);
-      document.documentElement.removeAttribute("data-wall");
-    };
+    return () => document.removeEventListener("fullscreenchange", turned);
   }, []);
 }
 /** A television that nobody touches would go dark. Not every browser can keep it on, and one that cannot goes on as it does. */
@@ -225,10 +225,7 @@ function useResting(stays: boolean): [boolean, () => void] {
 function Clock() {
   const { format } = useHadi();
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 5000);
-    return () => clearInterval(timer);
-  }, []);
+  useWhileSeen(() => setNow(new Date()), 5000);
   return <time>{format.time(now)}</time>;
 }
 function Whole() {
@@ -275,7 +272,7 @@ function Stand({ of, board, group }: { of: Overview; board: Board | null; group:
   const rows = of.readiness.filter((x) => !group || (x.group || NONE) === group);
   const sum = (state?: string) => rows.reduce((n, x) => n + (!state || x.state === state ? x.orders : 0), 0);
   const [all, ready, short] = [sum(), sum("ready"), sum("short")];
-  const plans = (board?.plans ?? []).map((p) => ({ day: p.cutoff, n: group ? (p.ready[groupOf(group)] ?? 0) : Object.values(p.ready).reduce((a, b) => a + b, 0) }));
+  const plans = readyOver(board, group);
   const before = plans.at(-2);
   const than = before && ready - before.n;
   const { pairs } = of;
@@ -379,7 +376,7 @@ function Weeks({ board, group, today }: { board: Board; group: string; today: st
             {under.map(({ i, says }) => <text key={i} x={mid(i) - slot * 0.34} y={h - 8}>{says}</text>)}
           </svg>
         </div>
-        <ul className="nx-key"><li className="nx-wall-line" data-of="due"><i aria-hidden />{SAYS.due}</li><li className="nx-wall-line" data-of="able"><i aria-hidden />{SAYS.able}</li>{there.map((p) => <li key={p} data-part={p}><i aria-hidden />{PART[p].short}</li>)}</ul>
+        <ul className="nx-key"><li className="nx-wall-line nx-sum" data-of="due"><i aria-hidden />{SAYS.due}</li><li className="nx-wall-line nx-sum" data-of="able"><i aria-hidden />{SAYS.able}</li>{there.map((p) => <li key={p} data-part={p}><i aria-hidden />{PART[p].short}</li>)}</ul>
       </section>
       <ul className="nx-wall-next">
         {SAYS.week.map((name, k) => {
@@ -425,11 +422,11 @@ function Critical({ of }: { of: Overview }) {
   return (
     <Table heads={[[SAYS.material], [SAYS.toDo], [SAYS.orders], [SAYS.needed, true]]} foot={all > here.length && SAYS.more(format.number(all - here.length), all - here.length === 1 ? MATERIALS.one : MATERIALS.other)}>
       {here.map((m) => {
-        const first = FIRST.find((a) => m.actions.some((x) => x.kind === a));
+        const [first] = urgent(m.actions);
         return (
-          <tr key={`${m.code}|${m.uom}`}>
+          <tr key={keyOf(m)}>
             <th scope="row"><b>{m.code}</b><small>{m.name}</small></th>
-            <td>{first && <Badge tone={TO_DO[first].tone}>{TO_DO[first].label}</Badge>}</td>
+            <td>{first && <Badge tone={TO_DO[first.kind].tone}>{TO_DO[first.kind].label}</Badge>}</td>
             <td><Meter n={m.orders} of={here[0]!.orders} part="short" /></td>
             <td data-kind="number" data-head={SAYS.needed}>{format.date(m.first)}</td>
           </tr>
@@ -459,13 +456,7 @@ function Late({ of }: { of: Overview }) {
 }
 function Groups({ of }: { of: Overview }) {
   const { format } = useHadi();
-  const groups = [...new Set(of.readiness.map((x) => x.group))].map((name) => {
-    const mine = of.readiness.filter((x) => x.group === name);
-    const at = (state: string) => mine.reduce((n, x) => n + (x.state === state ? x.orders : 0), 0);
-    const waits = mine.reduce((n, x) => n + x.unconfirmed, 0);
-    const parts: Record<Part, number> = { ready: at("ready"), covered: at("covered"), late: at("late"), confirm: waits, short: at("short"), fix: at("data") - waits, none: at("none") };
-    return { name, all: mine.reduce((n, x) => n + x.orders, 0), parts };
-  });
+  const groups = groupsOf(of.readiness);
   const bars = useRef<HTMLSpanElement>(null);
   const { w } = useRoom(bars, { w: 990, h: 64 }, groups.length);
   if (!groups.length) return <None>{SAYS.noOrders}</None>;
@@ -503,13 +494,13 @@ function Over({ of }: { of: Plans }) {
     <div className="nx-wall-over">
       <section>
         <p className="nx-wall-hero"><strong>{n(now)}</strong> <span>{STRIP.short(now === 1)}</span></p>
-        <Than of={thanBefore(plans, last)} />
+        <Than plans={plans} at={last} />
         <h2 data-part="short"><i aria-hidden />{SAYS.fresh}: {n(fresh.length)}</h2>
-        {fresh.length ? <ul>{fresh.slice(0, 4).map((r) => <li key={`${r.code}|${r.uom}`}><b>{r.code}</b><small>{r.name}</small></li>)}</ul> : <p>{SAYS.noFresh}</p>}
+        {fresh.length ? <ul>{fresh.slice(0, 4).map((r) => <li key={keyOf(r)}><b>{r.code}</b><small>{r.name}</small></li>)}</ul> : <p>{SAYS.noFresh}</p>}
         <h2 data-part="ready"><i aria-hidden />{MOVE.solved.label}: {n(steps[last]!.solved)}</h2>
       </section>
       <section>
-        <p className="nx-wall-says">{now === first ? STRIP.trend.same(n(first), plans.length) : STRIP.trend[now < first ? "better" : "worse"](n(first), n(now), plans.length)}</p>
+        <p className="nx-wall-says">{STRIP.trend(first, now, plans.length, n)}</p>
         <div ref={box} className="nx-wall-draw"><PlanSteps plans={plans} steps={steps} at={last} height={h} letters={26} /></div>
         <StepsKey />
       </section>

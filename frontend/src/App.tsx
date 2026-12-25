@@ -355,6 +355,13 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
     { value: "dark", label: "Dark", icon: <Moon /> },
     { value: "system", label: "As the computer", icon: <SunMoon /> },
   ];
+  // The large screen has nothing around it. Before the first plan its address leads to the first page, below.
+  if (plan.data && active && pathname === to.screen() && isOpen(to.screen()))
+    return (
+      <Written value={plan.data.written}>
+        <Arrives><Suspense fallback={null}><ScreenView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /></Suspense></Arrives>
+      </Written>
+    );
   return (
     <AppShell
       brand={<span className="hd-row"><Mark size={36} /> <strong>Nexus</strong></span>}
@@ -402,7 +409,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
         <TeamHere value={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
-        {isOn("ring") && active && pathname !== to.screen() && (
+        {isOn("ring") && active && (
           <Suspense>
             <NexusRing user={user} plan={plan.data} pages={pages.filter((p) => p.href !== to.settings())} title={title} small={small} foot={foot} onTheme={onTheme} onSearch={() => setSearching(true)} onAsk={mayAsk ? asking.about : undefined} onTask={team ? () => void ask() : undefined} onStop={stop} />
           </Suspense>
@@ -430,7 +437,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
               ))}
               {mayAsk && isOpen(to.mine()) && <Route path={to.mine()} element={<MineView onStop={stop} onAsk={() => openAsk(true)} />} />}
               <Route path="/reports/:id" element={active && isOpen(to.reports()) ? <OneReport plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.reports()} replace />} />
-              {isOpen(to.screen()) && <Route path={to.screen()} element={active ? <ScreenView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.overview()} replace />} />}
+              {isOpen(to.screen()) && <Route path={to.screen()} element={<Navigate to={to.overview()} replace />} />}
               {isOpen(to.twice()) && <Route path={to.twice()} element={active ? <PairsView plan={plan.data!} active={active} user={user} onStop={stop} onChange={again} /> : <Navigate to={to.data()} replace />} />}
               {isOpen(to.rules()) && <Route path={to.rules()} element={<RulesView user={user} onStop={stop} />} />}
               {may(user, "accounts") && isOpen(to.accounts()) && <Route path={to.accounts()} element={<AccountsView user={user} onStop={stop} onSelf={askWho} />} />}

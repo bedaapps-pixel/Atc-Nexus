@@ -7,7 +7,7 @@ import { VIEW } from "../words/plans";
 export function ShortagesOf() {
   const { get, set } = useView();
   if (!isOn("plans")) return null;
-  const only = { open: null, part: null };
+  const only = { open: null };
   return (
     <Segmented
       label={VIEW.label}

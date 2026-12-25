@@ -2,7 +2,7 @@
  * How the shortages moved from one plan to the next (T142, R085). The quantities are those of Shortage Analysis in each
  * plan; here two of them are only held against each other, by code and unit.
  */
-import type { KeptPlan, Plans, PlansRow } from "./api/plans";
+import type { Plans, PlansRow } from "./api/plans";
 
 /** `open`: something is missing, and the plan before did not know how much. `unknown`: this one does not. */
 export type Move = "new" | "worse" | "same" | "better" | "solved" | "open" | "unknown";
@@ -24,23 +24,16 @@ export function lasts({ shortage }: Pick<PlansRow, "shortage">, at: number): num
   while (n <= at && shortage[at - n]) n++;
   return n;
 }
+/** Of the materials that are short in a plan, how many are new. The first plan has none before it, and so none that is new. */
 export interface Step {
-  /** Short in the plan before too, and not before. The first plan has only `still`. */
-  still: number;
   fresh: number;
   solved: number;
 }
-/** What each plan brought. `still` and `fresh` together are the materials that are short in it. */
+/** What each plan brought. */
 export function stepsOf({ plans, rows }: Pick<Plans, "plans" | "rows">): Step[] {
   return plans.map((_, at) => {
     const moves = rows.map((r) => moveOf(r, at));
     const many = (is: Move) => moves.reduce((n, m) => n + Number(m === is), 0);
-    const [fresh, solved] = [many("new"), many("solved")];
-    return { still: rows.reduce((n, r) => n + Number(!!r.shortage[at]), 0) - fresh, fresh, solved };
+    return { fresh: many("new"), solved: many("solved") };
   });
-}
-/** How many more materials are short in plan `at` than in the one before, and whether both have files of the same day. Null for the first. */
-export function thanBefore(plans: KeptPlan[], at: number): { more: number; day: string; twice: boolean } | null {
-  const [before, now] = [plans[at - 1], plans[at]!];
-  return before ? { more: now.short - before.short, day: before.cutoff, twice: before.cutoff === now.cutoff } : null;
 }

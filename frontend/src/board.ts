@@ -4,6 +4,7 @@
  */
 import type { Board, Who } from "./api/board";
 import type { OrderRow, State } from "./api/orders";
+import type { Overview } from "./api/overview";
 import { NONE } from "./words";
 import { HELD } from "./words/orders";
 
@@ -24,6 +25,18 @@ export const lacks = (b: Board, i: number) => !FINE.has(partOf(b, i));
 export const setOf = ({ sets, orders }: Board, i: number) => sets[orders.waits[i]!]!;
 /** A product group as the server names it: the orders without one have a sign of their own in the address. */
 export const groupOf = (group: string) => (group === NONE ? "" : group);
+/** Ready Now in each plan that is kept, of a product group or of all. */
+export const readyOver = (b: Board | null, group: string) => (b?.plans ?? []).map((p) => ({ day: p.cutoff, n: group ? (p.ready[groupOf(group)] ?? 0) : Object.values(p.ready).reduce((x, y) => x + y, 0) }));
+/** Each product group with its orders by where they stand. */
+export function groupsOf(rows: Overview["readiness"]) {
+  return [...new Set(rows.map((x) => x.group))].map((name) => {
+    const mine = rows.filter((x) => x.group === name);
+    const of = (state?: State) => mine.reduce((sum, x) => sum + (!state || x.state === state ? x.orders : 0), 0);
+    const waits = mine.reduce((sum, x) => sum + x.unconfirmed, 0);
+    const parts: Record<Part, number> = { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
+    return { name, all: of(), parts };
+  });
+}
 /** The orders of a product group, or all of them. */
 export function chosen(b: Board, group: string): number[] {
   const g = b.groups.indexOf(groupOf(group));

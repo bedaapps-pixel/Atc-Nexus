@@ -8,7 +8,7 @@ import { board as readBoard, type Board } from "../api/board";
 import { overview, type Critical, type Overview } from "../api/overview";
 import { readinessExcel, type State } from "../api/orders";
 import { Chooser } from "../Chooser";
-import { chosen as ordersOf, groupOf, nameOf, PARTS, type Part } from "../board";
+import { chosen as ordersOf, groupOf, groupsOf, nameOf, PARTS, readyOver, type Part } from "../board";
 import { dims, useAnswer, useLoad, useView } from "../hooks";
 import { outside, Taken, To, Top, useExcel, Waits, type PageProps } from "../parts";
 import { inList } from "../quantity";
@@ -16,7 +16,7 @@ import { asked, countOf, monthsAfter, monthsIn, rangeOf, type Months } from "../
 import { fillScreen } from "../screen";
 import { isOn } from "../switches";
 import { DAYS, GROUP, MATERIALS, NONE, ORDERS } from "../words";
-import { ACTIONS, FIRST, TO_DO } from "../words/actions";
+import { ACTIONS, TO_DO, urgent } from "../words/actions";
 import { SUPPLIERS, whence } from "../words/buying";
 import { STATE, UNCONFIRMED } from "../words/orders";
 import { BAND, CHART, COVERS, CRITICAL, GROUPS_OF, GROUP_PICK, NEEDED, OF_MATERIALS, OF_SHORT, OVERDUE, OWN, PART, span, SPANS, WAYS, WHOLE_PLANT } from "../words/overview";
@@ -193,7 +193,7 @@ function Band({ of, rows, board, group, freed }: { of: Overview; rows: Rows; boa
   const { pairs } = of;
   const at = { months: months.orders, group: group || undefined };
   const [ready, short] = (["ready", "short"] as const).map((state) => total(rows.filter((x) => x.state === state)));
-  const plans = (board?.plans ?? []).map((p) => ({ day: p.cutoff, n: group ? (p.ready[groupOf(group)] ?? 0) : Object.values(p.ready).reduce((a, b) => a + b, 0) }));
+  const plans = readyOver(board, group);
   const before = plans.at(-2);
   const than = before && ready! - before.n;
   const plant = group ? ` (${WHOLE_PLANT})` : "";
@@ -308,13 +308,7 @@ function Readiness({ of, group, count }: { of: Overview; group: string; count: n
 function Groups({ rows, open, onOpen }: { rows: Rows; open: string | null; onOpen: ((group: string) => void) | null }) {
   const id = useId();
   const { format } = useHadi();
-  const groups = [...new Set(rows.map((x) => x.group))].map((name) => {
-    const mine = rows.filter((x) => x.group === name);
-    const of = (state: State) => total(mine.filter((x) => x.state === state));
-    const waits = mine.reduce((sum, x) => sum + x.unconfirmed, 0);
-    const parts: Record<Part, number> = { ready: of("ready"), covered: of("covered"), late: of("late"), confirm: waits, short: of("short"), fix: of("data") - waits, none: of("none") };
-    return { name, all: total(mine), parts };
-  });
+  const groups = groupsOf(rows);
   const there = PARTS.filter((p) => groups.some((g) => g.parts[p]));
   return (
     <Box id={id} className="nx-groups-of" title={GROUPS_OF.label} note={GROUPS_OF.order}>
@@ -418,7 +412,7 @@ function Materials({ of, all, plant, onAll }: { of: Overview; all: boolean; plan
 }
 /** One action in full with its quantity, and how many more there are. */
 function ToDo({ of }: { of: Critical }) {
-  const [first, ...more] = of.actions.toSorted((a, b) => Number(a.qty === 0) - Number(b.qty === 0) || FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));
+  const [first, ...more] = urgent(of.actions);
   if (!first) return null;
   const names = more.map((a) => TO_DO[a.kind].label).join(", ");
   return (

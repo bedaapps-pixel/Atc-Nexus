@@ -62,7 +62,7 @@ describe("Earlier plans", () => {
     expect((await slider()).valueAsNumber).toBe(last());
     const strip = screen.getByRole("region", { name: new RegExp(`^${said.plans[last()]!.short} `) });
     const steps = stepsOf(said);
-    expect(within(strip).getByText(STRIP.trend.better(String(said.plans[0]!.short), String(said.plans[last()]!.short), said.plans.length))).toBeTruthy();
+    expect(within(strip).getByText(STRIP.trend(said.plans[0]!.short, said.plans[last()]!.short, said.plans.length, String))).toBeTruthy();
     expect(strip.textContent).toContain(STRIP.inUse);
     expect((await tab(TABS.all)).textContent).toBe(`${TABS.all}${said.plans[last()]!.short}`);
     expect((await tab(MOVE.new.label)).textContent).toBe(`${MOVE.new.label}${steps[last()]!.fresh}`);

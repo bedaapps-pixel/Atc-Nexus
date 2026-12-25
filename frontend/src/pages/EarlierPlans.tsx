@@ -9,7 +9,7 @@ import { materialPlans, plansExcel, plansOf, type Plans, type PlansRow } from ".
 import { Chooser } from "../Chooser";
 import { dims, useAnswer, useList, useLoad, useView } from "../hooks";
 import { Bar, List, monthsOf, Named, Period, To, Top, useExcel, Views, type PageProps } from "../parts";
-import { lasts, MOVES, moveOf, stepsOf, thanBefore, type Move, type Step } from "../plans";
+import { lasts, MOVES, moveOf, stepsOf, type Move, type Step } from "../plans";
 import { clock } from "../moment";
 import { Plot } from "../Plot";
 import { inList, quantity } from "../quantity";
@@ -41,21 +41,20 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
   const list = useList("plans", plan.revision, JSON.stringify([months, text, category, tab, at]));
 
   const steps = useMemo(() => (data ? stepsOf(data) : []), [data]);
+  /** What the filters leave, with what the most orders wait for on top. */
   const fits = useMemo(() => {
     const has = finder(text);
-    return (data?.rows ?? []).filter((r) => has(r) && (!category || r.category === category));
-  }, [data, text, category]);
+    return (data?.rows ?? []).filter((r) => has(r) && (!category || r.category === category)).sort((a, b) => (b.orders[at] ?? 0) - (a.orders[at] ?? 0) || a.code.localeCompare(b.code) || a.uom.localeCompare(b.uom));
+  }, [data, text, category, at]);
   const of = useMemo(() => {
-    const by = new Map<Move | "", PlansRow[]>([["", []], ...Object.keys(MOVE).map((m): [Move, PlansRow[]] => [m as Move, []])]);
+    const by: Record<Move | "", PlansRow[]> = { "": fits.filter((r) => r.shortage[at]), new: [], worse: [], same: [], better: [], solved: [], open: [], unknown: [] };
     for (const r of fits) {
       const move = moveOf(r, at);
-      if (r.shortage[at]) by.get("")!.push(r);
-      if (move) by.get(move)!.push(r);
+      if (move) by[move].push(r);
     }
-    for (const rows of by.values()) rows.sort((a, b) => (b.orders[at] ?? 0) - (a.orders[at] ?? 0) || a.code.localeCompare(b.code) || a.uom.localeCompare(b.uom));
     return by;
   }, [fits, at]);
-  const rows = of.get(tab)!;
+  const rows = of[tab];
   const columns = useMemo(() => (data ? columnsOf(data, at, phone, format.dateShort) : []), [data, at, phone, format]);
   const goTo = (i: number) => set({ plan: i === last ? null : (data?.plans[i]?.publishedAt ?? null) });
 
@@ -75,7 +74,7 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
   );
   const clear = () => set({ q: null, category: null });
   const alone = data?.plans.length === 1;
-  const moves = [...(at ? MOVES : []), ...(["open", "unknown"] as const).filter((m) => (at || m === "unknown") && of.get(m)!.length > 0)];
+  const moves = [...(at ? MOVES : []), ...(["open", "unknown"] as const).filter((m) => (at || m === "unknown") && of[m].length > 0)];
   const opened = view.open ? data?.rows.find((r) => keyOf(r) === view.open) : undefined;
   return (
     <DataPage
@@ -100,7 +99,7 @@ export function EarlierPlans({ plan, active, user, onStop }: PageProps) {
               label={`Shortages, ${tab ? MOVE[tab].label : TABS.all}`}
               toolbar={
                 <>
-                  <Views label={HEADS.state} value={tab || "all"} onChange={(v) => set({ moved: v === "all" ? null : v })} tabs={[{ value: "all", label: TABS.all, count: data ? of.get("")!.length : null }, ...moves.map((m) => ({ value: m, label: MOVE[m].label, count: of.get(m)!.length }))]} />
+                  <Views label={HEADS.state} value={tab || "all"} onChange={(v) => set({ moved: v === "all" ? null : v })} tabs={[{ value: "all", label: TABS.all, count: data ? of[""].length : null }, ...moves.map((m) => ({ value: m, label: MOVE[m].label, count: of[m].length }))]} />
                   <Bar>{filters}</Bar>
                 </>
               }
@@ -160,7 +159,6 @@ function Strip({ data: { plans }, steps, at: there, onAt, small }: StripProps) {
     setPlays(!plays);
   };
   const now = plans[at]!;
-  const than = thanBefore(plans, at);
   const [first, end] = [plans[0]!.short, plans[last]!.short];
   const n = format.number;
   return (
@@ -168,12 +166,12 @@ function Strip({ data: { plans }, steps, at: there, onAt, small }: StripProps) {
       <div className="nx-strip-says">
         <p className="hd-note">{STRIP.of(format.date(now.cutoff))}{at === last && `, ${STRIP.inUse}`}</p>
         <h2 id={id} aria-live={plays ? "off" : "polite"}><strong>{n(now.short)}</strong> {STRIP.short(now.short === 1)}</h2>
-        <Than of={than} />
+        <Than plans={plans} at={at} />
         <p className="hd-note">{[now.orders && STRIP.orders(n(now.orders.short), n(now.orders.all)), now.unknown > 0 && STRIP.unknown(n(now.unknown), now.unknown === 1)].filter(Boolean).map((x) => `${x}.`).join(" ")}</p>
       </div>
       <div className="nx-strip-plans">
         <header>
-          <b data-tone={end > first ? "danger" : end < first ? "success" : undefined}>{end === first ? STRIP.trend.same(n(first), plans.length) : STRIP.trend[end < first ? "better" : "worse"](n(first), n(end), plans.length)}</b>
+          <b data-tone={end > first ? "danger" : end < first ? "success" : undefined}>{STRIP.trend(first, end, plans.length, n)}</b>
           <StepsKey />
           <span className="hd-end">
             <Button variant="quiet" icon={<ChevronLeft />} aria-label={STRIP.earlier} title={STRIP.earlier} disabled={!at} onClick={() => go(at - 1)} />

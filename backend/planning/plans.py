@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from decimal import Decimal
+from functools import lru_cache
 from typing import Any, NamedTuple
 
 from django.db import connection
@@ -13,7 +14,7 @@ from django.utils import timezone
 
 from engine.model import Status
 
-from .excel import UNKNOWN, Column, chosen, words_of
+from .excel import Column, chosen, known, words_of
 from .jobs import plans_in_line
 from .lists_excel import UNITS, UNKNOWN_IS, Cell, asked, written
 from .models import Batch
@@ -56,27 +57,25 @@ STOOD = """
         CASE WHEN NOT blind THEN waiting END
     FROM planning_material m
     CROSS JOIN LATERAL (
-        SELECT m.unread > 0 AND coalesce(sum((x->>'demand')::numeric), 0) = 0 AS blind
-        FROM jsonb_array_elements(m.months) x
-    ) every
-    CROSS JOIN LATERAL (
-        SELECT sum((x->>'demand')::numeric) AS demand,
-            count(x->>'dated') FILTER (WHERE x->>'credit' IS NOT NULL) AS dated,
-            sum((x->>'dated')::numeric + (x->>'credit')::numeric) AS incoming,
-            count(x->>'gap') AS gaps, sum((x->>'gap')::numeric) AS gap,
-            sum((x->>'waiting')::int) AS waiting
-        FROM jsonb_array_elements(m.months) WITH ORDINALITY each(x, place) WHERE place <= %(months)s
+        SELECT m.unread > 0 AND coalesce(sum((x->>'demand')::numeric), 0) = 0 AS blind,
+            sum((x->>'demand')::numeric) FILTER (WHERE place <= %(months)s) AS demand,
+            count(x->>'dated') FILTER (WHERE place <= %(months)s AND x->>'credit' IS NOT NULL) AS dated,
+            sum((x->>'dated')::numeric + (x->>'credit')::numeric) FILTER (WHERE place <= %(months)s) AS incoming,
+            count(x->>'gap') FILTER (WHERE place <= %(months)s) AS gaps,
+            sum((x->>'gap')::numeric) FILTER (WHERE place <= %(months)s) AS gap,
+            sum((x->>'waiting')::int) FILTER (WHERE place <= %(months)s) AS waiting
+        FROM jsonb_array_elements(m.months) WITH ORDINALITY each(x, place)
     ) these
     WHERE m.batch_id = ANY(%(plans)s) AND (%(code)s::text IS NULL OR (m.code, m.uom) = (%(code)s, %(uom)s))
         AND NOT EXISTS (SELECT 1 FROM planning_excluded e WHERE (e.code, e.uom) = (m.code, m.uom))
 """
 
 
-def stood(plans: Sequence[Batch], months: int, key: Key | None = None) -> dict[int, dict[Key, Stood]]:
+def stood(plans: Sequence[int], months: int, key: Key | None = None) -> dict[int, dict[Key, Stood]]:
     """By plan, over as many months from the month of its own files on (R069). Without the materials that are excluded
     now, whatever the list was when a plan was made (R042). `key`: this one alone."""
     code, uom = key or (None, None)
-    out: dict[int, dict[Key, Stood]] = {p.pk: {} for p in plans}
+    out: dict[int, dict[Key, Stood]] = {pk: {} for pk in plans}
     with connection.cursor() as c:
         c.execute(STOOD, {"plans": list(out), "months": months, "code": code, "uom": uom})
         for plan, code, uom, *of in c.fetchall():
@@ -84,10 +83,16 @@ def stood(plans: Sequence[Batch], months: int, key: Key | None = None) -> dict[i
     return out
 
 
-def _rows(plans: Sequence[Batch], months: int) -> dict[Key, dict[str, Any]]:
+def _rows(plans: Sequence[Batch], months: int, exclusions: int) -> dict[Key, dict[str, Any]]:
+    return _made(tuple((p.pk, p.written) for p in plans), months, exclusions)
+
+
+@lru_cache(maxsize=4)
+def _made(plans: tuple[tuple[int, int], ...], months: int, exclusions: int) -> dict[Key, dict[str, Any]]:
     """Every material that was short in one of the plans, or of which one did not know it, by its code. Its name is that
-    of the last plan that has it."""
-    each = list(stood(plans, months).values())
+    of the last plan that has it. It stays as it is until one of them is `written` again, or the list of excluded
+    materials becomes another: every page and every screen that is open asks for it after a plan is published."""
+    each = list(stood([pk for pk, _ in plans], months).values())
     keys = sorted({key for of in each for key, x in of.items() if not x.silent})
     out = {}
     for code, uom in keys:
@@ -111,7 +116,7 @@ def shortages(request):
     """The plans that are kept, the one in use last, and the materials with their shortage in each."""
     site, months = active(request.GET.get("revision")), months_of(request)
     plans = list(plans_in_line(site.active_id))
-    rows = list(_rows(plans, months).values())
+    rows = list(_rows(plans, months, site.exclusions).values())
     return {
         "revision": site.revision,
         "months": months,
@@ -140,7 +145,7 @@ def material(request):
     """One material in each of these plans: what is missing, and out of what that came."""
     site, months = active(request.GET.get("revision")), months_of(request)
     key = request.GET.get("code", ""), request.GET.get("uom", "")
-    found = [of.get(key) for of in stood(list(plans_in_line(site.active_id)), months, key).values()]
+    found = [of.get(key) for of in stood([p.pk for p in plans_in_line(site.active_id)], months, key).values()]
     last = next((x for x in reversed(found) if x), None)
     if last is None:
         raise Stop(404, "unknown", NO_CODE)
@@ -194,10 +199,10 @@ def excel(request):
     """The rows on the screen, in their order, each with its shortage in every plan."""
     data, site, months = asked(request, steps=False)
     plans = list(plans_in_line(site.active_id))
-    rows, shown = chosen(data, _rows(plans, months)), words_of(data) or "All materials that were short"
+    rows, shown = chosen(data, _rows(plans, months, site.exclusions)), words_of(data) or "All materials that were short"
 
     def at(i: int):
-        return lambda x: UNKNOWN if x["shortage"][i] is None else x["shortage"][i]
+        return lambda x: known(x["shortage"][i])
 
     columns: list[Cell] = [
         (Column("Material Code", 24), lambda x: x["code"]),
@@ -205,6 +210,6 @@ def excel(request):
         (Column("UoM", 8), lambda x: x["uom"]),
         (Column("Category", 26), lambda x: x["category"]),
         *((Column(head, 14), at(i)) for i, head in enumerate(_heads(plans))),
-        (Column("Affected Orders"), lambda x: UNKNOWN if x["orders"][-1] is None else x["orders"][-1]),
+        (Column("Affected Orders"), lambda x: known(x["orders"][-1])),
     ]
     return written(request, site, months, REPORT, "shortages-plans", shown, columns, rows, NOTES)

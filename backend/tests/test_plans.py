@@ -113,7 +113,7 @@ def test_t142_the_same_as_shortage_analysis_on_many_made_up_plans():
         inputs, _ = rough(seed)
         batch = keep(inputs)
         for months in (1, 2, 12):
-            here = stood([batch], months)[batch.pk]
+            here = stood([batch.pk], months)[batch.pk]
             there = {(x.code, x.uom): x for x in store._of_materials(batch.pk, months)}
             assert here.keys() == there.keys()
             for key, x in there.items():
@@ -124,7 +124,7 @@ def test_t142_the_same_as_shortage_analysis_on_many_made_up_plans():
                 assert (y.opening, y.demand, y.incoming, y.orders) == (
                     x.opening, x.total("demand"), x.total("incoming"), x.waiting,
                 ), (seed, months, key)  # fmt: skip
-                assert stood([batch], months, key)[batch.pk] == {key: y}
+                assert stood([batch.pk], months, key)[batch.pk] == {key: y}
                 kinds.add("not known" if y.shortage is None else "short" if y.shortage else "enough")
                 kinds |= {"blind"} if x.blind else set()
                 kinds |= {"unasked"} if unasked else set()

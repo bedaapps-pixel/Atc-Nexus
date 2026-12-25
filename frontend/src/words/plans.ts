@@ -24,7 +24,7 @@ export const STRIP = {
   before: (day: string, twice: boolean) => (twice ? "in the plan before" : `on ${day}`),
   oldest: "the oldest plan that is kept",
   /** From the first plan to the one in use. */
-  trend: { better: (from: string, to: string, n: number) => `Better: from ${from} to ${to} over ${n} plans`, worse: (from: string, to: string, n: number) => `Worse: from ${from} to ${to} over ${n} plans`, same: (from: string, n: number) => `No better and no worse: ${from} over ${n} plans` },
+  trend: (from: number, to: number, n: number, say: (n: number) => string) => (to === from ? `No better and no worse: ${say(from)} over ${n} plans` : `${to < from ? "Better" : "Worse"}: from ${say(from)} to ${say(to)} over ${n} plans`),
   orders: (n: string, of: string) => `${n} of ${of} orders with an uncovered shortage`,
   unknown: (n: string, one: boolean) => `${n} more ${one ? "is" : "are"} not known`,
   slide: "Plan",

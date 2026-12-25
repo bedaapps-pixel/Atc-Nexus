@@ -2,7 +2,7 @@ import { useHadi } from "hadi-ui";
 import { useRef } from "react";
 import type { KeptPlan } from "../api/plans";
 import { useRoom } from "../hooks";
-import type { Step, thanBefore } from "../plans";
+import type { Step } from "../plans";
 import { STRIP } from "../words/plans";
 
 interface Props {
@@ -23,7 +23,7 @@ export function PlanSteps({ plans, steps, at, onAt, height, letters = 12 }: Prop
   const n = plans.length;
   const step = width / n;
   const wide = Math.min(step * 0.56, letters * 5);
-  const [up, down] = [Math.max(1, ...steps.map((s) => s.still + s.fresh)), Math.max(0, ...steps.map((s) => s.solved))];
+  const [up, down] = [Math.max(1, ...plans.map((p) => p.short)), Math.max(0, ...steps.map((s) => s.solved))];
   const [TOP, FOOT] = [letters * 1.7, letters * 1.9];
   const room = height - TOP - FOOT - (down ? letters * 1.5 : 0);
   const one = room / (up + down);
@@ -43,13 +43,15 @@ export function PlanSteps({ plans, steps, at, onAt, height, letters = 12 }: Prop
           <rect className="nx-now" x={step * at + 2} width={step - 4} y={0} height={height} rx={8} />
           {steps.map((s, i) => {
             const x = mid(i) - wide / 2;
-            const top = zero - (s.still + s.fresh) * one;
+            const { short } = plans[i]!;
+            const still = short - s.fresh;
+            const top = zero - short * one;
             return (
               <g key={i} data-at={i === at || undefined}>
-                {s.still > 0 && <rect className="nx-block" data-part="short" data-old x={x} width={wide} y={zero - s.still * one} height={s.still * one} />}
+                {still > 0 && <rect className="nx-block" data-part="short" data-old x={x} width={wide} y={zero - still * one} height={still * one} />}
                 {s.fresh > 0 && <rect className="nx-block" data-part="short" x={x} width={wide} y={top} height={Math.max(2, s.fresh * one - 1.5)} rx={2} />}
                 {s.solved > 0 && <rect className="nx-block" data-part="ready" x={x} width={wide} y={zero + 2} height={Math.max(2, s.solved * one)} rx={2} />}
-                <text className="nx-n" x={mid(i)} y={top - letters * 0.45} textAnchor="middle">{format.number(s.still + s.fresh)}</text>
+                <text className="nx-n" x={mid(i)} y={top - letters * 0.45} textAnchor="middle">{format.number(short)}</text>
                 {s.solved > 0 && <text className="nx-says" x={mid(i)} y={zero + s.solved * one + letters * 1.25} textAnchor="middle">{format.number(s.solved)}</text>}
                 {named(i) && <text className={i === at ? "nx-n" : "nx-says"} x={within(i)} y={height - letters * 0.45} textAnchor="middle">{format.dateShort(plans[i]!.cutoff)}</text>}
               </g>
@@ -72,10 +74,11 @@ export const StepsKey = () => (
   </ul>
 );
 /** Against the plan before, in words. */
-export function Than({ of }: { of: ReturnType<typeof thanBefore> }) {
+export function Than({ plans, at }: { plans: KeptPlan[]; at: number }) {
   const { format } = useHadi();
-  if (!of) return <p>{STRIP.oldest}</p>;
-  const { more, day, twice } = of;
-  const when = STRIP.before(format.date(day), twice);
+  const [before, now] = [plans[at - 1], plans[at]!];
+  if (!before) return <p>{STRIP.oldest}</p>;
+  const more = now.short - before.short;
+  const when = STRIP.before(format.date(before.cutoff), before.cutoff === now.cutoff);
   return <p data-tone={more > 0 ? "danger" : more < 0 ? "success" : undefined}>{more ? STRIP.than(format.number(Math.abs(more)), more > 0, when) : STRIP.same(when)}</p>;
 }
