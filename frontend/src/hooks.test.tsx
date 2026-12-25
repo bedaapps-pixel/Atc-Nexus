@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { createMemoryRouter, Outlet, Router, RouterProvider, type Location, type To } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HadiProvider, Fold } from "hadi-ui";
 import { App } from "./App";
 import { forget } from "./api/call";
 import { forgetPlaces, useBack, useOpened, useView } from "./hooks";
@@ -172,6 +173,21 @@ describe("Back to a panel", () => {
     await act(() => router.navigate("/orders?open=1"));
     expect(await screen.findByRole("button", { expanded: false })).toBeTruthy();
     expect(panel().scrollTop).toBe(0);
+  });
+  it("unfolds what was unfolded, and puts the focus on what was pressed in it", async () => {
+    forgetPlaces();
+    const Folds = () => <div className="hd-panel-body">{["one", "two"].map((n) => <Fold key={n} title="The others"><button data-testid={n}>Open it</button></Fold>)}</div>;
+    const router = createMemoryRouter([{ element: <Around />, children: [{ path: "/orders", element: <Folds /> }, { path: "/data", element: "Data" }] }], { initialEntries: ["/orders"] });
+    render(<HadiProvider locale="en-GB"><RouterProvider router={router} /></HadiProvider>);
+    const all = () => [...document.querySelectorAll("details")];
+    all()[1]!.open = true;
+    fireEvent.click(screen.getByTestId("two"));
+    await act(() => router.navigate("/data"));
+    await act(() => router.navigate(-1));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("two")));
+    expect(all().map((d) => d.open)).toEqual([false, true]);
+    await act(() => router.navigate("/orders"));
+    expect(all().map((d) => d.open)).toEqual([false, false]);
   });
   it("puts the focus on what was pressed, also when it comes late or says the same as another, and leaves it alone once somebody presses anything", async () => {
     forgetPlaces();

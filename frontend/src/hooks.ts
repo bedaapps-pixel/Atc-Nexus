@@ -329,7 +329,16 @@ function pressedAt(target: EventTarget | null): Pressed | undefined {
   const el = target.closest<HTMLElement>(PRESSED) ?? target.closest("tr")?.querySelector<HTMLElement>(PRESSED);
   return el ? { name: named(el), nth: alike(named(el)).indexOf(el) } : undefined;
 }
-/** Once, around all pages: Back finds a panel, and a page that is no list, where they were left, and the focus where it was pressed. */
+/** The folds of the page, by what stands on them. */
+const folds = () => {
+  const said = new Map<string, number>();
+  return [...document.querySelectorAll<HTMLDetailsElement>("details.hd-fold")].map((el) => {
+    const name = el.querySelector("summary")!.textContent;
+    said.set(name, (said.get(name) ?? 0) + 1);
+    return { el, name: `${name}|${said.get(name)}` };
+  });
+};
+/** Once, around all pages: Back finds a panel, and a page that is no list, where they were left, with what was unfolded, and the focus where it was pressed. */
 export function useBack(): void {
   const { key } = useLocation();
   const how = useNavigationType();
@@ -344,8 +353,15 @@ export function useBack(): void {
     /** They stand there when nothing came any more for a moment: a panel that begins at a part of it moves itself there first. */
     let waits = before ? WHOLE.filter((one) => (now[one] as Moved | undefined)?.top) : [];
     let goal = before?.pressed as Pressed | undefined;
+    let unfolded = before ? ((now.folds as string[] | undefined) ?? []) : [];
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = () => { waits = []; goal = undefined; watch.disconnect(); };
+    const stop = () => { waits = []; goal = undefined; unfolded = []; watch.disconnect(); };
+    const unfold = () => {
+      if (!unfolded.length) return;
+      const there = folds().filter((f) => unfolded.includes(f.name));
+      there.forEach((f) => { f.el.open = true; });
+      unfolded = unfolded.filter((name) => !there.some((f) => f.name === name));
+    };
     const focused = () => {
       const el = goal && alike(goal.name)[goal.nth];
       el?.focus({ preventScroll: true });
@@ -354,15 +370,16 @@ export function useBack(): void {
     const put = () => waits.map((one) => moveTo(document.querySelector(one), now[one] as Moved)).every(Boolean);
     const settle = () => {
       clearTimeout(timer);
+      unfold();
       if (!put()) return;
       timer = setTimeout(() => {
         if (!put()) return settle();
         waits = [];
-        if (focused()) stop();
+        if (!unfolded.length && focused()) stop();
       }, 100);
     };
     const watch = new MutationObserver(settle);
-    if (waits.length || goal) {
+    if (waits.length || goal || unfolded.length) {
       watch.observe(document.body, { childList: true, subtree: true });
       settle();
     }
@@ -373,10 +390,13 @@ export function useBack(): void {
     };
     // Whoever moves it goes on from where it stands, and what is pressed may lead away.
     const byHand = () => {
-      if (waits.length || goal) stop();
+      if (waits.length || goal || unfolded.length) stop();
       note();
     };
-    const press = ({ target }: Event) => { now.pressed = pressedAt(target) ?? now.pressed; };
+    const press = ({ target }: Event) => {
+      now.pressed = pressedAt(target) ?? now.pressed;
+      now.folds = folds().filter((f) => f.el.open).map((f) => f.name);
+    };
     const hands = ["wheel", "touchstart", "pointerdown", "keydown"];
     document.addEventListener("scroll", moved, { capture: true, passive: true });
     document.addEventListener("click", press, { capture: true });
