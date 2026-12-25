@@ -196,4 +196,26 @@ def _changed_materials() -> Table:
     )  # fmt: skip
 
 
-TABLES = {t.id: t for t in (_materials(), *map(_of_report, REPORTS), _changed_orders(), _changed_materials())}
+def _suppliers() -> Table:
+    of = lambda name: lambda x: x[name]  # noqa: E731
+    return Table(
+        "suppliers", "One supplier with a delivery that is late, or that has to come earlier", "Procurement",
+        ("supplier", "suppliers"), lambda s: s.suppliers,
+        (
+            Field("supplier", "Supplier", "text", of("supplier"), hides="S"),
+            Field("country", "Country", "text", of("country")),
+            Field("late", "Late deliveries", "number", of("dates"), counts="deliveries"),
+            Field("days", "Days late", "number", of("oldest"), "Of the oldest of them", counts="days"),
+            Field("earlier", "To bring forward", "number", of("earlier"), "Deliveries that come after the start of "
+                  "their order", counts="deliveries"),
+            Field("orders", "Orders", "number", of("orders"), "Orders that wait for them. One can wait for several "
+                  "suppliers", counts="orders"),
+            Field("frees", "Held by it alone", "number", of("frees"), "Orders that nothing else holds: its answer is "
+                  "the last thing that they wait for", counts="orders"),
+            Field("first", "First start", "date", of("first")),
+        ),
+    )  # fmt: skip
+
+
+_OWN = (_materials(), *map(_of_report, REPORTS), _changed_orders(), _changed_materials(), _suppliers())
+TABLES = {t.id: t for t in _OWN}

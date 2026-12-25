@@ -241,7 +241,8 @@ export const EVERYONE: Topic[] = [
     steps: [
       step`Press ${w(ASK.open)} and say what the report is called and what stands in it: which charts and of what kind, which lists, which columns and in which order, for which months. What you do not say is chosen for you.`,
       step`The name is taken letter for letter, also an Arabic one, and is the name of the file. Everything else in the report is in English.`,
-      only("export", step`Take it under the answer as Excel or as PDF. The first page says the most important thing; the whole lists stand in Excel.`),
+      only("export", step`Take it under the answer as Excel, PDF or PowerPoint. The first page says the most important thing; the whole lists stand in Excel.`),
+      only("export", step`For a meeting, ask for slides for the planning meeting. Each slide says one thing: what can start, what holds the most orders, whom to call, what to buy. The last one is a list to decide on, with room for who and until when. The charts can be changed in PowerPoint.`),
       step`Is something not as you want it? Say only that: take the ring out, call it something else, add the first start. The rest stays as it was.`,
       only("export", step`To have it come by itself, say when, such as every day at seven, and press ${w(ASK.send)}. The report is then made from the plan in use at that hour, and stands in your notices.`),
       only("export", step`Under ${at.reports}, ${w(ASK.mine)} has what you keep. ${w(ASK.now)} makes one at once. ${w(ASK.time)} changes the hour, or keeps it for ${w(ASK.asked)}. The files made for you stand below, for 30 days.`),

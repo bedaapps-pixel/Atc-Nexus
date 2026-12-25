@@ -246,6 +246,14 @@ def paper_pdf(request: HttpRequest, key: uuid.UUID) -> HttpResponse:
     return _paper(request, key, "pdf", "application/pdf", "pdf")
 
 
+SLIDES = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+
+@call("GET", right="export", act="exported")
+def paper_powerpoint(request: HttpRequest, key: uuid.UUID) -> HttpResponse:
+    return _paper(request, key, "powerpoint", SLIDES, "pptx")
+
+
 # ------------------------------------------------------------------ its settings, for a Super Admin
 
 

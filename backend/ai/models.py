@@ -101,6 +101,7 @@ class Paper(models.Model):
     rows = models.PositiveIntegerField()
     excel = models.BinaryField(null=True)
     pdf = models.BinaryField(null=True)
+    powerpoint = models.BinaryField(null=True)
 
 
 class Regular(models.Model):

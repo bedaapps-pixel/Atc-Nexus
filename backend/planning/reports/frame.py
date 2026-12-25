@@ -18,7 +18,7 @@ from ..excel import Column, Sheet, material_sheet
 from ..models import Batch, Receipt
 from ..orders import order_rows
 from ..periods import firsts_of
-from ..steps import answers
+from ..steps import Answer, answers
 from ..store import Line, cut, lines, shortages
 
 type Row = Mapping[str, Any]
@@ -45,10 +45,18 @@ class Source:
         return order_rows(self.batch, self.months, skip=self.skip)
 
     @cached_property
+    def _found(self) -> dict[str, Answer]:
+        return answers(self.batch, self.months, self.skip)
+
+    @cached_property
+    def suppliers(self) -> list[dict[str, Any]]:
+        """Whom to call, as Procurement has them."""
+        return calls(self.batch, self._found)
+
+    @cached_property
     def actions(self) -> list[dict[str, Any]]:
         """The rows of Procurement, each with what Material Explorer says of its material."""
-        found = answers(self.batch, self.months, self.skip)
-        rows = actions(self.batch, self.months, found, calls(self.batch, found), self.skip)
+        rows = actions(self.batch, self.months, self._found, self.suppliers, self.skip)
         by_n = {x.n: x for x in self.lines}
         lots = Receipt.objects.filter(batch=self.batch, n__in={x["row"] for x in rows if x["row"]})
         says = dict(lots.values_list("n", "category"))
