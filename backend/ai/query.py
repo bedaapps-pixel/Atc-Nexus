@@ -117,10 +117,11 @@ def source_of(site: Site, query: Query) -> Source:
     return Source(site.active, months, skip)
 
 
-def run(query: Query, source: Source, among: Iterable[Row] | None = None) -> Found:
-    """`among`: the rows that are asked, where something stands over the question, such as a slicer of a dashboard."""
-    table = table_of(query)
-    fits = test_of(query)
+def run(query: Query, source: Source, among: Iterable[Row] | None = None, table: Table | None = None) -> Found:
+    """`among`: the rows that are asked, where something stands over the question, such as a slicer of a dashboard.
+    `table`: with columns of its own, as a report has them on its page; otherwise the one of its name."""
+    table = table or table_of(query)
+    fits = test_of(query, table)
     try:
         # One after the other: those of a long report together would take more memory than there is.
         rows = [x for x in (table.rows(source) if among is None else among) if fits(x)]
@@ -129,9 +130,9 @@ def run(query: Query, source: Source, among: Iterable[Row] | None = None) -> Fou
     return _together(query, table, rows) if query.by or query.measures else _listed(query, table, rows)
 
 
-def test_of(query: Query) -> Callable[[Row], bool]:
+def test_of(query: Query, table: Table | None = None) -> Callable[[Row], bool]:
     """Whether a row is one of those that are asked for."""
-    tests = [_test(table_of(query), *x) for x in query.where]
+    tests = [_test(table or table_of(query), *x) for x in query.where]
     return lambda x: all(test(x) for test in tests)
 
 
@@ -157,10 +158,10 @@ def sound(query: Query) -> list[Out]:
     return (_together if query.by or query.measures else _listed)(query, table, []).columns
 
 
-def called_otherwise(query: Query, source: Source, said: Callable[[str], str]) -> None:
+def called_otherwise(query: Query, source: Source, said: Callable[[str], str], table: Table | None = None) -> None:
     """Of a question that nothing fits: perhaps since the word is another one in Nexus. A set-up that was kept is not
     asked this: there a state that nothing is in today is simply 0. `said`: a word of a file as it may go out."""
-    table = TABLES[query.table]
+    table = table or TABLES[query.table]
     names = {
         name for name, op, _ in query.where if op == "is" and (f := table.by_id[name]).kind == "text" and not f.hides
     }
@@ -388,10 +389,10 @@ def _measure(how: str, f: Field | None, rows: Sequence[Row]) -> Any:
 # ------------------------------------------------------------------ in words
 
 
-def in_words(query: Query) -> str:
+def in_words(query: Query, table: Table | None = None) -> str:
     """Which rows they are, for the notes of a file and for the source under an answer. With the real names: it is read
     in Nexus alone."""
-    table = table_of(query)
+    table = table or table_of(query)
     said = [f"{table.by_id[f].head} {SAYS[op]} {' or '.join(values)}".strip() for f, op, values in query.where]
     if query.limit:
         by = query.sort.split("_", 1)[-1] if query.by or query.measures else query.sort

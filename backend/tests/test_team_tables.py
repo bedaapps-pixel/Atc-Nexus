@@ -20,6 +20,7 @@ from team.models import (
     Fault,
     Follow,
     Grant,
+    MyReports,
     Notice,
     Photo,
     Profile,
@@ -219,8 +220,9 @@ def test_i07_going_back_dropping_an_upload_and_the_clean_up_leave_every_row_of_t
     Remark.objects.create(kind="order", key="WO/1", words="Ask on Sunday", by=who, press=uuid.uuid4())
     board = Dashboard.objects.create(user=who, rows=[{"high": 136, "cards": []}])
     DashboardShown.objects.create(dashboard=board, to=ada("ben"))
+    MyReports.objects.create(user=who, looks={"expedite": {"name": "Hurry"}}, version=1)
     was = everything()
-    assert all(was.values()) and len(was) == 15
+    assert all(was.values()) and len(was) == 16
 
     assert post(c, f"/api/plans/{first.pk}/use", revision=2).status_code == 200
     send(c, more(3), cutoff="2026-12-03")

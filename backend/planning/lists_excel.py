@@ -4,7 +4,7 @@ the page in their order, from the answers that the pages read. Nothing is worked
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from typing import Any
+from typing import Any, Protocol
 
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
@@ -20,7 +20,9 @@ from .excel import (
     SHOWN_MOST,
     UNCONFIRMED,
     UNKNOWN,
+    Bar,
     Column,
+    Painted,
     Sheet,
     about,
     chosen,
@@ -375,6 +377,22 @@ def _no_view() -> Stop:
     return Stop(400, "bad_request", "There is no such view.")
 
 
+class Dress(Protocol):
+    """What a list has beside its cells, as its page shows it (`ai/report_excel.py`)."""
+
+    sheets: Sequence[Sheet]
+
+    def tones(self, x: Any) -> Sequence[str]:
+        """A colour for each cell of this row, or nothing at all."""
+
+    def bars(self, rows: Sequence[Any]) -> Sequence[Bar]: ...
+
+
+def _row(cells: Sequence[Cell], x: Any, dress: Dress | None) -> list[Any]:
+    said = [of(x) for _, of in cells]
+    return Painted(said, tones) if dress and (tones := dress.tones(x)) else said
+
+
 def written(
     request: HttpRequest,
     site: Site,
@@ -389,17 +407,20 @@ def written(
     *,
     count: int | None = None,
     beside: Sheet | None = None,
+    dress: Dress | None = None,
 ) -> HttpResponse:
     """`beside`: a sheet of its own after the rows, of which there are too many to hold them (`long_workbook`); then
-    `count` says how many."""
+    `count` says how many. `dress`: how somebody had the list set up."""
     if count is None:
         count = len(rows)
     view = View(firsts_of(site.active.cutoff, 1, skip)[0], months)
     period = period_of(site.active, months, view)
     told = [*about(report, site, months, shown, count, request.user, view), *notes]
-    columns, said = [column for column, _ in cells], ([of(x) for _, of in cells] for x in rows)
+    columns, said = [column for column, _ in cells], (_row(cells, x, dress) for x in rows)
     if beside is None:
-        file = workbook(report, site, columns, list(said), told)
+        more = {"bars": dress.bars(rows), "beside": dress.sheets} if dress else {}
+        file = workbook(report, site, columns, list(said), told, **more)
     else:
-        file = long_workbook(report, site, [Sheet("Data", columns, said, count), beside], told)
+        data = Sheet("Data", columns, said, count, painted=dress is not None)
+        file = long_workbook(report, site, [data, beside], told)
     return handed(request, site, report, target, count, shown, file, period=period)

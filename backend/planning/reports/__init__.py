@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.db import connection
 from django.http import HttpRequest, HttpResponse
@@ -29,6 +29,9 @@ from .readiness import READINESS
 from .requirements import REQUIREMENTS
 from .shortages import SHORTAGES
 
+if TYPE_CHECKING:
+    from ai.report_look import Seen
+
 # A ready-made view (`Report.of`) stands after the report it belongs to.
 REPORTS = (SHORTAGES, READINESS, REQUIREMENTS, PROJECTION, MEETING, HOLD, VERIFY, LATE, EXPEDITE, BUY)
 _BY_ID = {r.id: r for r in REPORTS}
@@ -48,7 +51,7 @@ SAME = "Every figure is the one of the page {}, on the same plan and the same mo
 def listed(request: HttpRequest) -> dict[str, Any]:
     """Every report with the number of its rows in these months, and with its ready-made views."""
     site = with_steps(request.GET.get("revision"))
-    source = _source(site, request.GET)
+    source = source_of(site, request.GET)
 
     def head(r: Report) -> dict[str, Any]:
         return {
@@ -70,7 +73,7 @@ def listed(request: HttpRequest) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def _source(site: Site, given: Mapping[str, Any]) -> Source:
+def source_of(site: Site, given: Mapping[str, Any]) -> Source:
     """`months` and `from` as on every page (T080); `end`: the month end that a report looks at, one of these months."""
     months, skip = range_of(given, site.active.cutoff)
     source = Source(site.active, months, skip)
@@ -81,9 +84,10 @@ def _source(site: Site, given: Mapping[str, Any]) -> Source:
     return source
 
 
-def _ask(r: Report, given: Mapping[str, Any]) -> Ask:
+def _ask(r: Report, given: Mapping[str, Any], mine: Seen) -> Ask:
     """What the page of a long report shows, by the names of its address: `q`, `by`, its filters, and `sort`, the ids of
-    the columns that were pressed, the first first, with a `-` before one whose largest comes first."""
+    the columns that were pressed, the first first, with a `-` before one whose largest comes first. `mine`: as this
+    person had Ask AI set it up, for what the address leaves open."""
     said = {name: given.get(name) or "" for name in ("q", "by", "sort", *(f.id for f in r.filters))}
     if not all(isinstance(x, str) for x in said.values()) or len(said["q"]) > SEARCH_MOST:
         raise Stop(400, "bad_request", f"What is searched for has {SEARCH_MOST} letters at most.")
@@ -93,7 +97,9 @@ def _ask(r: Report, given: Mapping[str, Any]) -> Ask:
     ids = [x for x, _ in sort]
     if len(set(ids)) != len(ids) or not {*ids} <= {c.id for c in r.columns if c.sorts}:
         raise Stop(400, "bad_request", "The rows cannot be put in this order.")
-    group = "" if said["by"] == FLAT else _group(r, said["by"])
+    sort = sort or [(x["id"], x["desc"]) for x in mine.sort]
+    by = said["by"] or mine.group
+    group = "" if by == FLAT else _group(r, by)
     chosen = {f.id: several(said[f.id]) for f in r.filters}
     return Ask(said["q"], {name: values for name, values in chosen.items() if values}, sort, group)
 
@@ -133,24 +139,28 @@ class _Texts:
 @call("GET")
 def report(request: HttpRequest, name: str) -> dict[str, Any]:
     """All the rows of a report, in the order of their page. The page filters, sorts and groups them, as every list.
-    Of a long one the `page` that is asked for, and what the page would count itself (`long`)."""
-    r = _named(name)
+    Of a long one the `page` that is asked for, and what the page would count itself (`long`). To whoever had Ask AI
+    change it, it comes as they have it (`look`)."""
+    from ai import report_look  # it asks the reports here
+
+    r = named(name)
     site = with_steps(request.GET.get("revision"))
-    source = _source(site, request.GET)
-    long = r.long(source, _ask(r, request.GET)) if r.long else None
+    source = source_of(site, request.GET)
+    mine = report_look.seen(r, source, request.user)
+    long = r.long(source, _ask(r, request.GET, mine)) if r.long else None
     first = (whole(request.GET.get("page", 1), "page", 1, 10**6) - 1) * PART
-    rows = long.part(first, PART) if long else r.rows(source)
+    rows = long.part(first, PART) if long else mine.rows
     # A page of the release before does not ask for the texts apart, and would show their numbers.
     packed = request.GET.get("packed") == "1"
-    columns, texts = r.shown(source), _Texts(packed)
+    columns, texts = mine.columns, _Texts(packed)
     pairs, asks = source.asks if any(f.asks for f in r.filters) else ([], {})
     return {
         "revision": site.revision,
         "months": source.firsts,
         "id": r.id,
         "of": r.of,
-        "name": r.name,
-        "one": r.one,
+        "name": mine.name,
+        "one": mine.line,
         "page": r.page,
         "noun": dict(zip(("one", "other"), r.noun, strict=True)),
         "opens": r.opens,
@@ -177,9 +187,12 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
             | ({"asks": who} if (who := asks.get(x["n"], []) if asks else []) or not packed else {})
             | ({"under": under} if (under := _under(columns, x)) else {})
             | ({"detail": r.detail(x)} if r.detail else {})
+            | ({"tones": tones} if mine.rules and (tones := mine.tones(x)) else {})
             for x in rows
         ],
-    } | ({"texts": list(texts.at)} if packed else {})  # fmt: skip
+    } | ({"look": report_look.for_page(mine)} if mine.look else {}) | (
+        {"texts": list(texts.at)} if packed else {}
+    )  # fmt: skip
 
 
 def _under(columns: Iterable[Col], x: Row) -> dict[str, str | float | None]:
@@ -187,7 +200,7 @@ def _under(columns: Iterable[Col], x: Row) -> dict[str, str | float | None]:
     return {c.id: _cell(value) for c in columns if c.under and (value := c.under.of(x)) is not None}
 
 
-def _named(name: str) -> Report:
+def named(name: str) -> Report:
     if name not in _BY_ID:
         raise Stop(404, "gone", "There is no such report.")
     return _BY_ID[name]
@@ -211,15 +224,18 @@ def _column(columns: Iterable[Col], name: Any) -> Col:
 def excel(request: HttpRequest, name: str) -> HttpResponse:
     """What stands on the page: its rows in their order, its columns in theirs, and how they are grouped. The page names
     the rows by their keys; of a long report it says what it asks them by (`ask`)."""
-    r = _named(name)
+    from ai import report_excel, report_look  # they ask the reports here
+
+    r = named(name)
     data, site, _ = asked(request)
-    source = _source(site, data)
+    source = source_of(site, data)
+    mine = report_look.seen(r, source, request.user)
     columns = data.get("columns")
     if not isinstance(columns, list) or not columns or not all(isinstance(c, str) for c in columns):
         raise Stop(400, "bad_request", "The columns could not be read.")
     if len(set(columns)) != len(columns):
         raise Stop(400, "bad_request", "A column can be in the file once.")
-    there = r.shown(source)
+    there = mine.columns
     shown = [_column(there, c) for c in columns]
     notes = r.later if source.skip and r.later else r.notes
     told = [("Figures", SAME.format(f"“{r.page}”")), ("One row", f"{r.one}."), *_end(r, source), *notes]
@@ -229,13 +245,13 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
         if not isinstance(given, dict):
             raise Stop(400, "bad_request", "The list of rows could not be read.")
         one_at_a_time()
-        long = r.long(source, _ask(r, given))
+        long = r.long(source, _ask(r, given, mine))
         told = [*_under_headings(r, there, long.ask.group, long.groups), *told]
         if long.said:
             told.append(("Not here", long.said))
         rows, count, beside, has = long.all(), long.count, long.beside(), lambda _: True
     else:
-        rows = chosen(data, {r.key(x): x for x in r.rows(source)})
+        rows = chosen(data, {r.key(x): x for x in mine.rows})
         if group := _group(r, data.get("group") or ""):
             under: dict[str, list[Row]] = {}
             for x in rows:
@@ -245,15 +261,20 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
         else:
             told = [*_under_headings(r, there, "", {}), *told]
         count, beside, has = len(rows), None, lambda u: any(u.of(x) is not None for x in rows)
-    cells = []
+    cells, ids = [], []
     for c in shown:
         cells.append((Column(c.head, c.sheet, c.kind == "month"), c.of))
+        ids.append(c.id)
         if c.under and has(c.under):
             cells.append((Column(c.under.head, c.under.sheet), c.under.of))
+            ids.append("")
             told.append((f"Column “{c.under.head}”", c.under.means))
     said = words_of(data) or "All rows"
+    dress = report_excel.Dressed(mine, ids, None if r.long else rows) if mine.look else None
+    if dress:
+        told = [*dress.notes(), *told]
     return written(request, site, source.months, r.name, f"report-{r.id}", said, cells, rows, told, source.skip,
-                   count=count, beside=beside)  # fmt: skip
+                   count=count, beside=beside, dress=dress)  # fmt: skip
 
 
 def one_at_a_time() -> None:

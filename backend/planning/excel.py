@@ -96,6 +96,29 @@ class Column:
     id: str = ""  # where a report shows it too (`reports/shortages.py`)
 
 
+# Behind the cells of a row that a rule marks (`ai/report_look.py`): the colours of the page, light enough to read on.
+TONES = {"red": "#FBE3E1", "amber": "#FDF0D3", "green": "#E2F4EA"}
+BAR = "#D9A24E"
+
+
+class Painted(list[Any]):
+    """A row of cells, some of which have a colour. `tones`: one for each cell, empty where it has none."""
+
+    def __init__(self, cells: Iterable[Any], tones: Sequence[str]):
+        super().__init__(cells)
+        self.tones = tones
+
+
+@dataclass(frozen=True, slots=True)
+class Bar:
+    """In the cells of a column of numbers, over rows that follow each other: a full one stands for `most`."""
+
+    column: int
+    first: int  # both from 0
+    last: int
+    most: float
+
+
 @dataclass(slots=True)
 class Sheet:
     name: str
@@ -103,6 +126,9 @@ class Sheet:
     rows: Iterable[Sequence[Any]]
     count: int
     stay: int = 2  # so many columns stand still when the sheet is moved
+    painted: bool = False  # some of its rows are `Painted`
+    bars: Sequence[Bar] = ()
+    draw: Callable[[Any, Any], None] | None = None  # given the book and the sheet, in place of columns and rows
 
 
 def workbook(
@@ -112,12 +138,14 @@ def workbook(
     rows: Sequence[Sequence[Any]],
     notes: Iterable[tuple[str, str]],
     stay: int = 2,
+    bars: Sequence[Bar] = (),
+    beside: Sequence[Sheet] = (),
 ) -> bytes:
-    """The two sheets of page 20.
+    """The two sheets of page 20, and between them what stands `beside` the rows.
 
     A cell holds what it is: a text, a quantity, a day. None: it does not have this. `UNKNOWN`: it has, and nobody
     knows it."""
-    return _bound(report, site, [Sheet("Data", columns, rows, len(rows), stay)], notes)
+    return _bound(report, site, [Sheet("Data", columns, rows, len(rows), stay, bars=bars), *beside], notes)
 
 
 def _bound(
@@ -127,23 +155,40 @@ def _bound(
     out = io.BytesIO()
     book = xlsxwriter.Workbook(out, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
     head = book.add_format({"bold": True, "text_wrap": True, "valign": "top", "bg_color": "#E4EFE8", "bottom": 1})
-    text = book.add_format({"num_format": "@"})
-    whole, part = (book.add_format({"num_format": f}) for f in (WHOLE, PART))
-    month, day = (book.add_format({"num_format": f, "align": "left"}) for f in ("mmm yyyy", "dd mmm yyyy"))
-    grey = book.add_format({"font_color": "#8A6100", "align": "right"})
+    kinds = (
+        *({"num_format": f} for f in ("@", WHOLE, PART)),
+        *({"num_format": f, "align": "left"} for f in ("mmm yyyy", "dd mmm yyyy")),
+        {"font_color": "#8A6100", "align": "right"},
+    )
+    styles = {"": tuple(map(book.add_format, kinds))}
     bold = book.add_format({"bold": True})
+
+    def style(tone: str) -> tuple[Any, ...]:
+        """Each look once, and only those that a file has: Excel keeps so many."""
+        if tone not in styles:
+            styles[tone] = tuple(book.add_format({**k, "bg_color": TONES[tone]}) for k in kinds)
+        return styles[tone]
 
     for of in sheets:
         sheet = book.add_worksheet(of.name)
+        if of.draw:
+            of.draw(book, sheet)
+            continue
         for c, column in enumerate(of.columns):
             sheet.write_string(0, c, column.head, head)
             sheet.set_column(c, c, column.width)
         if sample:
-            for c, style in enumerate((text, whole, part, month, day, grey)):
-                sheet.write_blank(1, c, None, style)
+            for c, look in enumerate(x for tone in ("", *(TONES if of.painted else ())) for x in style(tone)):
+                sheet.write_blank(1, c, None, look)
         for r, row in enumerate(() if sample else of.rows, start=1):
+            tones = row.tones if isinstance(row, Painted) else ()
+            text, whole, part, month, day, grey = styles[""]
             for c, (column, value) in enumerate(zip(of.columns, row, strict=True)):
+                if tones:
+                    text, whole, part, month, day, grey = style(tones[c])
                 if value is None or value == "":
+                    if tones and tones[c]:
+                        sheet.write_blank(r, c, None, text)
                     continue
                 if value is UNKNOWN:
                     sheet.write_string(r, c, "unknown", grey)
@@ -153,6 +198,11 @@ def _bound(
                     sheet.write_datetime(r, c, value, month if column.month else day)
                 else:
                     sheet.write_number(r, c, float(value), whole if value == int(value) else part)
+        for bar in of.bars:
+            look = {"type": "data_bar", "bar_solid": True, "bar_color": BAR, "min_type": "num", "min_value": 0,
+                    "max_type": "num", "max_value": bar.most, "bar_negative_color_same": False,
+                    "data_bar_2010": True}  # fmt: skip
+            sheet.conditional_format(bar.first + 1, bar.column, bar.last + 1, bar.column, look)
         sheet.freeze_panes(1, of.stay)
         sheet.set_row(0, 48)
         if of.count:
@@ -212,12 +262,19 @@ def _named(column: int) -> str:
 
 def _in_xml(of: Sheet, styles: Sequence[str]) -> Iterator[str]:
     """Each row as a sheet of Excel has it, its cells as `_bound` writes them."""
-    text, whole, part, month, day, grey = styles
-    columns = [(_named(c), month if column.month else day) for c, column in enumerate(of.columns)]
+    several = {tone: styles[6 * i : 6 * i + 6] for i, tone in enumerate(("", *(TONES if of.painted else ())))}
+    columns = [(_named(c), column.month) for c, column in enumerate(of.columns)]
     for r, row in enumerate(of.rows, start=2):
         cells = []
-        for (name, dated), value in zip(columns, row, strict=True):
+        tones = row.tones if isinstance(row, Painted) else ()
+        text, whole, part, month, day, grey = several[""]
+        for c, ((name, is_month), value) in enumerate(zip(columns, row, strict=True)):
+            if tones:
+                text, whole, part, month, day, grey = several[tones[c]]
+            dated = month if is_month else day
             if value is None or value == "":
+                if tones and tones[c]:
+                    cells.append(f'<c r="{name}{r}" s="{text}"/>')
                 continue
             if value is UNKNOWN:
                 cells.append(f'<c r="{name}{r}" s="{grey}" t="inlineStr"><is><t>unknown</t></is></c>')

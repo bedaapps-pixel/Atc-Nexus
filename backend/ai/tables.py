@@ -100,7 +100,7 @@ class Table:
         return {f.id: f for f in self.fields}
 
 
-def _field(table: str, c: Col) -> Field:
+def as_field(table: str, c: Col) -> Field:
     return Field(
         c.id,
         c.head,
@@ -122,7 +122,7 @@ def _sent(table: str, c: Col) -> bool:
 
 def _of_report(r: Report) -> Table:
     rows = (lambda s: r.long(s, Ask()).all()) if r.long else r.rows
-    fields = tuple(_field(r.id, c) for c in r.columns if _sent(r.id, c))
+    fields = tuple(as_field(r.id, c) for c in r.columns if _sent(r.id, c))
     if r.id == "readiness":
         rows, fields = _by_month(r.rows), (*fields, MONTH, ONE_ANSWER, NEW_DATE, TO_BUY)
     many = (lambda s: r.long(s, Ask()).every) if r.long else None
@@ -161,7 +161,7 @@ def _sheet(s: Source) -> list[Row]:
 def _materials() -> Table:
     """Every material that an open order asks for, with the columns of its Excel file."""
     has = (c for c in SHORTAGES.columns if c.id not in NOT_ALWAYS and _sent("materials", c))
-    fields = tuple(_field("materials", c) for c in has)
+    fields = tuple(as_field("materials", c) for c in has)
     one = "One material in one unit that an open order asks for, whether something is wrong with it or not"
     return Table("materials", one, "Material Explorer", ("material", "materials"),
                  _sheet, fields)  # fmt: skip
