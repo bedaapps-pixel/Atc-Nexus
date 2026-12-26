@@ -333,6 +333,7 @@ def for_page(of: Seen) -> dict[str, Any]:
     """What the page needs beside the rows: what stands over them comes by an address of its own (`over`)."""
     only, look = of.only, of.look
     return {
+        "name": of.r.name,
         "figures": [{k: x[k] for k in ("id", "title")} for x in look.get("figures", ())],
         "charts": [{k: x[k] for k in ("id", "title", "kind")} for x in look.get("charts", ())],
         "rules": [{"id": x.id, "tone": x.tone, "says": x.says} for x in of.rules],

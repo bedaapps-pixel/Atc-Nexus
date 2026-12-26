@@ -1,0 +1,215 @@
+/* A report as somebody had Ask AI set it up (T152): the strip over it, the figures and charts over its table, its colours and its bars. */
+.nx-mystrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 6px 16px 0;
+  padding: 6px 10px 6px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hd-brand) 10%, var(--hd-surface));
+}
+.nx-mystrip > svg {
+  flex: none;
+  inline-size: 18px;
+  color: var(--hd-brand);
+}
+.nx-mystrip > [role="status"] {
+  display: grid;
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+.nx-mystrip > .hd-end {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+/* Side by side in one row, so that the table keeps its height. Where they do not all fit, the row is moved. */
+.nx-tops {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px 4px;
+  overflow: auto hidden;
+  scroll-padding-inline: 16px;
+}
+.nx-tops > * {
+  flex: 1 0 260px;
+  block-size: 196px;
+  min-inline-size: 0;
+}
+.nx-tops[data-old] :is(.nx-card-body, dd) {
+  opacity: 0.55;
+}
+.nx-tops .nx-card > header {
+  padding: 8px 14px 4px;
+}
+.nx-tops .nx-card > footer {
+  min-block-size: 0;
+  padding-block: 3px 5px;
+}
+.nx-tops .nx-card-legend {
+  max-block-size: 22px;
+}
+.nx-tops .nx-card > .hd-empty {
+  margin: auto;
+  padding: 0 14px 12px;
+}
+.nx-tops .nx-lying .nx-shape-way {
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr) max-content;
+  padding-inline: 6px;
+}
+.nx-tops > .nx-tops-figures {
+  display: grid;
+  flex: 0 0 calc(250px * var(--nx-wider, 1));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: space-evenly;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 10px 14px;
+  overflow: auto;
+}
+.nx-tops-figures:is([data-many="1"], [data-many="2"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.nx-tops-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-inline-size: 0;
+}
+.nx-tops-figures dd {
+  margin: 0;
+}
+.nx-tops-figures dd > span {
+  display: block;
+}
+.nx-tops-figures dd > span > span {
+  display: block;
+}
+.nx-tops-figures strong {
+  font-size: 25px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.nx-tops-figures [data-long] strong {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.nx-tops-figures :is(dt, small) {
+  color: var(--hd-muted);
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+/* Without a chart beside them they share the width of the page. */
+.nx-tops[data-alone] > .nx-tops-figures {
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  block-size: auto;
+}
+
+.nx-look-says {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 4px 16px 0;
+  font-size: 13px;
+}
+.nx-look-says > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-tint="danger"] {
+  --nx-tint: var(--hd-danger-fill);
+}
+[data-tint="warning"] {
+  --nx-tint: var(--hd-warning-fill);
+}
+[data-tint="success"] {
+  --nx-tint: var(--hd-success-fill);
+}
+.nx-look-says i {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 1px solid var(--nx-tint);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--nx-tint) 30%, var(--hd-surface));
+}
+
+/* A row or a cell in its colour. The marks stand in the cells, since the table of the library takes no colour for them. */
+.nx-list tr:has([data-row-tint="danger"]) > :is(td, th) {
+  background: color-mix(in srgb, var(--hd-danger-fill) 9%, var(--hd-surface));
+}
+.nx-list tr:has([data-row-tint="warning"]) > :is(td, th) {
+  background: color-mix(in srgb, var(--hd-warning-fill) 12%, var(--hd-surface));
+}
+.nx-list tr:has([data-row-tint="success"]) > :is(td, th) {
+  background: color-mix(in srgb, var(--hd-success-fill) 10%, var(--hd-surface));
+}
+.nx-list tr > :is(td, th):has([data-tint="danger"]) {
+  background: color-mix(in srgb, var(--hd-danger-fill) 20%, var(--hd-surface));
+}
+.nx-list tr > :is(td, th):has([data-tint="warning"]) {
+  background: color-mix(in srgb, var(--hd-warning-fill) 24%, var(--hd-surface));
+}
+.nx-list tr > :is(td, th):has([data-tint="success"]) {
+  background: color-mix(in srgb, var(--hd-success-fill) 22%, var(--hd-surface));
+}
+
+.nx-barred {
+  --nx-bar: var(--hd-warning-fill);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+}
+/* Beside a rule that is amber, a bar that says nothing has no colour of its own. */
+[data-amber] .nx-barred {
+  --nx-bar: var(--hd-edge);
+}
+.nx-list :is(tr:has([data-row-tint="danger"]) .nx-barred, .nx-barred[data-tint="danger"]) {
+  --nx-bar: var(--hd-danger-fill);
+}
+.nx-list :is(tr:has([data-row-tint="warning"]) .nx-barred, .nx-barred[data-tint="warning"]) {
+  --nx-bar: var(--hd-warning-fill);
+}
+.nx-list :is(tr:has([data-row-tint="success"]) .nx-barred, .nx-barred[data-tint="success"]) {
+  --nx-bar: var(--hd-success-fill);
+}
+.nx-barred-track {
+  flex: 1;
+  block-size: 8px;
+  border-radius: 4px;
+  background: var(--hd-track);
+  overflow: hidden;
+}
+.nx-barred-track > i {
+  display: block;
+  block-size: 100%;
+  border-radius: 4px;
+  background: var(--nx-bar);
+}
+.nx-barred > :last-child {
+  min-inline-size: 24px;
+  font-weight: 700;
+  text-align: end;
+}
+
+@media (max-width: 640px) {
+  .nx-mystrip > .hd-end {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+@media print {
+  .nx-mystrip {
+    display: none;
+  }
+}

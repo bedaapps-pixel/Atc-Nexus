@@ -20,6 +20,7 @@ import { boardOf, weekOf, weeksIn } from "./board";
 import { Boards } from "./dashboard";
 import { found } from "./find";
 import { Hands } from "./hands";
+import { MyReportsMade } from "./my-reports";
 import { Marks } from "./marks";
 import { part } from "./parts";
 import { materialAnswers } from "./materials";
@@ -94,6 +95,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     for (const [about, note] of notes ?? []) plant.notes.set(about, note);
     return { plant, stock: new Stockroom(plant), hands: new Hands(plant), excluded: [...out].filter((code) => MATERIALS.some((m) => m.code === code)).length };
   };
+  const setUps = new MyReportsMade();
   const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"), is("voice"), is("talks"), () => revision, () => boards.asked());
   let { plant, stock, hands, excluded } = judge();
   const marks = new Marks({ none: is("nobefore") || is("calm"), reads: is("reads"), pending: is("between") }, plant.list(12, 7).rows, stock.list(6));
@@ -155,6 +157,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
     if (path === "/api/me") return [200, who()];
     if (path === "/api/start") return [200, { me: who(), data: signedIn ? (twice?.answer("/api/data", ask, body, seen) ?? [200, data()])[1] : null, views: signedIn ? shelf.all() : null }];
     if (path === "/api/sign-in" || path === "/api/sign-out") return (signedIn = path === "/api/sign-in"), [200, who()];
+    const looks = is("reads") && path === "/api/ai/look" ? null : setUps.answer(path, body);
+    if (looks) return looks;
     if (path.startsWith("/api/ai")) {
       if (is("failed") && path === "/api/ai/settings") return say(500, "fault", "Nexus could not do that. Try again.");
       return is("reads") ? refuse("not_allowed") : (assistant.answer(path, ask, body) ?? say(404, "missing", "There is no made-up answer for this."));

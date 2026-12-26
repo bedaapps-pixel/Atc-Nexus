@@ -1,6 +1,8 @@
 /** The reports (T089, R048). What stands in them and in which columns the server says, so that a further one needs nothing here. */
+import type { Kind } from "../dashboard";
 import { asked as period, type Months } from "../range";
-import { download, get, once, query } from "./call";
+import type { Cell as Value, Shown as OnCard } from "./dashboard";
+import { download, get, once, query, read, send } from "./call";
 
 export interface ReportHead {
   id: string;
@@ -60,6 +62,35 @@ export interface ReportRow {
   under?: Record<string, string | number>;
   /** Where its quantity comes from, each delivery by itself. */
   detail?: Share[];
+  /** By the column the colour of its cell, and that of the whole row under an empty name (`Look.rules`). */
+  tones?: Partial<Record<string, Tone>>;
+}
+export type Tone = "red" | "amber" | "green";
+/** What stands over the table, and in its cells, where the person had Ask AI set the report up (T152). */
+export interface Look {
+  /** What Nexus calls the report. */
+  name: string;
+  figures: { id: string; title: string }[];
+  charts: { id: string; title: string; kind: Kind }[];
+  /** What each colour means, in words. */
+  rules: { id: string; tone: Tone; says: string }[];
+  /** By the column and the unit what a full bar is. An empty unit: it has none. */
+  bars: Record<string, Record<string, number>>;
+  /** Which rows are here, in words. Empty: all of them. */
+  only: string;
+  /** In which order they come. Empty: in that of Nexus. */
+  sorted: string;
+  /** The column under whose words they stand, or a dash for none. Empty: as Nexus has them. */
+  group: string;
+  /** What Nexus calls the columns that have another head here. */
+  heads: Record<string, string>;
+}
+/** One figure over the table: each unit by itself. `refused`: why this plan has none. */
+export type OverFigure = { id: string; title: string; about: string } & ({ refused: string } | { kind: "text" | "number" | "date" | "month"; values: { value: Value; unit: string }[]; /** Units that are not among them. */ more: number; without?: number });
+export type OverChart = { id: string; title: string; about: string } & ({ refused: string } | { empty: true } | { chart: Omit<Extract<OnCard, { chart: unknown }>["chart"], "title" | "about"> });
+export interface Over {
+  figures: OverFigure[];
+  charts: OverChart[];
 }
 /** A part of what an order needs. What the files do not say is `null`, and so is the day on which a late one can be used. */
 export interface Share {
@@ -117,6 +148,8 @@ export interface Report {
     /** What is not among the rows. */
     said: string;
   } | null;
+  /** Left out: it is as Nexus has it. */
+  look?: Look;
 }
 /** As it is sent: each text once in `texts`, and in its place the number of it there. In a column of numbers a number is itself. */
 export interface Packed extends Omit<Report, "rows"> {
@@ -129,11 +162,38 @@ export function unpacked({ texts, ...of }: Packed): Report {
 }
 
 export const reports = (revision: number, months: Months) => once<Reports>(`/api/reports?${query({ revision, ...period(months) })}`, revision);
-/** `packed`: see `Packed`; a page that does not say it gets the texts in their places. `end`: the month whose end the report looks at, `2027-01`. Without one, the end that runs lowest. `ask`: of a long one. */
-export async function report(id: string, revision: number, months: Months, end?: string, ask?: Ask): Promise<Report> {
+/** The figures and charts over a report, of these rows: those that its search and its filters leave. Without `rows`: of all. */
+export const over = async (of: Report, months: Months, end: string | undefined, rows: ReportRow["key"][] | undefined, signal: AbortSignal) =>
+  read<Over>(await send(`/api/reports/${encodeURIComponent(of.id)}/over`, { revision: of.revision, ...period(months), ...(end && { end }), ...(rows && { rows }) }, { signal }));
+
+/** How this person had Ask AI change their reports (backend/team/my_reports.py). By the id of the report. */
+export interface MyReports {
+  /** 0: nothing was changed yet. */
+  version: number;
+  names: Record<string, string>;
+  lines: Record<string, string>;
+  /** What `Undo` takes back there. */
+  undo: Record<string, string>;
+  changed: string[];
+  /** Off their list. */
+  removed: string[];
+  /** Those that the last request took off, and that are still off. */
+  gone: string[];
+  /** How many rows those have that show only some. Only `myReports` says it. */
+  rows?: Record<string, number>;
+}
+export const myReports = (revision: number) => get<MyReports>(`/api/my-reports?${query({ revision })}`);
+const mine = async (what: string, body: object) => read<MyReports>(await send(`/api/my-reports/${what}`, body));
+/** `version`: the one that the page shows. Of another one the server says `changed`, and what stands there now. */
+export const undo = (report: string, version: number) => mine("undo", { report, version });
+export const original = (report: string, version: number) => mine("original", { report, version });
+export const bringBack = (report: string) => mine("back", { report });
+
+/** `look`: which set-up of the person it is asked for, so that another one is not taken for it. `packed`: see `Packed`; a page that does not say it gets the texts in their places. `end`: the month whose end the report looks at, `2027-01`. Without one, the end that runs lowest. `ask`: of a long one. */
+export async function report(id: string, revision: number, months: Months, end?: string, ask?: Ask, look?: number): Promise<Report> {
   const { chosen, page, ...said } = ask ?? {};
   const asked = query({ ...chosen, ...said, page: page === 1 ? undefined : page });
-  const url = `/api/reports/${encodeURIComponent(id)}?${query({ revision, ...period(months), end, packed: 1 })}`;
+  const url = `/api/reports/${encodeURIComponent(id)}?${query({ revision, ...period(months), end, look, packed: 1 })}`;
   // What is typed letter by letter is not kept.
   return unpacked(await (asked ? get<Packed>(`${url}&${asked}`) : once<Packed>(url, revision)));
 }

@@ -18,7 +18,7 @@ from planning.models import Excluded, Material, Receipt, Site, User
 from planning.reports import REPORTS
 from planning.views import page
 from team import left_out
-from team.models import Dashboard, DashboardShown, Notice, Task, TaskLine, Turn
+from team.models import Dashboard, DashboardShown, MyReports, Notice, Task, TaskLine, Turn
 from team.notices import ALERT, from_nexus
 from tests.make import CUTOFF, fixture, order_row, receipt_row, stock_row
 from tests.test_left_out import NOV, back, exclude, get, judge
@@ -123,6 +123,7 @@ def asked(c, before):
         "api/pairs": [("pairs", {})],
         "api/pairs/<int:order>/<int:reservation>": [("pairs/{}/{}".format(*before["pair"]), {})],
         "api/reports": [("reports", {"months": 6})],
+        "api/my-reports": [("my-reports", {"months": 6})],
         "api/reports/<str:name>": [(f"reports/{r.id}", report(r)) for r in REPORTS],
         "api/tasks": [("tasks", {"view": view}) for view in ("mine", "team", "done")],
         "api/tasks/about": [
@@ -192,6 +193,15 @@ def drawn_before(user, other):
     rows = [{"high": 300, "cards": [{"id": f"c{i}", "kind": "list", "span": 12} | x]} for i, x in enumerate(of)]
     for a, b in ((user, other), (other, user)):
         DashboardShown.objects.create(dashboard=Dashboard.objects.create(user=a, rows=rows), to=b)
+
+
+def set_up_before(user):
+    """A report that this person had called after it, with a figure over it, and coloured where it stands."""
+    of_it = [["code", "is", [CODE]]]
+    figure = {"id": "f1", "title": f"Lines of {CODE}", "how": "count", "column": "", "where": of_it}
+    rule = {"id": "r1", "tone": "red", "cells": [], "where": of_it}
+    look = {"name": f"To buy with {CODE}", "line": NAME, "figures": [figure], "rules": [rule]}
+    MyReports.objects.create(user=user, looks={"buy": look}, version=1)
 
 
 def written_before(user):
@@ -267,6 +277,9 @@ def everything(c, before):
         assert max(r.status_code for r in answers) < 500, route
         out[route] = " ".join(r.content.decode() for r in answers).lower()
     out["api/dashboard"] += str(looked(c)).lower()
+    over = post(c, "/api/reports/buy/over", revision=Site.objects.get().revision, months=6)
+    assert over.status_code == 200, over.json()
+    out["api/my-reports"] += str(over.json()).lower()
     for route, path, data in taken(c):
         r = post(c, f"/{path}", shown="", **data)
         assert r.status_code == 200, (path, r.content[:300])
@@ -309,6 +322,7 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
     talk, shared = said_before(User.objects.get(pk=me), User.objects.get(username="ann"))
     reply = written_before(User.objects.get(pk=me))
     drawn_before(User.objects.get(pk=me), User.objects.get(username="ann"))
+    set_up_before(User.objects.get(pk=me))
     send(c, files(hold=[stock_row("RM-01", 1)], stock=in_stock(30)))  # ten times as much: that looks odd
     before = {
         "orders": get(c, "orders")["rows"],

@@ -192,11 +192,19 @@ export function pieceOf(card: Pick<Card, "of" | "title">, shown: Shown | undefin
   const all = ready && ALL[card.of as string]?.(k, drawing);
   return {
     ...said,
-    about: chart.cut === undefined ? said.about : [chart.cut ? CARD.cut(k.format.number(chart.labels.length), k.format.number(chart.cut)) : CARD.cutSome, said.about].filter(Boolean).join(" "),
-    chart: { ...drawing, whole: chart.whole, names: !TIME.includes(chart.labelKind), unit: chart.unit, noun: chart.unit ? "" : noun[1], parts: chart.parts, time, hrefs: ready && chart.labels.map((l) => (typeof l === "string" ? (WAYS[card.of as string]?.(l, k) ?? null) : null)) },
+    about: cutOf(chart, said.about, k.format),
+    chart: { ...chartOf(chart, noun[1], k.format), ...drawing, time, hrefs: ready && chart.labels.map((l) => (typeof l === "string" ? (WAYS[card.of as string]?.(l, k) ?? null) : null)) },
     all: all && all.href ? { href: all.href, says: all.says } : undefined,
   };
 }
+type Given = Omit<Extract<Shown, { chart: unknown }>["chart"], "title" | "about">;
+/** What the server worked out, as it is drawn. `noun`: what is counted. */
+export const chartOf = (of: Given, noun: string, format: Format): Chart => ({
+  labels: labelsOf(of, format), series: seriesOf(of, "bar"), whole: of.whole, names: !TIME.includes(of.labelKind), unit: of.unit, noun: of.unit ? "" : noun, parts: of.parts,
+});
+/** What is said of it, and before that how many of its labels a limit left. */
+export const cutOf = ({ cut, labels }: Given, about: string, format: Format) =>
+  cut === undefined ? about : [cut ? CARD.cut(format.number(labels.length), format.number(cut)) : CARD.cutSome, about].filter(Boolean).join(" ");
 /** Months one after the other: under a slicer that chose some of them there is no time to go along. What is from before them leads into the first. */
 function timeOf(labels: Drawn["labels"]): InTime | undefined {
   const days = labels.filter((l): l is string => typeof l === "string" && !isWords(l, "month"));

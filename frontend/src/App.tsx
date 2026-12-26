@@ -30,6 +30,7 @@ import { AccountsView, ActivityView, AssistantView, BuyingView, CompareView, Dat
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamFrame } from "./pages/TasksAbout";
+import { forgetMyReports } from "./my-reports";
 import { useNewest } from "./newest";
 import { NoPlan, type PageProps } from "./parts";
 import { placeOf } from "./place";
@@ -252,7 +253,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
-  useEffect(() => () => { forgetPlaces(); forgetMarks(); }, []);
+  useEffect(() => () => { forgetPlaces(); forgetMarks(); forgetMyReports(); }, []);
   useStays();
   useBack();
   useLayoutEffect(() => leaveFull, [pathname]);

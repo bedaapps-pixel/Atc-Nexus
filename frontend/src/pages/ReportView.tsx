@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { Badge, Button, Empty, Field, Notice, Popover, SearchInput, useHadi, useMedia, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { isOpen, to } from "../addresses";
 import { longExcel, report, reportExcel, reports, type Cell, type Report, type ReportColumn, type ReportFilter, type ReportRow, type Share } from "../api/reports";
@@ -10,6 +10,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView, type Begins } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
 import { useKept } from "../KeptViews";
+import { useMine } from "../my-reports";
 import { Bar, List, outside, Period, Top, Up, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
@@ -22,6 +23,7 @@ import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { KEPT } from "../words/kept";
 import { FROM, REPORTS, SHARE } from "../words/reports";
 import { plantWide } from "../words/shortages";
+import { Barred, MyStrip, Said, TINT, Tops } from "./ReportLook";
 import { TasksOfReport } from "./TasksAbout";
 
 /** The rows as they are, in place of `by`: under no headings. */
@@ -49,6 +51,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   // Of a kept view or a link of before, for a month that is not shown: the report opens without it.
   const end = firsts.some((m) => m.slice(0, 7) === get("end")) ? get("end") : "";
 
+  const { mine, look: version } = useMine(plan.revision, onStop);
   const every = useAnswer(`${plan.revision} ${months}`, () => reports(plan.revision, months), onStop);
   const heads = every.data?.reports;
   /** The report that is open, or the one whose ready-made view is. */
@@ -68,14 +71,15 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   // Whether its rows come in parts the list of all reports says. Without a choice in the address it is the same question.
   const known = head ?? (every.error ? { long: false } : undefined);
   const long = !!known?.long;
-  const answer = useAnswer(!known && asks ? null : `${about} ${long ? asks : ""}`, async () => ({ about, by: ask.by, of: await report(id, plan.revision, months, end, long && asks ? ask : undefined) }), onStop);
+  const answer = useAnswer(!known && asks ? null : `${about} ${version ?? ""} ${long ? asks : ""}`, async () => ({ about, version, by: ask.by, of: await report(id, plan.revision, months, end, long && asks ? ask : undefined, version) }), onStop);
   const data = answer.data?.of ?? null;
-  // Other rows of the same report are on their way: those that are here stay meanwhile.
+  const look = data?.look;
+  // Other rows of the same report are on their way, or the same set up in another way: those that are here stay meanwhile.
   const old = answer.data?.about !== about;
   const names = useMemo(() => [...REPORT_NAMES, ...(data?.ends ? ["end"] : []), ...(data?.filters ?? []).map((f) => f.id)], [data]);
 
   /** What it opens under stays out of the address. */
-  const usual = data?.grouped ? (data.groups[0]?.id ?? FLAT) : FLAT;
+  const usual = look?.group || (data?.grouped ? (data.groups[0]?.id ?? FLAT) : FLAT);
   const headed = get("by") || usual;
   const group = headed === FLAT ? undefined : (data?.groups.find((g) => g.id === headed) ?? data?.groups.find((g) => g.id === usual));
   const chosen = (data?.filters ?? []).flatMap((f) => (get(f.id) ? [{ f, value: get(f.id) }] : []));
@@ -85,6 +89,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   // `chosen` is made anew each time from what stands in the address: `by` says whether it is another.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rows = useMemo(() => (!data ? [] : data.long ? data.rows : rowsOf(data, text, chosen, group?.id)), [data, text, group?.id, by]);
+  useLaidOut(id, answer.old ? null : data, list, () => { if (get("by")) set({ by: null }); });
   const at = (of: string) => data!.columns.findIndex((c) => c.id === of);
 
   const filters_ = data?.filters ?? [];
@@ -101,7 +106,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const family = whole ? [whole, ...whole.views] : [];
   const keptOf = (of: string) => (of === id ? kept.all : (own.data?.views[REPORT_PAGE(of)] ?? []));
   const tabs = whole && [
-    ...family.map((r) => ({ value: r.id, label: r === whole ? REPORTS.whole : r.name, count: every.old ? null : r.rows })),
+    // The one that is open stays in the strip, also when it is off the list.
+    ...family.filter((r) => r === whole || r.id === id || !mine.removed.includes(r.id)).map((r) => ({ value: r.id, label: r === whole ? REPORTS.whole : (mine.names[r.id] ?? r.name), count: every.old ? null : (mine.rows?.[r.id] ?? r.rows) })),
     ...family.flatMap((r) => keptOf(r.id).map((v) => ({ value: `${r.id} ${v.id}`, label: v === kept.on && kept.changed ? `${v.name}, ${KEPT.changed}` : v.name }))),
   ];
   /** Another report takes along only the period. It has an address of its own, so Back leads to this one. */
@@ -129,7 +135,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const views = (
     <>
       <Up href={to.reports()}>{REPORTS.all}</Up>
-      <Chooser ref={pick} className="nx-report" label={REPORTS.choose} value={whole?.id ?? ""} onChange={(v) => lead(v, "report")} options={heads?.map((r) => ({ value: r.id, label: r.name })) ?? [{ value: "", label: data?.name ?? "" }]} />
+      <Chooser ref={pick} className="nx-report" label={REPORTS.choose} value={whole?.id ?? ""} onChange={(v) => lead(v, "report")} options={heads?.filter((r) => r === whole || !mine.removed.includes(r.id)).map((r) => ({ value: r.id, label: mine.names[r.id] ?? r.name })) ?? [{ value: "", label: data?.name ?? "" }]} />
       {tabs && <Views ref={strip} label={REPORTS.ofIt(whole.name)} value={kept.on ? `${id} ${kept.on.id}` : id} onChange={choose} tabs={tabs} />}
     </>
   );
@@ -214,10 +220,15 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
               <b>Plant-wide quantities.</b> {plantWide(who("group"), who("sec"))}
             </Notice>
           )}
+          {whole && <MyStrip id={id} mine={mine} onStop={onStop} />}
+          {data && look && !old && (look.figures.length > 0 || look.charts.length > 0) && !instead && (
+            <Tops of={data} look={look} months={months} end={end || undefined} rows={rows.length < data.rows.length ? rows.map((r) => r.key) : undefined} asks={JSON.stringify([answer.data?.version, text.trim(), chosen.map(({ f, value }) => [f.id, value])])} onStop={onStop} />
+          )}
+          {look && !old && <Said look={look} />}
         </>
       }
       table={
-        <div className="nx-tight">
+        <div className="nx-tight" data-amber={look?.rules.some((r) => r.tone === "amber") || undefined}>
           <List
             list={list}
             excel={{ onWrite: write, busy: excel.busy || (long && answer.busy && !old) }}
@@ -226,7 +237,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             instead={instead}
             mayPublish={user.mayPublish}
             label={data?.name ?? "Report"}
-            toolbar={<><Bar clear={data ? off : undefined}>{data && filters}</Bar>{data && <TasksOfReport id={id} name={data.name} />}{data && kept.keep}</>}
+            toolbar={<><Bar clear={data ? off : undefined}>{data && filters}</Bar>{data && <TasksOfReport id={id} name={look?.name ?? data.name} />}{data && kept.keep}</>}
             columns={columns}
             rows={rows}
             rowKey={(r) => String(r.key)}
@@ -246,6 +257,29 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
       }
     />
   );
+}
+
+/**
+ * Ask AI, or the way back from it, put the columns, the order or the headings in another way while the page was open.
+ * What the person had set by hand on that very thing would hide it, so it gives way; the rest of it stays.
+ */
+function useLaidOut(id: string, of: Report | null, list: ReturnType<typeof useList>, ungroup: () => void) {
+  const before = useRef<{ id: string; order: string; hidden: Record<string, boolean>; sorted: string; group: string } | null>(null);
+  const lay = useEffectEvent((now: Report) => {
+    const next = {
+      id, order: now.look ? now.columns.map((c) => c.id).join() : "", sorted: now.look?.sorted ?? "", group: now.look?.group ?? "",
+      hidden: Object.fromEntries(now.columns.map((c) => [c.id, !!c.hidden])),
+    };
+    const was = before.current;
+    before.current = next;
+    if (was?.id !== id) return;
+    const { sort, order, hidden } = list.state;
+    const kept = Object.fromEntries(Object.entries(hidden).filter(([c]) => next.hidden[c] === was.hidden[c]));
+    const state = { ...list.state, sort: next.sorted === was.sorted ? sort : [], order: next.order === was.order ? order : [], hidden: kept };
+    if (JSON.stringify(state) !== JSON.stringify(list.state)) list.onState({ ...state, page: 1 });
+    if (next.group !== was.group) ungroup();
+  });
+  useEffect(() => { if (of) lay(of); }, [of]);
 }
 
 /** Under a row that is opened: where its quantity comes from, each delivery with its transfer and its row (C4). */
@@ -320,7 +354,26 @@ const underOf = (r: ReportRow, { id, under }: ReportColumn) => {
   return said == null ? "" : under!.says.replace("{}", typeof said === "number" ? quantity(said) : said);
 };
 const DAY = /^\d{4}-\d\d-\d\d$/;
+const UNIT = "uom";
+/** A bar and its number have room for each other. */
+const BARRED = 130;
 function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow>[] {
+  const { look } = of;
+  const unit = of.columns.findIndex((c) => c.id === UNIT);
+  /** The mark by which Ask AI finds the column, its colour and its bar. */
+  const dressed = (r: ReportRow, i: number, said: ReactNode): ReactNode => {
+    const { id } = of.columns[i]!;
+    const own = r.tones?.[id];
+    const row = i === 0 ? r.tones?.[""] : undefined;
+    const bars = look!.bars[id];
+    return (
+      <>
+        {bars ? <Barred value={r.cells[i]} most={bars[String(r.cells[unit] ?? "")] ?? bars[""]} tint={own && TINT[own]}>{said}</Barred> : own ? <span data-tint={TINT[own]}>{said}</span> : said}
+        {(own || row) && <span className="hd-sr"> {[own && REPORTS.toned(own), row && REPORTS.tonedRow(row)].filter(Boolean).join(", ")}</span>}
+        <i hidden data-shows={`column:${id}`} data-row-tint={row && TINT[row]} />
+      </>
+    );
+  };
   return of.columns.map((c, i): Column<ReportRow> => ({
     id: c.id,
     header: c.head,
@@ -330,9 +383,10 @@ function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow
     cell: (r) => {
       const said = <Say of={r.cells[i] ?? null} column={c} format={format} strong={i === 0} />;
       const more = underOf(r, c);
-      return more ? <span className="nx-two">{said}<small className="hd-note" title={c.under!.means}>{more}</small></span> : said;
+      const whole = more ? <span className="nx-two">{said}<small className="hd-note" title={c.under!.means}>{more}</small></span> : said;
+      return look ? dressed(r, i, whole) : whole;
     },
-    width: phone && i === 0 ? Math.min(c.width, 130) : c.width,
+    width: phone && i === 0 ? Math.min(c.width, 130) : look?.bars[c.id] ? Math.max(c.width, BARRED) : c.width,
     pinned: i === 0,
     hidden: c.hidden,
     sortable: c.sorts,

@@ -1,17 +1,21 @@
-import { Link as HadiLink, useHadi, type Column, type Format } from "hadi-ui";
+import { ArchiveRestore, Undo2 } from "lucide-react";
+import { Badge, Button, Link as HadiLink, Popover, useHadi, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
 import { useMemo } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router";
 import { isOpen, to } from "../addresses";
-import { reports, type ReportOfPlan } from "../api/reports";
+import type { ApiError } from "../api/call";
+import { reports, type MyReports, type ReportOfPlan } from "../api/reports";
 import { may } from "../api/session";
 import { ofReports, type OfReports } from "../api/views";
-import { FindsAgain, useAnswer, useList, useLoad } from "../hooks";
+import { FindsAgain, useAct, useAnswer, useList, useLoad } from "../hooks";
 import { REPORT_PAGE } from "../kept";
+import { backOnList, undoIt, useMine } from "../my-reports";
 import { List, spanOf, Top, type PageProps } from "../parts";
 import { rangeOf } from "../range";
 import { inList } from "../quantity";
-import { REPORTS } from "../words/reports";
+import { MY, REPORTS } from "../words/reports";
+import { Strip } from "./ReportLook";
 import { ReportTabs } from "./ReportTabs";
 
 /** Before each report had an address of its own its name stood behind the one of this page (T090). Such a link goes on leading to it, with all that is in it. */
@@ -31,11 +35,15 @@ function All({ plan, active, user, onStop }: PageProps) {
   // Without the person's own views the list is still worth something, so it waits for them no longer than it has to.
   const own = useLoad("own", ofReports, onStop);
   const list = useList("reports", plan.revision);
-  const columns = useMemo(() => columnsOf(own.data, format), [own.data, format]);
+  const { mine } = useMine(plan.revision, onStop);
+  const columns = useMemo(() => columnsOf(own.data, format, mine.changed), [own.data, format, mine]);
+  const all = answer.data?.reports;
+  const rows = useMemo(() => all?.filter((r) => !mine.removed.includes(r.id)).map((r) => asMine(r, mine)), [all, mine]);
+  const removed = (all ?? []).flatMap((r) => [r, ...r.views]).filter((r) => mine.removed.includes(r.id)).map(({ id, name }) => ({ id, name: mine.names[id] ?? name }));
   return (
     <DataPage
       title={REPORTS.all}
-      strip={<Top title={REPORTS.all} views={may(user, "assistant") && isOpen(to.mine()) ? <ReportTabs value="all" /> : <p className="nx-says">{REPORTS.says}</p>} plan={plan} active={active} mayPublish={user.mayPublish} />}
+      strip={<><Top title={REPORTS.all} views={may(user, "assistant") && isOpen(to.mine()) ? <ReportTabs value="all" /> : <p className="nx-says">{REPORTS.says}</p>} plan={plan} active={active} mayPublish={user.mayPublish} />{removed.length > 0 && <OffList all={removed} gone={mine.gone} undo={mine.undo} onStop={onStop} />}</>}
       table={
         <div className="nx-cards">
           <FindsAgain value>
@@ -47,7 +55,7 @@ function All({ plan, active, user, onStop }: PageProps) {
             plain
             label={REPORTS.all}
             columns={columns}
-            rows={answer.data?.reports ?? []}
+            rows={rows ?? []}
             rowKey={(r) => r.id}
             noun={{ one: "report", other: "reports" }}
             phone="cards"
@@ -61,13 +69,43 @@ function All({ plan, active, user, onStop }: PageProps) {
   );
 }
 
-function columnsOf(own: OfReports | null, format: Format): Column<ReportOfPlan>[] {
+/** As the person had Ask AI name it, with the rows that it shows them. */
+const asMine = (r: ReportOfPlan, mine: MyReports): ReportOfPlan => ({
+  ...r, name: mine.names[r.id] ?? r.name, one: mine.lines[r.id] ?? r.one, rows: mine.rows?.[r.id] ?? r.rows, views: r.views.filter((v) => !mine.removed.includes(v.id)).map((v) => ({ ...v, name: mine.names[v.id] ?? v.name })),
+});
+
+/** Those that the person took off the list. Nothing of them is deleted, so each comes back with a press. */
+function OffList({ all, gone, undo, onStop }: { all: { id: string; name: string }[]; gone: string[]; undo: MyReports["undo"]; onStop: (e: ApiError) => void }) {
+  const { busy, fault, act } = useAct(onStop);
+  const { format } = useHadi();
+  const last = all.filter((r) => gone.includes(r.id));
+  const before = last.find((r) => undo[r.id]);
+  const list = (
+    <Popover label={MY.removedTitle} trigger={<Button variant="quiet" icon={<ArchiveRestore />}>{MY.removed(format.number(all.length))}</Button>}>
+      <div className="nx-off-list">
+        <p className="hd-note">{MY.removedMeans}</p>
+        <ul>{all.map((r) => <li key={r.id}><HadiLink className="hd-link" href={to.report(r.id)}>{r.name}</HadiLink><Button busy={busy} aria-label={MY.backOf(r.name)} onClick={() => void act(() => backOnList(r.id))}>{MY.back}</Button></li>)}</ul>
+      </div>
+    </Popover>
+  );
+  if (!last.length) return <div className="nx-off-line">{list}{fault && <span role="alert">{fault}</span>}</div>;
+  return (
+    <Strip sign={<ArchiveRestore aria-hidden />} says={MY.gone(last.map((r) => r.name).join(", "))} means={MY.goneMeans} fault={fault}>
+      {before && <Button variant="quiet" icon={<Undo2 />} title={MY.undoes(undo[before.id]!)} busy={busy} onClick={() => void act(() => undoIt(before.id))}>{MY.undo}</Button>}
+      {list}
+    </Strip>
+  );
+}
+
+function columnsOf(own: OfReports | null, format: Format, changed: string[]): Column<ReportOfPlan>[] {
   /** With its ready-made views, each of which keeps views and has a file of its own. */
   const ids = (r: ReportOfPlan) => [r.id, ...r.views.map((v) => v.id)];
   const said = (id: string, header: string, value: (r: ReportOfPlan) => string, width: number): Column<ReportOfPlan> => ({ id, header, value, width, cell: (r) => <span className="nx-few">{value(r)}</span> });
   const taken = (r: ReportOfPlan) => ids(r).map((id) => own?.taken[REPORT_PAGE(id)] ?? "").sort().at(-1)!;
   const columns: Column<ReportOfPlan>[] = [
-    { id: "name", header: REPORTS.report, value: (r) => r.name, width: 170, pinned: true, cell: (r) => <HadiLink className="hd-link nx-few" href={to.report(r.id)}><strong>{r.name}</strong></HadiLink> },
+    { id: "name", header: REPORTS.report, value: (r) => r.name, width: 170, pinned: true, cell: (r) => (
+      <span className="nx-two"><HadiLink className="hd-link nx-few" href={to.report(r.id)}><strong>{r.name}</strong></HadiLink>{changed.includes(r.id) && <small><Badge tone="info">{MY.mark}</Badge></small>}</span>
+    ) },
     said("one", REPORTS.one, (r) => r.one, 214),
     said("whom", REPORTS.whom, (r) => r.whom, 206),
     said("page", REPORTS.page, (r) => r.page, 170),

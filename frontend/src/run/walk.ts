@@ -5,8 +5,9 @@ import { fileOf, helped } from "../api/call";
 import type { Step } from "../api/ring";
 import { offered, type Outcome } from "../ring/offers";
 import { RUN } from "../words/run";
-import { addressOf, controlOf, drawn, inSight, PACE, sameAddress, takeExcel, until, wait } from "./page";
-import { change, goesOn, runNow, still, type Run } from "./store";
+import { carriedOut } from "../my-reports";
+import { addressOf, changedAt, controlOf, drawn, inSight, PACE, sameAddress, takeExcel, until, wait } from "./page";
+import { change, goesOn, ofReports, runNow, still, type Run } from "./store";
 
 /** What the frame lends, each time as it is by then. */
 export interface Ground {
@@ -149,6 +150,10 @@ async function carry(of: Run, step: RunStep, ground: Asks, alive: () => boolean,
       taken(taking!.left);
       return taking!.file;
     }
+    case "look":
+    case "remove":
+    case "bring_back":
+      return changes(of, step, at, press, shows, ground, alive);
     case "form":
       return opensForm(of, step, go, press, ground, alive);
     case "fill":
@@ -190,6 +195,26 @@ async function opensForm(of: Run, step: RunStep, go: () => Promise<Came>, press:
   return "";
 }
 
+/** So long the page is watched for what a step put there. It is kept by then, so nothing is said when it does not come into sight. */
+const APPEARS = 6000;
+/**
+ * The server changes the report by what it laid down itself, the page reads it anew, and what came is pointed at. Once
+ * the server has done it the step is done, whoever took over meanwhile: else it would seem not to be, and is.
+ */
+async function changes(of: Run, step: RunStep, at: number, press: () => Promise<Came>, shows: () => Promise<Came>, ground: Asks, alive: () => boolean): Promise<Came> {
+  const why = await press();
+  if (why !== "") return why;
+  try {
+    await carriedOut(of.key, of.symbol, at);
+  } catch (e) {
+    return (e as Error).message;
+  }
+  if ((await shows()) !== "" || !step.shows) return "";
+  const there = () => changedAt(step.shows!);
+  if (await until(() => !!there() && !there()!.closest("[aria-busy=true]"), alive, APPEARS)) await ground().point(there()!);
+  return "";
+}
+
 async function fills(of: Run, step: RunStep, ground: Asks, alive: () => boolean): Promise<Came> {
   const { tick, why } = step;
   await ground().point(controlOf(step) ?? null, true);
@@ -207,6 +232,7 @@ function ends({ run: { steps }, passed, rows }: Run): string {
     ...Object.values(passed),
     last?.do !== "panel" && rows && RUN.list(rows),
     steps.some((s) => s.do === "excel") && RUN.file,
+    ofReports({ steps }) && RUN.mine,
     last?.do === "panel" && thingOn(last.page, last.at.open)?.kind === "supplier" && RUN.message,
   ].filter(Boolean).join(" ");
 }
@@ -243,8 +269,8 @@ export async function walk(of: Run, ground: Asks, tell: (how: "done" | "stopped"
       if (alive()) continue; // it was given up under somebody who has carried on since
       return;
     }
-    // What became of a file is said also when somebody took over meanwhile.
-    if (!alive() && step.do !== "excel") return;
+    // What became of a file, or of a report, is said also when somebody took over meanwhile.
+    if (!alive() && step.do !== "excel" && step.report === undefined) return;
     if (!still(of)) return;
     if (why) return goesOn(runNow()) ? stop(why) : undefined;
     if (runNow()!.at !== at) continue; // whoever asked for the file has counted it
@@ -252,6 +278,8 @@ export async function walk(of: Run, ground: Asks, tell: (how: "done" | "stopped"
     const { went, ...left } = file ?? leaves(ground());
     const keeps = step.do === "excel" ? [{ ...went, do: "excel" as const }] : ["open", "panel", "filter"].includes(step.do) ? [went] : [];
     change(of, { at: at + 1, went: [...runNow()!.went, ...keeps], ...left });
+    // Stop came while the server was already at it: how far it came was said without this one.
+    if (step.report !== undefined && runNow()?.mode === "stopped") return tell("stopped", at + 1);
     await wait(PACE.rest);
   }
 }

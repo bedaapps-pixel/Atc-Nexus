@@ -19,7 +19,7 @@ import type { Overview } from "../api/overview";
 import type { MaterialPlans, Plans } from "../api/plans";
 import type { PairDetail, PairLook, Pairs } from "../api/pairs";
 import type { Effect, Promises, Reply } from "../api/reply";
-import type { Packed, Reports } from "../api/reports";
+import type { MyReports, Over, Packed, Reports } from "../api/reports";
 import type { Rescue } from "../api/rescue";
 import type { Rules } from "../api/rules";
 import type { TaskDetail, TaskRow, Tasks } from "../api/tasks";
@@ -182,6 +182,27 @@ export interface DashboardAnswers {
   nothing: Looked;
   /** Two of the months by week. */
   near: Looked;
+}
+/** How the reports of a person stand at one moment: `few`: over the first three rows alone. */
+export interface Stands {
+  own: MyReports;
+  late: Packed;
+  over: Over;
+  few: Over;
+}
+export interface LookAnswers {
+  /** One request about two reports, and what stood there before it. */
+  ask: Asked;
+  first: Stands;
+  /** By the number of the step that was just done. */
+  after: Record<string, Stands>;
+  /** Then: `Original`, Undo of that, the other report brought back, and the whole request undone. */
+  original: Stands;
+  again: Stands;
+  back: Stands;
+  undone: Stands;
+  /** Of a page that has not seen the last change. */
+  changed: { status: number; body: { code: string; message: string; mine: MyReports } };
 }
 export interface AiAnswers {
   opening: Opening;
