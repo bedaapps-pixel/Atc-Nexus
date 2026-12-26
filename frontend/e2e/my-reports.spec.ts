@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { inside, PHONE, readable, SCREENS, test } from "./made";
 
 const ASKED = "Make Overdue incoming clearer, and take Expedite delivery off";
-const strip = (page: Page, name: string | RegExp) => page.locator("#hd-main").getByRole("group", { name });
+const strip = (page: Page, name: string | RegExp) => page.locator("#hd-main").getByRole("group", { name, exact: true });
 /** Carried out to its end, and the panel closed again. */
 const ended = async (page: Page, panel: Locator) => {
   // A phone has the page in place of the panel, and the end stands on the bar.

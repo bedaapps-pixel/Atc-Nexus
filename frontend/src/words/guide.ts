@@ -453,9 +453,9 @@ export const ADMIN: Topic[] = [
     steps: [
       step`Have it changed or built for yourself first, and open it under ${at.reports}.`,
       step`Press ${w(MY.forAll)}. You are told what everybody will see. ${w(MY.sure.show.yes)} does it.`,
-      step`No figure changes. Whoever changed the report for themselves keeps their own, and can take that of everyone with a press.`,
-      step`${w(MY.onlyMe)} takes it back: you keep it, and the others see what was there before.`,
-      step`${w(MY.offAll)} takes a report off the list of everybody, and ${w(MY.backAll)} brings it back. Nothing is deleted.`,
+      step`No figure changes. Whoever changed the report for themselves keeps their own, and takes that of everyone with ${w(MY.asAll)}.`,
+      step`${w(MY.onlyMe)} takes it back: you keep it, and the others see what was there before. It stands over the report while you see that of everyone yourself.`,
+      step`To take a report off the list of everybody, have it taken off yours first and open it from there. ${w(MY.offAll)} is over it, and ${w(MY.backAll)} brings it back. Nothing is deleted.`,
     ],
   },
   {

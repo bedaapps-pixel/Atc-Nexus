@@ -236,6 +236,8 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "a report that a Super Admin has changed", go: () => forAll({ changed: ["late"] }, MY.changed), press: [MY.forAll] },
   { it: "what is asked before it counts for everyone", go: async () => { await forAll({ changed: ["late"] }, MY.changed); await press(MY.forAll); }, press: [MY.sure.show.yes] },
   { it: "a report that is set up for everyone", go: () => forAll({ everyone: { late: { who: "Pat", at: "2026-12-21T06:00:00+00:00", own: false } } }, MY.setUp("Pat", "21 Dec 2026")), press: [MY.onlyMe, MY.offAll] },
+  { it: "a report that is set up for everyone, and otherwise for oneself", go: () => forAll({ changed: ["late"], everyone: { late: { who: "Pat", at: "2026-12-21T06:00:00+00:00", own: true } } }, MY.changed), press: [MY.asAll] },
+  { it: "a report that is off one's own list", go: () => forAll({ removed: ["late"] }, MY.off), press: [MY.offAll] },
   { it: "a report that is off for everyone", go: () => forAll({ offAll: ["late"] }, MY.offForAll), press: [MY.backAll] },
   { it: "Data", go: () => { data = (d) => ({ published: [...d.published, batch(d.published[0]!, {})] }); open("/data"); }, stands: [UPLOAD.files, UPLOAD.day, UPLOAD.others], press: [UPLOAD.check, UPLOAD.use] },
   {

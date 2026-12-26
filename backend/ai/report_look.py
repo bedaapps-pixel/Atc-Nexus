@@ -43,8 +43,20 @@ from team.my_reports import Look, is_own
 from .cards import LABELS_MOST, one_look_at_a_time, said_of, with_months
 from .looks import OF_WORD, rank
 from .papers import shown
-from .query import SAYS, UNIT, Found, Query, Refused, Without, bare, in_order, run, test_of
-from .report_new import FILES, FILES_SAID, LONG_MOST, Built, asked_on, built, field_of, fitting, in_time
+from .query import ROWS_MOST, SAYS, UNIT, Found, Query, Refused, Without, bare, in_order, in_words, run, test_of
+from .report_new import (
+    FILES,
+    FILES_SAID,
+    LONG_MOST,
+    NOTHING,
+    Built,
+    asked_on,
+    built,
+    field_of,
+    fitting,
+    in_time,
+    query_of,
+)
 from .tables import TABLES, Field, Row, Table
 from .tools import SERIES_MOST, drawn
 from .unnamed import Unnamed
@@ -55,11 +67,17 @@ TONES = {"red": "Red", "amber": "Amber", "green": "Green"}
 LONG = {name for name, table in TABLES.items() if table.many}
 MONTH = "_month"  # behind the name of a column of days: the month of each
 COUNTED = ("count", "different", "sum")  # nothing there is 0, and not: not known
+# The columns that say the same in whichever table they stand.
+SAME_IN_ALL = {"code", "name", "uom", "category", "sec", "ref", "product", "group", "supplier", "origin", "country",
+               "po", "transfer"}  # fmt: skip
 NO_NUMBERS = {"row"}  # a number that is a name: neither drawn nor put together
 IN_UNITS = "These rows are in several units, so they do not stand in one chart. Filter by one unit."
 TOO_MANY = f"More than {LABELS_MOST} names fit, too many for a chart. Filter the report, or ask for the largest ones."
 MANY_PARTS = f"There are more than {SERIES_MOST} names to divide it by, too many for a chart. Filter the report."
 GONE = "This period of the plan has no column for it."
+CUT = (
+    f"Only the first {ROWS_MOST:,} rows are on this page, so the others would be missing here. Have Ask AI show fewer."
+)
 TOO_LONG = f"More than {LONG_MOST:,} rows are left, too many to count at once. Filter the report."
 THE_SEARCH = "the search"
 NOBODYS = "This report is not there. Whoever had it built has it for themselves alone, or it was taken back."
@@ -171,6 +189,9 @@ class Seen:
             out["hidden"] = {there[c]: x for c, x in look["hidden"].items() if c in there}
         if "only" in look:
             out["only"] = where(look["only"])
+        if "base" in look:
+            base = look["base"]
+            out["base"] = base | {"where": where(base.get("where", ()), base["table"])}
         for key in ("figures", "charts", "rules"):
             if key in look:
                 out[key] = [
@@ -251,6 +272,30 @@ class Seen:
         """How many those are, without putting them in order."""
         fits = self.only and self.test(self.only)
         return sum(1 for x in self.r.rows(self.source) if not fits or fits(x))
+
+    @property
+    def cut(self) -> int:
+        """How many rows one has that was built with more than a page takes. 0: they are all there."""
+        return n if isinstance(self.r, Built) and (n := len(self.rows)) > ROWS_MOST else 0
+
+    @property
+    def shown(self) -> Sequence[Row]:
+        """Those that the page is given."""
+        return self.rows[:ROWS_MOST] if self.cut else self.rows
+
+    def counted(self, rows: Sequence[Row]) -> Sequence[Row] | None:
+        """What the figures and charts over these rows count. Where the page has the first ones alone, all of the
+        report, or nothing: of a choice among them nobody could say what of the others it would leave."""
+        return rows if not self.cut else self.rows if len(rows) == ROWS_MOST else None
+
+    @cached_property
+    def asks(self) -> str:
+        """Which rows of its table one that was built holds, in words: whoever sees it has to know what is not there."""
+        if not isinstance(self.r, Built):
+            return ""
+        query = query_of(self.look["base"])
+        first = in_words(replace(query, where=()))
+        return ", ".join(x for x in (self.words(query.where, TABLES[query.table]), first) if x)
 
     @property
     def only(self) -> list[Where]:
@@ -358,26 +403,28 @@ class Seen:
                 raise Refused(GONE)
             if x.get("table"):
                 test = self._there(table)[0]
-                rows = [row for row in self._others(x["table"]) if test(row)]
+                rows = [row for row in self._others(x, table) if test(row)]
             if rows is None:
-                raise Refused(TOO_LONG)
+                raise Refused(TOO_LONG if self.r.long else CUT)
             return about | (self._figure if key == "figures" else self._chart)(x, rows, table)
         except Refused as e:
             return about | {"refused": str(e)}
         except Stop as e:  # another large list is being read just now
-            return about | {"refused": e.body["message"]}
+            return about | {"refused": e.body["message"], "waits": True}
 
-    def _others(self, name: str) -> Sequence[Row]:
-        """The rows of another table, read once for all that asks it."""
-        return self.source.once(("table", name), lambda: fitting(Query(name), self.source))
+    def _others(self, x: Mapping[str, Any], table: Table) -> Sequence[Row]:
+        """The rows of another table, read once for all that asks it. Of a long one those alone that are counted."""
+        query = self.query(x["where"] if table.many else (), table)
+        return self.source.once(("table", query), lambda: fitting(query, self.source, table))
 
     def _there(self, table: Table) -> tuple[Callable[[Row], bool], list[str]]:
-        """Which rows of another table the choices on the page leave: those of a column that both have. And the names
-        of the choices that it does not have."""
+        """Which rows of another table the choices on the page leave: those of a column that says the same in both. And
+        the names of the other choices: the state of an order and that of a material are two things."""
         tests, apart = [], []
         for name, values in self.picked.chosen.items():
             f, mine = table.by_id.get(name), self.table.by_id.get(name)
-            if f is None or mine is None or (f.kind, f.hides) != (mine.kind, mine.hides) or f.kind not in _CHOSEN:
+            same = isinstance(self.r, Built) and self.r.table == table.id
+            if f is None or mine is None or f.kind != mine.kind or not (same or name in SAME_IN_ALL):
                 apart.append(f"“{mine.head if mine else name}”")
                 continue
             tests.append(_one_of(f, {*values}))
@@ -427,12 +474,9 @@ class Seen:
         return {"chart": {k: v for k, v in chart.items() if k not in ("title", "about")}}
 
 
-_CHOSEN = ("text", "month")  # what a filter of a report chooses from
-
-
 def _one_of(f: Field, values: set[str]) -> Callable[[Row], bool]:
     """As the page has it: a word as it stands, and a month by its first day."""
-    return lambda x: (v.isoformat() if isinstance(v := f.of(x), date) else v) in values
+    return lambda x: (v.isoformat() if isinstance(v := f.of(x), date) else v or NOTHING) in values
 
 
 def _along(table: Table, name: str) -> str:
@@ -511,6 +555,8 @@ def _every_month(chart: dict[str, Any]) -> dict[str, Any]:
 
 def seen(name: str, source: Source, user: User) -> Seen:
     """The report of this id as this person has it."""
+    if not is_own(name):
+        named(name)  # whatever an address holds never comes to the database
     return as_set_up(name, source, my_reports.look_of(user, name))
 
 
@@ -530,12 +576,12 @@ def for_page(of: Seen) -> dict[str, Any]:
     """What the page needs beside the rows. `over`: the figures and charts of all of them; of those that a search or a
     filter leaves the page asks for them by an address of its own."""
     only, long = of.only, of.r.long is not None
-    first = of.r.every(of.source) if isinstance(of.r, Built) else 0
     return {
         "name": of.r.name,
         "rules": [{"id": x.id, "tone": x.tone, "says": x.says} for x in of.rules],
         "bars": of.bars,
         "only": of.words(only) if only else "",
+        "asks": of.asks,
         "sorted": sorted_in_words(of),
         "sort": of.sort,
         "over": {"figures": [], "charts": []} if long else _over(of, of.rows),
@@ -543,7 +589,7 @@ def for_page(of: Seen) -> dict[str, Any]:
         # Of a long report they are worked out after its table is there (`over`). Until then the page knows of them.
         **({"later": {k: [of.head(k, x) for x in of.look.get(k, ())] for k in OVER}} if long and of.tops else {}),
         # Of one that was built with more rows than a browser takes: how many there are.
-        **({"first": first} if first and first > len(of.r.rows(of.source)) else {}),
+        **({"first": of.cut} if of.cut else {}),
     }
 
 
@@ -571,7 +617,7 @@ def over(request: HttpRequest, name: str) -> dict[str, Any]:
         if not isinstance(given, dict):
             raise Stop(400, "bad_request", UNREADABLE)
         return _over(of, long_rows(of, of.r.long(of.source, _ask(of.r, given, of))))
-    return _over(of, of.chosen(data, request.user))
+    return _over(of, of.counted(of.chosen(data, request.user)))
 
 
 OVER = ("figures", "charts")

@@ -25,14 +25,14 @@ NO_BARS = "Not in this file: its rows change their unit too often for bars that 
 
 class Dressed:
     """`columns`: those of the file by their ids, and an empty one where a column stands on the page under another.
-    `rows`: those of the report, as its figures and charts count them; None: of a long one too many are left."""
+    `rows`: None of a long report. `over`: those that its figures and charts count; None: they are not all here."""
 
-    def __init__(self, of: Seen, columns: Sequence[str], rows: Sequence[Row] | None):
+    def __init__(self, of: Seen, columns: Sequence[str], rows: Sequence[Row] | None, over: Sequence[Row] | None):
         self.of, self.columns = of, columns
         self.sheets: list[Sheet] = []
         self.bars: Sequence[Bar] = self._stretches(rows) if rows and of.bars else []
         if of.tops:
-            figures, charts = of.figures(rows), of.charts(rows)
+            figures, charts = of.figures(over), of.charts(over)
             self.sheets.append(Sheet(SHEET, (), (), 0, draw=lambda book, sheet: _draw(book, sheet, figures, charts)))
 
     def tones(self, x: Row) -> Sequence[str]:
@@ -60,6 +60,12 @@ class Dressed:
                  "Nexus.")]  # fmt: skip
         if of.name != of.r.name:
             told.append(("Called", of.name))
+        if of.asks:
+            told.append(("Holds only", of.asks))
+        if of.cut:
+            told.append(
+                ("Not here", f"The first {len(of.shown):,} of {of.cut:,} rows are on the page, and so in this file")
+            )
         if only := of.only:
             told.append(("Shows only", of.words(only)))
         told += [("Colour", x.says) for x in of.rules]

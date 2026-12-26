@@ -756,7 +756,7 @@ def do_steps(desk: Desk, given: Mapping[str, Any]) -> str:
         try:
             DOES[x["do"]](walk, x)
         except Refused as e:
-            raise Refused(f"Step {i}, {x['do']}: {e}") from None
+            raise Refused(f"Step {i}, {x['do']}: {desk.known(str(e))}") from None  # a report has a name of theirs
     if len(walk.steps) > MOST:
         raise Refused(f"On the page these become {len(walk.steps)} steps, and {MOST} are carried out at once. Leave "
                       "out what can wait, and say so.")  # fmt: skip

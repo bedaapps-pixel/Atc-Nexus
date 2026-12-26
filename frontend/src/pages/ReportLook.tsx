@@ -77,7 +77,7 @@ export function MyStrip({ id, name, mine, look, forAll, onStop }: MyStripProps) 
   const theirs = all?.own && <Button key="theirs" variant="quiet" icon={<Users />} title={MY.asAllMeans(all.who)} busy={busy} onClick={() => void act(() => asEveryoneHasIt(id), () => setPlain(false))}>{MY.asAll}</Button>;
   const asks = async (how: ForAll) => {
     const { title, means, yes, no } = MY.sure[how];
-    const body = <>{how === "show" && look && <p>{MY.sees(name, saidOf(look, format))}</p>}<p>{means(built)}</p></>;
+    const body = <>{how === "show" && look && <p>{MY.sees(name, saidOf(look, format))}</p>}<p>{means(built, !!all)}</p></>;
     if (await confirm({ title: title(name), body, confirm: yes, cancel: no })) void act(() => doForEveryone(how, id), () => setPlain(false));
   };
   const presses = (how: ForAll, icon: ReactNode, says: string) => forAll && <Button key={how} variant={how === "show" ? "plain" : "quiet"} icon={icon} busy={busy} onClick={() => void asks(how)}>{says}</Button>;
@@ -106,7 +106,7 @@ export function MyStrip({ id, name, mine, look, forAll, onStop }: MyStripProps) 
 }
 
 /** What of a report is set up otherwise than Nexus has it, for whoever is to show it to everybody. */
-function saidOf({ over, later, rules, bars, only, sorted }: Look, format: Format): string[] {
+function saidOf({ over, later, rules, bars, only, asks, sorted }: Look, format: Format): string[] {
   const { figures, charts } = later ?? over;
   const many = Object.keys(bars).length;
   return [
@@ -114,6 +114,7 @@ function saidOf({ over, later, rules, bars, only, sorted }: Look, format: Format
     charts.length && format.count(charts.length, MY.nouns.chart),
     ...rules.map((r) => r.says),
     many && format.count(many, MY.nouns.bars),
+    asks && MY.asks(asks),
     only && MY.shows(only),
     sorted && MY.sorted(sorted),
   ].filter((x) => typeof x === "string" && x !== "") as string[];
@@ -133,8 +134,8 @@ export interface TopsProps {
 /** Over the table, of the very rows that are in it. What was there stays, dimmed, until those of other choices are here. */
 export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
   const answer = useLoad(rows ? `${of.id} ${of.revision} ${months} ${end ?? ""} ${asks}` : null, (signal) => hears(over(of, months, end, rows!, signal)), onStop);
-  // What was asked for just before is still being counted.
-  const waits = !!rows && answer.error?.code === "wait";
+  // What was asked for just before is still being counted, or a large list of somebody else.
+  const waits = !!rows && (answer.error?.code === "wait" || (!!answer.data && waitsIn(answer.data)));
   const { busy, old } = rows ? { busy: answer.busy || waits, old: answer.old || !answer.data } : { busy: false, old: false };
   useWhileSeen(() => { if (!answer.busy) answer.again(); }, waits ? 1500 : null);
   const failed = !!rows && old && !busy && !waits && answer.error;
@@ -160,6 +161,9 @@ export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
     </section>
   );
 }
+
+/** Whether something is not worked out for now alone. */
+export const waitsIn = ({ figures, charts }: Over) => [...figures, ...charts].some((x) => "waits" in x);
 
 /** Whose rows it counts, where they are not those under it, and which choices of the page say nothing of those. */
 const fromOf = ({ from, apart }: Pick<OverFigure, "from" | "apart">) => [from && MY.from(from), apart && MY.apart(apart)].filter(Boolean).join(". ");
@@ -202,11 +206,12 @@ function FigureOf({ of }: { of: OverFigure }) {
 }
 
 /** What the colours mean, which rows are here and how they follow each other, in words. `rows`: how many are here. */
-export const Said = ({ look: { rules, only, sorted, first }, grouped, rows }: { look: Look; grouped: boolean; rows: number }) => {
+export const Said = ({ look: { rules, only, asks, sorted, first }, grouped, rows }: { look: Look; grouped: boolean; rows: number }) => {
   const { format } = useHadi();
-  return rules.length || only || sorted || first ? (
+  return rules.length || only || asks || sorted || first ? (
     <p className="nx-look-says" role="note" aria-label={MY.said}>
       {rules.map((r) => <span key={r.id} data-shows={`item:${r.id}`}><i data-tint={TINT[r.tone]} aria-hidden />{r.says}</span>)}
+      {asks && <span>{MY.asks(asks)}</span>}
       {only && <span data-shows="only">{MY.shows(only)}</span>}
       {sorted && <span data-shows="sorted">{(grouped ? MY.sortedUnder : MY.sorted)(sorted)}</span>}
       {first && <b>{MY.first(format.number(rows), format.number(first))}</b>}

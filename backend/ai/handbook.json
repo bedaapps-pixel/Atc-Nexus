@@ -3013,13 +3013,13 @@
      "says": "Press “For everyone”. You are told what everybody will see. “Show everyone” does it."
     },
     {
-     "says": "No figure changes. Whoever changed the report for themselves keeps their own, and can take that of everyone with a press."
+     "says": "No figure changes. Whoever changed the report for themselves keeps their own, and takes that of everyone with “As everyone has it”."
     },
     {
-     "says": "“Only me” takes it back: you keep it, and the others see what was there before."
+     "says": "“Only me” takes it back: you keep it, and the others see what was there before. It stands over the report while you see that of everyone yourself."
     },
     {
-     "says": "“Off for everyone” takes a report off the list of everybody, and “Back for everyone” brings it back. Nothing is deleted."
+     "says": "To take a report off the list of everybody, have it taken off yours first and open it from there. “Off for everyone” is over it, and “Back for everyone” brings it back. Nothing is deleted."
     }
    ]
   },

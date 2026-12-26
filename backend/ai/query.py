@@ -117,9 +117,16 @@ def source_of(site: Site, query: Query) -> Source:
     return Source(site.active, months, skip)
 
 
-def run(query: Query, source: Source, among: Iterable[Row] | None = None, table: Table | None = None) -> Found:
+def run(
+    query: Query,
+    source: Source,
+    among: Iterable[Row] | None = None,
+    table: Table | None = None,
+    most: int = 0,
+) -> Found:
     """`among`: the rows that are asked, where something stands over the question, such as a slicer of a dashboard.
-    `table`: with columns of its own, as a report has them on its page; otherwise the one of its name."""
+    `table`: with columns of its own, as a report has them on its page; otherwise the one of its name. `most`: so many
+    rows come back at most, for whoever counts them further; otherwise as many as a file or a chart takes."""
     table = table or table_of(query)
     fits = test_of(query, table)
     try:
@@ -127,7 +134,8 @@ def run(query: Query, source: Source, among: Iterable[Row] | None = None, table:
         rows = [x for x in (table.rows(source) if among is None else among) if fits(x)]
     except NoneBefore as e:
         raise Refused(str(e)) from None
-    return _together(query, table, rows) if query.by or query.measures else _listed(query, table, rows)
+    most = min(query.limit or most or ROWS_MOST, most or ROWS_MOST)
+    return (_together if query.by or query.measures else _listed)(query, table, rows, most)
 
 
 def test_of(query: Query, table: Table | None = None) -> Callable[[Row], bool]:
@@ -155,7 +163,7 @@ def sound(query: Query) -> list[Out]:
     table = table_of(query)
     for x in query.where:
         _test(table, *x)
-    return (_together if query.by or query.measures else _listed)(query, table, []).columns
+    return (_together if query.by or query.measures else _listed)(query, table, [], 0).columns
 
 
 def called_otherwise(query: Query, source: Source, said: Callable[[str], str], table: Table | None = None) -> None:
@@ -262,7 +270,7 @@ def _value(f: Field, said: str) -> Any:
 # ------------------------------------------------------------------ the rows as they are
 
 
-def _listed(query: Query, table: Table, rows: list[Row]) -> Found:
+def _listed(query: Query, table: Table, rows: list[Row], most: int) -> Found:
     fields = [field_of(table, name) for name in query.show or [f.id for f in table.fields][:SHOWN]]
     if UNIT in table.by_id and any(f.adds for f in fields) and UNIT not in [f.id for f in fields]:
         fields.append(table.by_id[UNIT])
@@ -271,12 +279,8 @@ def _listed(query: Query, table: Table, rows: list[Row]) -> Found:
         f = field_of(table, query.sort)
         rows = in_order(rows, f.of, query.down)
     total = len(rows)
-    out = [[f.of(x) for f in fields] for x in rows[: _most(query)]]
+    out = [[f.of(x) for f in fields] for x in rows[:most]]
     return Found(table, columns, out, total, query, total)
-
-
-def _most(query: Query) -> int:
-    return min(query.limit or ROWS_MOST, ROWS_MOST)
 
 
 def in_order[T](rows: Iterable[T], of: Callable[[T], Any], down: bool) -> list[T]:
@@ -292,7 +296,7 @@ def in_order[T](rows: Iterable[T], of: Callable[[T], Any], down: bool) -> list[T
 # ------------------------------------------------------------------ the rows put together
 
 
-def _together(query: Query, table: Table, rows: list[Row]) -> Found:
+def _together(query: Query, table: Table, rows: list[Row], most: int) -> Found:
     fixed = {name for name, op, values in query.where if op == "is" and len(values) == 1}
     by = [field_of(table, name) for name in query.by]
     measures = [(how, _measured(table, how, name)) for how, name in query.measures or (("count", ""),)]
@@ -323,7 +327,7 @@ def _together(query: Query, table: Table, rows: list[Row]) -> Found:
         out = in_order(out, lambda x: x[0], False)
     elif by:
         out.sort(key=lambda x: rank(x[0]) if isinstance(x[0], str) else 0)
-    return Found(table, columns, out[: _most(query)], len(out), query, len(rows))
+    return Found(table, columns, out[:most], len(out), query, len(rows))
 
 
 def bare(value: Any) -> Any:

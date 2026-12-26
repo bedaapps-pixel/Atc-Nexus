@@ -4,6 +4,7 @@ the rows of its table counted another way, also in Excel; the way back, that los
 
 import io
 import json
+import re
 from collections import defaultdict
 from datetime import date
 
@@ -147,7 +148,7 @@ def test_t153_c1_excel_has_what_the_page_has(c):
     assert "Lines there" in said_ and len(late) in said_
     assert any("From Overdue incoming" in str(x) and "the search" in str(x) for x in said_)
     e = Event.objects.filter(what="exported").get()
-    assert e.target == f"report-{ID}" and e.detail["report"] == "Late: by / supplier"
+    assert e.target == f"report-{ID}" and e.detail["report"] == "A report of their own"
 
 
 def test_t153_every_table_can_be_a_report_whole_and_put_together(c):
@@ -176,13 +177,31 @@ def test_t153_every_table_can_be_a_report_whole_and_put_together(c):
 
 
 def test_t153_the_first_of_many_are_said_to_be_the_first(c, monkeypatch):
-    monkeypatch.setattr(report_new, "ROWS_MOST", 4)
-    monkeypatch.setattr("ai.query.ROWS_MOST", 4)
+    monkeypatch.setattr(report_look, "ROWS_MOST", 4)
     many_late(3)
-    built(base())
+    lines = {"title": "Lines", "how": "count", "column": "", "where": []}
+    built(base(), figures=[lines | {"id": "f1"}, lines | {"id": "f2", "table": "late"}])
     _, late = page(c, "late")
     r, got = page(c, ID)
     assert len(got) == 4 < len(late) == r["look"]["first"]
+    # What stands over it counts all of them, on the page and in the file. Of a choice among the first ones nobody can
+    # say what it leaves of the others, so it says that and no figure.
+    every = [{"value": len(late), "unit": ""}]
+    keys = [x["_"]["key"] for x in got]
+    over = lambda some: post(c, f"/api/reports/{ID}/over", revision=r["revision"], rows=some).json()["figures"]  # noqa: E731
+    assert [f["values"] for f in r["look"]["over"]["figures"]] == [every] * 2 == [f["values"] for f in over(keys)]
+    one, other = over(keys[:2])
+    assert "Only the first" in one["refused"] and other["values"] == every
+    file = post(c, f"/api/reports/{ID}.xlsx", months=6, revision=r["revision"], columns=["code"], shown="", rows=keys)
+    book = openpyxl.load_workbook(io.BytesIO(file.content))
+    assert len(late) in [x for row in book["Figures and Charts"].iter_rows(values_only=True) for x in row]
+    notes = {k: v for k, v in book["Report Notes"].iter_rows(values_only=True, max_col=2)}
+    assert notes["Not here"].startswith(f"The first 4 of {len(late)} rows")
+    assert get(c, "my-reports", revision=r["revision"], months=6, built=1)["rows"] == {ID: len(late)}
+    # “Show only” chooses among all of them.
+    last = late[-1]["code"]
+    built(base(), only=[["code", "is", [last]]], step="only")
+    assert len(page(c, ID)[1]) == min(4, sum(x["code"] == last for x in late))
     built(base(limit=2, sort="days"), step="two")
     r, got = page(c, ID)
     assert len(got) == 2 and "first" not in r["look"]
@@ -385,9 +404,13 @@ def test_t153_built_anew_in_its_place_it_keeps_what_still_fits():
     new = base(by=("supplier",), measures=(("count", ""),))
     out = became(look, {"do": "build", "base": new, "value": "Other", "columns": ["supplier", "count"]})
     assert out == {
-        "base": new, "name": "Other", "line": "For Monday", "heads": {"count": "Lines"}, "bars": ["count"],
+        "base": new, "name": "Other", "heads": {"count": "Lines"}, "bars": ["count"],
         "group": "supplier", "figures": [look["figures"][0], look["figures"][2]],
     }  # fmt: skip
+    # Out of another table nothing stays: “Late lines” would stand over purchases.
+    new = base("buy", by=("supplier",), measures=(("count", ""),))
+    out = became(look | {"names": ["x"]}, {"do": "build", "base": new, "value": "Other", "columns": ["count"]})
+    assert out == {"base": new, "name": "Other", "names": ["x"]}
 
 
 def test_t153_the_setup_tells_what_it_asks_with_symbols_alone(plan):
@@ -530,7 +553,8 @@ def test_t153_views_tasks_and_the_place_of_a_question_know_it(c, plan):
     assert json.dumps(about)  # no plan is asked anything that it does not have
     from team import says as about_
 
-    assert about_.of("report", ID)["label"] == "Mine" and about_.of("report", "own-ffffffff")["there"] is False
+    assert about_.of("report", ID, planner())["label"] == "Mine"
+    assert about_.of("report", "own-ffffffff", planner())["there"] is False
     from ai.asker import _own_report
 
     assert "that was built with you, “Mine”" in _own_report(desk(), f"reports/{ID}")
@@ -556,3 +580,216 @@ def test_t153_a_question_that_nexus_cannot_ask_any_more_takes_nothing_down(c, pl
     assert get(c, "my-reports", revision=revision, months=6)["rows"] == {}
     assert "- own-0a1b2c3d" in does(desk(), "report_setup", report="")
     assert all(r.id in does(desk(), "report_setup", report="") for r in REPORTS)
+
+
+# ------------------------------------------------------------ what three readings found before it went out
+
+
+def test_t153_what_it_holds_is_said_wherever_it_is_seen(c, plan):
+    built(base(**BY_SUPPLIER, where=(("days", "above", ("30",)), ("due", "below", ("files",)))))
+    r = get(c, f"reports/{ID}")
+    assert r["look"]["asks"] == "Days late above 30, Was due before the day of the files"
+    built(base(sort="days", down=True, limit=5), step="two")
+    r = get(c, f"reports/{ID}")
+    assert r["look"]["asks"] == "the highest 5 by Days late"
+    file = post(c, f"/api/reports/{ID}.xlsx", months=6, revision=r["revision"], columns=["code"], shown="",
+                rows=[x["key"] for x in r["rows"]])  # fmt: skip
+    notes = openpyxl.load_workbook(io.BytesIO(file.content))["Report Notes"].iter_rows(values_only=True, max_col=2)
+    assert dict(notes)["Holds only"] == "the highest 5 by Days late"
+
+
+def test_t153_the_bars_of_a_file_follow_its_rows_under_their_headings(c):
+    """The rows of a group stand together in the file, and a bar measures the rows it stands beside."""
+    many_late(5)
+    rules = [["code", "known", []]]
+    my_reports.change(planner(), "late", lambda _: {"bars": ["open"], "only": rules}, "one", "x")
+    r, got = page(c, "late")
+    file = post(c, "/api/reports/late.xlsx", months=6, revision=r["revision"], columns=["uom", "open"], shown="",
+                rows=[x["_"]["key"] for x in got], group="supplier")  # fmt: skip
+    sheet = openpyxl.load_workbook(io.BytesIO(file.content))["Data"]
+    most = r["look"]["bars"]["open"]
+    seen = 0
+    for of in sheet.conditional_formatting:
+        for rule in of.rules:
+            if rule.dataBar:
+                full = float(rule.dataBar.cfvo[1].val)
+                first, *_, last = [int(x) for x in re.findall(r"\d+", str(of.sqref))] * 2
+                units = {row[0] for row in sheet.iter_rows(min_row=first, max_row=last, values_only=True)}
+                assert {most[u] for u in units} == {full}
+                seen += 1
+    assert seen
+
+
+def test_t153_a_choice_goes_for_another_table_only_where_it_means_the_same(c):
+    """The state of an order is not the state of a material, although both columns are called so."""
+    use([order("MO/1", day(20), line(5, "A")), order("MO/2", day(21), line(3, "B"))], [stock(9, code="B")])
+    figure = {"id": "f1", "title": "Short", "how": "count", "column": "", "where": [], "table": "shortages"}
+    built(base("readiness"), figures=[figure])
+    r, got = page(c, ID)
+    n = r["look"]["over"]["figures"][0]["values"]
+    asked = {"revision": r["revision"], "rows": [got[0]["_"]["key"]], "q": ""}
+    [f] = post(c, f"/api/reports/{ID}/over", **asked, chosen={"state": got[0]["state"]}).json()["figures"]
+    assert f["values"] == n and f["apart"] == ["“State”"]
+
+
+def test_t153_where_a_row_has_no_word_it_stands_under_a_sign_of_that(c, plan):
+    built(base("waits"), group="supplier")
+    r = get(c, f"reports/{ID}")
+    at = [x["id"] for x in r["columns"]].index("supplier")
+    words = {x["cells"][at] for x in r["rows"]}
+    assert "" not in words and None not in words
+    assert {*next(g for g in r["groups"] if g["id"] == "supplier")["turn"]} == words
+    from ai.report_look import _one_of
+    from ai.tables import Field
+
+    assert _one_of(Field("a", "A", "text", lambda x: x), {"—"})(None)
+
+
+def test_t153_another_super_admin_who_shows_theirs_gives_the_first_one_back(c, plan):
+    built(base(), name="Pat's")
+    press(c, "everyone/show", ID)
+    eve = signed_in("eve", is_superuser=True)
+    my_reports.change(User.objects.get(username="eve"), ID, lambda x: x | {"name": "Eve's"}, "e", "x")
+    press(eve, "everyone/show", ID)
+    assert get(c, f"reports/{ID}")["name"] == "Pat's" and get(c, "my-reports")["everyone"][ID]["own"] is True
+    press(eve, "everyone/only-me", ID)
+    assert get(c, f"reports/{ID}")["name"] == "Pat's" and get(eve, f"reports/{ID}")["name"] == "Eve's"
+
+
+def test_t153_undo_and_as_everyone_has_it_lose_nothing_once_it_was_taken_back(c, plan):
+    built(base(), name="Pat's")
+    press(c, "everyone/show", ID)
+    ann, ben = signed_in("ann"), signed_in("ben")
+    for who in ("ann", "ben"):
+        my_reports.change(User.objects.get(username=who), ID, lambda x, who=who: x | {"name": who}, "a", "x")
+    press(ben, "as-everyone", ID)
+    press(c, "everyone/only-me", ID)
+    # Undo of the only change that Ann ever made leaves nothing in its place: hers is off the list, and comes back.
+    own = press(ann, "undo", ID)
+    assert own["removed"] == [ID] and [b["id"] for b in own["built"]] == [ID] and own["undo"] == {}
+    # Ben follows a report that is not there any more: what he had before is off his list, too.
+    own = get(ben, "my-reports")
+    assert own["removed"] == [ID] and get(ben, f"reports/{ID}")["name"] == "ben"
+    for one, name in ((ann, "ann"), (ben, "ben")):
+        assert post(one, "/api/my-reports/back", report=ID).json()["removed"] == []
+        assert get(one, f"reports/{ID}")["name"] == name
+
+
+def test_t153_only_me_with_the_report_of_nexus_in_its_place_can_be_undone(c, plan):
+    my_reports.change(planner(), "late", lambda _: {"name": "Pat's"}, "one", "x")
+    press(c, "everyone/show", "late")
+    press(c, "original", "late")
+    own = press(c, "everyone/only-me", "late")
+    assert own["changed"] == [] and own["undo"]["late"] == "Only me"
+    press(c, "undo", "late")
+    assert get(c, "reports/late")["name"] == "Pat's"
+
+
+def test_t153_what_somebody_calls_their_report_is_told_to_nobody(c, plan):
+    built(base(), name="Private plan")
+    ann = signed_in("ann", "tasks")
+    task = {"title": "Look", "words": "", "about": {"kind": "report", "key": ID}, "who": planner().pk, "due": None}
+    from uuid import uuid4
+
+    assert post(ann, "/api/tasks", **task, key=str(uuid4())).status_code == 404
+    given = post(c, "/api/tasks", **task, key=str(uuid4()))
+    assert given.status_code == 200 and "Private plan" in given.content.decode()  # whoever has it may name it
+    assert ann.get("/api/reports/late%").status_code == 404 == ann.get("/api/reports/own-1__name").status_code
+    for name in ('a"b', "a b", "a;b", "a%20b", "a--b"):
+        assert ann.get(f"/api/reports/{name}").status_code == 404, name
+    table = {"sort": [], "order": [], "filters": {}, "hidden": {}, "widths": {}}
+    view = {"page": f"report-{ID}", "name": "One", "state": {"at": {}, "table": table, "heads": {}}, "version": 0}
+    assert post(ann, "/api/views", **view).status_code == 404  # or there would be pages without end
+
+
+def test_t153_a_refused_step_says_no_name_that_stands_in_the_one_of_the_report(plan):
+    """`refuses` looks through all that goes to the provider for the names of the files."""
+    built(base(**BY_SUPPLIER), name="Call Test Vendor")
+    step_ = {"do": "", "on": [], "to": "", "words": "", "person": "", "due": ""}
+    opened = step_ | {"do": "open", "on": [f"report-{ID}"]}
+    for do, more in (("filter", {"on": ["moon"], "to": "x"}), ("sort", {"on": ["moon"], "to": "down"})):
+        told = refuses(desk(), "do_steps", title="Look", steps=[opened, step_ | {"do": do} | more])
+        assert "Test Vendor" not in told and "Call S" in told
+
+
+def test_t153_a_day_that_they_said_stays_that_day(plan):
+    before = lambda text: base_of(text, where=[cond("due", "below", "2026-12-02")])  # noqa: E731
+
+    def base_of(text, **more):
+        d = said(text)
+        rows(d, "late", **more)
+        run = lays(d, change("build", report="new", set="d1", text="Mine"))
+        return run["give"]["1"][1]["base"]["where"]
+
+    files = Site.objects.get().active.cutoff
+    assert files == date(2026, 12, 2)
+    assert before("a report of what was due before the files") == [["due", "below", ["files"]]]
+    for words in ("before 2 December 2026", "before December 2nd", "before 2/12/2026", "before 2026-12-02"):
+        assert before(f"a report of what was due {words}") == [["due", "below", ["2026-12-02"]]], words
+    assert before("12 suppliers, 2 rows each, due before the files") == [["due", "below", ["files"]]]
+
+
+def test_t153_an_average_of_averages_is_refused(plan):
+    built(base(by=("supplier",), measures=(("count", ""), ("average", "days"))))
+    d = said("the average of the days late over it, please")
+    told = no(d, change("figure", report=ID, text="Average days late", how="average", columns=["average_days"]))
+    assert "“of”: late" in told
+    lays(d, change("figure", report=ID, text="Average days late", how="average", columns=["days"], of="late"))
+    lays(d, change("figure", report=ID, text="Lines each", how="average", columns=["count"]))
+
+
+def test_t153_over_a_long_report_only_what_can_be_drawn_is_promised(c, monkeypatch):
+    use(
+        [order(f"MO/{i}", day(20 + i), line(5 + i, "A"), line(3, "B", uom="PC")) for i in range(6)],
+        [stock(2, code="A")],
+    )
+    d = said("a chart of the quantity by category, please")
+    chart = change(
+        "chart",
+        report="requirements",
+        text="Quantity by category",
+        how="sum",
+        kind="bars",
+        by="category",
+        columns=["qty"],
+    )
+    assert "several units" in no(d, chart)
+    from ai import report_changes
+
+    monkeypatch.setattr(report_changes, "LONG_MOST", 11)
+    assert "several units" in no(said("a chart of the quantity by category, please"), chart)
+    d = said("how many orders, please")
+    told = does(
+        d,
+        "change_report",
+        title="Orders",
+        changes=[change("figure", report="requirements", text="Orders", how="different", columns=["ref"])],
+    )
+    assert "once a filter leaves" in told
+
+
+def test_t153_a_figure_of_requirements_reads_those_alone_that_it_counts(c, monkeypatch):
+    use([order(f"MO/{i}", day(20 + i), line(5 + i, "A"), line(3, "B")) for i in range(6)], [stock(2, code="A")])
+    monkeypatch.setattr(report_new, "LONG_MOST", 11)
+    figure = {
+        "id": "f1",
+        "title": "Of A",
+        "how": "count",
+        "column": "",
+        "where": [["code", "is", ["A"]]],
+        "table": "requirements",
+    }
+    built(base("readiness"), figures=[figure, figure | {"id": "f2", "where": []}])
+    one, every = get(c, f"reports/{ID}")["look"]["over"]["figures"]
+    assert one["values"] == [{"value": 6, "unit": ""}] and "More than 11" in every["refused"]
+
+
+def test_t153_what_cannot_be_shown_now_is_a_refusal_for_ask_ai_and_no_fault(c, plan, monkeypatch):
+    use([order(f"MO/{i}", day(20 + i), line(5 + i, "A"), line(3, "B")) for i in range(6)], [stock(2, code="A")])
+    built(base("requirements"))
+    monkeypatch.setattr(report_new, "LONG_MOST", 11)
+    from ai.offered import carried_out
+
+    told, refused = carried_out(desk(), "change_report", {"title": "Name it", "changes": [
+        change("figure", report=ID, text="Lines", how="count")]})  # fmt: skip
+    assert refused and "too many to hold" in told

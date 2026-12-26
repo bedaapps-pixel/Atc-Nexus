@@ -91,7 +91,7 @@ export const builtAnswers = {
         "asks": [],
         "long": null,
         "rows": [{"key": "46a4cc-0", "opens": 0, "cells": [1, 3, 48]}, {"key": "46a4cc-1", "opens": 2, "cells": [3, 2, 36]}, {"key": "46a4cc-2", "opens": 4, "cells": [5, 2, 33]}],
-        "look": {"name": "Suppliers to call", "rules": [], "bars": {}, "only": "", "sorted": "", "sort": [], "over": {"figures": [], "charts": []}, "group": ""},
+        "look": {"name": "Suppliers to call", "rules": [], "bars": {}, "only": "", "asks": "", "sorted": "", "sort": [], "over": {"figures": [], "charts": []}, "group": ""},
         "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "supplier:Baltic Boards", "Baltic Boards", "supplier:Delta Fittings", "Delta Fittings"],
       },
       "few": {"figures": [], "charts": []},
@@ -147,6 +147,7 @@ export const builtAnswers = {
           "rules": [],
           "bars": {},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {"figures": [{"id": "f00000000", "title": "Suppliers to call", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}], "charts": []},
@@ -207,6 +208,7 @@ export const builtAnswers = {
           "rules": [],
           "bars": {},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -312,6 +314,7 @@ export const builtAnswers = {
           "rules": [],
           "bars": {"max_days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -417,6 +420,7 @@ export const builtAnswers = {
           "rules": [],
           "bars": {"max_days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -524,6 +528,7 @@ export const builtAnswers = {
           "rules": [],
           "bars": {"max_days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -629,6 +634,7 @@ export const builtAnswers = {
           "rules": [],
           "bars": {"max_days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -734,6 +740,7 @@ export const builtAnswers = {
           "rules": [],
           "bars": {"max_days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -839,6 +846,7 @@ export const builtAnswers = {
           "rules": [],
           "bars": {"max_days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -945,6 +953,7 @@ export const builtAnswers = {
         "rules": [],
         "bars": {"max_days": {"": 48}},
         "only": "",
+        "asks": "",
         "sorted": "",
         "sort": [],
         "over": {
@@ -1050,6 +1059,7 @@ export const builtAnswers = {
         "rules": [],
         "bars": {"max_days": {"": 48}},
         "only": "",
+        "asks": "",
         "sorted": "",
         "sort": [],
         "over": {

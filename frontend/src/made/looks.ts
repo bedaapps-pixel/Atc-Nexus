@@ -172,6 +172,7 @@ export const lookAnswers = {
           "rules": [],
           "bars": {},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {"figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}], "charts": []},
@@ -253,6 +254,7 @@ export const lookAnswers = {
           "rules": [],
           "bars": {},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -374,6 +376,7 @@ export const lookAnswers = {
           "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -495,6 +498,7 @@ export const lookAnswers = {
           "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {"days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "",
           "sort": [],
           "over": {
@@ -616,6 +620,7 @@ export const lookAnswers = {
           "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {"days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "Days late, largest first",
           "sort": [{"id": "days", "desc": true}],
           "over": {
@@ -737,6 +742,7 @@ export const lookAnswers = {
           "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {"days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "Days late, largest first",
           "sort": [{"id": "days", "desc": true}],
           "over": {
@@ -858,6 +864,7 @@ export const lookAnswers = {
           "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {"days": {"": 48}},
           "only": "",
+          "asks": "",
           "sorted": "Days late, largest first",
           "sort": [{"id": "days", "desc": true}],
           "over": {
@@ -1051,6 +1058,7 @@ export const lookAnswers = {
         "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
         "bars": {"days": {"": 48}},
         "only": "",
+        "asks": "",
         "sorted": "Days late, largest first",
         "sort": [{"id": "days", "desc": true}],
         "over": {
@@ -1172,6 +1180,7 @@ export const lookAnswers = {
         "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
         "bars": {"days": {"": 48}},
         "only": "",
+        "asks": "",
         "sorted": "Days late, largest first",
         "sort": [{"id": "days", "desc": true}],
         "over": {

@@ -130,6 +130,34 @@ describe("a report that is built", () => {
   }, 40_000);
 });
 
+describe("what stands over one that was built", () => {
+  const late = (answers.report as unknown as Record<string, { rows: unknown[] }>).late!;
+  const head = { id: "f1", title: "Lines", about: "" };
+  const refused = "Another large list is being read just now.";
+  const look = { name: NAME, over: { figures: [{ ...head, refused, waits: true }], charts: [] }, rules: [], bars: {}, only: "", asks: "Days late above 30", sorted: "", sort: [], group: "" };
+  const has = () => own({ built: [{ id: real.id, name: NAME, one: "One line", page: "Procurement", own: true }] });
+  it("is asked for again until it is there, and which rows it holds is said", async () => {
+    has();
+    const mine = instead!;
+    let times = 0;
+    instead = (url, body) => {
+      if (url.startsWith(`/api${at}?`)) return [200, { ...late, id: real.id, name: NAME, look }];
+      if (url !== `/api${at}/over`) return mine(url, body);
+      return [200, { figures: [++times < 2 ? { ...head, refused, waits: true } : { ...head, kind: "number", values: [{ value: 7, unit: "" }], more: 0 }], charts: [] }];
+    };
+    opens(at);
+    await table();
+    expect(screen.getByText(MY.asks("Days late above 30"))).toBeTruthy();
+    const figure = () => within(screen.getByRole("region", { name: MY.over })).getByRole("definition").textContent;
+    expect(figure()).toContain(refused);
+    await waitFor(() => expect(figure()).toBe("7"), long);
+    expect(posted(`/api${at}/over`).at(-1)!.body!.rows).toHaveLength(late.rows.length);
+    const { length } = posted(`/api${at}/over`);
+    await new Promise((r) => setTimeout(r, 2000));
+    expect(posted(`/api${at}/over`)).toHaveLength(length); // it is there, and nothing goes on asking
+  }, 40_000);
+});
+
 describe("for everyone", () => {
   it("is a press of a Super Admin, who is told what everybody will see, and can take it back", async () => {
     await builds();
@@ -171,6 +199,12 @@ describe("for everyone", () => {
       for (const name of hasNot) expect(all.queryByRole("button", { name }), name).toBeNull();
     }, 40_000);
   }
+  it("says that it takes the place of another one", async () => {
+    own({ changed: ["late"], everyone: { late: { ...who, own: true } } });
+    opens("/reports/late");
+    await userEvent.click((await strip(MY.changed)).getByRole("button", { name: MY.forAll }));
+    expect(within(await screen.findByRole("alertdialog")).getByText(/^It takes the place of what is set up for everyone now/)).toBeTruthy();
+  }, 40_000);
   it("is said in the list", async () => {
     own({ everyone: { late: { ...who, own: false } }, names: { late: "Late ones" }, built: [{ id: real.id, name: NAME, one: "One supplier", page: "Procurement", own: false }] });
     opens("/reports");
@@ -183,7 +217,7 @@ describe("for everyone", () => {
 describe("a report too long for one page", () => {
   const of = (answers.report as unknown as Record<string, { rows: unknown[] }>).requirements!;
   const head = { id: "f1", title: "Orders", about: "" };
-  const look = { name: "Requirements", over: { figures: [], charts: [] }, later: { figures: [head], charts: [{ ...head, id: "c1", title: "By unit", kind: "bars" }] }, rules: [], bars: {}, only: "", sorted: "", sort: [], group: "" };
+  const look = { name: "Requirements", over: { figures: [], charts: [] }, later: { figures: [head], charts: [{ ...head, id: "c1", title: "By unit", kind: "bars" }] }, rules: [], bars: {}, only: "", asks: "", sorted: "", sort: [], group: "" };
   it("has its figures counted by the server after its rows, for what is searched", async () => {
     let waits = true;
     instead = (url, body) => {

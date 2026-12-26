@@ -23,6 +23,7 @@ from copy import deepcopy
 from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from itertools import pairwise
 from typing import Any
 
 from django.db import transaction
@@ -31,8 +32,9 @@ from ahead.said import MONTHS
 from planning.kept import mine
 from planning.lists_excel import ORIGIN
 from planning.models import User
-from planning.reports import FLAT, REPORTS, named
-from planning.reports.frame import Report
+from planning.reports import FLAT, REPORTS, named, one_at_a_time
+from planning.reports.frame import Ask as Asked
+from planning.reports.frame import Report, Row
 from planning.search import typed
 from planning.web import Stop
 from team import my_reports
@@ -44,13 +46,15 @@ from .ledger import LINK, SYMBOL, bare_symbol
 from .looks import OF_WORD
 from .models import Ask
 from .names import in_words as names_in
-from .query import CHOICES_MOST, HOWS, OPS, Query, Refused, number_of, rows_of, test_of
+from .query import CHOICES_MOST, HOWS, OPS, UNIT, Query, Refused, number_of, rows_of, test_of
 from .report_look import (
     BARS_MOST,
     CHARTS_MOST,
     COUNTED,
     FIGURES_MOST,
     FILES,
+    IN_UNITS,
+    LONG_MOST,
     MONTH,
     NO_NUMBERS,
     RULES_MOST,
@@ -95,7 +99,12 @@ def became(look: Look, op: Mapping[str, Any]) -> Look:
     if do == "original":
         return {}
     if do == "build":
-        out = _fitting(out, op["columns"]) | {"base": op["base"], "name": op["value"]}
+        # Of another table nothing stays: the words of before would stand over other numbers.
+        same = out.get("base", {}).get("table") == op["base"]["table"]
+        out = (_fitting(out, op["columns"]) if same else {"names": out.get("names", [])}) | {
+            "base": op["base"],
+            "name": op["value"],
+        }
     if do == "set":
         out[key] = op["value"]
     elif do == "each":  # nothing: as Nexus has it
@@ -132,7 +141,7 @@ def _fitting(look: Look, columns: Sequence[str]) -> Look:
     """What a report that was built had on it, as far as it still says something once it asks another question."""
     there = {y for c in columns for y in (c, c + MONTH)}
     has = lambda where: all(f in there for f, _, _ in where)  # noqa: E731
-    out = dict(look)
+    out = {k: v for k, v in look.items() if k != "line"}  # which says what the rows were
     for key in ("heads", "hidden"):
         out[key] = {c: x for c, x in look.get(key, {}).items() if c in there}
     for key in ("order", "bars"):
@@ -178,6 +187,8 @@ _BROKEN = str.maketrans({"٫": ".", "٬": ",", "،": " ", "-": " ", "/": " "})
 _DOTTED = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b")  # a day
 _SPACED = re.compile(r"(?<![\d.,])\d{1,3}(?: \d{3})+(?![\d.,])")  # “12 500”
 _TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?|[^\W\d_]+")
+_IN_SIGNS = re.compile(r"(?<!\d)(?:\d{4}[-/.])?(\d{1,2})[-/.](\d{1,2})(?!\d)")  # a day and its month, either first
+_BESIDE_A_DAY = {"st", "nd", "rd", "th", "of", "the"}
 _NUMBER_WORD = re.compile(rf"\b(?:{'|'.join((*_HOW_MANY, *_WORDS))})+\b", re.I)
 _MONTHS = {typed(name): n for name, n in MONTHS.items()}
 
@@ -259,6 +270,7 @@ class _One:
         self, desk: Desk, r: Report, look: Look, off: bool, others: Callable[[], Mapping[str, tuple[str, ...]]]
     ):
         self.desk, self.look, self.off = desk, look, off
+        self.waits = False  # one of its figures counts only once a filter is on
         self.others = others  # what each report is called by then, this one too
         self._is(r)
 
@@ -440,6 +452,19 @@ class _One:
         ends = day.day == 1 or (day + timedelta(days=1)).day == 1
         return month and year and (whole or ends or Decimal(day.day) in numbers)
 
+    def _named(self, day: date) -> bool:
+        """The person wrote this very day, as “2 December”, “December 2nd”, “2/12” or “2026-12-02”."""
+        for said in map(typed, self.desk.ledger.typed):
+            at = [w for w in _TOKEN.findall(said) if w not in _BESIDE_A_DAY]
+            for one, other in pairwise(at):
+                if any(_digits(x) == day.day and _MONTHS.get(y) == day.month for x, y in ((one, other), (other, one))
+                       if x[0].isdigit()):  # fmt: skip
+                    return True
+            for x, y in _IN_SIGNS.findall(said):
+                if (int(x), int(y)) in ((day.day, day.month), (day.month, day.day)):
+                    return True
+        return False
+
     # ------------------------------------------------------------- what becomes of it
 
     def then(self, op: dict[str, Any], *words: str) -> dict[str, Any]:
@@ -456,7 +481,9 @@ class _One:
     def base(self, x: Change) -> dict[str, Any]:
         """What a set asks, for a report that asks it of every plan from now on. A limit in it is the person's own, as
         everywhere: the provider may have looked at the first few alone."""
-        query = days_of(set_of(self.desk, x["set"]), self.desk.batch.cutoff)
+        query, files = set_of(self.desk, x["set"]), self.desk.batch.cutoff
+        if not self._named(files):  # a day that they said stays that day
+            query = days_of(query, files)
         for name, op, values in query.where:
             f = TABLES[query.table].by_id[name]
             for v in values:
@@ -473,12 +500,37 @@ class _One:
 
     def works(self, key: str, item: Mapping[str, Any]) -> dict[str, Any]:
         """What it shows, or why it cannot be shown: as the page will work it out. A state that nothing is in today
-        may be counted: tomorrow something can be. Of a long report no row is read here."""
+        may be counted: tomorrow something can be. Of a long report with too many rows none is read here: the page has
+        it once a filter is on."""
         of = self.seen
-        found = of.item(key, item, [] if self.r.long else of.rows)
+        rows = self._whole(of) if self.r.long else of.rows
+        if rows is None and not item.get("table"):
+            self.waits = True
+            if key == "charts" and self._in_units(of, item):
+                raise Refused(IN_UNITS)
+            rows = []
+        found = of.item(key, item, rows)
         if "refused" in found:
             raise Refused(found["refused"])
         return found
+
+    def _whole(self, of: Seen) -> list[Row] | None:
+        """The rows of a long report. None: more than are counted at once."""
+
+        def read() -> list[Row] | None:
+            long = self.r.long(of.source, Asked())
+            if long.count > LONG_MOST:
+                return None
+            with transaction.atomic():
+                one_at_a_time()
+                return long.part(0, LONG_MOST)
+
+        return of.source.once(("long", self.r.id), read)
+
+    def _in_units(self, of: Seen, item: Mapping[str, Any]) -> bool:
+        """It draws quantities, and nothing says of which unit: no filter of the page could leave one alone."""
+        one = any(f == UNIT and op == "is" and len(values) == 1 for f, op, values in item["where"])
+        return bool(item["column"]) and item["how"] != "different" and of.table.by_id[item["column"]].adds and not one
 
 
 def _values(where: Iterable[Any]) -> list[str]:
@@ -637,6 +689,9 @@ def _how(x: Change) -> str:
 
 def _measured(one: _One, x: Change, of: Seen, table: Table) -> dict[str, Any]:
     column = "" if x["how"] == "count" else one.asks(_lone(x), of, table).id
+    if x["how"] == "average" and table.by_id[column].sums is False:
+        raise Refused(f"“{column}” is worked out of several rows already, and an average of such is not the average of "
+                      f"them all. Count the table itself, with “of”: {one.r.table}.")  # fmt: skip
     if column in NO_NUMBERS and x["how"] != "different":
         raise Refused(f"“{column}” is a number that names a row, and no quantity.")
     other = {"table": table.id} if table is not of.table else {}
@@ -767,6 +822,9 @@ def change_report(desk: Desk, given: Mapping[str, Any]) -> str:
                       "carried out at once. Do one report now, and say which comes next.")  # fmt: skip
     symbol = desk.ledger.show("g", {"what": "run", "title": title, "steps": walk.steps, "give": give})
     said = f" The new report has the id {', '.join(new.values())}." if new else ""
+    if any(one.waits for one in ones.values()):
+        said += (f" What stands over it is counted once a filter leaves {LONG_MOST:,} rows or fewer: tell the person "
+                 "so.")  # fmt: skip
     return (f"{begins(symbol)}{said} It changes only what this person sees, and Undo over the report takes all of it "
             "back: say that in a few words when it is the first time.")  # fmt: skip
 

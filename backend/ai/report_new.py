@@ -19,6 +19,8 @@ from datetime import date
 from hashlib import sha256
 from typing import Any
 
+from django.db import transaction
+
 from planning.kept import OWN_ID
 from planning.reports import REPORTS, one_at_a_time
 from planning.reports.frame import Col, Filter, Group, Report, Row, Source, Under, pair_of
@@ -27,7 +29,6 @@ from team.my_reports import Look
 
 from .looks import rank
 from .query import (
-    ROWS_MOST,
     UNIT,
     Found,
     Out,
@@ -36,7 +37,6 @@ from .query import (
     Without,
     bare,
     in_order,
-    in_words,
     rows_of,
     run,
     sound,
@@ -47,6 +47,7 @@ from .unnamed import Unnamed
 
 FILES = "files"  # in place of a day: that of the files, whichever plan is in use
 FILES_SAID = "the day of the files"
+NOTHING = "—"  # what a page has where a row has no word
 LONG_MOST = 20_000  # rows of a long report that are held at once
 _KEPT = ("table", "where", "by", "measures", "show", "sort", "down", "limit")
 # Of a text that names a row there are as many words as rows: those are searched for, not chosen.
@@ -57,8 +58,10 @@ _USUAL = {"text": (150, 24), "number": (110, 13), "date": (110, 13), "month": (1
 
 @dataclass(frozen=True, slots=True)
 class Built(Report):
+    """Its `rows` are all there are. A page takes the first `ROWS_MOST` of them, and says so (`report_look.py`)."""
+
     fields: Mapping[str, Field] = field(default_factory=dict)  # by the id of the column, as they can be asked
-    every: Callable[[Source], int] | None = None  # how many rows there are, of which it can show the first alone
+    table: str = ""  # which it asks
 
 
 def field_of(r: Report, c: Col) -> Field:
@@ -87,8 +90,8 @@ def head_of(name: str, look: Look, unnamed: Unnamed) -> dict[str, Any]:
     try:
         r = built(name, look, unnamed)
     except Refused as e:
-        return {"id": name, "name": look.get("name", ""), "one": str(e), "page": ""}
-    return {"id": name, "name": r.name, "one": look.get("line") or r.one, "page": r.page}
+        return {"id": name, "name": unnamed.of(look.get("name", "")), "one": str(e), "page": ""}
+    return {"id": name, "name": r.name, "one": unnamed.of(look.get("line")) or r.one, "page": r.page}
 
 
 def built(name: str, look: Look, unnamed: Unnamed | None = None) -> Built:
@@ -105,9 +108,10 @@ def built(name: str, look: Look, unnamed: Unnamed | None = None) -> Built:
         columns, fields = _as_they_are(outs, table)
         one, noun, target = table.one, table.noun, lambda x: table.target(x) or ""
         opens, figures = table.opens, ""
+    # What stands in a heading or is chosen in a filter needs a word, also where a row has none.
+    columns = [replace(c, of=_or_nothing(c.of)) if c.kind == "text" else c for c in columns]
     told = [c for c in columns if c.kind == "month" or (c.kind == "text" and c.id not in _NAMES | {UNIT})]
     named = (unnamed or Unnamed()).of  # an excluded material is nowhere (R042)
-    only = named(in_words(_days(query, FILES, FILES_SAID)))
     mark = sha256(json.dumps(base, sort_keys=True).encode()).hexdigest()[:6]
     return Built(
         id=name,
@@ -115,20 +119,23 @@ def built(name: str, look: Look, unnamed: Unnamed | None = None) -> Built:
         one=one,
         page=table.page,
         noun=noun,
-        rows=lambda source: _rows(query, mark, opens, source)[0],
+        rows=lambda source: _rows(query, mark, opens, source),
         key=lambda x: x["_key"],
         opens=opens,
         target=target,
         columns=tuple(columns),
         filters=tuple(Filter(c.id, c.head, f"Any {_small(c.head)}") for c in told),
         groups=tuple(Group(c.id, c.head, _turn) for c in told if c.kind == "text" and (c.id,) != query.by),
-        notes=(("Built", "With Ask AI. It asks Nexus anew each time, and holds no figure of its own."),
-               *([("Rows", f"Only: {only}.")] if only else [])),
+        notes=(("Built", "With Ask AI. It asks Nexus anew each time, and holds no figure of its own."),),
         grouped=False,
         figures=figures,
         fields=fields,
-        every=lambda source: _rows(query, mark, opens, source)[1],
+        table=query.table,
     )  # fmt: skip
+
+
+def _or_nothing(of: Callable[[Row], Any]) -> Callable[[Row], Any]:
+    return lambda x: NOTHING if (value := of(x)) in (None, "") else value
 
 
 def _small(head: str) -> str:
@@ -205,19 +212,19 @@ def _opens(by: set[str]) -> Any:
 # ------------------------------------------------------------------ its rows
 
 
-def _rows(query: Query, mark: str, opens: str, source: Source) -> tuple[list[Row], int]:
+def _rows(query: Query, mark: str, opens: str, source: Source) -> list[Row]:
     """Worked out once for each reading of the plan. Each has a key of its own, and another one when something else is
     asked, so that a window that has not heard of it never takes one row for another."""
 
-    def ask() -> tuple[list[Row], int]:
+    def ask() -> list[Row]:
         try:
-            rows, every = _asked(asked_on(query, source.batch.cutoff), source)
+            rows = _asked(asked_on(query, source.batch.cutoff), source)
         except Refused as e:
             raise Stop(409, "not_there", str(e)) from None
         if query.by or query.measures:
             leads = {x["supplier"]: x["key"] for x in source.suppliers} if opens == "supplier" else {}
             rows = [{**x, "_opens": _leads_to(opens, x, leads)} for x in rows]
-        return [{**x, "_key": f"{mark}-{i}"} for i, x in enumerate(rows)], every
+        return [{**x, "_key": f"{mark}-{i}"} for i, x in enumerate(rows)]
 
     return source.once(("built", mark), ask)
 
@@ -251,32 +258,33 @@ def days_of(query: Query, files: date) -> Query:
     return _days(query, files.isoformat(), FILES)
 
 
-def fitting(query: Query, source: Source) -> list[Row]:
+def fitting(query: Query, source: Source, table: Table | None = None) -> list[Row]:
     """The rows of the table that are asked for. A long one is read one after the other, by one person at a time."""
-    table = TABLES[query.table]
+    table = table or TABLES[query.table]
+    fits = test_of(query, table)
     if table.many is None:
-        fits = test_of(query)
         return [x for x in rows_of(table, source) if fits(x)]
     too_many = Refused(f"More than {LONG_MOST:,} {table.noun[1]} fit, too many to hold at once. Choose fewer "
                        "months, or have Ask AI ask for fewer.")  # fmt: skip
     if table.many(source) > LONG_MOST and not query.where:
         raise too_many  # without reading one of them
-    one_at_a_time()
-    fits, few = test_of(query), []
-    for x in table.rows(source):
-        if fits(x):
-            few.append(x)
-            if len(few) > LONG_MOST:
-                raise too_many
+    few: list[Row] = []
+    with transaction.atomic():  # which holds the turn until they are read, also where Ask AI asks
+        one_at_a_time()
+        for x in table.rows(source):
+            if fits(x):
+                few.append(x)
+                if len(few) > LONG_MOST:
+                    raise too_many
     return few
 
 
-def _asked(query: Query, source: Source) -> tuple[list[Row], int]:
+def _asked(query: Query, source: Source) -> list[Row]:
     rows, table = fitting(query, source), TABLES[query.table]
     if query.by or query.measures:
-        found: Found = run(query, source, rows)
+        found: Found = run(query, source, rows, most=len(rows) + 1)
         ids = [c.id for c in found.columns]
-        return [dict(zip(ids, row, strict=True)) for row in found.rows], min(found.total, query.limit or found.total)
+        return [dict(zip(ids, row, strict=True)) for row in found.rows]
     if query.sort:
         rows = in_order(rows, table.by_id[query.sort].of, query.down)
-    return rows[: min(query.limit or ROWS_MOST, ROWS_MOST)], min(len(rows), query.limit or len(rows))
+    return rows[: query.limit or None]

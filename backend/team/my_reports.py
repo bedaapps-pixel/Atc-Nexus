@@ -120,22 +120,27 @@ class State:
 def of(user: User) -> State:
     there = MyReports.objects.filter(user=user).values("looks", "removed", "kept", "past", "version").first()
     there = there or {"looks": {}, "removed": [], "kept": [], "past": [], "version": 0}
-    return State(**there, for_all=SharedReports.objects.first() or SharedReports())
+    now = State(**there, for_all=SharedReports.objects.first() or SharedReports())
+    # Whoever took a report as everyone has it, and it was taken back from everyone since: theirs is off the list.
+    for report, was in ((k, was) for x in reversed(now.past) for k, was in x["of"].items() if is_own(k)):
+        if was.get("look") and report not in now.looks and report not in now.for_all.looks:
+            now.looks[report] = was["look"]
+            now.puts(report, off=True)
+    return now
 
 
 def look_of(user: User, report: str) -> Look:
     """The same as `of(user).look(report)`, for every page of a report: without reading all the others."""
     look = MyReports.objects.filter(user=user).values_list(f"looks__{report}", flat=True).first()
-    look = look or SharedReports.objects.values_list(f"looks__{report}", flat=True).first() or {}
-    return {} if look == PLAIN else look
+    look = look or SharedReports.objects.values_list(f"looks__{report}", flat=True).first()
+    if not look and is_own(report):
+        return of(user).look(report)
+    return {} if not look or look == PLAIN else look
 
 
-def name_of_built(report: str) -> str:
-    """What a report that somebody had built is called, for a task about it. Empty: it was never there."""
-    for_all = SharedReports.objects.first()
-    look = for_all and for_all.looks.get(report)
-    look = look or MyReports.objects.filter(looks__has_key=report).values_list(f"looks__{report}", flat=True).first()
-    return (look or {}).get("name", "")
+def is_private(report: str) -> bool:
+    """One that somebody had built and that is not for everyone: what it is called is theirs alone, too."""
+    return is_own(report) and not SharedReports.objects.filter(looks__has_key=report).exists()
 
 
 def _stands(now: State, report: str) -> dict[str, Any]:
@@ -322,6 +327,8 @@ def undo(user: User, report: str, version: int) -> None:
                 continue
             if was.get("look"):
                 now.looks[x] = was["look"]
+            elif "look" in was and is_own(x) and x not in now.for_all.looks:
+                now.puts(x, off=True)  # it was that of everyone, which is gone: theirs is the last there is
             elif "look" in was:
                 now.looks.pop(x, None)
             if "removed" in was:
@@ -351,8 +358,8 @@ def _for_everyone(user: User, report: str, act: str, version: int) -> Iterator[S
         name = name_of(now, report)
         if act not in ENDS:  # to take it back stays open
             not_too_often(user.username, act)
-        yield now
         _forgets(now, report)
+        yield now
         now.for_all.version += 1
         now.for_all.save()
         note(user.username, act, name, ref=report)
@@ -364,12 +371,27 @@ def name_of(now: State, report: str) -> str:
     return now.look(report).get("name") or next((r.name for r in REPORTS if r.id == report), "Report")
 
 
+@contextmanager
+def _and_author(user: User, report: str) -> Iterator[User | None]:
+    """Whoever showed it to everyone, when that was somebody else. Both are held before the one row of everyone, and
+    always in one order, or two presses would wait for each other."""
+    with transaction.atomic():
+        by = of(user).for_all.who.get(report, {}).get("by")
+        both = User.objects.select_for_update(no_key=True).filter(pk__in={user.pk, by} - {None}).order_by("pk")
+        yield {u.pk: u for u in both if u.pk != user.pk}.get(by)
+
+
 def show_everyone(user: User, report: str, version: int) -> None:
-    """The report as this person has it, for everybody who has none of their own. They follow it themselves now."""
-    with _for_everyone(user, report, "report_shown", version) as now:
+    """The report as this person has it, for everybody who has none of their own. They follow it themselves now. The
+    one that somebody else showed before it is theirs alone again."""
+    with _and_author(user, report) as author, _for_everyone(user, report, "report_shown", version) as now:
         look = now.looks.get(report)
         if not look or look == PLAIN:
             raise Stop(409, "nothing", "Everyone sees it like this already.")
+        if author and (before := now.for_all.looks.get(report)):
+            theirs = of(author)
+            theirs.looks.setdefault(report, before)
+            _write(author, _theirs(theirs), theirs.version)
         now.for_all.looks[report] = look
         now.for_all.who[report] = {"by": user.pk, "at": timezone.now().isoformat()}
         now.for_all.removed = [x for x in now.for_all.removed if x != report]
@@ -379,11 +401,7 @@ def show_everyone(user: User, report: str, version: int) -> None:
 
 def only_me(user: User, report: str, version: int) -> None:
     """Taken back from everyone. Whoever pressed keeps it as their own, and so does whoever showed it."""
-    with transaction.atomic():
-        by = of(user).for_all.who.get(report, {}).get("by")
-        # Both before the one row of everyone, and always in one order, or two presses would wait for each other.
-        both = User.objects.select_for_update(no_key=True).filter(pk__in={user.pk, by} - {None}).order_by("pk")
-        them = {u.pk: u for u in both}
+    with _and_author(user, report) as author:
         with _for_everyone(user, report, "report_own", version) as now:
             look = now.for_all.looks.pop(report, None)
             if look is None:
@@ -392,15 +410,16 @@ def only_me(user: User, report: str, version: int) -> None:
             _has_again(now, report, look)
             if is_own(report):  # nobody else has it, so there is no list left that it could be off
                 now.for_all.removed = [x for x in now.for_all.removed if x != report]
-        if by != user.pk and by in them:
-            theirs = of(them[by])
+        if author:
+            theirs = of(author)
             _has_again(theirs, report, look)
-            _write(them[by], _theirs(theirs), theirs.version)
+            _write(author, _theirs(theirs), theirs.version)
 
 
 def _has_again(now: State, report: str, look: Look) -> None:
-    if now.looks.get(report) == PLAIN:
+    if now.looks.get(report) == PLAIN:  # as Nexus has it, which they chose; Undo brings the other one back
         now.looks.pop(report)
+        _remember(now, {report: {"look": look}}, uuid.uuid4().hex, "Only me")
     else:
         now.looks.setdefault(report, look)
 

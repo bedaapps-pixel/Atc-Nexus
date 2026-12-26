@@ -94,7 +94,7 @@ function OffList({ all, gone, undo, onStop }: { all: { id: string; name: string 
   );
   if (!last.length) return <div className="nx-off-line">{list}{fault && <span role="alert">{fault}</span>}</div>;
   return (
-    <Strip sign={<ArchiveRestore aria-hidden />} says={MY.gone(last.map((r) => r.name).join(", "))} means={MY.goneMeans} fault={fault}>
+    <Strip sign={<ArchiveRestore aria-hidden />} says={MY.gone(last.map((r) => r.name).join(", "))} means={MY.goneMeans(last.every((r) => isBuilt(r.id)))} fault={fault}>
       {before && <Button variant="quiet" icon={<Undo2 />} title={MY.undoes(undo[before.id]!)} busy={busy} onClick={() => void act(() => undoIt(before.id))}>{MY.undo}</Button>}
       {list}
     </Strip>

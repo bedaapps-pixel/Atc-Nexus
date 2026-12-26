@@ -68,9 +68,11 @@ export const MY = {
   removedTitle: "Off your list",
   removedMeans: "Nothing of them is deleted. Each comes back as you had it, with your views.",
   gone: (names: string) => `${names} off your reports`,
-  goneMeans: "Its rows stay on their page, and your colleagues still have the report.",
+  goneMeans: (built: boolean) => (built ? "It is under “Removed”, as it was built." : "Its rows stay on their page, and your colleagues still have the report."),
   said: "What the colours, the order and the choice of rows are",
   shows: (only: string) => `Shows only: ${only}`,
+  /** Of a report that was built: what it was asked for, which nobody else would know. */
+  asks: (rows: string) => `Holds only: ${rows}`,
   sorted: (by: string) => `Order: ${by}`,
   /** The rows stand under headings, which follow each other as Nexus has them. */
   sortedUnder: (by: string) => `Order under each heading: ${by}`,
@@ -121,7 +123,11 @@ export const MY = {
   sure: {
     show: {
       title: () => "Show this report to everyone like this?", yes: "Show everyone", no: "Only me",
-      means: (built: boolean) => `No figure changes. Whoever changed it for themselves keeps their own. ${built ? "“Only me” takes it back." : "“Original” brings back the report as Nexus has it."}`,
+      means: (built: boolean, already: boolean) => [
+        already && "It takes the place of what is set up for everyone now. If somebody else set that up, they keep it for themselves.",
+        "No figure changes. Whoever changed it for themselves keeps their own. What you hid, moved or sorted by hand stays yours alone.",
+        built ? "“Only me” takes it back." : "“Original” brings back the report as Nexus has it.",
+      ].filter(Boolean).join(" "),
     },
     "only-me": {
       title: (name: string) => `Take ${name} back from everyone?`, yes: "Only me", no: "Leave it",

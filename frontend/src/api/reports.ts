@@ -80,6 +80,8 @@ export interface Look {
   bars: Record<string, Record<string, number>>;
   /** Which rows are here, in words. Empty: all of them. */
   only: string;
+  /** Of one that somebody had built: which rows of its table it holds, in words. Empty: all of them. */
+  asks: string;
   /** In which order they come. Empty: in that of Nexus. */
   sorted: string;
   /** The same, by the columns: their heads can change, and the order stays. */
@@ -93,10 +95,12 @@ export interface Look {
 }
 /** What is known of a figure or a chart before it is worked out. `from`: whose rows it counts in place of those of the report, and `apart`: what is chosen on the page and says nothing of those. */
 interface Head { id: string; title: string; about: string; from?: string; apart?: string[]; /** The id of those rows. */ table?: string }
-/** One figure over the table: each unit by itself. `refused`: why this plan has none. */
-export type OverFigure = Head & ({ refused: string } | { kind: "text" | "number" | "date" | "month"; values: { value: Value; unit: string }[]; /** Units that are not among them. */ more: number; without?: number });
+/** Why this plan has none. `waits`: only for now, while another large list is being read. */
+interface Refused { refused: string; waits?: true }
+/** One figure over the table: each unit by itself. */
+export type OverFigure = Head & (Refused | { kind: "text" | "number" | "date" | "month"; values: { value: Value; unit: string }[]; /** Units that are not among them. */ more: number; without?: number });
 /** `kind`: how it was asked for. */
-export type OverChart = Head & { kind: Kind } & ({ refused: string } | { empty: true } | { chart: Omit<Extract<OnCard, { chart: unknown }>["chart"], "title" | "about"> });
+export type OverChart = Head & { kind: Kind } & (Refused | { empty: true } | { chart: Omit<Extract<OnCard, { chart: unknown }>["chart"], "title" | "about"> });
 export interface Over {
   figures: OverFigure[];
   charts: OverChart[];

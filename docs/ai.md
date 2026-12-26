@@ -75,15 +75,20 @@ Agreed in the same plan, and built after it (T153). A set of `ask_table` becomes
 
 | What | Its limits |
 |---|---|
-| A report built from nothing, or one of their own that asks something else from now on | 30 on the list of a person. Its rows are the first 5,000, and it says of how many. A name that no other report has |
+| A report built from nothing, or one of their own that asks something else from now on | 30 on the list of a person. The page has its first 5,000 rows, and says of how many. A name that no other report has |
 | Figures and charts that count the rows of another table | Over a report that was built. The name of that table stands under them, with the choices of the page that it does not have |
 | Deleted and built anew in one request | What goes leaves the list last, so whoever stops the steps has at least one of them. One Undo takes back both |
 
 - **What is kept is the question, never an answer** (`base`, read by `ai/report_new.py`). It is asked anew of every plan. A day of the files is kept as that, a limit is one that the person said, and the first few of a set are never taken for the whole.
-- **Nothing that was built is lost.** Undo of the building puts the report under “Removed” with its set-up.
-- **It is theirs alone.** Its address says to everybody else that it is not there, and not whose it is or what it is called.
+- **Which rows it holds stands over them** (“Holds only: Days late above 30”), in the file too: whoever sees it was not there when it was asked for.
+- **What stands over the first 5,000 rows counts all of them.** Of a choice among the first ones nobody can say what it leaves of the others, so there is no figure then, and it says why.
+- **A choice on the page goes for another table only where it means the same**, such as a supplier or a category: the state of an order is not the state of a material. The others stand under the figure as not counted in.
+- **A day that the person said stays that day**, and the day of the files moves with each plan.
+- **No average of averages**, and none of the largest or smallest ones: it is counted from the rows of the table instead.
+- **Nothing that was built is lost.** Undo of the building puts the report under “Removed” with its set-up. So does the end of what somebody followed or had changed, when it is taken back from everyone.
+- **It is theirs alone.** Its address says to everybody else that it is not there, and not whose it is or what it is called. In Activity it is “A report of their own”, and a task about it has its name only when whoever gives it has the report.
 - **Figures and charts over Requirements** are worked out after its table is there, of 20,000 rows at most, one such list at a time in the whole of Nexus. With more rows left each says that the report has to be filtered.
-- **“For everyone” is a press of a Super Admin, and no step makes it.** It shows the report as they have it to whoever has none of their own in its place, `SharedReports` in `team/models.py`. So do “Off for everyone” and “Back for everyone” with the list. Each is asked for once more, takes the right `accounts`, and stands in Activity. “Only me” takes it back, by any Super Admin, and whoever showed it keeps it. A report that somebody else had built and that is not for everyone is seen by no Super Admin either.
+- **“For everyone” is a press of a Super Admin, and no step makes it.** It shows the report as they have it to whoever has none of their own in its place, `SharedReports` in `team/models.py`. So do “Off for everyone” and “Back for everyone” with the list. Each is asked for once more, takes the right `accounts`, and stands in Activity. “Only me” takes it back, by any Super Admin, and whoever showed it keeps it. When another Super Admin shows theirs in its place, the first one has their own again. A report that somebody else had built and that is not for everyone is seen by no Super Admin either.
 
 ## On the page
 

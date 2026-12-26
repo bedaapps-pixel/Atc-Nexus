@@ -24,7 +24,7 @@ import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { KEPT } from "../words/kept";
 import { FROM, MY, REPORTS, SHARE } from "../words/reports";
 import { plantWide } from "../words/shortages";
-import { Barred, builtOf, MyStrip, Said, TINT, Tops } from "./ReportLook";
+import { Barred, builtOf, MyStrip, Said, TINT, Tops, waitsIn } from "./ReportLook";
 import { TasksOfReport } from "./TasksAbout";
 
 /** The rows as they are, in place of `by`: under no headings. */
@@ -202,8 +202,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const instead = outside(months, plan, active, answer, set) ?? (nobodys ? <Empty title={MY.notThere} action={<Button onClick={() => void go(to.reports())}>{MY.toAll}</Button>}>{MY.notThereMeans}</Empty> : null);
   if (heads && !whole && !isBuilt(id)) return <Navigate to={to.reports()} replace />; // an old link, or a name that never was
   const over = look && (look.later ?? look.over);
-  /** What is over the table counts the rows that are left, so it is asked for when they are not all of them. One that counts the rows of another report goes by what is chosen, also when that leaves every row here. */
-  const which = !data || !over ? undefined : data.long ? { ask } : rows.length < data.rows.length || (off.on > 0 && [...over.figures, ...over.charts].some((x) => x.from)) ? { rows, ...picks } : undefined;
+  /** What is over the table counts the rows that are left, so it is asked for when they are not all of them. One that counts the rows of another report goes by what is chosen, also when that leaves every row here. And one that could not be worked out just now is asked for again. */
+  const which = !data || !over ? undefined : data.long ? { ask } : rows.length < data.rows.length || waitsIn(look.over) || (off.on > 0 && [...over.figures, ...over.charts].some((x) => x.from)) ? { rows, ...picks } : undefined;
   return (
     <DataPage
       title={data?.name ?? REPORTS.all}

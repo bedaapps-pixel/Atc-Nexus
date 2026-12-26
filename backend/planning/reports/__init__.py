@@ -149,7 +149,7 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
     r = mine.r
     long = r.long(source, _ask(r, request.GET, mine)) if r.long else None
     first = (whole(request.GET.get("page", 1), "page", 1, 10**6) - 1) * PART
-    rows = long.part(first, PART) if long else mine.rows
+    rows = long.part(first, PART) if long else mine.shown
     # A page of the release before does not ask for the texts apart, and would show their numbers.
     packed = request.GET.get("packed") == "1"
     columns, texts = mine.columns, _Texts(packed)
@@ -258,7 +258,8 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
         over = report_look.long_rows(mine, long)
         rows, count, beside, has = over or long.all(), long.count, long.beside(), lambda _: True
     else:
-        over = rows = mine.chosen(data, request.user)
+        rows = mine.chosen(data, request.user)
+        over = mine.counted(rows)
         if group := _group(r, data.get("group") or ""):
             under: dict[str, list[Row]] = {}
             for x in rows:
@@ -277,7 +278,7 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
             ids.append("")
             told.append((f"Column “{c.under.head}”", c.under.means))
     said = words_of(data) or "All rows"
-    dress = report_excel.Dressed(mine, ids, over) if mine.look else None
+    dress = report_excel.Dressed(mine, ids, None if r.long else rows, over) if mine.look else None
     if dress:
         told = [*dress.notes(), *told]
     return written(request, site, source.months, r.name, f"report-{r.id}", said, cells, rows, told, source.skip,

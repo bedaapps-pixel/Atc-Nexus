@@ -196,7 +196,7 @@ type Side = { columns: { id: string; head: string; hidden?: boolean }[]; rows: {
 const six = (answers.report as unknown as Record<string, Side>).shortages!;
 const goes = six.columns.map((c) => /^[dib][345]$/.test(c.id));
 const three = { ...six, columns: six.columns.filter((_, i) => !goes[i]), rows: six.rows.map((r) => ({ ...r, cells: r.cells.filter((_, i) => !goes[i]) })) };
-const LOOK = { name: "Monthly shortages", over: { figures: [], charts: [] }, rules: [], bars: {}, only: "", sorted: "", sort: [], group: "" };
+const LOOK = { name: "Monthly shortages", over: { figures: [], charts: [] }, asks: "", rules: [], bars: {}, only: "", sorted: "", sort: [], group: "" };
 
 describe("what a person set by hand", () => {
   for (const [what, look, by, same] of [

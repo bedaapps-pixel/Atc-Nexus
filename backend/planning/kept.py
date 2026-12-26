@@ -251,8 +251,12 @@ def _list(request: HttpRequest) -> dict[str, Any]:
 
 @call("POST", right="read")
 def _keep(request: HttpRequest) -> dict[str, Any]:
+    from team.my_reports import look_of  # they ask here whose turn it is
+
     data = body(request)
     page, name = _page(data.get("page")), _name(data.get("name"))
+    if _is_own(page) and not look_of(request.user, page.removeprefix("report-")):  # or there would be pages without end
+        raise Stop(404, "gone", "This report is not there any more.")
     if not _is_state(page, data.get("state")):
         raise Stop(400, "bad_request", "This view could not be read, so it was not kept.")
     keep(request.user, page, name, data["state"], _number(data, "version", 0))
