@@ -251,18 +251,24 @@ function useFigures({ plan, reach, view, data, board, onBoard, onStop }: Props, 
   const needs = !cards.length || cards.some((c) => c.of === "below");
   const come = useLoad(needs ? `${plan} ${reach.orders} weeks` : null, () => readWeeks(plan, reach.orders), onStop);
   const source = <T,>({ data, error, busy, again }: Loaded<T>) => ({ data, failed: error && !busy ? { words: error.message, again } : undefined });
-  const known: Known = { months: reach.orders, materials: reach.materials, cutoff: data.cutoff, picked, format, overview: data, board: source(board), weeks: source(come), again: answer.again, asked: key, onStop,
-    near: async (of, at, signal) => {
-      if (of === "below") return belowOf(await readWeeks(plan, reach.orders, at.first.slice(0, 7)), at.by, format);
-      const near = { from: at.first.slice(0, 7), months: at.months, by: at.by };
-      const said = await looked(signal, () => look(plan, reach, { cards: [{ of, kind: "bars" }], slicers: picked, near }, signal));
-      const chart = startsFrom(said.cards[0], at, format);
-      if (!chart) throw new ApiError("fault", MINE.figures);
-      return chart;
-    },
-  };
   // What stands there was asked with other choices, or of other months: it stays while the right ones are on their way, and no longer.
   const other = !!answer.data && answer.data.key !== key;
+  const near: Known["near"] = {
+    starts: {
+      of: key,
+      waits: other,
+      read: async (at, signal) => {
+        const near = { from: at.first.slice(0, 7), months: at.months, by: at.by };
+        const said = await looked(signal, () => look(plan, reach, { cards: [{ of: "starts", kind: "bars" }], slicers: picked, near }, signal));
+        const chart = startsFrom(said.cards[0], at, format);
+        if (!chart) throw new ApiError("fault", MINE.figures);
+        return chart;
+      },
+    },
+    // No slicer touches it.
+    below: { of: base, waits: come.old, read: async (at) => belowOf(await readWeeks(plan, reach.orders, at.first.slice(0, 7)), at.by, format) },
+  };
+  const known: Known = { months: reach.orders, materials: reach.materials, cutoff: data.cutoff, picked, format, overview: data, board: source(board), weeks: source(come), again: answer.again, onStop, near };
   return {
     known,
     shown: (c: Card) => (other && !answer.busy ? undefined : answer.data?.shown.get(askedBy(c))),

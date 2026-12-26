@@ -17,8 +17,9 @@ interface Cases {
   drawnThere: Record<string, string[]>;
 }
 const plant = new Plant();
+const NOT_READ = { read: () => Promise.reject(new Error("not asked")), of: "", waits: false };
 const known = (picked: Known["picked"] = {}): Known => ({
-  months: 6, materials: 6, cutoff: CUTOFF, picked, format: createFormat("en-GB", "latn"), overview: plant.overview(6, 1), board: { data: boardOf(plant, 6, 0, 1) }, weeks: { data: weeksIn(new Stockroom(plant), 6, 0, 1) }, again: () => undefined, near: () => Promise.reject(new Error("not asked")), asked: "", onStop: () => undefined,
+  months: 6, materials: 6, cutoff: CUTOFF, picked, format: createFormat("en-GB", "latn"), overview: plant.overview(6, 1), board: { data: boardOf(plant, 6, 0, 1) }, weeks: { data: weeksIn(new Stockroom(plant), 6, 0, 1) }, again: () => undefined, near: { starts: NOT_READ, below: NOT_READ }, onStop: () => undefined,
 });
 const NAMES = ["ready", "short", "late_lines", "starts", "late", "groups", "waits", "buy", "flow", "answers", "todo", "below", "critical", "unheard_of"];
 const piece = (of: string, k = known(), from: Look = dashboardAnswers.look) => pieceOf({ of, title: "" }, from.cards[NAMES.indexOf(of)], k);

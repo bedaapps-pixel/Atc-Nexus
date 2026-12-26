@@ -45,6 +45,14 @@ export interface Chart {
 }
 /** The two ready cards over dates. */
 export type OverTime = "starts" | "below";
+export interface FromNear {
+  /** Some of the months in a finer cut. */
+  read: (at: Sight, signal: AbortSignal) => Promise<Chart>;
+  /** Of which plan, months and choices it is: when this is another one, it is read again. */
+  of: string;
+  /** The card itself still stands there with those of before: it is read first. */
+  waits: boolean;
+}
 export interface InTime {
   of: OverTime;
   by: By;
@@ -84,10 +92,8 @@ export interface Known {
   weeks: Source<Weeks>;
   /** Asks for the figures once more. */
   again: () => void;
-  /** What a card over dates shows of some of its months, in a finer cut. */
-  near: (of: OverTime, at: Sight, signal: AbortSignal) => Promise<Chart>;
-  /** Of the plan, the months and the choices: when it is another one, what was read from near is read again. */
-  asked: string;
+  /** The two cards over dates, looked at from near. */
+  near: Record<OverTime, FromNear>;
   onStop: (e: ApiError) => void;
 }
 

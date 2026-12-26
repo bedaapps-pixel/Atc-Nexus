@@ -266,10 +266,21 @@
   inset-block: 0 auto;
 }
 
-/* Where one stands in the time, on one line whatever the card is wide: first the steps in between go, then the words, then the way to the side. */
-.nx-plot[data-bare] {
-  container: plot / inline-size;
+/* Where one stands in the time, under the drawing. In a low row the drawing has the room alone: the wheel and the keys go on. */
+@media screen {
+  .nx-plot[data-bare]:has(> .nx-where) {
+    container: plot / size;
+  }
+  .nx-rows[data-small] .nx-cell:has(.nx-where) {
+    block-size: calc(var(--high) + 64px); /* on a phone it has two lines, and the drawing keeps its height */
+  }
 }
+@container plot (block-size < 140px) {
+  .nx-plot[data-bare] > .nx-where {
+    display: none;
+  }
+}
+/* On one line whatever the card is wide: first the steps in between go, then the words, then the way to the side. */
 .nx-plot[data-bare] .nx-where {
   margin-block-start: 2px;
 }
@@ -301,10 +312,6 @@
   .nx-mine:not([data-small]) :is(.nx-where li + li, .nx-where-ways > button:has(~ b), .nx-where-ways > b + button) {
     display: none;
   }
-}
-/* Under each other on a phone it has two lines, and the drawing keeps its height. */
-.nx-rows[data-small] .nx-cell:has(.nx-where) {
-  block-size: calc(var(--high) + 64px);
 }
 
 /* Bars that lie, and the parts of a ring. */
@@ -914,6 +921,9 @@
   }
   .nx-row + .nx-row {
     margin-block-start: 14px;
+  }
+  .nx-plot[data-bare] {
+    display: block;
   }
   .nx-ring-of {
     block-size: 200px;

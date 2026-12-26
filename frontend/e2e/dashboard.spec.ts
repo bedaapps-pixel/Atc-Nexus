@@ -23,6 +23,13 @@ const whole = async (page: Page) =>
       out: [...document.querySelectorAll<HTMLElement>(".nx-card > *")].filter((e) => e.getBoundingClientRect().bottom > e.parentElement!.getBoundingClientRect().bottom + 1).map((e) => `${e.parentElement!.getAttribute("aria-label")}: ${e.className || e.tagName}`),
     };
   })).toEqual({ sideways: false, over: 0, out: [] });
+/** The line under a drawing lies neither over it nor over what stands under the card's body. */
+const clear = async (page: Page) =>
+  expect(await page.locator(".nx-card .nx-where").evaluateAll((all) => all.filter((w) => {
+    const line = w.getBoundingClientRect();
+    const [drawn, foot] = [w.closest(".nx-plot")!.querySelector(".nx-plot-frame > svg")!, w.closest(".nx-card")!.querySelector("footer")].map((e) => e?.getBoundingClientRect());
+    return line.height > 0 && (line.top < drawn!.bottom - 1 || (!!foot && line.bottom > foot.top + 1));
+  }).length)).toBe(0);
 const [STARTS, BELOW] = ["Orders by the month they start", "Materials below zero, week by week"] as const;
 /** Nothing of the line under a drawing goes out of its card or lies over the next word, and the drawing keeps a height that can be read. */
 const inOneLine = async (page: Page) =>
@@ -81,6 +88,7 @@ test.describe("on a narrow page", () => {
       await page.emulateMedia({ media: "print" });
       await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
       await whole(page);
+      await clear(page);
       const cut = await page.locator(".nx-card svg").evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().bottom > e.closest(".nx-cell")!.getBoundingClientRect().bottom + 1).length);
       expect(cut, "drawings that go on under their card").toBe(0);
       await page.emulateMedia({ media: "screen" });
@@ -144,6 +152,25 @@ test.describe("with a pointer", () => {
     expect(ends.every((x) => Math.abs(x) <= 1)).toBe(true);
   });
 
+  test("in a low row the line under the drawing gives its room to it, and the keys still go into the time", async ({ page }) => {
+    const card = page.getByRole("region", { name: STARTS });
+    const line = card.getByRole("group", { name: "Time in sight" });
+    await expect(line).toBeVisible();
+    for (let i = 0; i < 4; i++) {
+      await card.getByRole("button", { name: `${STARTS}: more` }).click();
+      await page.getByRole("menuitem", { name: "Lower row" }).click();
+      await clear(page);
+      await whole(page);
+    }
+    await expect(line).toBeHidden();
+    const places = card.locator(".hd-hit");
+    await places.nth(2).focus();
+    await page.keyboard.press("+");
+    await expect(places.first()).toHaveAttribute("aria-label", /^1–15 Dec: /);
+    await page.keyboard.press("-");
+    await expect(places.first()).toHaveAttribute("aria-label", /^Before Dec: /);
+  });
+
   test("the wheel goes into the time of a card and out again, and nothing moves away from under it (A167)", async ({ page }) => {
     for (const [name, counts] of [[STARTS, [8, 8, 31]], [BELOW, [28]]] as const) {
       const card = page.getByRole("region", { name });
@@ -190,6 +217,7 @@ test.describe("with a pointer", () => {
     expect(await high()).toBeGreaterThan(150);
     expect((await page.locator('[data-card="groups"] .nx-ring-of > svg').boundingBox())!.height).toBeGreaterThan(90); // a sheet is drawn smaller
     await whole(page);
+    await clear(page);
   });
 
   test("the keyboard goes on from the card that came, and from the one beside it that is left", async ({ page }) => {

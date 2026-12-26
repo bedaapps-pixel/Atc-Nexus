@@ -111,14 +111,17 @@ export function DashboardCard({ of, piece, plan, known, old, unread, doing, arra
 const DAYS_ONLY = ["day"] as const;
 /**
  * A chart over dates: the wheel goes into a month and out again, as in every other one (A146). What it is drawn of there
- * the server has worked out in the finer cut; until that has come, the step before stays.
+ * the server has worked out in the finer cut; until that has come, the step before stays. Of another plan, other months
+ * or other choices it stays only while the right ones are on their way: when they do not come, the card shows its whole.
  */
-function InTime({ of, time, kind, title, known: { near: read, asked, onStop } }: { of: Chart; time: Over; kind: Kind; title: string; known: Known }) {
+function InTime({ of, time, kind, title, known }: { of: Chart; time: Over; kind: Kind; title: string; known: Known }) {
   const near = useNearer(wholeOf(time.days.filter(Boolean), time.by), { cuts: time.of === "below" ? DAYS_ONLY : undefined });
   const inside = near.path.length > 1;
-  const load = useLoad(inside ? `${asked} ${time.of} ${written(near.now)}` : null, async (signal) => ({ sight: near.now, chart: await read(time.of, near.now, signal) }), onStop);
-  const [seen, setSeen] = useState<{ sight: Sight; chart: Chart } | null>(null);
-  const now = inside ? (!load.old && load.data) || seen : null;
+  const { of: asked, waits, read } = known.near[time.of];
+  const load = useLoad(inside && !waits ? `${asked} ${written(near.now)}` : null, async (signal) => ({ asked, sight: near.now, chart: await read(near.now, signal) }), known.onStop);
+  const [seen, setSeen] = useState<{ asked: string; sight: Sight; chart: Chart } | null>(null);
+  const kept = seen && (seen.asked === asked || waits || load.busy) ? seen : null;
+  const now = inside ? (!load.old && load.data) || kept : null;
   if (now !== seen) setSeen(now);
   const { sight, chart } = now ?? { sight: near.whole, chart: of };
   const { days } = chart.time!;
@@ -127,8 +130,8 @@ function InTime({ of, time, kind, title, known: { near: read, asked, onStop } }:
       of={chart}
       kind={kind}
       title={title}
-      time={{ near, drawn: written(sight), busy: load.busy, at: days.find(Boolean)!, dayOf: (i) => days[i] ?? "" }}
-      note={inside && load.error && !load.busy && <span role="alert">{MINE.figures}. <Button variant="quiet" onClick={load.again}>{MINE.again}</Button></span>}
+      time={{ near, drawn: written(sight), busy: load.busy || (inside && waits), at: days.find(Boolean)!, dayOf: (i) => days[i] ?? "" }}
+      note={inside && load.error && !load.busy && !waits && <span role="alert">{MINE.figures}. <Button variant="quiet" onClick={load.again}>{MINE.again}</Button></span>}
     />
   );
 }

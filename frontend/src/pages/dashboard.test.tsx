@@ -101,6 +101,28 @@ describe("what stands on it", () => {
     await waitFor(() => expect(below.getAllByRole("listitem").map((x) => x.textContent)).toContain("Days"));
     expect(looks()).toHaveLength(2); // it is read where Week by week reads it
   });
+  it("of other choices no half month stays when the right ones do not come, and none is asked for before the card itself", async () => {
+    await open();
+    const starts = within(await card("Orders by the month they start"));
+    const halves = () => starts.queryAllByRole("img", { name: /^(1–15|16–\d+) \w+: / });
+    await userEvent.click(await starts.findByRole("button", { name: "Into this time" }));
+    await waitFor(() => expect(halves()).toHaveLength(8));
+    refuse = (url, body) => (url.startsWith("/api/dashboard/look") && "near" in (body as object) ? new Response(JSON.stringify({ code: "fault", message: "No" }), { status: 500 }) : null);
+    await choose(screen.getByRole("combobox", { name: "Product group" }), "Power transformers");
+    expect((await starts.findByRole("alert", undefined, { timeout: 3000 })).textContent).toContain("The figures could not be read");
+    // Its months stand there, under the choice that is on.
+    expect(halves()).toHaveLength(0);
+    expect(starts.getByRole("button", { name: /^Feb: / })).toBeTruthy();
+    refuse = null;
+    asked.length = 0;
+    await userEvent.click(starts.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(halves()).toHaveLength(8));
+    expect(looks()).toMatchObject([{ near: { by: "half" }, slicers: { group: ["Power transformers"] } }]);
+    // The next choice: first the card, then its half months.
+    asked.length = 0;
+    await choose(screen.getByRole("combobox", { name: "State" }), "Ready Now");
+    await waitFor(() => expect(looks().map((a) => "near" in a)).toEqual([false, true]), { timeout: 3000 });
+  });
   it("says so when a step could not be read, and what stood there stays", async () => {
     refuse = (url, body) => (url.startsWith("/api/dashboard/look") && "near" in (body as object) ? new Response(JSON.stringify({ code: "fault", message: "No" }), { status: 500 }) : null);
     await open();
