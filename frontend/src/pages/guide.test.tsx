@@ -39,6 +39,7 @@ import { CHOOSE, MACROS, ORDER as ON_ORDER, RING } from "../words/ring";
 import { BACK, FORM, LIST } from "../words/settings";
 import { VOICE } from "../words/voice";
 import { CLEAR, ROLE } from "../words";
+import { NEWS } from "../words/news";
 import { SIZE } from "../words/size";
 import { STORY } from "../words/story";
 import { TOUR } from "../words/tour";
@@ -146,7 +147,7 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     },
     press: [VOICE.finish, VOICE.read],
   },
-  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [ACCOUNT.explains, ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu, SIZE.title] },
+  { it: "the menu of the account", go: async () => { open("/overview"); await press(/^Account of/); }, press: [NEWS.title, ACCOUNT.explains, ACCOUNT.search, ACCOUNT.password, ACCOUNT.out, ACCOUNT.guide, TEAM.me, TOUR.menu, SIZE.title] },
   { it: "the tour", go: async () => { open("/overview"); await press(/^Account of/); await userEvent.click(await screen.findByRole("menuitem", { name: TOUR.menu })); }, stands: [TOUR.skip] },
   { it: "the story of a page", go: () => open("/overview"), press: [STORY.open] },
   { it: "Overview, once more", go: () => open("/overview"), stands: [WAYS.mine] },

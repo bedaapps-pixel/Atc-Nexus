@@ -1044,6 +1044,10 @@
      "means": "In the menu of your account: goes through five things on the pages, as at the first sign-in."
     },
     {
+     "name": "What’s new",
+     "means": "In the menu of your account: what each release of Nexus brought, the newest first, as far as your account may use it. After a release it opens once by itself."
+    },
+    {
      "name": "Guide",
      "means": "In the menu of your account: the common tasks step by step."
     },
@@ -2871,6 +2875,9 @@
     },
     {
      "says": "“Show the tour” in the same menu goes through five things on the pages, as at your first sign-in. Leave it at any moment with “Skip the tour” or with Escape."
+    },
+    {
+     "says": "“What’s new” there tells what each release brought, the newest first. After a release it opens once by itself."
     },
     {
      "says": "The open book on a page, “The story of this page”, tells what is happening on it now, what that means and what there is to decide. At its end the page after it tells its own."

@@ -1,4 +1,4 @@
-import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, MessageSquareQuote, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
+import { ALargeSmall, BookOpen, CircleUserRound, Compass, KeyRound, LogOut, Megaphone, MessageSquareQuote, Moon, Search, Sparkles, Sun, SunMoon } from "lucide-react";
 import { AppShell, AssistantButton, Button, CommandPalette, Failed, HadiProvider, IconButton, Loading, Menu, StopPage, ToastProvider, useMedia, useStored, useToast, type Command, type Theme } from "hadi-ui";
 import { SignInPage } from "hadi-ui/templates";
 import { Component, lazy, Suspense, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type ReactNode } from "react";
@@ -32,6 +32,7 @@ import { PasswordForm } from "./pages/PasswordForm";
 import { TeamFrame } from "./pages/TasksAbout";
 import { forgetMyReports } from "./my-reports";
 import { useNewest } from "./newest";
+import { News } from "./News";
 import { NoPlan, type PageProps } from "./parts";
 import { placeOf } from "./place";
 import { NexusRing } from "./ring";
@@ -47,6 +48,7 @@ import { AI } from "./words/ask";
 import { TOLD } from "./words/data";
 import { TELL } from "./words/faults";
 import { ACCOUNT, PAGE, SHORT } from "./words/menu";
+import { NEWS } from "./words/news";
 import { SCREEN } from "./words/screen";
 import { ME } from "./words/team";
 import { SIZE } from "./words/size";
@@ -96,7 +98,7 @@ export function App() {
   };
   useLayoutEffect(() => { document.documentElement.dataset.text = size.text; }, [size.text]);
   return (
-    <HadiProvider fullPage locale="en-GB" density={size.room} theme={theme} look={look} link={Link} store={store} strings={{ askAbout: AI.first }}>
+    <HadiProvider fullPage locale="en-GB" density={size.room} theme={theme} look={look} link={Link} store={store} strings={{ askAbout: AI.first, whatsNew: NEWS.title }}>
       <Fence>
         <ToastProvider>
           <Widths by={wider(size)}>
@@ -263,6 +265,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const over = useMedia("(max-width: 1279px)"); // the assistant lies over the page (hadi-ui)
   const [password, setPassword] = useState(false);
   const [sizing, setSizing] = useState(false);
+  const [news, setNews] = useState(false);
   /** The cards over figures and names. */
   const [explains, setExplains] = useStored("nexus.explains", true);
   const [draft, setDraft] = useState<Draft>({ files: [] });
@@ -437,6 +440,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
             { label: ACCOUNT.search, icon: <Search />, keys: small ? undefined : "Ctrl K", onSelect: () => setSearching(true) },
             ...(isOpen(to.me()) ? [{ label: ME.title, icon: <CircleUserRound />, onSelect: () => void go(to.me()) }] : []),
             ...(isOpen(to.guide()) ? [{ label: ACCOUNT.guide, icon: <BookOpen />, onSelect: () => void go(to.guide()) }] : []),
+            { label: NEWS.title, icon: <Megaphone />, onSelect: () => setNews(true) },
             ...(active ? [{ label: TOUR.menu, icon: <Compass />, onSelect: () => setTouring(true) }] : []),
             { label: ACCOUNT.password, icon: <KeyRound />, onSelect: () => setPassword(true) },
             { label: ACCOUNT.out, icon: <LogOut />, onSelect: () => void (own?.flush() ?? Promise.resolve()).then(signOut).then(onUser, (e: Error) => toast(e.message)) },
@@ -460,6 +464,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         find={find}
       />
       {tour && <Suspense><Tour user={user} small={small} onDone={() => { setTouring(false); setToured(true); own?.write(NAMES.tour, THIS_TOUR); }} onMissing={() => { setTouring(false); setToured(true); toast(TOUR.missing); }} /></Suspense>}
+      <News user={user} own={own} ready={!!plan.data && !tour} asked={news} onClose={() => setNews(false)} />
       {sizing && <SizeDialog size={size} onSize={onSize} onClose={() => setSizing(false)} />}
       {password && <PasswordForm onClose={() => setPassword(false)} onDone={(u) => { onUser(u); setPassword(false); toast("Your password is changed."); }} />}
       {plan.data ? (

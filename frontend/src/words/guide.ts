@@ -22,6 +22,7 @@ import { HANDS } from "./hands";
 import { KEPT } from "./kept";
 import { MARKS, NOTES, STAR } from "./marks";
 import { ACCOUNT, EXPORT, PAGE, SHORT } from "./menu";
+import { NEWS } from "./news";
 import { NOTICES } from "./notices";
 import { TICKS } from "./ticks";
 import { ASK_WHY, SAY_WHY, STATE, WHAT_TO_DO } from "./orders";
@@ -408,6 +409,7 @@ export const EVERYONE: Topic[] = [
       step`On a computer the menu says each page in one word: ${w(SHORT.orders)} is ${at.orders}. On a phone it says the whole names.`,
       step`The menu of your account stands at the foot of the menu, under your letters. Choose there between light and dark.`,
       step`${w(TOUR.menu)} in the same menu goes through five things on the pages, as at your first sign-in. Leave it at any moment with ${w(TOUR.skip)} or with Escape.`,
+      step`${w(NEWS.title)} there tells what each release brought, the newest first. After a release it opens once by itself.`,
       step`The open book on a page, ${w(STORY.open)}, tells what is happening on it now, what that means and what there is to decide. At its end the page after it tells its own.`,
       step`${w(SIZE.title)} there makes the letters larger and gives the rows more room. It is kept at your account.`,
       step`Press ${w(ACCOUNT.password)} for a new password. At least ten letters or figures.`,

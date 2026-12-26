@@ -13,6 +13,7 @@ import { ReasonDialog } from "../pages/ReasonDialog";
 import { offered } from "../ring/offers";
 import { AI } from "../words/ask";
 import { FORM, TASKS } from "../words/tasks";
+import { NEWS } from "../words/news";
 import { RUN } from "../words/run";
 import { addressOf, PACE } from "./page";
 import { runNow, setRun } from "./store";
@@ -455,6 +456,17 @@ describe("what the person wrote", () => {
     await now("waits");
     expect(why().value).toBe("My own reason");
     expect(Object.values(runNow()!.passed)).toEqual([RUN.wrote]);
+  }, 40_000);
+  it("no step begins under a window that only tells what is new", async () => {
+    serve();
+    const { where, begin } = await plays("/overview", [ALL]);
+    fireEvent.pointerDown(screen.getByRole("button", { name: /^Account of/ }), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: NEWS.title }, long));
+    await screen.findByRole("dialog", { name: NEWS.title }, long);
+    await begin();
+    await now(`stopped,0,${RUN.why.unsaved}`);
+    expect(where()).toBe("/overview");
+    expect(ran()).toEqual([]);
   }, 40_000);
   it("is not left behind: nothing begins over a tick that is not saved", async () => {
     serve();
