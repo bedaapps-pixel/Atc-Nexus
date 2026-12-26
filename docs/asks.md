@@ -28,7 +28,7 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A017 | The three reports: what to buy, late from suppliers, readiness of orders | 2026-12-23 | P048 |
 | A018 | Excluded materials, the order written twice, the rules to read, half-month and week, kept views | 2026-12-23 | P040 to P050 |
 | A019 | Follow-up of tasks by a team | 2026-12-19 | T105 |
-| A020 | The renewal of the merge check, once, at the end | 2026-12-24 | later: on the coordinator's word |
+| A020 | The renewal of the merge check, once, at the end | 2026-12-24 | not needed: the check is taken out, A171 |
 | A026 | Bring back both: the team with tasks and rights, and all eight reports; plan and drawing first (18:52 in Riyadh) | 2026-12-24 | P051, P052, P053, P054 |
 | A027 | Follow the book in everything, and take back whatever the owner had changed (19:56 in Riyadh) | 2026-12-24 | P021, P022, P026, P034, P035, P038, P039 |
 | A028 | The sign-in holds under many tries, and nobody can keep the owner out by them; released by itself, before the rest | 2026-12-25 | L012 |
