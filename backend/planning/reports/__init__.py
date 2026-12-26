@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from django.db import connection
 from django.http import HttpRequest, HttpResponse
 
-from ..excel import UNKNOWN, Column, chosen, words_of
+from ..excel import UNKNOWN, Column, words_of
 from ..lists_excel import UNITS, UNKNOWN_IS, asked, written
 from ..models import Site
 from ..once import once
@@ -251,7 +251,7 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
             told.append(("Not here", long.said))
         rows, count, beside, has = long.all(), long.count, long.beside(), lambda _: True
     else:
-        rows = chosen(data, {r.key(x): x for x in mine.rows})
+        rows = mine.chosen(data, request.user)
         if group := _group(r, data.get("group") or ""):
             under: dict[str, list[Row]] = {}
             for x in rows:

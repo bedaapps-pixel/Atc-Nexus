@@ -4,6 +4,7 @@ The set-up (`team/my_reports.py`) holds no figure. It says which columns stand t
 order, which rows, what is worked out over the table, and what gets a colour or a bar. Everything of it is worked out
 here from the very rows of the report (R048), by `query.py` as in an answer: no second way to count. A set-up is kept
 for months, so what the plan in use does not have any more, such as the column of a month, is passed over and said.
+In a report whose months stand side by side a column is kept by its month (`d@2026-12`) and not by its place.
 
     {"name", "line": words,  "heads": {column: words},  "order": [columns],  "hidden": {column: bool},
      "group": column or "-",  "sort": [{"id", "desc"}],  "only": [[column, op, [values]]],
@@ -14,6 +15,7 @@ for months, so what the plan in use does not have any more, such as the column o
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -34,12 +36,12 @@ from planning.web import LIST_MOST, body, call, with_steps
 from team import my_reports
 from team.my_reports import Look
 
-from .cards import LABELS_MOST, said_of, with_months
-from .looks import OF_WORD
+from .cards import LABELS_MOST, one_look_at_a_time, said_of, with_months
+from .looks import OF_WORD, rank
 from .papers import shown
-from .query import UNIT, Query, Refused, Without, bare, in_order, in_words, run, test_of
+from .query import SAYS, UNIT, Found, Query, Refused, Without, bare, in_order, run, test_of
 from .tables import Field, Row, Table, as_field
-from .tools import drawn
+from .tools import SERIES_MOST, drawn
 from .unnamed import Unnamed
 
 FIGURES_MOST, CHARTS_MOST, RULES_MOST, BARS_MOST = 4, 4, 6, 4
@@ -52,7 +54,10 @@ COUNTED = ("count", "different", "sum")  # nothing there is 0, and not: not know
 NO_NUMBERS = {"row"}  # a number that is a name: neither drawn nor put together
 IN_UNITS = "These rows are in several units, so they do not stand in one chart. Filter by one unit."
 TOO_MANY = f"More than {LABELS_MOST} names fit, too many for a chart. Filter the report, or ask for the largest ones."
+MANY_PARTS = f"There are more than {SERIES_MOST} names to divide it by, too many for a chart. Filter the report."
 GONE = "This period of the plan has no column for it."
+SAYS_DAY = SAYS | {"above": "after", "at_least": "from", "below": "before", "at_most": "up to"}
+_OF_MONTH = re.compile(r"([a-z])(\d+)")  # a column of a month, by its place in the period
 
 Where = Sequence[Any]  # a column, how it is compared, and with what
 
@@ -93,9 +98,41 @@ class Seen:
 
     def __init__(self, r: Report, source: Source, look: Look):
         self.r, self.source = r, source
-        self.look = Unnamed().of(look) if look else {}
         self.first = {c.id: c for c in r.shown(source)}  # by the id, as Nexus has it
+        own = {c.id for c in r.columns}
+        self.lasting = {c: _by_month(source, c) for c in self.first if c not in own}
+        self.look = self._read(look) if look else {}
         self.name, self.line = self.look.get("name") or r.name, self.look.get("line") or r.one
+
+    def lasts(self, column: str) -> str:
+        """The name under which a set-up keeps the column, so that it is the same one in another period."""
+        return self.lasting.get(column, column)
+
+    def _read(self, look: Look) -> Look:
+        """With the columns of the months as this period has them, and without the names of an excluded material
+        (R042). A limit stays: a code can be a number as well."""
+        unnamed, there = Unnamed().of, {kept: c for c, kept in self.lasting.items()} | {c: c for c in self.first}
+
+        def where(some: Iterable[Where]) -> list[Where]:
+            is_text = lambda f: f in self.first and self.first[f].kind == "text"  # noqa: E731
+            return [[f, op, unnamed([*v]) if is_text(f) else v] for f, op, v in some]
+
+        out = look | {k: unnamed(look[k]) for k in ("name", "line") if k in look}
+        if "heads" in look:
+            out["heads"] = {c: unnamed(head) for c, head in look["heads"].items()}
+        if "order" in look:
+            out["order"] = [there[c] for c in look["order"] if c in there]
+        if "hidden" in look:
+            out["hidden"] = {there[c]: x for c, x in look["hidden"].items() if c in there}
+        if "only" in look:
+            out["only"] = where(look["only"])
+        for key in ("figures", "charts", "rules"):
+            if key in look:
+                out[key] = [
+                    x | {"where": where(x["where"])} | ({"title": unnamed(x["title"])} if "title" in x else {})
+                    for x in look[key]
+                ]
+        return out
 
     @cached_property
     def columns(self) -> list[Col]:
@@ -104,10 +141,7 @@ class Seen:
             return [*self.first.values()]
         heads, hidden = self.look.get("heads", {}), self.look.get("hidden", {})
         ids = [*self.first]
-        rest = [x for x in self.look.get("order", ids) if x in ids[1:]]
-        for after, x in pairwise(ids):
-            if x not in rest:  # it came later than the set-up: behind the one that it follows in the report
-                rest.insert(rest.index(after) + 1 if after in rest else 0, x)
+        rest = in_turn([x for x in self.look.get("order", ids) if x != ids[0]], ids)
         return [
             replace(
                 c,
@@ -123,18 +157,32 @@ class Seen:
         return table_of(self.r, self.columns)
 
     def query(self, where: Iterable[Where] = (), **more: Any) -> Query:
-        there = tuple((f, op, tuple(self._day(v) for v in values)) for f, op, values in where)
+        there = tuple((f, op, tuple(self._day(f, v) for v in values)) for f, op, values in where)
         return Query(self.r.id, there, **more)
 
-    def _day(self, value: str) -> str:
-        return self.source.batch.cutoff.isoformat() if value == FILES else value
+    def _day(self, f: str, value: str) -> str:
+        return self.source.batch.cutoff.isoformat() if value == FILES and self._in_time(f) else value
+
+    def _in_time(self, f: str) -> bool:
+        return f in self.table.by_id and self.table.by_id[f].kind in ("date", "month")
 
     def words(self, where: Iterable[Where]) -> str:
         """Which rows they are. A day is said as a day, and that of the files by its name."""
-        return in_words(Query(self.r.id, tuple((f, op, tuple(map(_said_day, v))) for f, op, v in where)), self.table)
+        said = []
+        for f, op, values in where:
+            says, values = (SAYS_DAY, map(_said_day, values)) if self._in_time(f) else (SAYS, values)
+            said.append(f"{self.table.by_id[f].head} {says[op]} {' or '.join(values)}".strip())
+        return ", ".join(said)
 
     def has(self, where: Iterable[Where], *columns: str) -> bool:
         return {*columns, *(f for f, _, _ in where)} - {""} <= self.table.by_id.keys()
+
+    def test(self, where: Sequence[Where]) -> Callable[[Row], bool] | None:
+        """Whether a row fits. None: this plan cannot be asked it, and a report opens all the same."""
+        try:
+            return test_of(self.query(where), self.table) if self.has(where) else None
+        except Refused:
+            return None
 
     def heads(self, columns: Iterable[str]) -> str:
         said = [f"“{self.table.by_id[c].head}”" for c in columns]
@@ -146,8 +194,7 @@ class Seen:
     def rows(self) -> list[Row]:
         """Those that the set-up leaves, in its order. Of a long report nothing is left out here: it comes in parts."""
         rows = [*self.r.rows(self.source)]
-        if only := self.only:
-            fits = test_of(self.query(only), self.table)
+        if fits := self.only and self.test(self.only):
             rows = [x for x in rows if fits(x)]
         for s in reversed(self.sort):
             rows = in_order(rows, self.table.by_id[s["id"]].of, s["desc"])
@@ -156,14 +203,13 @@ class Seen:
     @property
     def many(self) -> int:
         """How many those are, without putting them in order."""
-        if only := self.only:
-            return sum(map(test_of(self.query(only), self.table), self.r.rows(self.source)))
-        return len([*self.r.rows(self.source)])
+        fits = self.only and self.test(self.only)
+        return sum(1 for x in self.r.rows(self.source) if not fits or fits(x))
 
     @property
     def only(self) -> list[Where]:
         where = self.look.get("only", [])
-        return where if self.has(where) else []
+        return where if where and self.test(where) else []
 
     @property
     def sort(self) -> list[dict[str, Any]]:
@@ -175,6 +221,16 @@ class Seen:
         by = self.look.get("group", "")
         return by if by == FLAT or by in [g.id for g in self.r.groups] else ""
 
+    def chosen(self, data: Mapping[str, Any], user: User) -> list[Row]:
+        """The rows on the screen (`excel.chosen`). In a window that has not heard that the report shows only some of
+        them there are others: it is told how things stand."""
+        key = self.r.key
+        rows = chosen(data, {key(x): x for x in self.r.rows(self.source)})
+        there = {key(x) for x in self.rows} if self.only else None
+        if there is not None and any(key(x) not in there for x in rows):
+            raise my_reports.meanwhile(user)
+        return rows
+
     # ------------------------------------------------------------- colours and bars
 
     @cached_property
@@ -182,10 +238,11 @@ class Seen:
         out = []
         for x in self.look.get("rules", ()):
             cells = tuple(c for c in x["cells"] if c in self.first)
-            if not self.has(x["where"]) or (x["cells"] and not cells):
+            test = self.test(x["where"])
+            if test is None or (x["cells"] and not cells):
                 continue
             says = f"{TONES[x['tone']]} {self.heads(cells) if cells else 'row'}: {self.words(x['where'])}"
-            out.append(Rule(x["id"], x["tone"], cells, test_of(self.query(x["where"]), self.table), says))
+            out.append(Rule(x["id"], x["tone"], cells, test, says))
         return out
 
     def tones(self, x: Row) -> dict[str, str]:
@@ -258,34 +315,63 @@ class Seen:
         query = self.query(x["where"], by=(by, *([split] if split else [])), measures=((how, x["column"]),))
         words = self.table.by_id[by].kind == "text"
         found = run(query, self.source, rows, self.table)
-        if words and not all(row[0] in OF_WORD for row in found.rows):  # states keep the order that they have
-            whole = Counter[Any]()
-            for row in found.rows:
-                whole[row[0]] += _float(row[-1])
-            known = {row[0]: bare(row[-1]) for row in found.rows}
-            found = replace(
-                found, rows=in_order(found.rows, lambda row: whole[row[0]] if split else known[row[0]], True)
-            )
         many = len({row[0] for row in found.rows})
-        unit = found.at(UNIT)
-        if unit is not None and len({row[unit] for row in found.rows}) > 1:
+        unit = found.at(UNIT)  # a number of rows has none, also where each unit has a bar
+        if unit is not None and found.columns[-1].quantity and len({row[unit] for row in found.rows}) > 1:
             raise Refused(IN_UNITS)
-        if x["most"] and many > x["most"] and words and not split:
-            found = replace(found, rows=found.rows[: x["most"]])
-        elif many > LABELS_MOST:
+        if words:
+            found = _by_size(found, x["most"])
+        there = len({row[0] for row in found.rows})
+        if there > LABELS_MOST:
             raise Refused(TOO_MANY)
         if not found.rows:
             return {"empty": True}
+        if split and len({row[1] for row in found.rows}) > SERIES_MOST:
+            raise Refused(MANY_PARTS)
         given = {"labels": by, "values": [measure], "split": split, "kind": x["kind"], "title": x["title"]}
         chart = drawn(found, given, LABELS_MOST)
         if chart["labelKind"] == "month" and how in COUNTED:
             chart = _every_month(chart)
-        cut = len(found.rows) < many and not split
-        if cut:
+        if there < many:
             chart["cut"] = many
         elif how in ("count", "sum") and "without" not in chart:
             chart["parts" if split else "whole"] = True
         return {"chart": {k: v for k, v in chart.items() if k not in ("title", "about")}}
+
+
+def _by_month(source: Source, column: str) -> str:
+    """“d0” is the demand of the first month that is shown, and that is another one in the next plan. The place behind
+    the last month is that of what has no day."""
+    if not (m := _OF_MONTH.fullmatch(column)):
+        return column
+    at = int(m[2])
+    return f"{m[1]}@{source.firsts[at]:%Y-%m}" if at < len(source.firsts) else f"{m[1]}@later"
+
+
+def in_turn(order: Iterable[str], every: Sequence[str]) -> list[str]:
+    """These columns as they were put, and one that came later behind the one that it follows in the report."""
+    out = [x for x in order if x in every]
+    for after, x in pairwise(every):
+        if x not in out:
+            out.insert(out.index(after) + 1 if after in out else 0, x)
+    return out
+
+
+def _by_size(found: Found, most: int) -> Found:
+    """Names stand from the largest to the smallest, and states in the order that they have everywhere. `most`: only so
+    many of the largest, whatever they are."""
+    whole, unknown = Counter[Any](), set()
+    for row in found.rows:
+        whole[row[0]] += _float(row[-1])
+        if not isinstance(bare(row[-1]), (int, float, Decimal)):
+            unknown.add(row[0])
+    names = in_order(whole, lambda name: whole[name], True)
+    names = [*(x for x in names if x not in unknown), *(x for x in names if x in unknown)][: most or None]
+    if all(name in OF_WORD for name in whole):
+        names.sort(key=rank)
+    place = {name: i for i, name in enumerate(names)}
+    rows = sorted((row for row in found.rows if row[0] in place), key=lambda row: place[row[0]])
+    return replace(found, rows=rows)
 
 
 def _said_day(value: str) -> str:
@@ -359,7 +445,8 @@ def over(request: HttpRequest, name: str) -> dict[str, Any]:
     r, data = named(name), body(request)
     site = with_steps(data.get("revision", -1))
     of = seen(r, source_of(site, data), request.user)
-    return _over(of, [] if r.long else chosen(data, {r.key(x): x for x in of.rows}))
+    one_look_at_a_time(request.user)
+    return _over(of, [] if r.long else of.chosen(data, request.user))
 
 
 def _over(of: Seen, rows: Sequence[Row]) -> dict[str, Any]:
@@ -370,11 +457,13 @@ def _over(of: Seen, rows: Sequence[Row]) -> dict[str, Any]:
 
 @call("GET", right="read")
 def mine(request: HttpRequest) -> dict[str, Any]:
-    """How this person changed their reports, and how many rows those have that show only some."""
-    site = with_steps(request.GET.get("revision"))
-    source, rows = source_of(site, request.GET), {}
+    """How this person changed their reports. With `months`: and how many rows those have in them that show only some.
+    Without, it needs no plan, so it is there also while one is still being worked out."""
+    if "months" not in request.GET:
+        return my_reports.own(request.user)
+    source = source_of(with_steps(request.GET.get("revision")), request.GET)
     looks = my_reports.of(request.user)["looks"]
-    for r in REPORTS:
-        if not r.long and looks.get(r.id, {}).get("only"):
-            rows[r.id] = Seen(r, source, looks[r.id]).many
-    return my_reports.own(request.user) | {"rows": rows}
+    some = [r for r in REPORTS if not r.long and looks.get(r.id, {}).get("only")]
+    if some:
+        one_look_at_a_time(request.user)
+    return my_reports.own(request.user) | {"rows": {r.id: Seen(r, source, looks[r.id]).many for r in some}}

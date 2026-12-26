@@ -487,7 +487,7 @@ def look(request: HttpRequest) -> dict[str, Any]:
     desk = Desk(request.user, site, Ledger())
     near = _near(data["near"], site.active.cutoff, months, skip) if "near" in data else None
     this = Look(desk, months, start, {k: v for k, v in picked.items() if v}, brief, materials, near)
-    _one_after_the_other(request.user)
+    one_look_at_a_time(request.user)
     # The long reports last: whoever reads one keeps everybody else from theirs until this answer is done.
     said = {
         i: this.card(cards[i]["of"], cards[i]["kind"]) for i in sorted(range(len(cards)), key=lambda i: _long(cards[i]))
@@ -514,7 +514,7 @@ def _long(card: Mapping[str, Any]) -> bool:
     return bool(table and table.many)
 
 
-def _one_after_the_other(user: User) -> None:
+def one_look_at_a_time(user: User) -> None:
     """One look of a person at a time, for each takes a processor for a moment. One that the page has given up goes on
     here, so the next one waits for it, and not for long."""
     until = monotonic() + WAITS_MOST

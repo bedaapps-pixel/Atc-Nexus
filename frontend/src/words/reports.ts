@@ -77,7 +77,7 @@ export const MY = {
   over: "Figures and charts over the table",
   empty: "Nothing here with these choices",
   overFailed: "They could not be worked out",
-  more: (n: string) => `and ${n} more units`,
+  more: (n: string, one: boolean) => `and ${n} more ${one ? "unit" : "units"}`,
 };
 
 /** Where the quantity of a row comes from (T111). */

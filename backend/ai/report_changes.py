@@ -14,8 +14,9 @@ a limit or in a title is one that the person typed, zero, or the day of the file
 from __future__ import annotations
 
 import re
+import unicodedata
 import uuid
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -24,6 +25,7 @@ from typing import Any
 from django.db import transaction
 
 from ahead.said import MONTHS
+from planning.kept import mine
 from planning.models import User
 from planning.reports import FLAT, REPORTS, named
 from planning.reports.frame import Report
@@ -34,28 +36,35 @@ from team.my_reports import Look
 
 from . import makes
 from .boards import drawn_as, kinds_of
-from .ledger import SYMBOL, bare_symbol
+from .ledger import LINK, SYMBOL, bare_symbol
+from .looks import OF_WORD
 from .models import Ask
 from .names import in_words as names_in
-from .query import HOWS, OPS, Query, Refused, called_otherwise, number_of, test_of
+from .query import CHOICES_MOST, HOWS, OPS, Query, Refused, number_of, test_of
 from .report_look import (
     BARS_MOST,
     CHARTS_MOST,
+    COUNTED,
     FIGURES_MOST,
     FILES,
+    MONTH,
     NO_NUMBERS,
     RULES_MOST,
     TONES,
     Seen,
+    in_turn,
     sorted_in_words,
 )
 from .reports import name_of
 from .steps import MOST, Walk, begins
-from .tables import NAMELESS, Field
+from .tables import NAMELESS, TABLES, Field, is_sent
 from .tools import Desk, a_list, a_text, a_tool, an_object
+from .unnamed import SAID as EXCLUDED
 
 CHANGES_MOST = MOST - 1  # the page is opened first
-NAME_MOST, LINE_MOST, HEAD_MOST, TITLE_MOST = 60, 160, 40, 60
+NAME_MOST, LINE_MOST, HEAD_MOST, TITLE_MOST, WORD_MOST = 60, 160, 40, 60, 80
+DIGITS_MOST = 15  # of a number that somebody types: a longer one is no quantity
+NEAR = timedelta(days=366)  # a day that is said without its year
 WHERE_MOST, VALUES_MOST, SORTS_MOST = 5, 12, 3
 SHOWN_MOST, SHOWN_LEAST = 30, 3  # bars of a chart that shows the largest ones
 KINDS = ("bars", "lying", "stacked", "line", "area", "ring", "table")
@@ -71,7 +80,8 @@ type Change = Mapping[str, Any]
 
 
 def became(look: Look, op: Mapping[str, Any]) -> Look:
-    """The set-up after this step. The same step twice leaves what it left the first time."""
+    """The set-up after this step. The same step twice leaves what it left the first time. A step says what it does and
+    not what stands there then: it can be carried out later, when other requests have changed the rest."""
     out, do, key = deepcopy(look), op["do"], op.get("key", "")
     if do == "original":
         return {}
@@ -85,6 +95,19 @@ def became(look: Look, op: Mapping[str, Any]) -> Look:
         if at >= SEVERAL[key]:
             raise Refused(f"There are {SEVERAL[key]} of them at most, a {CALLED[key]} each. Take one off first.")
         out[key] = [*there[:at], item, *there[at + 1 :]]
+    elif do == "move":
+        some = op["value"]
+        rest = [c for c in in_turn(out.get("order", op["every"]), op["every"]) if c not in some]
+        at = rest.index(op["before"]) if op["before"] in rest else len(rest)
+        out["order"] = [*rest[:at], *some, *rest[at:]]
+    elif do == "bars":
+        there = out.get("bars", [])
+        if op["on"]:
+            out["bars"] = [*there, *(c for c in op["value"] if c not in there)]
+        else:
+            out["bars"] = [c for c in there if c not in op["value"]]
+        if len(out["bars"]) > BARS_MOST:
+            raise Refused(f"{BARS_MOST} columns have bars at most, or none of them is read.")
     elif do == "off":
         for x in SEVERAL:
             out[x] = [y for y in out.get(x, []) if y["id"] != op["value"]]
@@ -119,9 +142,11 @@ _TIMES = {typed(w): n for n, words in {1000: "thousand k الف الاف", 1_000
           for w in words.split()}  # fmt: skip
 _WEEKS = {typed(w): n for n, words in {1: "week weeks اسبوع اسابيع", 2: "fortnight اسبوعين"}.items()
           for w in words.split()}  # fmt: skip
+# They say how many there are, and not which number: only whoever typed them may.
+_HOW_MANY = ("zero", "couple", "dozens", "hundreds", "thousands", "millions")
 _BROKEN = str.maketrans({"٫": ".", "٬": ",", "،": " ", "-": " ", "/": " "})
 _TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?|[^\W\d_]+")
-_NUMBER_WORD = re.compile(rf"\b(?:{'|'.join(_WORDS)})\b", re.I)
+_NUMBER_WORD = re.compile(rf"\b(?:{'|'.join((*_HOW_MANY, *_WORDS))})+\b", re.I)
 _MONTHS = {typed(name): n for name, n in MONTHS.items()}
 
 
@@ -148,8 +173,10 @@ def numbers_in(said: Iterable[str]) -> set[Decimal]:
 
 
 def _digits(word: str) -> Decimal | None:
+    if len(bare := word.replace(",", "")) > DIGITS_MOST:
+        return None
     try:
-        return Decimal(word.replace(",", ""))
+        return Decimal(bare)
     except InvalidOperation:
         return None
 
@@ -160,16 +187,25 @@ def _goes_on(before: Decimal, now: Decimal) -> bool:
     return (small < 10 <= large < 100 and large % 10 == 0) or (now < 100 <= before and before % 100 == 0)
 
 
-def _their_words(desk: Desk, said: str, what: str, most: int) -> str:
+def _their_words(desk: Desk, said: str, what: str, most: int, there: Iterable[str] = ()) -> str:
     """A title, a head or a name. Letter for letter as the person typed it, or English without any number: whoever
-    reads “300 late” over a chart takes it for a figure of Nexus."""
+    reads “300 late” over a chart takes it for a figure of Nexus. `there`: what the report is called by already, which
+    may stay as it is."""
     said = " ".join(said.split())
+    same = {typed(SYMBOL.sub(r"\1", desk.known(x))): x for x in there}
+    if stays := same.get(typed(SYMBOL.sub(r"\1", said))):
+        return stays
     if any(bare_symbol(m[0]) in desk.ledger.figures for m in SYMBOL.finditer(said)):
         raise Refused(f"{what} holds no figure: it stands there on other days as well. Put a figure over the table.")
     bare, theirs = typed(SYMBOL.sub(r"\1", said)), desk.ledger.typed
     if not any(bare in typed(x) for x in theirs):
-        for word in _NUMBER_WORD.findall(SYMBOL.sub(" ", said)):
-            if not numbers_in([word]) <= numbers_in(theirs):
+        if LINK.search(said) or not said.isprintable():
+            raise Refused(f"{what} holds words alone, and no address of a page.")
+        words = {w for x in theirs for w in _TOKEN.findall(typed(x))}
+        signs = [x for x in said if not x.isdecimal() and unicodedata.numeric(x, None) is not None]
+        for word in (*signs, *_NUMBER_WORD.findall(SYMBOL.sub(" ", said))):
+            now = numbers_in([word])
+            if typed(word) not in words and not (now and now <= numbers_in(theirs)):
                 raise Refused(f"{what} says “{word}”, and nobody counted that. Leave it out.")
     return name_of(desk, said, what, most)
 
@@ -180,9 +216,11 @@ def _their_words(desk: Desk, said: str, what: str, most: int) -> str:
 class _One:
     """One report while its changes are laid down: the set-up as it will be by then, and its steps."""
 
-    def __init__(self, desk: Desk, r: Report, look: Look, off: bool):
+    def __init__(self, desk: Desk, r: Report, look: Look, off: bool, others: Mapping[str, tuple[str, ...]]):
         self.desk, self.r, self.look, self.off = desk, r, look, off
         self.own = {c.id for c in r.columns}  # without the months of a plan, which others will not have
+        self.asked = {c.id for c in r.columns if is_sent(r.id, c)}
+        self.others = others  # what each report is called, this one too
 
     @property
     def seen(self) -> Seen:
@@ -196,6 +234,13 @@ class _One:
         if x not in self.own and not any_month:
             raise Refused(f"“{x}” is a month of this plan alone, and the next one will not have it. It can be "
                           "hidden or put elsewhere, no more.")  # fmt: skip
+        return x
+
+    def ask_of(self, x: str, of: Seen) -> str:
+        """A column that something is asked of: a refusal could tell what stands in it."""
+        if self.column(x, of) not in self.asked:
+            raise Refused(f"What stands in “{x}” never leaves Nexus, so nothing can be asked of it. The column can be "
+                          "shown, hidden, moved and named.")  # fmt: skip
         return x
 
     def one(self, x: Change, of: Seen) -> str:
@@ -219,34 +264,69 @@ class _One:
     def where(self, x: Change, of: Seen) -> list[list[Any]]:
         if len(x["where"]) > WHERE_MOST:
             raise Refused(f"“where” holds {WHERE_MOST} conditions at most.")
-        return [self._condition(w, of) for w in x["where"]]
+        where = [self._condition(w, of) for w in x["where"]]
+        test_of(of.query(where), of.table)  # what cannot be compared so is refused now, and not when the page is opened
+        return where
 
     def _condition(self, w: Mapping[str, Any], of: Seen) -> list[Any]:
-        f, op = of.table.by_id[self.column(w["column"], of)], w["op"]
+        f, op, given = of.table.by_id[self.ask_of(w["column"], of)], w["op"], w["values"]
         if op in ("known", "not_known"):
             return [f.id, op, []]
-        if not 1 <= len(w["values"]) <= VALUES_MOST:
+        if not 1 <= len(given) <= VALUES_MOST:
             raise Refused(f"“{f.id} {op}” is compared with 1 to {VALUES_MOST} values.")
-        return [f.id, op, [self._value(f, v) for v in w["values"]]]
-
-    def _value(self, f: Field, said: str) -> str:
-        said = said.strip()
         if f.kind == "text":
-            if not f.hides or said in NAMELESS:
-                return said
+            return [f.id, op, [*dict.fromkeys(y for v in given for y in self._words(f, op, v.strip()))]]
+        if f.kind == "number":
+            return [f.id, op, [self._number(f, v.strip()) for v in given]]
+        values = [self._day(f, v.strip()) for v in given]
+        months = [len(v) == 7 for v in values]
+        if f.kind == "date" and any(months):  # “in January” is any day of it, and “after January” none of them
+            if not all(months):
+                raise Refused(f"“{f.id} {op}” is compared with days, or with months, and not with both at once.")
+            return [f.id + MONTH, op, values]
+        return [f.id, op, values]
+
+    def _words(self, f: Field, op: str, said: str) -> list[str]:
+        """What stands in the report under this word: whoever only sends words can put none of their own into it."""
+        if f.hides and said not in NAMELESS:
             there = self.desk.ledger.named(said)
             if there is None or there.get("part"):
                 raise Refused(f"“{said}” is no symbol that was given. Use find first, and give the symbol.")
-            return there["label"]
-        if f.kind == "number":
-            return self._number(f, said)
-        return self._day(f, said)
+            if there["label"] == EXCLUDED:
+                raise Refused("That one is an excluded material, which is nowhere in Nexus now. Leave it as it is.")
+            return [there["label"]]
+        if op not in ("is", "is_not"):
+            return [_their_words(self.desk, said, "What is looked for", WORD_MOST, self._stands(f))]
+        found = [x for x in self._in(f) if typed(f.sent(x)) == typed(said)] or [
+            x for x in (*OF_WORD, *NAMELESS, *self._stands(f)) if typed(x) == typed(said)
+        ]
+        if not found:
+            there = sorted({f.sent(x) for x in self._in(f)})
+            more = f" There are: {'; '.join(map(self.desk.said, there))}." if len(there) <= CHOICES_MOST else ""
+            raise Refused(f"No “{f.id}” is called that.{more}")
+        return found
+
+    def _in(self, f: Field) -> list[str]:
+        """Every word of this column, in the whole report."""
+        rows = (TABLES[self.r.id].rows if self.r.long else self.r.rows)(self.desk.source(Query(self.r.id)))
+        return [*dict.fromkeys(value for x in rows if isinstance(value := f.of(x), str) and value)]
+
+    def _stands(self, f: Field) -> list[str]:
+        return [v for name, v in self._limits if name == f.id]
 
     @property
     def _limits(self) -> list[tuple[str, str]]:
         """What stands in the set-up already, and so was the person's once."""
         asked = [self.look.get("only", []), *(x["where"] for key in SEVERAL for x in self.look.get(key, ()))]
-        return [(f, v) for where in asked for f, _, values in where for v in values]
+        return [(f.removesuffix(MONTH), v) for where in asked for f, _, values in where for v in values]
+
+    @property
+    def called(self) -> list[str]:
+        """What the report, its columns, figures and charts are called already: words of the person, or taken once."""
+        look = self.seen.look
+        names = (look.get("name"), look.get("line"), *look.get("heads", {}).values())
+        titles = (x["title"] for key in ("figures", "charts") for x in look.get(key, ()))
+        return [x for x in (*names, *titles) if x]
 
     def _number(self, f: Field, said: str) -> str:
         try:
@@ -254,9 +334,10 @@ class _One:
         except ValueError:
             raise Refused(f"“{f.id}” is compared with a number such as 250.5, not with “{said}”.") from None
         theirs = numbers_in(self.desk.ledger.typed) | numbers_in(v for g, v in self._limits if g == f.id)
-        if number and number not in theirs:
+        if number and abs(number) not in theirs:  # below zero: what they typed is read without its sign
             raise Refused(f"The person never said {said}, and a limit is theirs to choose. Ask them in one sentence "
-                          f"from how much on “{f.head}” counts, and change nothing until they say it.")  # fmt: skip
+                          f"from how much on “{self.desk.known(f.head)}” counts, and change nothing until they say "
+                          "it.")  # fmt: skip
         return f"{number.normalize():f}"
 
     def _day(self, f: Field, said: str) -> str:
@@ -288,7 +369,8 @@ class _One:
         numbers = numbers_in(ledger.typed)
         words = {w for x in ledger.typed for w in _TOKEN.findall(typed(x))}
         month = day.month in {_MONTHS.get(w) for w in words} or Decimal(day.month) in numbers
-        return month and (whole or Decimal(day.day) in numbers)
+        year = Decimal(day.year) in numbers or any(abs(day - x) <= NEAR for x in near)
+        return month and year and (whole or Decimal(day.day) in numbers)
 
     # ------------------------------------------------------------- what becomes of it
 
@@ -298,25 +380,23 @@ class _One:
             op["names"] = names
         after = became(self.look, op)
         if after == self.look:
-            raise Refused("It is like that already.")
+            raise Refused("It is like that already. If the person sees it otherwise, they hid, moved or sorted a "
+                          "column by hand: “Columns” over the table shows it again. Tell them so.")  # fmt: skip
         self.look = after
         return op
 
     def works(self, key: str, item: Mapping[str, Any]) -> dict[str, Any]:
-        """What it shows, or why it cannot be shown: as the page will work it out."""
+        """What it shows, or why it cannot be shown: as the page will work it out. A state that nothing is in today
+        may be counted: tomorrow something can be."""
         of = self.seen
         found = of.item(key, item, of.rows)
         if "refused" in found:
             raise Refused(found["refused"])
-        self.fits(item["where"], of)
         return found
 
-    def fits(self, where: Sequence[Sequence[Any]], of: Seen) -> None:
-        """A word that no row has is perhaps another one in Nexus."""
-        if where and not self.r.long:
-            query = of.query(where)
-            if not any(map(test_of(query, of.table), self.r.rows(of.source))):
-                called_otherwise(query, of.source, self.desk.said, of.table)
+
+def _values(where: Iterable[Any]) -> list[str]:
+    return [v for _, _, values in where for v in values]
 
 
 # ------------------------------------------------------------------ the changes, each a step
@@ -325,23 +405,26 @@ type Laid = tuple[dict[str, Any], str, str]  # what is kept, what the person rea
 
 
 def _name(one: _One, x: Change) -> Laid:
-    text = _their_words(one.desk, x["text"], "The name", NAME_MOST)
+    text = _their_words(one.desk, x["text"], "The name", NAME_MOST, one.called)
+    if any(typed(text) in y for id, y in one.others.items() if id != one.r.id):
+        raise Refused("Another report is called that. With two of one name nobody knows which is meant.")
     label = f"Call it “{text}”" if text else f"Call it “{one.r.name}” again"
     return one.then({"do": "set", "key": "name", "value": text}, text), label, "name"
 
 
 def _line(one: _One, x: Change) -> Laid:
-    text = _their_words(one.desk, x["text"], "The line under the name", LINE_MOST)
+    text = _their_words(one.desk, x["text"], "The line under the name", LINE_MOST, one.called)
     label = f"Write under its name: {text}" if text else "Write under its name what Nexus has there"
     return one.then({"do": "set", "key": "line", "value": text}, text), label, "line"
 
 
 def _head(one: _One, x: Change) -> Laid:
     of = one.seen
-    c, text = one.one(x, of), _their_words(one.desk, x["text"], "The head of a column", HEAD_MOST)
-    label = f"Call the column “{of.table.by_id[c].head}” “{text or of.first[c].head}”"
-    if text and any(typed(y.head) == typed(text) for y in of.columns if y.id != c):
-        raise Refused(f"Another column is called “{text}” already.")
+    c, text = one.one(x, of), _their_words(one.desk, x["text"], "The head of a column", HEAD_MOST, one.called)
+    head = text or of.first[c].head
+    label = f"Call the column “{of.table.by_id[c].head}” “{head}”"
+    if other := next((y.id for y in of.columns if y.id != c and typed(y.head) == typed(head)), ""):
+        raise Refused(f"The column “{other}” is called so already.")
     return one.then({"do": "each", "key": "heads", "value": {c: text or None}}, text), label, f"column:{c}"
 
 
@@ -350,7 +433,7 @@ def _columns(one: _One, x: Change) -> Laid:
     some = one.some(x, of, any_month=True)
     if hide and some and next(iter(of.first)) in some:
         raise Refused(f"“{some[0]}” names the row and opens it, so it stays.")
-    hidden = {c: None if of.first[c].hidden == hide else hide for c in some}
+    hidden = {of.lasts(c): None if of.first[c].hidden == hide else hide for c in some}
     label = f"{'Hide' if hide else 'Show'} the column{'s' * (len(some) > 1)} {of.heads(some)}"
     return one.then({"do": "each", "key": "hidden", "value": hidden}), label, "" if hide else f"column:{some[0]}"
 
@@ -365,11 +448,10 @@ def _move(one: _One, x: Change) -> Laid:
         one.column(before, of, any_month=True)
         if before in some:
             raise Refused("A column cannot stand before itself.")
-    rest = [c for c in ids if c not in some]
-    at = rest.index(before) if before else len(rest)
     label = f"Put {of.heads(some)} " + (f"before {of.heads([before])}" if before else "at the end")
-    order = [*rest[:at], *some, *rest[at:]]
-    return one.then({"do": "set", "key": "order", "value": order}), label, f"column:{some[0]}"
+    last = lambda some: [of.lasts(c) for c in some]  # noqa: E731
+    op = {"do": "move", "value": last(some), "before": of.lasts(before), "every": last(ids)}
+    return one.then(op), label, f"column:{some[0]}"
 
 
 def _group(one: _One, x: Change) -> Laid:
@@ -395,8 +477,7 @@ def _sort(one: _One, x: Change) -> Laid:
 def _only(one: _One, x: Change) -> Laid:
     of = one.seen
     where = one.where(x, of)
-    one.fits(where, of)
-    op = one.then({"do": "set", "key": "only", "value": where})
+    op = one.then({"do": "set", "key": "only", "value": where}, *_values(where))
     return op, f"Show only: {of.words(where)}" if where else "Show every row again", "only" if where else "rows"
 
 
@@ -404,7 +485,7 @@ def _figure(one: _One, x: Change) -> Laid:
     of = one.seen
     item = {"id": one.item(x, "figures"), "title": _title(one, x), "how": _how(x), **_measured(one, x, of)}
     one.works("figures", item)
-    op = one.then({"do": "item", "key": "figures", "value": item}, item["title"])
+    op = one.then({"do": "item", "key": "figures", "value": item}, item["title"], *_values(item["where"]))
     return op, _put(x, "figure", item), f"item:{item['id']}"
 
 
@@ -412,22 +493,24 @@ def _chart(one: _One, x: Change) -> Laid:
     of = one.seen
     if not x["by"]:
         raise Refused("Say in “by” which column stands along the axis.")
-    by, split = one.column(x["by"], of), one.column(x["split"], of) if x["split"] else ""
+    by, split = one.ask_of(x["by"], of), one.ask_of(x["split"], of) if x["split"] else ""
     if by == split:
         raise Refused("“split” is another column than “by”.")
     if x["kind"] not in KINDS:
         raise Refused(f"“kind” is one of: {', '.join(KINDS)}.")
     most = min(max(x["most"], SHOWN_LEAST), SHOWN_MOST) if x["most"] else 0
+    if most and split and x["how"] not in COUNTED:
+        raise Refused("Of a chart with split the largest are told by a total: count, different or sum. Leave “most” 0.")
     item = {"id": one.item(x, "charts"), "title": _title(one, x), "kind": x["kind"], "by": by, "split": split,
             "how": _how(x), "most": most, **_measured(one, x, of)}  # fmt: skip
     if chart := one.works("charts", item).get("chart"):
         item["kind"] = drawn_as(item["kind"], kinds_of(chart))
-    op = one.then({"do": "item", "key": "charts", "value": item}, item["title"])
+    op = one.then({"do": "item", "key": "charts", "value": item}, item["title"], *_values(item["where"]))
     return op, _put(x, "chart", item), f"item:{item['id']}"
 
 
 def _title(one: _One, x: Change) -> str:
-    title = _their_words(one.desk, x["text"], "The title", TITLE_MOST)
+    title = _their_words(one.desk, x["text"], "The title", TITLE_MOST, one.called)
     if not title:
         raise Refused("It needs a title in “text”: what it shows, in a few words.")
     return title
@@ -440,7 +523,7 @@ def _how(x: Change) -> str:
 
 
 def _measured(one: _One, x: Change, of: Seen) -> dict[str, Any]:
-    column = "" if x["how"] == "count" else one.one(x, of)
+    column = "" if x["how"] == "count" else one.ask_of(one.one(x, of), of)
     if column in NO_NUMBERS and x["how"] != "different":
         raise Refused(f"“{column}” is a number that names a row, and no quantity.")
     return {"column": column, "where": one.where(x, of)}
@@ -457,32 +540,28 @@ def _colour(one: _One, x: Change) -> Laid:
     where = one.where(x, of)
     if len(where) != 1:
         raise Refused("A colour has one condition in “where”. For another one add another colour.")
-    one.fits(where, of)
     cells = one.some(x, of) if x["columns"] else []
     item = {"id": one.item(x, "rules"), "tone": x["tone"], "cells": cells, "where": where}
-    op = one.then({"do": "item", "key": "rules", "value": item})
+    op = one.then({"do": "item", "key": "rules", "value": item}, *_values(where))
     what = f"in {of.heads(cells)}" if cells else "the whole row"
     return op, f"{TONES[x['tone']]}, {what}: {of.words(where)}", f"item:{item['id']}"
 
 
 def _bars(one: _One, x: Change) -> Laid:
     of, on = one.seen, x["do"] == "bars_on"
-    some, there = one.some(x, of), one.look.get("bars", [])
+    some = one.some(x, of)
     if wrong := [c for c in some if of.first[c].kind != "number" or c in NO_NUMBERS]:
         raise Refused(f"“{wrong[0]}” is no quantity, so it has no bar.")
-    bars = [*there, *(c for c in some if c not in there)] if on else [c for c in there if c not in some]
-    if len(bars) > BARS_MOST:
-        raise Refused(f"{BARS_MOST} columns have bars at most, or none of them is read.")
     label = f"{'Bars' if on else 'No bars'} in {of.heads(some)}"
-    return one.then({"do": "set", "key": "bars", "value": bars}), label, f"column:{some[0]}"
+    return one.then({"do": "bars", "on": on, "value": some}), label, f"column:{some[0]}"
 
 
 def _off(one: _One, x: Change) -> Laid:
-    there = {y["id"]: (key, y) for key in SEVERAL for y in one.look.get(key, ())}
+    of = one.seen  # its words are those without an excluded material, or the step would not be carried out
+    there = {y["id"]: (key, y) for key in SEVERAL for y in of.look.get(key, ())}
     if x["item"] not in there:
         raise Refused(f"There is no “{x['item']}” on this report. report_setup gives the ids.")
     key, item = there[x["item"]]
-    of = one.seen
     what = f"“{item['title']}”" if "title" in item else of.words(item["where"]) if of.has(item["where"]) else ""
     return one.then({"do": "off", "value": x["item"]}), f"Take the {CALLED[key]} off: {what}".rstrip(": "), ""
 
@@ -533,13 +612,13 @@ def change_report(desk: Desk, given: Mapping[str, Any]) -> str:
             if r.id not in ones:
                 look = now["looks"].get(r.id, {})
                 desk.learns(look.get("names", ()))
-                ones[r.id] = _One(desk, r, look, r.id in now["removed"])
+                ones[r.id] = _One(desk, r, look, r.id in now["removed"], _names(now))
             if r.long and x["do"] in NOT_LONG:
                 raise Refused(f"{r.name} is a very long report: figures, charts, bars, and only some of its rows, are "
                               "not there for it yet. Tell the person so; the rest can be done.")  # fmt: skip
             op, label, shows = DOES[x["do"]](ones[r.id], x)
         except Refused as e:
-            raise Refused(f"Nothing is done yet. Change {i}, {x['do']}: {e}") from None
+            raise Refused(f"Nothing is done yet. Change {i}, {x['do']}: {desk.known(str(e))}") from None
         page = "reports" if x["do"] in ON_LIST else f"report-{r.id}"
         if walk.page != page:
             walk.open({"do": "open", "on": [page], "to": "as_it_is"})
@@ -554,12 +633,17 @@ def change_report(desk: Desk, given: Mapping[str, Any]) -> str:
             "say that in a few words when it is the first time.")  # fmt: skip
 
 
+def _names(now: Mapping[str, Any]) -> dict[str, tuple[str, str, str]]:
+    """What each report is called: by its id, by Nexus, and by the person."""
+    return {r.id: (r.id, typed(r.name), typed(now["looks"].get(r.id, {}).get("name") or r.name)) for r in REPORTS}
+
+
 def _report(now: Mapping[str, Any], said: str) -> Report:
-    """By its id, or by its name: that of Nexus, or the one that the person gave it."""
-    word = typed(said).removeprefix("report-")
-    for r in REPORTS:
-        if word in (r.id, typed(r.name), typed(now["looks"].get(r.id, {}).get("name") or r.name)):
-            return r
+    """By its id, or by its name: that of Nexus, or the one that the person gave it. An id comes before every name."""
+    word, names = typed(said).removeprefix("report-"), _names(now)
+    for at in range(3):
+        if found := next((r for r in REPORTS if names[r.id][at] == word), None):
+            return found
     raise Refused(f"There is no report “{said}”. There are: {', '.join(r.id for r in REPORTS)}.")
 
 
@@ -575,15 +659,12 @@ def report_setup(desk: Desk, given: Mapping[str, Any]) -> str:
     look = now["looks"].get(r.id, {})
     desk.learns(look.get("names", ()))
     of = Seen(r, desk.source(Query(r.id)), look)
-    for x in _named_by_person(look):  # theirs also in a conversation in which they did not type it
-        if (said := desk.known(x)) not in desk.ledger.typed:
-            desk.ledger.typed.append(said)
     own = {c.id for c in r.columns}
     out = [_of_list(desk, now, r), "Its columns in their order: id = head, kind"]
     for c in of.columns:
         marks = f"{c.kind}{', hidden' if c.hidden else ''}{'' if c.id in own else ', a month of this plan'}"
         was = f", “{of.first[c.id].head}” in Nexus" if c.head != of.first[c.id].head else ""
-        out.append(f"- {c.id} = {desk.ledger.text(desk.known(c.head))} ({marks}{was})")
+        out.append(f"- {c.id} = {_said(desk, c.head)} ({marks}{was})")
     under = "none" if of.group == FLAT else of.group or "as Nexus has them"
     out.append(f"Headings: {under}. There can be: {', '.join(g.id for g in r.groups) or 'none'}.")
     out.append(f"Sorted by: {', '.join(s['id'] for s in of.sort) or 'as Nexus does'}.")
@@ -596,6 +677,7 @@ def report_setup(desk: Desk, given: Mapping[str, Any]) -> str:
         out.append(f"Bars in: {', '.join(of.look['bars'])}.")
     if not look:
         out.append("Nothing of it was changed yet.")
+    out.append("What they hid, moved or sorted by hand on the page itself is not known here.")
     return "\n".join(out)
 
 
@@ -603,18 +685,17 @@ def _of_list(desk: Desk, now: Mapping[str, Any], r: Report) -> str:
     look, said = now["looks"].get(r.id, {}), f"- {r.id} = {r.name}"
     if look.get("name"):
         desk.learns(look.get("names", ()))
-        said += f", which they call “{desk.ledger.text(desk.known(look['name']))}”"
+        said += f", which they call “{_said(desk, look['name'])}”"
     said += ", changed by them" if look else ""
     return said + (", off their list" if r.id in now["removed"] else "")
 
 
-def _named_by_person(look: Look) -> Iterator[str]:
-    yield from (x for x in (look.get("name"), look.get("line"), *look.get("heads", {}).values()) if x)
-    yield from (x["title"] for key in ("figures", "charts") for x in look.get(key, ()))
+def _said(desk: Desk, words: str) -> str:
+    return desk.ledger.text(desk.known(words), again=False)
 
 
 def _item(desk: Desk, of: Seen, x: Mapping[str, Any]) -> str:
-    said = [f"“{desk.ledger.text(desk.known(x['title']))}”"] if "title" in x else []
+    said = [f"“{_said(desk, x['title'])}”"] if "title" in x else []
     if "tone" in x:
         said += [x["tone"], f"columns {', '.join(x['cells'])}" if x["cells"] else "the whole row"]
     else:
@@ -630,8 +711,8 @@ def _conditions(desk: Desk, of: Seen, where: Iterable[Sequence[Any]]) -> str:
     said = []
     for name, op, values in where:
         f = of.table.by_id.get(name)
-        words = [desk.ledger.name(f.hides, v) if f and f.hides else desk.ledger.text(desk.known(v)) for v in values]
-        said.append(f"{name} {op} {' or '.join(words)}".strip())
+        words = [desk.ledger.name(f.hides, v) if f and f.hides else _said(desk, f.sent(v) if f else v) for v in values]
+        said.append(f"{name.removesuffix(MONTH)} {op} {' or '.join(words)}".strip())
     return " and ".join(said)
 
 
@@ -639,18 +720,18 @@ def _conditions(desk: Desk, of: Seen, where: Iterable[Sequence[Any]]) -> str:
 
 
 def carry_out(user: User, ask: Ask, symbol: str, step: int) -> None:
-    """What was laid down for this step, and only while the page carries the run out. One request is one Undo; asked for
-    once more by the person it is another one."""
+    """What was laid down for this step, and only while the page carries the run out. One request is one Undo, also
+    when it was stopped half way and begun again."""
     with transaction.atomic():
+        mine(user)  # before the conversation, as everywhere, or two would wait for each other
         ask, put = makes.held(ask, symbol, "run", "These steps are not there any more.")
-        at = ask.did.get(symbol, {})
-        if at.get("ran") != "begun":
+        if ask.did.get(symbol, {}).get("ran") != "begun":
             raise Stop(409, "gone", "These steps are not being carried out any more.")
         there = put.get("give", {}).get(str(step))
         if there is None:
             raise Stop(404, "gone", "This step is not there any more.")
         report, op = named(there[0]).id, there[1]
-        request = f"{ask.key} {symbol} {at['at']}"  # the page finds its answer by the first two
+        request = f"{ask.key} {symbol}"  # the page finds its answer by it
         if op["do"] == "remove":
             my_reports.remove(user, report, request, put["title"])
         elif op["do"] == "bring_back":
@@ -670,9 +751,10 @@ WHERE = a_list(
         column=a_text("A column of the report"),
         op=a_text("How it is compared", enum=[*OPS]),
         values=a_list("With one of these: a symbol in a column of names; a word as the report has it; a day as "
-                      f"2026-12-31, a month as 2027-01, or {FILES} for the day of the files; or a number. A number is "
-                      "one that the person said, or 0. Did they say none, as in “colour the late ones”, take 0 where "
-                      "that says it, else ask them. Nothing for known and not_known"),
+                      f"2026-12-31, a month as 2027-01 for any day of it, or {FILES} for the day of the "
+                      "files; or a number. A number is one that the person said, or 0. Did they say none, as in "
+                      "“colour the late ones”, take 0 where that says it, else ask them. Nothing for known and "
+                      "not_known"),
     ),
 )  # fmt: skip
 TOOLS = [
@@ -705,7 +787,8 @@ TOOLS = [
                kind=a_text("chart: how it is drawn. lying: bars that lie, for names. Else empty", enum=["", *KINDS]),
                by=a_text("chart: the column along the axis. A column of days gives its months. Else empty"),
                split=a_text("chart: a column whose words divide each bar or line. Else empty"),
-               most={"type": "integer", "description": "chart of names: only so many of the largest, 3 to 30. 0: all"},
+               most={"type": "integer", "description": "chart of names: only so many of the largest, 3 to 30. "
+                     "0: all"},
                tone=a_text("colour: which. Else empty", enum=["", *TONES]),
                largest_first={"type": "boolean", "description": "sort: the largest or latest first"},
                where=WHERE))),

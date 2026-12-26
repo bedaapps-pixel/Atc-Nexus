@@ -45,12 +45,17 @@ ASKED = (
 
 def plan_of_late_ones():
     """Seven late deliveries of three suppliers, four of them more than 30 days late."""
-    late = [("Norrvik Steel", 48), ("Norrvik Steel", 41), ("Norrvik Steel", 12), ("Baltic Boards", 36), ("Baltic Boards", 9),
-            ("Delta Fittings", 33), ("Delta Fittings", 4)]  # fmt: skip
+    of_late = [("Norrvik Steel", 48), ("Norrvik Steel", 41), ("Norrvik Steel", 12), ("Baltic Boards", 36), ("Baltic Boards", 9),
+               ("Delta Fittings", 33), ("Delta Fittings", 4)]  # fmt: skip
+    late = [
+        by(receipt(2 + i, CUTOFF - timedelta(days=days), "BL-0010", "PC"), of) for i, (of, days) in enumerate(of_late)
+    ]
+    for i, x in enumerate(late, 2):  # its row in the file, whatever tests ran before
+        x.row = i
     use(
         [order("P/MO/26013", CUTOFF + timedelta(days=9), line(600, "PB-0030"), line(2, "BL-0010", uom="PC"))],
         [stock(5, 0, 0, "PB-0030"), stock(0, 0, 2, "BL-0010", "PC")],
-        [by(receipt(2 + i, CUTOFF - timedelta(days=days), "BL-0010", "PC"), of) for i, (of, days) in enumerate(late)],
+        late,
     )
     is_there()
 

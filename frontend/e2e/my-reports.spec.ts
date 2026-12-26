@@ -37,7 +37,13 @@ for (const { name, of } of [...SCREENS, { name: "low", of: { viewport: { width: 
         await inside(page);
         await readable(page, "#hd-main");
         // The table keeps its height, however low the window is.
-        expect((await page.locator(".nx-list .hd-scroll").boundingBox())!.height).toBeGreaterThan(180);
+        const high = async () => (await page.locator(".nx-list .hd-scroll").boundingBox())!.height;
+        expect(await high()).toBeGreaterThan(180);
+        for (const [width, height] of name === "low" ? [[1280, 600], [1366, 650], [900, 700]] as const : []) {
+          await page.setViewportSize({ width, height });
+          await expect.poll(high, { message: `${width}` }).toBeGreaterThan(300);
+          await inside(page);
+        }
         // A bar has its number beside it, and nothing of a figure is cut.
         const wrong = await page.locator(".nx-barred, .nx-tops-figures dd, .nx-tops-figures dt").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
         expect(wrong).toEqual([]);

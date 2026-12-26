@@ -61,10 +61,13 @@ Asked to change a report, it does so step by step on the page, before the eyes o
 | Up to six rules that colour a row or a cell red, amber or green; bars in up to four columns | The limit of a rule is a number that the person said, 0, or the day of the files; else the person is asked. A full bar is the largest of its unit |
 | Off the person's list, and back on it | Its rows stay on their page, and every colleague still has it |
 
-- **What is kept says how a report looks, never a figure.** `team/my_reports.py` keeps it for each person, `ai/report_look.py` reads it over the rows whenever the report is opened, and the Excel file has the same look (`ai/report_excel.py`). What a later plan has no column for is left out, and the page says so.
+- **What is kept says how a report looks, never a figure.** `team/my_reports.py` keeps it for each person, `ai/report_look.py` reads it over the rows whenever the report is opened, and the Excel file has the same look (`ai/report_excel.py`). What a later plan has no column for is left out; a figure or a chart over the table then says so. The column of a month is kept by its month and not by its place, so “hide December” never hides January.
+- **It asks nothing of what never leaves Nexus.** A sales line, a row of the file and the sentences of Verify supply (`is_sent` in `tables.py`) can be shown, hidden, moved and named, and no condition, figure or chart looks into them: a refusal would tell what stands there.
+- **No words of the provider stay in a set-up.** A condition holds a word that the report has; what is looked for in a text, and every title, is what the person typed, or English without any figure and without an address. What a set-up says is no source of an answer, whatever digits stand in it.
 - **It is worked out as a whole before the first step begins**, on a copy, so that nothing begins that could not be shown to its end. The page sends no set-up: it says which step it has come to (`POST /api/ai/look`), and the server does what it laid down for that step itself.
 - **One request is one Undo**, the last five of them. “Original” is the report as Nexus has it, and Undo brings the changes back. Undo, Original and Bring back need the right `read` alone, so whoever loses the assistant still has every way back.
-- Only the person sees it. Another window hears of a change when it asks the next time; a press in one that has not heard of it does nothing, and shows how things stand.
+- Only the person sees it. Another window hears of a change when it asks the next time; a press in one that has not heard of it does nothing, and shows how things stand. A search or a file with rows that the report does not show any more is told the same.
+- What a person hides, moves or sorts by hand is known to their browser alone, so the assistant does not know it, and says so.
 
 ## On the page
 

@@ -10,7 +10,7 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView, type Begins } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
 import { useKept } from "../KeptViews";
-import { useMine } from "../my-reports";
+import { hears, rowsIn, useMine } from "../my-reports";
 import { Bar, List, outside, Period, Top, Up, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
@@ -51,7 +51,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   // Of a kept view or a link of before, for a month that is not shown: the report opens without it.
   const end = firsts.some((m) => m.slice(0, 7) === get("end")) ? get("end") : "";
 
-  const { mine, look: version } = useMine(plan.revision, onStop);
+  const { mine, look: version } = useMine(plan.revision, onStop, months);
   const every = useAnswer(`${plan.revision} ${months}`, () => reports(plan.revision, months), onStop);
   const heads = every.data?.reports;
   /** The report that is open, or the one whose ready-made view is. */
@@ -89,7 +89,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   // `chosen` is made anew each time from what stands in the address: `by` says whether it is another.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rows = useMemo(() => (!data ? [] : data.long ? data.rows : rowsOf(data, text, chosen, group?.id)), [data, text, group?.id, by]);
-  useLaidOut(id, answer.old ? null : data, list, () => { if (get("by")) set({ by: null }); });
+  useLaidOut(id, answer.old ? null : data, answer.data?.version, list, () => { if (get("by")) set({ by: null }); });
   const at = (of: string) => data!.columns.findIndex((c) => c.id === of);
 
   const filters_ = data?.filters ?? [];
@@ -107,7 +107,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const keptOf = (of: string) => (of === id ? kept.all : (own.data?.views[REPORT_PAGE(of)] ?? []));
   const tabs = whole && [
     // The one that is open stays in the strip, also when it is off the list.
-    ...family.filter((r) => r === whole || r.id === id || !mine.removed.includes(r.id)).map((r) => ({ value: r.id, label: r === whole ? REPORTS.whole : (mine.names[r.id] ?? r.name), count: every.old ? null : (mine.rows?.[r.id] ?? r.rows) })),
+    ...family.filter((r) => r === whole || r.id === id || !mine.removed.includes(r.id)).map((r) => ({ value: r.id, label: r === whole ? REPORTS.whole : (mine.names[r.id] ?? r.name), count: every.old ? null : rowsIn(r, mine) })),
     ...family.flatMap((r) => keptOf(r.id).map((v) => ({ value: `${r.id} ${v.id}`, label: v === kept.on && kept.changed ? `${v.name}, ${KEPT.changed}` : v.name }))),
   ];
   /** Another report takes along only the period. It has an address of its own, so Back leads to this one. */
@@ -187,7 +187,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
     const now = shown(rows, columns, list.state);
     const both = { months, ...(data.ends && end && { end }), columns: now.columns.map((c) => c.id), shown: shows };
     if (data.long) excel.write(data.long.total, data.noun, () => longExcel(data, ask, both));
-    else excel.write(now.rows.length, data.noun, () => reportExcel(data, { ...both, rows: now.rows.map((r) => r.key), group: group?.id ?? null }));
+    else excel.write(now.rows.length, data.noun, () => hears(reportExcel(data, { ...both, rows: now.rows.map((r) => r.key), group: group?.id ?? null })));
   };
   const who = (of: string) => chosen.find((c) => c.f.asks && c.f.id === of)?.value ?? "";
   const { size = 0, total = 0 } = data?.long ?? {};
@@ -263,18 +263,19 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
  * Ask AI, or the way back from it, put the columns, the order or the headings in another way while the page was open.
  * What the person had set by hand on that very thing would hide it, so it gives way; the rest of it stays.
  */
-function useLaidOut(id: string, of: Report | null, list: ReturnType<typeof useList>, ungroup: () => void) {
-  const before = useRef<{ id: string; order: string; hidden: Record<string, boolean>; sorted: string; group: string } | null>(null);
+function useLaidOut(id: string, of: Report | null, version: number | undefined, list: ReturnType<typeof useList>, ungroup: () => void) {
+  const before = useRef<{ id: string; version: number | undefined; order: string; hidden: Record<string, boolean>; sorted: string; group: string } | null>(null);
   const lay = useEffectEvent((now: Report) => {
     const next = {
-      id, order: now.look ? now.columns.map((c) => c.id).join() : "", sorted: now.look?.sorted ?? "", group: now.look?.group ?? "",
+      id, version, order: now.look ? now.columns.map((c) => c.id).join() : "", sorted: now.look?.sorted ?? "", group: now.look?.group ?? "",
       hidden: Object.fromEntries(now.columns.map((c) => [c.id, !!c.hidden])),
     };
     const was = before.current;
     before.current = next;
-    if (was?.id !== id) return;
+    // In another period there are other columns: that is no change of the set-up, and takes nothing from the person.
+    if (was?.id !== id || was.version === version) return;
     const { sort, order, hidden } = list.state;
-    const kept = Object.fromEntries(Object.entries(hidden).filter(([c]) => next.hidden[c] === was.hidden[c]));
+    const kept = Object.fromEntries(Object.entries(hidden).filter(([c]) => !(c in next.hidden) || !(c in was.hidden) || next.hidden[c] === was.hidden[c]));
     const state = { ...list.state, sort: next.sorted === was.sorted ? sort : [], order: next.order === was.order ? order : [], hidden: kept };
     if (JSON.stringify(state) !== JSON.stringify(list.state)) list.onState({ ...state, page: 1 });
     if (next.group !== was.group) ungroup();

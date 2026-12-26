@@ -24,7 +24,7 @@ from ai.names import Names, _of_plan, hidden, of_people, of_plan
 from ai.offered import DO, TOOLS, carried_out
 from ai.prompt import SYSTEM
 from ai.provider import Away, Reply
-from ai.tables import NEVER, TABLES, _sent
+from ai.tables import NEVER, TABLES, is_sent
 from ai.tools import Desk, _said
 from planning.models import Batch, Event, Receipt, Site, User
 from planning.reports import REPORTS
@@ -158,10 +158,10 @@ def test_what_nobody_has_looked_at_yet_stays_in_nexus(c, here):
     """A column or a word of the panel that is new may name somebody."""
     desk = Desk(User.objects.get(), Site.objects.select_related("active").get(), Ledger())
     new = Col("buyer", "Buyer", of("buyer"))
-    assert not _sent("late", new) and _sent("late", replace(new, kind="number"))
+    assert not is_sent("late", new) and is_sent("late", replace(new, kind="number"))
     assert _said(desk, {"kind": "buy", "buyer": "Somebody", "inside": {"buyer": "Somebody"}}, "", "") == ["kind: buy"]
     # Those that are left out today, by name: whoever adds a column decides about it here or in `tables.OPEN`.
-    left = {(r.id, x.id) for r in REPORTS for x in r.columns if not _sent(r.id, x)}
+    left = {(r.id, x.id) for r in REPORTS for x in r.columns if not is_sent(r.id, x)}
     assert {x for _, x in left} <= NEVER | {"deliveries"}
 
 

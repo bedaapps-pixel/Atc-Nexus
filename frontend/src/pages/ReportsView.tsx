@@ -10,7 +10,7 @@ import { may } from "../api/session";
 import { ofReports, type OfReports } from "../api/views";
 import { FindsAgain, useAct, useAnswer, useList, useLoad } from "../hooks";
 import { REPORT_PAGE } from "../kept";
-import { backOnList, undoIt, useMine } from "../my-reports";
+import { backOnList, undoIt, rowsIn, useMine } from "../my-reports";
 import { List, spanOf, Top, type PageProps } from "../parts";
 import { rangeOf } from "../range";
 import { inList } from "../quantity";
@@ -35,7 +35,7 @@ function All({ plan, active, user, onStop }: PageProps) {
   // Without the person's own views the list is still worth something, so it waits for them no longer than it has to.
   const own = useLoad("own", ofReports, onStop);
   const list = useList("reports", plan.revision);
-  const { mine } = useMine(plan.revision, onStop);
+  const { mine } = useMine(plan.revision, onStop, plan.defaultMonths);
   const columns = useMemo(() => columnsOf(own.data, format, mine.changed), [own.data, format, mine]);
   const all = answer.data?.reports;
   const rows = useMemo(() => all?.filter((r) => !mine.removed.includes(r.id)).map((r) => asMine(r, mine)), [all, mine]);
@@ -70,8 +70,9 @@ function All({ plan, active, user, onStop }: PageProps) {
 }
 
 /** As the person had Ask AI name it, with the rows that it shows them. */
-const asMine = (r: ReportOfPlan, mine: MyReports): ReportOfPlan => ({
-  ...r, name: mine.names[r.id] ?? r.name, one: mine.lines[r.id] ?? r.one, rows: mine.rows?.[r.id] ?? r.rows, views: r.views.filter((v) => !mine.removed.includes(v.id)).map((v) => ({ ...v, name: mine.names[v.id] ?? v.name })),
+type Mine = Omit<ReportOfPlan, "rows"> & { rows: number | null };
+const asMine = (r: ReportOfPlan, mine: MyReports): Mine => ({
+  ...r, name: mine.names[r.id] ?? r.name, one: mine.lines[r.id] ?? r.one, rows: rowsIn(r, mine), views: r.views.filter((v) => !mine.removed.includes(v.id)).map((v) => ({ ...v, name: mine.names[v.id] ?? v.name })),
 });
 
 /** Those that the person took off the list. Nothing of them is deleted, so each comes back with a press. */
@@ -97,19 +98,19 @@ function OffList({ all, gone, undo, onStop }: { all: { id: string; name: string 
   );
 }
 
-function columnsOf(own: OfReports | null, format: Format, changed: string[]): Column<ReportOfPlan>[] {
+function columnsOf(own: OfReports | null, format: Format, changed: string[]): Column<Mine>[] {
   /** With its ready-made views, each of which keeps views and has a file of its own. */
-  const ids = (r: ReportOfPlan) => [r.id, ...r.views.map((v) => v.id)];
-  const said = (id: string, header: string, value: (r: ReportOfPlan) => string, width: number): Column<ReportOfPlan> => ({ id, header, value, width, cell: (r) => <span className="nx-few">{value(r)}</span> });
-  const taken = (r: ReportOfPlan) => ids(r).map((id) => own?.taken[REPORT_PAGE(id)] ?? "").sort().at(-1)!;
-  const columns: Column<ReportOfPlan>[] = [
+  const ids = (r: Mine) => [r.id, ...r.views.map((v) => v.id)];
+  const said = (id: string, header: string, value: (r: Mine) => string, width: number): Column<Mine> => ({ id, header, value, width, cell: (r) => <span className="nx-few">{value(r)}</span> });
+  const taken = (r: Mine) => ids(r).map((id) => own?.taken[REPORT_PAGE(id)] ?? "").sort().at(-1)!;
+  const columns: Column<Mine>[] = [
     { id: "name", header: REPORTS.report, value: (r) => r.name, width: 170, pinned: true, cell: (r) => (
       <span className="nx-two"><HadiLink className="hd-link nx-few" href={to.report(r.id)}><strong>{r.name}</strong></HadiLink>{changed.includes(r.id) && <small><Badge tone="info">{MY.mark}</Badge></small>}</span>
     ) },
     said("one", REPORTS.one, (r) => r.one, 214),
     said("whom", REPORTS.whom, (r) => r.whom, 206),
     said("page", REPORTS.page, (r) => r.page, 170),
-    { id: "rows", header: REPORTS.rows, value: (r) => r.rows, kind: "number", width: 84, cell: (r) => <strong>{inList(r.rows)}</strong> },
+    { id: "rows", header: REPORTS.rows, value: (r) => r.rows, kind: "number", width: 84, cell: (r) => r.rows !== null && <strong>{inList(r.rows)}</strong> },
     {
       id: "views", header: REPORTS.views, value: (r) => r.views.length, width: 216,
       cell: (r) => {

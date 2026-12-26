@@ -180,10 +180,10 @@ export interface MyReports {
   removed: string[];
   /** Those that the last request took off, and that are still off. */
   gone: string[];
-  /** How many rows those have that show only some. Only `myReports` says it. */
+  /** How many rows those have that show only some, in the months that were asked for. Only `myReports` says it. */
   rows?: Record<string, number>;
 }
-export const myReports = (revision: number) => get<MyReports>(`/api/my-reports?${query({ revision })}`);
+export const myReports = (revision: number, months?: Months) => get<MyReports>(`/api/my-reports${months === undefined ? "" : `?${query({ revision, ...period(months) })}`}`);
 const mine = async (what: string, body: object) => read<MyReports>(await send(`/api/my-reports/${what}`, body));
 /** `version`: the one that the page shows. Of another one the server says `changed`, and what stands there now. */
 export const undo = (report: string, version: number) => mine("undo", { report, version });

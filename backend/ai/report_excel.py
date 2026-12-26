@@ -136,7 +136,7 @@ def figure_said(x: dict[str, Any]) -> str:
         return x["refused"]
     said = [f"{_value(v['value'], x['kind'])} {v['unit']}".strip() for v in x["values"]]
     if x["more"]:
-        said.append(f"and {x['more']} more units")
+        said.append(f"and {x['more']} more unit{'s' * (x['more'] > 1)}")
     return ", ".join(said) + left_out(x.get("without", 0))
 
 

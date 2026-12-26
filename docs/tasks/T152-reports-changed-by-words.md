@@ -16,6 +16,7 @@ The owner asked for it on 26 December 2026 and agreed to the plan and the pictur
 - `backend/ai/report_changes.py`: the tools `report_setup` and `change_report`. The whole request is tried on a copy, becomes steps of the run (T132, `steps.py`), and is carried out one by one by `POST /api/ai/look`. `ai.md`, “Reports, by words”.
 - `backend/ai/report_excel.py`: colours in the cells, bars and charts of Excel's own, and what they mean in the notes.
 - `frontend/src/my-reports.ts`: how the reports of this person stand, as this window knows it. `pages/ReportLook.tsx`: the strip, the figures and charts, the bars.
+- A step says what it does and not what stands there by then (`became`), so an older request that is run again leaves alone what came after it. Undo puts back only what its request had touched: how the report looks, its place in the list, or both.
 - Requirements is given out in parts, so it gets columns, colours and an order, and neither figures nor bars.
 
 ## Done when

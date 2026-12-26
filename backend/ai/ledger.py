@@ -86,10 +86,11 @@ class Ledger:
                 self.names[symbol].setdefault(k, v)
         return symbol
 
-    def text(self, said: str) -> str:
-        """What a file says is data. It cannot look like a symbol of ours, nor end its cell or its line."""
+    def text(self, said: str, *, again: bool = True) -> str:
+        """What a file says is data. It cannot look like a symbol of ours, nor end its cell or its line. `again`: an
+        answer may repeat it with the digits that it holds. Not so what somebody only set up: it says no figure."""
         said = " ".join(said.replace("[[", "[ [").replace("|", "/").split())
-        if DIGIT.search(said) and sum(c.isalpha() for c in said) >= 2:  # “36” alone would let every 36 pass
+        if again and DIGIT.search(said) and sum(c.isalpha() for c in said) >= 2:  # “36” alone would let every 36 pass
             self.texts[said] = None
         return said
 

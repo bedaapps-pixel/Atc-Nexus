@@ -56,8 +56,9 @@ def _stands(now: Mapping[str, Any], report: str) -> dict[str, Any]:
 
 def _back(now: Mapping[str, Any], report: str) -> dict[str, Any] | None:
     """The last request that touched this report and that Undo would still take back."""
+    stands = _stands(now, report)
     for x in reversed(now["past"]):
-        if report in x["of"] and x["of"][report] != _stands(now, report):
+        if any(stands[part] != was for part, was in x["of"].get(report, {}).items()):
             return x
     return None
 
@@ -78,14 +79,22 @@ def own(user: User) -> dict[str, Any]:
     }
     return Unnamed().of(said) | {
         "version": now["version"],
-        "by": {k: x["step"].rpartition(" ")[0] for k, x in backs.items()},
+        "by": {k: x["step"] for k, x in backs.items() if " " in x["step"]},  # `Original` is of no answer
         "changed": sorted(now["looks"]),
         "removed": now["removed"],
-        "gone": [k for k, was in last.items() if k in now["removed"] and not was["removed"]],
+        "gone": [k for k, was in last.items() if k in now["removed"] and was.get("removed") is False],
     }
 
 
 # ------------------------------------------------------------------ writing
+
+
+def meanwhile(user: User) -> Stop:
+    """The answer to a window that has not heard of a change: how things stand, so that it shows them."""
+    stop = Stop(409, "changed", "Your reports were changed in another window, so nothing was done. You see them as "
+                "they are now.")  # fmt: skip
+    stop.body["mine"] = own(user)
+    return stop
 
 
 @contextmanager
@@ -96,15 +105,15 @@ def _changing(user: User, reports: Iterable[str], step: str, title: str, version
         mine(user)
         now = of(user)
         if version is not None and version != now["version"]:
-            words = "Your reports were changed in another window, so nothing was done. You see them as they are now."
-            stop = Stop(409, "changed", words)
-            stop.body["mine"] = own(user)
-            raise stop
+            raise meanwhile(user)
         reports = [*reports]
         before = {x: deepcopy(_stands(now, x)) for x in reports}
         yield now
         now["looks"] = {k: x for k, x in now["looks"].items() if x}
-        changed = {x: was for x, was in before.items() if was != _stands(now, x)}
+        changed = {}
+        for x, was in before.items():
+            if other := {part: y for part, y in was.items() if y != _stands(now, x)[part]}:
+                changed[x] = other
         if not changed:
             return
         if step:
@@ -114,15 +123,16 @@ def _changing(user: User, reports: Iterable[str], step: str, title: str, version
 
 
 def _remember(now: State, was: Mapping[str, Any], step: str, title: str) -> None:
-    """What stood there before a request, which can come in several steps: its first says it. Where something else came
-    between them, what follows is a request of its own."""
+    """What stood there before a request, which can come in several steps: its first says it, for the set-up and for the
+    place in the list apart. Undo leaves alone what the request did not touch. Where something else came between them,
+    what follows is a request of its own."""
     past = now["past"]
     for report, before in was.items():
         at = next((i for i in range(len(past) - 1, -1, -1) if past[i]["step"] == step), None)
         if at is None or any(report in x["of"] for x in past[at + 1 :]):
             past.append({"step": step, "title": title, "of": {}})
             at = len(past) - 1
-        past[at]["of"].setdefault(report, before)
+        past[at]["of"][report] = before | past[at]["of"].get(report, {})
     now["past"] = past[-PAST_MOST:]
 
 
@@ -156,8 +166,11 @@ def undo(user: User, report: str, version: int) -> None:
         at = next(i for i in range(len(now["past"]) - 1, -1, -1) if now["past"][i] == last)
         later = {x for past in now["past"][at + 1 :] for x in past["of"]} - {report}
         for x, was in last["of"].items():
-            if x not in later:
+            if x in later:
+                continue
+            if "look" in was:
                 now["looks"][x] = was["look"]
+            if "removed" in was:
                 now["removed"] = [y for y in now["removed"] if y != x] + ([x] if was["removed"] else [])
         now["past"][at]["of"] = {x: was for x, was in last["of"].items() if x in later}
         for past in now["past"][at + 1 :]:  # what Undo passed over, since it would have changed nothing

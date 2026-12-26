@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forget } from "../api/call";
 import { App } from "../App";
+import { answers } from "../made/answers";
 import { lookAnswers } from "../made/looks";
 import { pretend, type Scene } from "../made/server";
 import type { LookAnswers } from "../made/shape";
@@ -187,4 +188,62 @@ describe("a report as Nexus has it", () => {
     expect(asked.filter((a) => a.url.startsWith("/api/reports/late?"))).toHaveLength(1);
     expect(asked.filter((a) => a.url.startsWith("/api/my-reports?"))).toHaveLength(1);
   });
+});
+
+/** Monthly shortages as the server has it over six months, and over three: without the columns of the last ones. */
+type Side = { columns: { id: string; head: string; hidden?: boolean }[]; rows: { cells: unknown[] }[]; look?: unknown };
+const six = (answers.report as unknown as Record<string, Side>).shortages!;
+const goes = six.columns.map((c) => /^[dib][345]$/.test(c.id));
+const three = { ...six, columns: six.columns.filter((_, i) => !goes[i]), rows: six.rows.map((r) => ({ ...r, cells: r.cells.filter((_, i) => !goes[i]) })) };
+const LOOK = { name: "Monthly shortages", over: { figures: [], charts: [] }, rules: [], bars: {}, only: "", sorted: "", group: "" };
+
+describe("what a person set by hand", () => {
+  for (const [what, look, by, same] of [
+    ["what they hid, on a report nobody changed", undefined, { hidden: { d5: true, i5: true } }, (all: unknown[]) => all.length],
+    ["their order of the columns, on a report that Ask AI changed", LOOK, { order: ["code", "uom", "name"] }, (all: unknown[]) => all.slice(0, 4).join()],
+  ] as const) {
+    it(`keeps ${what}, after a look at another period`, async () => {
+      instead = (url) => (url.startsWith("/api/reports/shortages?") ? [200, { ...(url.includes("months=3") ? three : six), look }] : undefined);
+      localStorage.setItem("hadi.table.report-shortages", JSON.stringify(by));
+      const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: ["/reports/shortages"] });
+      render(<RouterProvider router={router} />);
+      await screen.findByRole("table", { name: "Monthly shortages" }, long);
+      const before = heads();
+      await act(() => router.navigate("/reports/shortages?months=3"));
+      await waitFor(() => expect(heads().length).toBeLessThan(before.length), long);
+      await act(() => router.navigate("/reports/shortages"));
+      await waitFor(() => expect(heads().length).toBeGreaterThanOrEqual(before.length), long);
+      await act(() => new Promise((done) => setTimeout(done, 100)));
+      expect(same(heads())).toBe(same(before));
+      expect(JSON.parse(localStorage.getItem("hadi.table.report-shortages")!)).toMatchObject(by);
+    }, 40_000);
+  }
+});
+
+describe("how many rows a report has", () => {
+  it("is counted in the months of the page, and is not said before it is known", async () => {
+    let known = false;
+    const own = { ...real.first.own, version: 3, changed: ["late"], names: { late: "Mine" } };
+    instead = (url) => (!url.startsWith("/api/my-reports?") ? undefined : known ? [200, { ...own, rows: { late: 41 } }] : [409, { code: "steps_pending", message: "Wait." }]);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    opens("/reports/late?months=12");
+    await waitFor(() => expect(asked.some((a) => a.url.startsWith("/api/my-reports?") && a.url.includes("months=12"))).toBe(true), long);
+    known = true; // the steps are worked out by now
+    await act(() => vi.advanceTimersByTimeAsync(4100));
+    expect(await screen.findByRole("tab", { name: /All rows.*41/ }, long)).toBeTruthy();
+    vi.useRealTimers();
+  }, 40_000);
+});
+
+describe("a window that has not heard of a change", () => {
+  it("shows the report as it is by now, when a search finds that out", async () => {
+    await asks("/reports/late");
+    await ends("done");
+    await userEvent.click(screen.getByRole("link", { name: "Overdue incoming" }));
+    await table();
+    const now = { ...real.first.own, version: 99, changed: ["late"], names: { late: "Set up elsewhere" } };
+    instead = (url) => (url.endsWith("/over") ? [409, { code: "changed", message: "Your reports were changed in another window.", mine: now }] : undefined);
+    await userEvent.type(screen.getByRole("searchbox"), "Norrvik");
+    await waitFor(() => expect(asked.some((a) => a.url.startsWith("/api/reports/late?") && a.url.includes("look=99"))).toBe(true), long);
+  }, 40_000);
 });

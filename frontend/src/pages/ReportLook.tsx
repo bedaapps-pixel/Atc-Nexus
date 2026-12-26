@@ -11,7 +11,7 @@ import { over, type Look, type MyReports, type OverChart, type OverFigure, type 
 import { chartOf, cutOf, kindsOf, said } from "../cards";
 import { Charted, hasLegend, Legend } from "../Charted";
 import { useAct, useLoad } from "../hooks";
-import { asNexusHasIt, backOnList, undoIt } from "../my-reports";
+import { asNexusHasIt, backOnList, hears, undoIt } from "../my-reports";
 import type { Months } from "../range";
 import { CARD, MINE } from "../words/dashboard";
 import { MY } from "../words/reports";
@@ -78,7 +78,7 @@ export interface TopsProps {
 }
 /** Over the table, of the very rows that are in it. What was there stays, dimmed, until those of other choices are here. */
 export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
-  const answer = useLoad(rows ? `${of.id} ${of.revision} ${months} ${end ?? ""} ${asks}` : null, (signal) => over(of, months, end, rows!, signal), onStop);
+  const answer = useLoad(rows ? `${of.id} ${of.revision} ${months} ${end ?? ""} ${asks}` : null, (signal) => hears(over(of, months, end, rows!, signal)), onStop);
   const { busy, old } = rows ? { busy: answer.busy, old: answer.old || !answer.data } : { busy: false, old: false };
   const failed = !!rows && old && !busy && answer.error;
   const { figures, charts } = (rows && answer.data) || look.over;
@@ -129,7 +129,7 @@ function FigureOf({ of }: { of: OverFigure }) {
   return (
     <span title={of.about || undefined} data-long={long || undefined}>
       {of.values.map(({ value, unit }) => <span key={unit}><strong>{said(value, of.kind, format)}</strong>{unit && <> <small>{unit}</small></>}</span>)}
-      {of.more > 0 && <small>{MY.more(format.number(of.more))}</small>}
+      {of.more > 0 && <small>{MY.more(format.number(of.more), of.more === 1)}</small>}
       {!!of.without && <small>{CARD.without(format.number(of.without))}</small>}
     </span>
   );

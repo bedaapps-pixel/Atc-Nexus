@@ -414,7 +414,7 @@ def _drawn(
     high = max((sum(v or 0 for v in some) for some in zip(*values, strict=True)), default=0)
     for x, place, colour in zip(series, places, colours([s["look"] for s in series]), strict=True):
         one = {
-            "name": x["name"],
+            "name": _no_formula(x["name"]),
             "categories": f"={where}!{xl_range_abs(first, label, last, label)}",
             "values": f"={where}!{xl_range_abs(first, place, last, place)}",
         } | _marks(kind, colour, several, len(labels), len(series))
@@ -429,6 +429,12 @@ def _drawn(
         chart.add_series(one)
     _around(chart, asked, len(series), lying=lying)
     return chart
+
+
+def _no_formula(name: str) -> str:
+    """The library takes “Bolt!M10” for a cell of another sheet, or of another file. A sign without width behind the
+    “!” leaves it a name."""
+    return name.replace("!", "!\u200b")
 
 
 def _named(sheet: Worksheet) -> str:
@@ -468,7 +474,7 @@ def _marks(kind: str, colour: str, several: Sequence[str] | None, many: int, ser
 def _around(chart: Any, asked: dict[str, Any], series: int, *, lying: bool) -> None:
     small = {"name": FONT, "size": 9, "color": MUTED}
     title = asked["title"] + (f" ({asked['unit']})" if asked["unit"] else "")
-    chart.set_title({"name": title, "overlay": False, "layout": {"x": 0.01, "y": 0.02},
+    chart.set_title({"name": _no_formula(title), "overlay": False, "layout": {"x": 0.01, "y": 0.02},
                      "name_font": {"name": FONT, "size": 12, "bold": True, "color": INK}})  # fmt: skip
     chart.set_chartarea({"border": {"none": True}, "fill": {"color": "#FFFFFF"}})
     chart.set_plotarea({"fill": {"none": True}})

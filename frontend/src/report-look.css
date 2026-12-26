@@ -207,7 +207,7 @@
 }
 
 /* Where the table would have no height left, the page itself is moved, and the table has most of a screen under what stands over it. */
-@media screen and ((max-width: 640px) or (max-height: 620px)) {
+@media screen and ((max-width: 900px) or (max-height: 700px)) {
   .hd-fillpage:has(.nx-tops) {
     position: relative;
     overflow: hidden auto;

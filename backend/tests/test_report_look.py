@@ -3,13 +3,15 @@ way, on the page and in its Excel file; and the way back, which leaves nothing b
 
 import io
 import random
+import re
+import zipfile
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 import openpyxl
 import pytest
 
-from planning.models import User
+from planning.models import Excluded, Site, User
 from planning.reports import REPORTS
 from team import my_reports
 from team.models import MyReports
@@ -301,7 +303,8 @@ def test_t152_c5_taken_off_and_back_and_the_list_counts_only_the_rows_it_shows(c
     assert own["removed"] == ["buy"] == own["gone"] and own["undo"]["buy"] == "Take it off"
     assert get(c, "reports/buy")["rows"]  # an address that was kept still opens it
     looks("buy", "two", only=[["code", "is", ["A"]]])
-    own = get(c, "my-reports")
+    revision = Site.objects.get().revision
+    own = get(c, "my-reports", revision=revision, months=6)
     assert own["rows"] == {"buy": 1} and own["gone"] == []
     got = post(c, "/api/my-reports/back", report="buy").json()
     assert got["removed"] == [] and got["changed"] == ["buy"]
@@ -337,5 +340,161 @@ def test_t152_the_day_of_the_files_is_that_of_the_plan_in_use(c):
     for cutoff in (CUTOFF, date(2027, 1, 15)):
         use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")], [receipt(9, NOV, "A")], cutoff=cutoff)
         r, rows = page(c, "late")
-        assert r["look"]["rules"][0]["says"] == "Red row: Was due below the day of the files"
+        assert r["look"]["rules"][0]["says"] == "Red row: Was due before the day of the files"
         assert rows and all(x["_"]["tones"] == {"": "red"} for x in rows)
+
+
+# ------------------------------------------------------------ what the reviews found
+
+
+def shown(r) -> list[str]:
+    return [x["head"] for x in r["columns"] if not x["hidden"]]
+
+
+def test_t152_the_column_of_a_month_is_kept_by_its_month_and_not_by_its_place(c):
+    def is_right(r, first: bool) -> None:
+        there = shown(r)
+        assert [x for x in there if x.startswith("Jan 2027") and "Demand" in x] == []
+        assert ("Feb 2027 Demand" in there) and ("Mar 2027 Demand" in there)
+        assert "Feb 2027 Balance" in there[: 2 if first else 3]
+
+    use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")])
+    looks("shortages", hidden={"d@2027-01": True}, order=["b@2027-02", "code", "name"])
+    r = page(c, "shortages")[0]
+    is_right(r, first=False)
+    is_right(page(c, "shortages", **{"from": "2027-01"})[0], first=False)
+    use([order("MO/1", date(2027, 2, 20), line(5, "A"))], [stock(0, code="A")], cutoff=date(2027, 1, 4))
+    is_right(page(c, "shortages")[0], first=False)
+    later = page(c, "shortages", **{"from": "2027-03"})[0]  # neither is there, and no other month stands in for them
+    assert "Mar 2027 Demand" in shown(later) and "Mar 2027 Balance" not in shown(later)[:3]
+
+
+def test_t152_r042_an_excluded_code_that_is_a_number_leaves_a_limit_alone(c):
+    use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")], [receipt(9, CUTOFF - timedelta(days=20), "A")])
+    looks(
+        "late", name="Without 12", rules=[{"id": "r1", "tone": "red", "cells": [], "where": [["days", "above", ["12"]]]}],
+        only=[["days", "above", ["12"]]], figures=[item("f1", "Late 12", where=[["code", "is", ["12"]]])],
+    )  # fmt: skip
+    before = page(c, "late")[0]
+    Excluded.objects.create(code="12", uom="KG", version=1, by=User.objects.get(username="planner"))
+    r, rows = page(c, "late")
+    assert len(rows) == len(before["rows"]) == 1 and rows[0]["_"]["tones"] == {"": "red"}
+    assert r["look"]["rules"][0]["says"] == "Red row: Days late above 12"
+    assert r["name"] == "Without an excluded material"
+    assert r["look"]["over"]["figures"][0]["title"] == "Late an excluded material"
+
+
+def test_t152_a_set_up_that_cannot_be_read_never_takes_the_report_down(c):
+    use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")], [receipt(9, NOV, "A")])
+    for r in REPORTS:
+        first = r.columns[0].id
+        bad = [[first, "above", ["x", "y"]]]
+        looks(r.id, only=bad, rules=[{"id": "r1", "tone": "red", "cells": [], "where": bad}],
+              figures=[item("f1", "Rows", where=bad)])  # fmt: skip
+        got = get(c, f"reports/{r.id}")
+        assert got["look"]["rules"] == [] and got["look"]["only"] == ""
+
+
+def test_t152_c1_the_largest_few_are_the_largest_also_of_states_and_of_a_split(c):
+    of_state = {"Late Material": 1, "Uncovered Shortage": 4, "Covered by Incoming": 2, "Ready Now": 3}
+    orders, stocks, late = (
+        [],
+        [stock(99, code="OK"), stock(0, code="NO"), stock(0, code="IN"), stock(0, code="LATE")],
+        [],
+    )
+    code = {"Late Material": "LATE", "Uncovered Shortage": "NO", "Covered by Incoming": "IN", "Ready Now": "OK"}
+    for state, many in of_state.items():
+        orders += [order(f"{state[:2]}/{i}", day(20), line(1, code[state])) for i in range(many)]
+    late = [receipt(50, day(9), "IN"), receipt(50, day(25), "LATE")]
+    use(orders, stocks, late)
+    looks("readiness", charts=[
+        chart("c1", "state", most=3), chart("c2", "state"), chart("c3", "ref", split="state", most=2),
+        chart("c4", "state", split="group", most=2),
+    ])  # fmt: skip
+    r, rows = page(c, "readiness")
+    there = Counter(x["state"] for x in rows)
+    assert len(there) == 4, there
+    drawn = {x["id"]: x["chart"] for x in r["look"]["over"]["charts"]}
+    said = {k: dict(zip(x["labels"], x["series"][0]["values"], strict=True)) for k, x in drawn.items()}
+    assert said["c1"] == dict(there.most_common(3)) and drawn["c1"]["cut"] == 4
+    assert [x for x in drawn["c2"]["labels"] if x in said["c1"]] == drawn["c1"]["labels"]  # in the order of the states
+    assert said["c4"] == dict(there.most_common(2)) and drawn["c4"]["cut"] == 4 and "parts" not in drawn["c4"]
+    assert len(drawn["c3"]["labels"]) == 2
+
+
+def test_t152_c1_rows_are_counted_by_their_unit_and_a_split_into_too_many_says_so(c):
+    needs = [line(3, f"{i}", uom) for i, uom in enumerate(("KG", "KG", "M", "PC", "L", "SET", "BOX", "ROLL"))]
+    use([order("MO/1", day(20), *needs)], [stock(0, code=f"{i}", uom=x.uom) for i, x in enumerate(needs)])
+    looks("shortages", charts=[
+        chart("c1", "uom"), chart("c2", "code", split="uom"), chart("c3", "code", "sum", "shortage"),
+    ])  # fmt: skip
+    one, two, three = page(c, "shortages")[0]["look"]["over"]["charts"]
+    assert dict(zip(one["chart"]["labels"], one["chart"]["series"][0]["values"], strict=True))["KG"] == 2
+    assert "too many" in two["refused"] and "several units" in three["refused"]
+
+
+def test_t152_c1_a_month_is_every_day_of_it(c):
+    days = [date(2026, 10, 31), date(2026, 11, 1), date(2026, 11, 15), date(2026, 11, 30)]
+    use([order("MO/1", day(20), line(500, "A"))], [stock(0, code="A")],
+        [receipt(9, x, "A", ref=f"IN/{i}") for i, x in enumerate(days)])  # fmt: skip
+    for op, many, says in (("is", 3, "is"), ("above", 0, "after"), ("at_most", 4, "up to"), ("below", 1, "before"),
+                           ("is_not", 1, "is not")):  # fmt: skip
+        looks("late", only=[["due_month", op, ["2026-11"]]])
+        r, rows = page(c, "late")
+        assert (len(rows), r["look"]["only"]) == (many, f"Was due {says} Nov 2026"), op
+
+
+def test_t152_the_word_files_is_the_day_of_the_files_only_among_days(c):
+    use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")], [receipt(9, NOV, "A")])
+    looks("late", only=[["name", "contains", ["files"]]])
+    r, rows = page(c, "late")
+    assert not rows and r["look"]["only"].endswith("contains files")
+
+
+def test_t152_c3_a_window_that_has_not_heard_of_a_change_is_told(c):
+    use([order("MO/1", day(20), line(5, "A"), line(5, "B"))], [stock(0, code="A"), stock(0, code="B")],
+        [receipt(2, NOV, "A"), receipt(2, NOV, "B")])  # fmt: skip
+    old, rows = page(c, "late")
+    looks("late", only=[["code", "is", ["A"]]], figures=[item("f1", "Rows")])
+    asked = {"months": 6, "revision": old["revision"], "rows": [x["_"]["key"] for x in rows]}
+    for path, more in (("over", {}), (".xlsx", {"columns": ["code"]})):
+        got = post(c, f"/api/reports/late{'/' * (path == 'over')}{path}", **asked, **more)
+        assert (got.status_code, got.json()["code"]) == (409, "changed")
+        assert got.json()["mine"]["changed"] == ["late"]
+    assert post(c, "/api/reports/late/over", **asked | {"rows": ["nobody"]}).status_code == 400
+
+
+def test_t152_c5_undo_takes_back_only_what_the_request_did(c):
+    user = User.objects.get(username="planner")
+    use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")])
+    my_reports.remove(user, "buy", "one", "Take it off")
+    looks("buy", "two", name="Mine")
+    my_reports.bring_back(user, "buy")
+    my_reports.undo(user, "buy", my_reports.of(user)["version"])
+    now = my_reports.of(user)
+    assert now["looks"] == {} and now["removed"] == []  # not off the list again
+    assert my_reports.own(user)["undo"] == {}
+
+
+def test_t152_the_set_up_is_there_also_while_the_steps_are_worked_out(c):
+    use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")])
+    looks("buy", name="Mine", only=[["code", "known", []]])
+    site = Site.objects.get()
+    type(site.active).objects.update(rules=0)
+    assert c.get(f"/api/my-reports?revision={site.revision}&months=6").json()["code"] == "steps_pending"
+    own = get(c, "my-reports")
+    assert own["names"] == {"buy": "Mine"} and "rows" not in own
+
+
+def test_t152_a_name_in_a_chart_of_the_file_is_never_taken_for_a_cell(c):
+    late = [receipt(2, NOV, "A", ref="IN/1"), receipt(3, NOV, "A", ref="IN/2")]
+    late[0].supplier, late[1].supplier = "Bolt!M10", "='\\\\host\\s\\[a.xlsx]S'!A1"
+    use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")], late)
+    looks("late", charts=[chart("c1", "code", split="supplier") | {"title": "Bolt!M12"}])
+    r, rows = page(c, "late")
+    got = post(c, "/api/reports/late.xlsx", months=6, revision=r["revision"], rows=[x["_"]["key"] for x in rows],
+               columns=["code"])  # fmt: skip
+    book = zipfile.ZipFile(io.BytesIO(got.content))
+    drawn = "".join(book.read(x).decode() for x in book.namelist() if "charts/chart" in x)
+    assert drawn and "Bolt!\u200bM10" in drawn and "Bolt!\u200bM12" in drawn
+    assert all("Figures and Charts" in x for x in re.findall(r"<c:f>(.*?)</c:f>", drawn))

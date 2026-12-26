@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from ahead.first import first_step, of_thing
+from planning.web import readable
 
 from . import boards, handbook, report_changes, reports, steps, tools
 from .makes import open_page, propose_alert, propose_count_again, propose_exclude, propose_task, write_message
@@ -113,8 +114,24 @@ def carried_out(desk: Desk, name: str, given: Any) -> tuple[str, bool]:
     if name not in DO or not isinstance(given, Mapping):
         return "There is no such tool.", True
     try:
+        if not _readable(given):
+            return "It holds a sign that cannot be written down. Leave it out.", True
         return DO[name](desk, given), False
     except Refused as e:
         return str(e), True
-    except (KeyError, TypeError, AttributeError) as e:  # the schema is held by the provider; this is for when it fails
+    except (
+        KeyError,
+        TypeError,
+        AttributeError,
+        ValueError,
+        ArithmeticError,
+    ) as e:  # the schema is held by the provider; this is for when it fails
         return f"This could not be read ({type(e).__name__}). Give every field as the schema has it.", True
+
+
+def _readable(given: Any) -> bool:
+    if isinstance(given, str):
+        return readable(given)
+    if isinstance(given, Mapping):
+        return all(map(_readable, given.values()))
+    return all(map(_readable, given)) if isinstance(given, list) else True
