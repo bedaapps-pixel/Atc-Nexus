@@ -27,7 +27,9 @@ test("what stands over the opening goes by itself and is never in the way", asyn
   await expect(page).toHaveURL(/\/materials/);
   await expect(curtain).toBeVisible();
   await page.evaluate(() => { document.adoptedStyleSheets = []; });
-  await expect(curtain).toBeHidden({ timeout: 3000 });
+  // How long it stands is asked of itself: a slow machine draws the page under it for seconds, and its clock waits with it.
+  expect(await curtain.evaluate((e) => e.getAnimations().map((a) => Number(a.effect!.getComputedTiming().endTime)))).toEqual([1150]);
+  await expect(curtain).toBeHidden();
 });
 
 test.describe("where the computer asks for less movement", () => {
