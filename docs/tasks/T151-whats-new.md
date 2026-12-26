@@ -13,7 +13,7 @@ The owner asked for it on 26 December 2026, for every application.
 ## How
 `frontend/src/words/news.ts` holds the entries, `unread.ts` says which of them a person is told, `News.tsx` when the window opens. The window is `WhatsNew` of `hadi-ui`. What was seen is kept at the account under `news` (`own.ts`): no new table and no new answer of the server. `scripts/says-news.py` is the check, in the job `release`.
 
-- Whoever is new has the tour, and is told from the next release on, also when they came by a link past the tour. Whoever was here before this release is told of this one; the older ones stand in the menu.
+- Whoever is new has the tour, and is told from the next release on, also when they came by a link past the tour. Whoever was here before this release is known by the tour, and is told of this one; the older ones stand in the menu.
 - It waits for the next page while something is being written, a window is open or steps are carried out. It never comes over the large screen.
 - No step of Ask AI begins under it, as under any other window (`run/writing.ts`).
 - A window that is left open keeps no page from being loaded again (`newest.ts`): it comes again then.

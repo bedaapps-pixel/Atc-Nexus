@@ -64,6 +64,7 @@ def test_a_new_entry_passes(repo):
         ("2030-01-03T10:00", "2030-01-01T10:00"),  # a merge that kept one side
         ("2030-01-03T10:00", "2030-01-02T11:00", "2030-01-01T10:00"),
         ("2030-01-02T10:00",),
+        ("2030-01-01T10:00",),  # a merge that kept neither, with the page of the other side
         ("2030-01-02T11:00", "2030-01-01T10:00"),  # only its moment is another one
     ],
 )
@@ -78,10 +79,20 @@ def test_no_entry_of_another_release_is_lost(repo, now):
 @pytest.mark.parametrize(
     "now", [("2030-01-01T10:00", "2030-01-02T10:00"), ("2029-12-31T10:00", "2030-01-01T10:00")]
 )  # the lower one is new, and the upper one is new and older
-def test_a_new_entry_stands_on_top_and_is_the_latest(repo, now):
+def test_a_new_entry_is_the_latest(repo, now):
     repo.commit({PAGE: "2", NEWS: entries(*now)})
     code, said = repo.says()
-    assert code == 1 and "on top" in said
+    assert code == 1 and "above" in said
+
+
+@pytest.mark.parametrize("on_top", [(), ("2030-01-03T10:00",)])
+def test_a_new_entry_stands_above_every_old_one(repo, on_top):
+    """It was written before the newest one of main went out: whoever has seen that one would never be told."""
+    repo.commit({PAGE: "2", NEWS: entries("2030-01-02T10:00", "2030-01-01T10:00")})
+    repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+    repo.commit({PAGE: "3", NEWS: entries(*on_top, "2030-01-02T10:00", "2030-01-01T12:00", "2030-01-01T10:00")})
+    code, said = repo.says()
+    assert code == 1 and "2030-01-01T12:00" in said
 
 
 def test_other_words_in_an_old_entry_are_no_new_one(repo):

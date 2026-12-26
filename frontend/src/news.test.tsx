@@ -116,6 +116,14 @@ describe("the window", () => {
     await waitFor(() => expect(kept).toEqual([{ news: NEWEST, tour: 1 }]), { timeout: 3000 });
   });
 
+  it("whoever is told and never had the tour has seen it only when they close it", async () => {
+    serve([], { news: RELEASES[1]!.at });
+    open("/orders");
+    await news();
+    await new Promise((r) => setTimeout(r, 1200)); // longer than what is set waits before it is sent
+    expect(kept).toEqual([]);
+  });
+
   it("a newcomer who comes by a link to another page is told from the next release on", async () => {
     serve(["first"]);
     open("/orders");
@@ -134,6 +142,7 @@ describe("the window", () => {
     const router = open("/orders");
     await there(PAGE.orders);
     await quiet();
+    expect(kept).toEqual([]); // nothing counts as seen before it was
     over.unmount();
     await router.navigate("/materials");
     await news();

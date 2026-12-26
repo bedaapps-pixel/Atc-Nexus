@@ -52,7 +52,7 @@
 }
 /* The window begins there, so that it is read from its first line. */
 .nx-news:focus {
-  outline: 0;
+  outline: 0; /* hadi-ok: words that only begin the reading, and no key comes to them */
 }
 .hd-lines > li:has(.nx-news) .hd-link {
   margin-inline-start: var(--hd-space-2);
