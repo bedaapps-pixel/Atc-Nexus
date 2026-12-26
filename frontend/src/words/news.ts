@@ -48,7 +48,7 @@ export const BEGAN = "2026-12-26T17:23";
 /** The newest first. */
 export const RELEASES: Release[] = [
   {
-    at: "2026-12-27T03:00",
+    at: "2026-12-27T01:50",
     notes: [
       { title: `${AI.name} builds you a report of your own`, text: "Press “New report” over the list and say what a row is and what stands over it. It is built before your eyes, and Nexus works out every figure.", page: "reports", right: "assistant" },
       { title: "A new one in the place of an old one", text: "Say in one sentence which report goes and what comes instead. The new one is there before the old one leaves your list, and Undo takes both back.", page: "reports", right: "assistant" },
