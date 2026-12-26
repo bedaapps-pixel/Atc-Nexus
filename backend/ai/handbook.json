@@ -588,6 +588,19 @@
     {
      "name": "Last taken",
      "means": "When you took its Excel file last."
+    },
+    {
+     "name": "Changed by you",
+     "means": "Beside a report that you had Ask AI change. Only you see it like this. The figures are those of Nexus."
+    },
+    {
+     "name": "Take a report off the list",
+     "means": "Say to Ask AI which one you do not need. Only you do not see it any more: its rows stay on their page, and your colleagues still have it.",
+     "right": "assistant"
+    },
+    {
+     "name": "Removed",
+     "means": "Over the list, once a report is off it: which ones, and “Bring back” beside each. Nothing of them is deleted. Each comes back as you had it, with your views."
     }
    ]
   },
@@ -610,6 +623,23 @@
     {
      "name": "Views",
      "means": "Ready-made choices of this report, and those that you kept."
+    },
+    {
+     "name": "Change how it looks",
+     "means": "Say it to Ask AI, and it does it step by step before your eyes: columns and what they are called, the order, headings, which rows, figures and charts over the table, red, amber or green rows, bars in a column. You say the limits, such as “red above 30 days”. Every figure is worked out by Nexus from the rows of the report.",
+     "right": "assistant"
+    },
+    {
+     "name": "Changed by you with Ask AI",
+     "means": "Over a report that was changed. Only you see it like this. The figures are those of Nexus. The Excel file looks the same."
+    },
+    {
+     "name": "Undo",
+     "means": "Takes back all that the last request changed, also in another report. The last five requests can be taken back, one after the other."
+    },
+    {
+     "name": "Original",
+     "means": "The report as Nexus has it. Undo brings your changes back."
     }
    ]
   },
@@ -1042,6 +1072,10 @@
     {
      "name": "Show the tour",
      "means": "In the menu of your account: goes through five things on the pages, as at the first sign-in."
+    },
+    {
+     "name": "What’s new",
+     "means": "In the menu of your account: what each release of Nexus brought, the newest first, as far as your account may use it. After a release it opens once by itself."
     },
     {
      "name": "Guide",
@@ -2765,6 +2799,32 @@
    ]
   },
   {
+   "id": "reshape",
+   "title": "Change a report of Nexus to suit you",
+   "right": "assistant",
+   "steps": [
+    {
+     "says": "Open a report under “Reports”, press “Ask AI” and say what you want: hide a column, the oldest first, red above 30 days, the number of late deliveries and a chart by supplier over the table."
+    },
+    {
+     "says": "Each change comes before your eyes. “Stop” or Esc stops it, and what is there by then stays."
+    },
+    {
+     "says": "Only you see the report like this, and every figure is still the one of Nexus. The search and the filters work as before, and the figures and charts go along with them."
+    },
+    {
+     "says": "“Export” writes it with the same columns, colours, bars and charts.",
+     "right": "export"
+    },
+    {
+     "says": "“Undo” over the report takes the last request back. “Original” shows the report as Nexus has it."
+    },
+    {
+     "says": "Do you not need a report at all? Say so, and it is off your list. “Removed” over the list has it, with “Bring back”."
+    }
+   ]
+  },
+  {
    "id": "task",
    "title": "Give a task",
    "right": "tasks",
@@ -2871,6 +2931,9 @@
     },
     {
      "says": "“Show the tour” in the same menu goes through five things on the pages, as at your first sign-in. Leave it at any moment with “Skip the tour” or with Escape."
+    },
+    {
+     "says": "“What’s new” there tells what each release brought, the newest first. After a release it opens once by itself."
     },
     {
      "says": "The open book on a page, “The story of this page”, tells what is happening on it now, what that means and what there is to decide. At its end the page after it tells its own."

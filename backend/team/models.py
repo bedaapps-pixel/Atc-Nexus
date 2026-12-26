@@ -228,6 +228,18 @@ class DashboardShown(models.Model):
         constraints = [models.UniqueConstraint(fields=["dashboard", "to"], name="one_showing")]  # noqa: RUF012
 
 
+class MyReports(OfPerson):
+    """How one person changed the reports with Ask AI (T152, `my_reports.py`): for them alone, and never a figure in
+    it. A report that they took off their list stands in `removed`, and can come back at any time."""
+
+    looks = models.JSONField(default=dict)  # by the id of a report
+    removed = models.JSONField(default=list)
+    version = models.PositiveIntegerField(default=1)
+    at = models.DateTimeField(default=timezone.now)
+    # What stood there before each of the last requests, the newest last, by the reports that it touched: for Undo.
+    past = models.JSONField(default=list)
+
+
 class Fault(models.Model):
     """A fault of Nexus itself, counted (R065). Its number is what the person is told."""
 

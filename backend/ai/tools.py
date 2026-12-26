@@ -504,7 +504,7 @@ def drawn(found: Found, given: Mapping[str, Any], most: int = POINTS_MOST) -> di
         "labelKind": label.kind,
         "looks": looks if len(series) == 1 and all(looks) else None,
         "series": series,
-        "about": ". ".join(x for x in (in_words(query), not_drawn(without)) if x),
+        "about": ". ".join(x for x in (in_words(query, found.table), not_drawn(without)) if x),
     } | ({"without": without} if without else {})
 
 

@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forget } from "./api/call";
 import { App } from "./App";
 import { pretend, type Scene } from "./made/server";
+import { newest } from "./unread";
 import { besideOf } from "./tour-place";
+import { RELEASES } from "./words/news";
 import { SAYS, TOUR } from "./words/tour";
 
 const kept: Record<string, unknown>[] = [];
@@ -57,7 +59,7 @@ describe("the tour", () => {
       await press(n === STEPS.length - 1 ? TOUR.done : TOUR.next);
     }
     await gone();
-    await waitFor(() => expect(kept).toEqual([{ tour: 1 }]), { timeout: 3000 });
+    await waitFor(() => expect(kept).toEqual([{ news: newest(RELEASES), tour: 1 }]), { timeout: 3000 });
   });
 
   it("goes back a step, and by the keys", async () => {
@@ -77,7 +79,7 @@ describe("the tour", () => {
     await (how === "Escape" ? userEvent.keyboard("{Escape}") : press(TOUR.skip));
     await gone();
     await waitFor(() => expect(at()).toBe("/overview?months=3"));
-    await waitFor(() => expect(kept).toEqual([{ tour: 1 }]), { timeout: 3000 });
+    await waitFor(() => expect(kept).toEqual([{ news: newest(RELEASES), tour: 1 }]), { timeout: 3000 });
   });
 
   it("ends with the Back of the browser, which leads to where the person was", async () => {

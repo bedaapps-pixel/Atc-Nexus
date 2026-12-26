@@ -386,20 +386,35 @@ def _high(of: Section) -> int:
 
 
 def _chart(book: xlsxwriter.Workbook, of: Section, sheet: Worksheet, hidden: _Hidden) -> Any:
-    asked, series, kind = of.chart, of.chart["series"], of.chart["kind"]
+    asked = of.chart
+    labels = [label_of(x, asked["labelKind"]) for x in asked["labels"]]
+    where, label, places, first, last = _cells(of, sheet, hidden, labels, [x["values"] for x in asked["series"]])
+    chart = _drawn(book, asked, where, label, places, first, last)
+    if where != _named(sheet):
+        chart.show_hidden_data()
+        chart.show_blanks_as("gap")
+    return chart
+
+
+def draw_beside(book: xlsxwriter.Workbook, sheet: Worksheet, asked: dict[str, Any], first: int, last: int) -> Any:
+    """A chart of what stands on its own sheet: its labels in the first column of these rows, its series behind them."""
+    return _drawn(book, asked, _named(sheet), 0, [*range(1, len(asked["series"]) + 1)], first, last)
+
+
+def _drawn(
+    book: xlsxwriter.Workbook, asked: dict[str, Any], where: str, label: int, places: Sequence[int], first: int,
+    last: int,
+) -> Any:  # fmt: skip
+    series, kind = asked["series"], asked["kind"]
     labels, values = [label_of(x, asked["labelKind"]) for x in asked["labels"]], [x["values"] for x in series]
     lying, stacked = lies(asked, labels, values), kind in ("stacked", "lying_stacked")
     chart = book.add_chart(_TYPES.get(kind) or {"type": "bar" if lying else "column"} | (
         {"subtype": "stacked"} if stacked else {}))  # fmt: skip
-    where, label, places, first, last = _cells(of, sheet, hidden, labels, values)
-    if where != _named(sheet):
-        chart.show_hidden_data()
-        chart.show_blanks_as("gap")
     several = asked.get("looks")
     high = max((sum(v or 0 for v in some) for some in zip(*values, strict=True)), default=0)
     for x, place, colour in zip(series, places, colours([s["look"] for s in series]), strict=True):
         one = {
-            "name": x["name"],
+            "name": _no_formula(x["name"]),
             "categories": f"={where}!{xl_range_abs(first, label, last, label)}",
             "values": f"={where}!{xl_range_abs(first, place, last, place)}",
         } | _marks(kind, colour, several, len(labels), len(series))
@@ -414,6 +429,12 @@ def _chart(book: xlsxwriter.Workbook, of: Section, sheet: Worksheet, hidden: _Hi
         chart.add_series(one)
     _around(chart, asked, len(series), lying=lying)
     return chart
+
+
+def _no_formula(name: str) -> str:
+    """The library takes “Bolt!M10” for a cell of another sheet, or of another file. A sign without width behind the
+    “!” leaves it a name."""
+    return name.replace("!", "!\u200b")
 
 
 def _named(sheet: Worksheet) -> str:
@@ -453,7 +474,7 @@ def _marks(kind: str, colour: str, several: Sequence[str] | None, many: int, ser
 def _around(chart: Any, asked: dict[str, Any], series: int, *, lying: bool) -> None:
     small = {"name": FONT, "size": 9, "color": MUTED}
     title = asked["title"] + (f" ({asked['unit']})" if asked["unit"] else "")
-    chart.set_title({"name": title, "overlay": False, "layout": {"x": 0.01, "y": 0.02},
+    chart.set_title({"name": _no_formula(title), "overlay": False, "layout": {"x": 0.01, "y": 0.02},
                      "name_font": {"name": FONT, "size": 12, "bold": True, "color": INK}})  # fmt: skip
     chart.set_chartarea({"border": {"none": True}, "fill": {"color": "#FFFFFF"}})
     chart.set_plotarea({"fill": {"none": True}})

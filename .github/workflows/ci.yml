@@ -176,6 +176,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
+      - run: python3 scripts/says-news.py # before the long ones: a release says to people what is new
       - run: ./scripts/together.sh ./scripts/try-release.sh 'pip install -r backend/requirements-dev.txt; ./scripts/try-back.sh'
 
   # Releases with real containers behind a Traefik, about eleven minutes. Only when the change can touch the server or a

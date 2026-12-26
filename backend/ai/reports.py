@@ -40,7 +40,7 @@ _DIGITS = re.compile(r"\d+")
 # ------------------------------------------------------------------ the words of a set-up
 
 
-def _name(desk: Desk, said: str, what: str, most: int = NAME_MOST) -> str:
+def name_of(desk: Desk, said: str, what: str, most: int = NAME_MOST) -> str:
     """A name is the person's: what they typed is taken letter for letter, in any language and with its numbers.
     Every other one is Nexus' own, so it is in English and holds no figure."""
     bare = typed(SYMBOL.sub(r"\1", said))
@@ -90,7 +90,7 @@ def _sentence(desk: Desk, said: str, what: str, most: int, figures: int) -> str:
 def recipe_of(desk: Desk, given: Mapping[str, Any]) -> dict[str, Any]:
     if not may(desk.user, "export"):
         raise Refused(NO_FILES)
-    title = _name(desk, given["title"], "The title")
+    title = name_of(desk, given["title"], "The title")
     if not title:
         raise Refused("A report has a title.")
     files = [x for x in papers.FILES if x in given["files"]]
@@ -137,7 +137,7 @@ def _named_by_person(recipe: Mapping[str, Any]) -> list[str]:
 
 
 def _figure(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
-    label = _name(desk, x["label"], "The words under a figure", 80)
+    label = name_of(desk, x["label"], "The words under a figure", 80)
     if x["show"] and not label:
         raise Refused("A figure that is shown has words that say what it is.")
     of = {"query": set_of(desk, x["set"]).kept(), "column": x["column"], "label": label, "show": x["show"]}
@@ -147,7 +147,7 @@ def _figure(desk: Desk, x: Mapping[str, Any]) -> dict[str, Any]:
 
 def _part(desk: Desk, x: Mapping[str, Any], figures: int) -> dict[str, Any]:
     query, chart = set_of(desk, x["set"]), None
-    title = _name(desk, x["title"], "The title of a part")
+    title = name_of(desk, x["title"], "The title of a part")
     if not title:
         raise Refused("Every part has a title.")
     if x["chart"] != "none":
@@ -163,11 +163,11 @@ def _part(desk: Desk, x: Mapping[str, Any], figures: int) -> dict[str, Any]:
         )
     return {
         "title": title,
-        "about": _name(desk, x["about"], "The line under a title", LINE_MOST),
+        "about": name_of(desk, x["about"], "The line under a title", LINE_MOST),
         "query": query.kept(),
         "front": x["front"],
         "table": x["table"],
-        "columns": [[c["column"], _name(desk, c["head"], "The name of a column", 40)] for c in x["columns"]],
+        "columns": [[c["column"], name_of(desk, c["head"], "The name of a column", 40)] for c in x["columns"]],
         "under": x["under"],
         "rows": max(0, min(papers.ROWS_MOST, x["rows"])),
         "chart": chart,
@@ -331,7 +331,7 @@ def propose_report(desk: Desk, given: Mapping[str, Any]) -> str:
     if not may(desk.user, "export"):
         raise Refused(NO_FILES)
     recipe = {**_named(desk, given["report"])}
-    if name := _name(desk, given["keep_as"], "The name"):
+    if name := name_of(desk, given["keep_as"], "The name"):
         recipe = _with_names(desk, recipe | {"title": name})
     asked = given["when"] == "only_when_asked"
     days = given["days"] if given["when"] == "on_days" else []

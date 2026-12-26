@@ -2,6 +2,9 @@
 import type { Share } from "../api/reports";
 
 export const REPORTS = {
+  /** Heard in place of a colour. */
+  toned: (tone: string) => `${tone} cell`,
+  tonedRow: (tone: string) => `${tone} row`,
   /** The list of all of them. */
   all: "Reports",
   says: "Each report reads the page it belongs to. It has no figure of its own.",
@@ -42,6 +45,39 @@ export const REPORTS = {
   partMeans: (one: string, page: string) => `${one}. Every figure is the one of ${page}. Excel gets the rows of every page.`,
   /** On paper, where a part of the rows stands. */
   part: (first: string, last: string, total: string) => `rows ${first} to ${last} of ${total}`,
+};
+
+/** Of a report that somebody had Ask AI set up for themselves (T152). */
+export const MY = {
+  changed: "Changed by you with Ask AI",
+  only: "Only you see it like this. The figures are those of Nexus.",
+  /** Its badge in the list of all reports. */
+  mark: "Changed by you",
+  undo: "Undo",
+  undoes: (title: string) => `Takes back: ${title}`,
+  original: "Original",
+  originalMeans: "The report as Nexus has it. Undo brings your changes back.",
+  /** After `Original`. */
+  nexus: "The report as Nexus has it",
+  nexusMeans: "Your changes are off. Undo brings them back.",
+  off: "This report is off your list",
+  offMeans: "You still open it by its address, from a view that you kept, or from a task.",
+  back: "Bring back",
+  backOf: (name: string) => `Bring ${name} back`,
+  removed: (n: string) => `Removed (${n})`,
+  removedTitle: "Off your list",
+  removedMeans: "Nothing of them is deleted. Each comes back as you had it, with your views.",
+  gone: (names: string) => `${names} off your reports`,
+  goneMeans: "Its rows stay on their page, and your colleagues still have the report.",
+  said: "What the colours, the order and the choice of rows are",
+  shows: (only: string) => `Shows only: ${only}`,
+  sorted: (by: string) => `Order: ${by}`,
+  /** The rows stand under headings, which follow each other as Nexus has them. */
+  sortedUnder: (by: string) => `Order under each heading: ${by}`,
+  over: "Figures and charts over the table",
+  empty: "Nothing here with these choices",
+  overFailed: "They could not be worked out",
+  more: (n: string, one: boolean) => `and ${n} more ${one ? "unit" : "units"}`,
 };
 
 /** Where the quantity of a row comes from (T111). */

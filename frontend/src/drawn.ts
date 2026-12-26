@@ -4,7 +4,7 @@ import { figure, isWords } from "./ai";
 import type { Drawn } from "./api/ai";
 import type { Look, Drawn as Series } from "./Plot";
 
-type Of = Omit<Drawn, "set" | "kind"> & { kind: string };
+type Of = Omit<Drawn, "set" | "kind" | "title" | "about"> & { kind: string };
 
 const labelOf = (x: Of, label: Drawn["labels"][number], format: Format) =>
   label === null ? "—" : isWords(label, x.labelKind) ? String(label) : x.labelKind === "month" ? format.monthShort(String(label)) : figure({ value: label, kind: x.labelKind, unit: "" }, format);

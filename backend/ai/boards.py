@@ -5,7 +5,7 @@ worked out here first, as the page will do it, so that none is put there that ca
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -121,6 +121,10 @@ def _shows(desk: Desk, asked: Any, kind: str) -> str:
         if "refused" in said:
             raise Refused(said["refused"])
         there = kinds_of(said["chart"]) if "chart" in said else [kind or "bars"]
+    return drawn_as(kind, there)
+
+
+def drawn_as(kind: str, there: Sequence[str]) -> str:
     if kind == "bars" and "stacked" in there:
         kind = "stacked"  # the parts of a bar stand on each other
     if kind and kind not in there:

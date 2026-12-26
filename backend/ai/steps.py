@@ -383,7 +383,7 @@ def _supplier(desk: Desk, symbol: str) -> Told:
 # ------------------------------------------------------------------ the walk
 
 
-class _Walk:
+class Walk:
     """From step to step: the page it is on by then, and what is chosen there. `stays`: it began on the page as the
     person has it, whose choices are known to the page alone."""
 
@@ -719,10 +719,10 @@ def _listed(names: Sequence[str], noun: str) -> str:
     return ", ".join(names) if len(names) <= NAMED else f"{len(names)} {noun}"
 
 
-DOES: dict[str, Callable[[_Walk, Mapping[str, Any]], None]] = {
-    "open": _Walk.open, "filter": _Walk.filter, "sort": _Walk.sort, "months": _Walk.period, "excel": _Walk.excel,
-    "fill_screen": _Walk.fill_screen, "exclude": _Walk.exclude, "count_again": _Walk.count_again, "task": _Walk.task,
-    "reason": _Walk.reason,
+DOES: dict[str, Callable[[Walk, Mapping[str, Any]], None]] = {
+    "open": Walk.open, "filter": Walk.filter, "sort": Walk.sort, "months": Walk.period, "excel": Walk.excel,
+    "fill_screen": Walk.fill_screen, "exclude": Walk.exclude, "count_again": Walk.count_again, "task": Walk.task,
+    "reason": Walk.reason,
 }  # fmt: skip
 
 
@@ -730,7 +730,7 @@ def do_steps(desk: Desk, given: Mapping[str, Any]) -> str:
     title, steps = makes.title_of(desk, given["title"]), given["steps"]
     if not 1 <= len(steps) <= MOST:
         raise Refused(f"One to {MOST} steps are carried out at once.")
-    walk = _Walk(desk)
+    walk = Walk(desk)
     for i, x in enumerate(steps, 1):
         if walk.ends:
             raise Refused("What waits for the press of the person is the last step, and there is one of them at most.")
@@ -744,14 +744,18 @@ def do_steps(desk: Desk, given: Mapping[str, Any]) -> str:
         raise Refused(f"On the page these become {len(walk.steps)} steps, and {MOST} are carried out at once. Leave "
                       "out what can wait, and say so.")  # fmt: skip
     symbol = desk.ledger.show("g", {"what": "run", "title": title, "steps": walk.steps})
-    said = (f"{symbol} begins on the page by itself when your answer is there. Put [[{symbol}]] on a line of its own, "
-            "and say in one sentence what you are going to do. It is not done yet: never say that it is, nor what came "
-            "of it.")  # fmt: skip
+    said = begins(symbol)
     if walk.ends:
         said += " The last step is only filled in: say that nothing changes until they press the button on the page."
     if left := [x for s in walk.steps for x in s.get("left", ())]:
         said += f" The page cannot filter by {len(left)} of what the set asks: say that it shows more than that."
     return said
+
+
+def begins(symbol: str) -> str:
+    return (f"{symbol} begins on the page by itself when your answer is there. Put [[{symbol}]] on a line of its own, "
+            "and say in one sentence what you are going to do. It is not done yet: never say that it is, nor what came "
+            "of it.")  # fmt: skip
 
 
 # ------------------------------------------------------------------ what became of it

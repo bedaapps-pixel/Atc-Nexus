@@ -24,6 +24,7 @@ import { IDLE, PRESS } from "./materials";
 import { ACCOUNT, EXPORT, PAGE } from "./menu";
 import { FOLLOWING, MARKS, NOTES, STAR } from "./marks";
 import { MORNING } from "./morning";
+import { NEWS } from "./news";
 import { BELL, NOTICES } from "./notices";
 import { ODD } from "./odd";
 import { ALONE, ASK_WHY, UNCONFIRMED_SHORT, VIEWS as ORDERS, WAITS_FOR_DATE, WHAT_TO_DO } from "./orders";
@@ -33,7 +34,7 @@ import { BY, CARRIED, NEAR, NO_DATE, NO_DATE_MEANS } from "./periods";
 import { DELIVERY, MONTH, SUM, TURN, VIEWS as PLAN } from "./plan";
 import { MOVE, STRIP, VIEW as PLANS } from "./plans";
 import { REPLY } from "./reply";
-import { REPORTS } from "./reports";
+import { MY, REPORTS } from "./reports";
 import { RESCUE } from "./rescue";
 import { CHOOSE, MACROS, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
@@ -225,6 +226,9 @@ export const PAGES: Record<Route, About> = {
       part(REPORTS.rows, "How many rows the report has with the plan in use."),
       part(REPORTS.views, "Ready-made choices of the same report."),
       part(REPORTS.taken, `${REPORTS.takenMeans}.`),
+      part(MY.mark, `Beside a report that you had ${AI.name} change. ${MY.only}`),
+      part("Take a report off the list", `Say to ${AI.name} which one you do not need. Only you do not see it any more: its rows stay on their page, and your colleagues still have it.`, "assistant"),
+      part("Removed", `Over the list, once a report is off it: which ones, and “${MY.back}” beside each. ${MY.removedMeans}`),
     ],
   },
   "/reports/": {
@@ -235,6 +239,10 @@ export const PAGES: Record<Route, About> = {
       part(REPORTS.search, "Leaves only the rows that hold the word."),
       part(REPORTS.end, "Of the shortages: at the end of which month the report looks."),
       part(REPORTS.views, "Ready-made choices of this report, and those that you kept."),
+      part("Change how it looks", `Say it to ${AI.name}, and it does it step by step before your eyes: columns and what they are called, the order, headings, which rows, figures and charts over the table, red, amber or green rows, bars in a column. You say the limits, such as “red above 30 days”. Every figure is worked out by Nexus from the rows of the report.`, "assistant"),
+      part(MY.changed, `Over a report that was changed. ${MY.only} The Excel file looks the same.`),
+      part(MY.undo, "Takes back all that the last request changed, also in another report. The last five requests can be taken back, one after the other."),
+      part(MY.original, MY.originalMeans),
     ],
   },
   "/reports/mine": {
@@ -415,6 +423,7 @@ export const EVERYWHERE: About = {
     part(SIZE.title, `In the menu of your account: how large the letters are and how much room the rows have. ${SIZE.means}`),
     part("Light, Dark, As the computer", "In the menu of your account: the colours of the whole program."),
     part(TOUR.menu, "In the menu of your account: goes through five things on the pages, as at the first sign-in."),
+    part(NEWS.title, "In the menu of your account: what each release of Nexus brought, the newest first, as far as your account may use it. After a release it opens once by itself."),
     part(ACCOUNT.guide, "In the menu of your account: the common tasks step by step."),
     part("Print", "Ctrl and P prints the list, with the page, the day of the files and the filters in the head of the sheet. Of a long report, and of the tasks, it prints what is loaded: scroll to the end first, or take the Excel file."),
   ],

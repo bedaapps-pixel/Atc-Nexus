@@ -1,7 +1,7 @@
 from django.urls import path, re_path
 
 from ahead import likely, morning, odd, replies, rescue
-from ai import cards, talks
+from ai import cards, report_look, talks
 from ai import views as ai
 from planning import (
     arrivals,
@@ -25,7 +25,7 @@ from planning import (
     views,
 )
 from planning.web import asks, every_one_asks
-from team import accounts, activity, bell, dashboards, errors, follows, marks, own, remarks, tasks
+from team import accounts, activity, bell, dashboards, errors, follows, marks, my_reports, own, remarks, tasks
 
 # Each view names the right it asks for (`right=` of `planning.web.call`), or `asks` names it here.
 urlpatterns = [
@@ -96,7 +96,12 @@ urlpatterns = [
     path("api/rules", rules.fixed),
     path("api/reports", asks("read", reports.listed)),
     path("api/reports/<str:name>.xlsx", asks("export", reports.excel, act="exported")),
+    path("api/reports/<str:name>/over", report_look.over),
     path("api/reports/<str:name>", asks("read", reports.report)),
+    path("api/my-reports", report_look.mine),
+    path("api/my-reports/undo", my_reports.take_back),
+    path("api/my-reports/original", my_reports.as_nexus_has_it),
+    path("api/my-reports/back", my_reports.put_back),
     path("api/views", kept.either),
     path("api/views/open", kept.open_with),
     path("api/views/rename", kept.call_it),
@@ -141,6 +146,7 @@ urlpatterns = [
     path("api/ai/rate", ai.rate),
     path("api/ai/do", ai.do),
     path("api/ai/ran", ai.ran),
+    path("api/ai/look", ai.look),
     path("api/ai/mine", ai.mine),
     path("api/ai/regulars/<int:pk>", ai.change_regular),
     path("api/ai/papers/<uuid:key>.xlsx", ai.paper_excel),

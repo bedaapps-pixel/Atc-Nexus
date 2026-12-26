@@ -3,6 +3,7 @@ import type { Look } from "../Plot";
 import type { Role } from "./accounts";
 import { download, get, query, read, send } from "./call";
 import type { Reason, State } from "./orders";
+import type { MyReports } from "./reports";
 import type { AboutKey } from "./tasks";
 import type { KeptState } from "./views";
 
@@ -36,7 +37,7 @@ export interface RunOf {
 /** A form that is filled in and left to the person. */
 export type FormKind = "exclude" | "count_again" | "task" | "reason";
 export interface RunStep {
-  do: "open" | "panel" | "filter" | "sort" | "excel" | "full" | "form" | "fill" | "wait";
+  do: "open" | "panel" | "filter" | "sort" | "excel" | "full" | "form" | "fill" | "wait" | "look" | "remove" | "bring_back";
   /** As the person reads it. */
   label: string;
   /** The page it is on by then, and what is chosen there, as its address has it. */
@@ -52,6 +53,9 @@ export interface RunStep {
   /** Views of the page that do not have this filter. */
   unfit?: string[];
   sort?: { id: string; desc: boolean };
+  /** The report that is changed, taken off the list or brought back (ai/report_changes.py), and what of it to look at then. What the step does the server alone knows. */
+  report?: string;
+  shows?: string;
   form?: FormKind;
   /** `code|unit` of what is counted again, and of what is ticked. */
   keys?: string[];
@@ -207,6 +211,8 @@ export const rate = (key: string, good: boolean) => post<Talked>("/api/ai/rate",
 export const carryOut = (key: string, symbol: string, yes: boolean) => post<Talked>("/api/ai/do", { key, symbol, yes });
 /** The page begins to carry out the steps of an answer, or says how far it came. They begin once, but for `again`: the person asked for it. */
 export const tellRan = (key: string, symbol: string, how: Ran, steps = 0, again = false) => post<Talked>("/api/ai/ran", { key, symbol, how, steps, again });
+/** The page has come to this step, which changes the reports of the person. The server does what it laid down for it, and says how they are set up then. */
+export const lookAt = (key: string, symbol: string, step: number) => post<MyReports>("/api/ai/look", { key, symbol, step });
 export const takePaper = (paper: string, of: FileKind) => download(`/api/ai/papers/${paper}.${ENDS[of]}`, null, `Nexus.${ENDS[of]}`);
 
 /** A report or an alert that comes by itself. */

@@ -18,11 +18,12 @@ from planning import kept
 from planning.excel import XLSX
 from planning.models import Site, User
 from planning.web import UNREADABLE, Stop, body, call, note, one_address, readable, speaks_of, whole
+from team import my_reports
 from team.accounts import GONE, ROLES, changing, key_of, photos, profile_of, rights_changed, touched
 from team.models import Grant
 from team.rights import GIVEN, RIGHTS, YES, may, rights_of, role
 
-from . import makes, money, regular, steps, talks
+from . import makes, money, regular, report_changes, steps, talks
 from .models import Ask, Paper, Regular, Setting, Spent, Talk
 from .papers import FILES, file_name
 from .unnamed import Unnamed
@@ -192,6 +193,18 @@ def ran(request: HttpRequest) -> dict[str, Any]:
         raise Stop(400, "bad_request", UNREADABLE)
     steps.ran(x, symbol, how, whole(data.get("steps", 0), "steps", 0, 100), again)
     return _talk(x.talk)
+
+
+@call("POST", right="assistant")
+def look(request: HttpRequest) -> dict[str, Any]:
+    """The page has come to a step that changes the reports of this person. What the step does stands here and not in
+    what the page sends. Gives their reports as they are then."""
+    x, data = _of_mine(request), body(request)
+    symbol = data.get("symbol")
+    if not isinstance(symbol, str):
+        raise Stop(400, "bad_request", UNREADABLE)
+    report_changes.carry_out(request.user, x, symbol, whole(data.get("step"), "step", 0, 100))
+    return my_reports.own(request.user)
 
 
 def _of_mine(request: HttpRequest) -> Ask:

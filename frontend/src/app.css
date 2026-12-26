@@ -369,7 +369,7 @@ body {
     display: none;
   }
   /* The list over the whole window (full.tsx): what stands around it is not drawn. */
-  [data-full] :is(.hd-side, .hd-smallbar, .hd-bottom, .hd-pagebar) {
+  [data-full] :is(.hd-side, .hd-smallbar, .hd-bottom, .hd-pagebar, .hd-shell > .nx-grip) {
     display: none;
   }
   [data-full] .hd-shell {

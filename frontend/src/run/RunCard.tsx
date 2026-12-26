@@ -1,15 +1,17 @@
 /** Under the words of an answer: every step that Ask AI carries out on the page, and what became of it. */
 import { Button, Notice } from "hadi-ui";
-import { Check, Circle, CircleStop, Hand, Pause, Play, RotateCcw, Sparkles, Undo2, Workflow } from "lucide-react";
+import { Check, Circle, CircleStop, CornerUpLeft, Hand, Pause, Play, RotateCcw, Sparkles, Undo2, Workflow } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { Asked, RunOf } from "../api/ai";
 import { MOST } from "../api/ring";
 import { leaveFull } from "../full";
+import { useAct } from "../hooks";
+import { undoneBy, undoIt, useMine } from "../my-reports";
 import { offered } from "../ring/offers";
 import { SHOWS } from "../words/ai";
 import { RUN } from "../words/run";
-import { goesOn, still, useRun } from "./store";
+import { goesOn, ofReports, standsNow, still, useRun } from "./store";
 import { macroOf } from "./walk";
 import "./run.css";
 
@@ -23,6 +25,16 @@ function shortened(title: string): string {
   if (title.length <= MOST.label) return title;
   const cut = title.slice(0, MOST.label + 1);
   return (cut.includes(" ") ? cut.slice(0, cut.lastIndexOf(" ")) : cut.slice(0, MOST.label)).trim();
+}
+
+/** Takes back what these steps changed of the reports, wherever the person is by then. Nothing of it is left once it is taken back, or changed again since. */
+function UndoReports({ of, symbol, revision }: { of: string; symbol: string; revision: number }) {
+  const { mine } = useMine(revision, () => undefined);
+  const { busy, fault, act } = useAct();
+  const [taken, setTaken] = useState(false);
+  const report = undoneBy(mine, of, symbol);
+  if (!report) return (fault || taken) && <span role="status">{fault || RUN.taken}</span>;
+  return <><Button icon={<Undo2 />} busy={busy} onClick={() => void act(() => undoIt(report), () => setTaken(true))}>{RUN.undo}</Button>{fault && <span role="alert">{fault}</span>}</>;
 }
 
 /** `revision`: of the plan in use. */
@@ -43,7 +55,7 @@ export function RunCard({ of, symbol, run, revision }: { of: Asked; symbol: stri
   const stepIs = (i: number): Is => (here?.passed[i] ? "passed" : i < done ? "done" : i > done || !goes ? "later" : here!.mode === "waits" || here!.mode === "paused" ? here!.mode : "now");
   const later = goes || is === "ready" ? RUN.mark.later : RUN.mark.not;
   const macro = macroOf(here?.went ?? []);
-  const keeps = here?.mode === "done" && macro.length > 0 && !steps.some((s) => s.form);
+  const keeps = here?.mode === "done" && macro.length > 0 && !steps.some((s) => s.form) && !ofReports(run);
   const keep = async () => {
     setBusy(true);
     await offered("macro")?.(shortened(run.title), macro).finally(() => setBusy(false));
@@ -68,12 +80,13 @@ export function RunCard({ of, symbol, run, revision }: { of: Asked; symbol: stri
         })}
       </ol>
       {left.length > 0 && <Notice tone="warning">{SHOWS.left(left)}</Notice>}
-      {here && !goes && <p className="nx-run-end">{here.said || (here.at ? RUN.stays : RUN.nothing)}</p>}
+      {here && !goes && <p className="nx-run-end">{here.said || standsNow(here)}</p>}
       {is === "ready" && current && <p className="hd-note">{RUN.ready}</p>}
       {!goes && !current && <p className="hd-note">{run.over ? RUN.over : RUN.older}</p>}
       {!goes && (here || current) && (
         <span className="nx-files">
-          {here && <Button icon={<Undo2 />} onClick={() => { leaveFull(); void go(here.from); }}>{RUN.back}</Button>}
+          {ofReports(run) && revision !== undefined && <UndoReports of={of.key} symbol={symbol} revision={revision} />}
+          {here && <Button icon={<CornerUpLeft />} onClick={() => { leaveFull(); void go(here.from); }}>{RUN.back}</Button>}
           {keeps && macro.length <= MOST.steps && offered("macro") && <Button icon={<Workflow />} busy={busy} onClick={() => void keep()}>{RUN.macro}</Button>}
           {current && here?.mode !== "done" && <Button icon={is === "ready" ? <Play /> : <RotateCcw />} variant={is === "ready" ? "main" : "plain"} disabled={goesOn(now)} onClick={start}>{is === "ready" ? RUN.begin : RUN.again}</Button>}
         </span>

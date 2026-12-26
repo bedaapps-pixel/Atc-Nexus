@@ -20,7 +20,7 @@ import { offered, useOffer, type Outcome } from "../ring/offers";
 import { hereAsStep } from "../ring/things";
 import { RUN } from "../words/run";
 import { PACE, wait } from "./page";
-import { canAll, change, goesOn, runNow, setRun, still, useRun, type Of, type Run } from "./store";
+import { canAll, change, goesOn, runNow, setRun, standsNow, still, useRun, type Of, type Run } from "./store";
 import { walk, type Ground } from "./walk";
 import { writing } from "./writing";
 import "./run.css";
@@ -218,7 +218,7 @@ export function Player({ asking, revision, months, title, small, over, onTask, o
             {mode === "begins" || mode === "runs" ? <><b>{RUN.hand}</b> · {step ? RUN.at(run.at + 1, steps.length, step.label) : RUN.of(run.at, steps.length)}</>
               : mode === "paused" ? <><b>{RUN.head.paused}</b> · {RUN.took(run.at, steps.length)}</>
               : mode === "waits" ? <><b>{RUN.mark.waits}</b> · {RUN.waits(step!.label)}</>
-              : <><b>{RUN.head[run.mode]}</b> · {run.said || (run.at ? RUN.stays : RUN.nothing)}</>}
+              : <><b>{RUN.head[run.mode]}</b> · {run.said || standsNow(run)}</>}
           </span>
           <span className="nx-macro-ways">
             {(mode === "begins" || mode === "runs") && <Button icon={<CircleStop />} onClick={() => stop(true)}>{RUN.stop}{!small && <kbd className="nx-run-key">Esc</kbd>}</Button>}

@@ -62,9 +62,10 @@ export type Shown = { notBy?: Slicer[]; table?: string; noun?: [string, string] 
   /**
    * `parts`: its colours are parts of each label, also where the slicers left one of them. `whole`: its labels are parts
    * of one whole. `cut`: a limit left some labels out, and so many there are; 0: more than are drawn.
+   * `without`: so many rows are not in it, since nobody knows their figure.
    * `ends`: under `near`, the last day of each label, which is its first.
    */
-  | { chart: Omit<Drawn, "set" | "kind"> & { kind: Kind; parts?: true; whole?: true; cut?: number; ends?: string[] } }
+  | { chart: Omit<Drawn, "set" | "kind"> & { kind: Kind; parts?: true; whole?: true; cut?: number; without?: number; ends?: string[] } }
   | Listed
   /** The page draws it itself, of these orders. Null: of all of them. */
   | { orders: number[] | null }

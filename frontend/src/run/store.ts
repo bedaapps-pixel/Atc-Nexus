@@ -2,8 +2,11 @@
 import { useSyncExternalStore } from "react";
 import type { RunOf, RunStep } from "../api/ai";
 import type { Step } from "../api/ring";
+import { RUN } from "../words/run";
 
-const DOES: Record<RunStep["do"], true> = { open: true, filter: true, panel: true, sort: true, full: true, excel: true, form: true, fill: true, wait: true };
+const DOES: Record<RunStep["do"], true> = { open: true, filter: true, panel: true, sort: true, full: true, excel: true, form: true, fill: true, wait: true, look: true, remove: true, bring_back: true };
+/** They change how the reports look to this person, and nothing else. */
+export const ofReports = ({ steps }: Pick<RunOf, "steps">) => steps.some((s) => s.report !== undefined);
 /** Whether this page can do each of them: the server can be of a version after the one that this page was opened with. */
 export const canAll = ({ steps }: RunOf) => steps.every((s) => Object.hasOwn(DOES, s.do));
 
@@ -59,3 +62,5 @@ const hear = (tell: () => void) => {
 };
 export const useRun = () => useSyncExternalStore(hear, runNow);
 export const goesOn = (run: Run | null) => !!run && run.mode !== "done" && run.mode !== "stopped";
+/** What there is of one that stopped, where nothing else is said of it. */
+export const standsNow = ({ at, run: { steps } }: Pick<Run, "at" | "run">) => (ofReports({ steps: steps.slice(0, at) }) ? RUN.mine : at ? RUN.stays : RUN.nothing);

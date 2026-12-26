@@ -8,7 +8,7 @@
 |---|---|---|
 | Looks up tables of the plan, compares it with the one before, works out a “what if” in memory | Gives a task, sets a report or an alert at an hour, keeps a view | Publishes, deletes, touches an account or a right |
 | Draws charts and makes files, for whoever may take Excel files | Excludes a material from all of Nexus or brings it back, for whoever has the right `leave_out`. The card names the orders whose state changes; another plan or another list since then is refused | Writes to Odoo, or sends anything out of Nexus |
-| Writes a message for a supplier, to copy. Puts, draws, moves and takes off the cards of the person's own dashboard, where Undo takes it back | | Works out a figure by itself |
+| Writes a message for a supplier, to copy. Puts, draws, moves and takes off the cards of the person's own dashboard, and changes how the reports look to that person or takes one off their list, where Undo takes it back | | Works out a figure by itself |
 
 A person never gets more through it than their own rights allow, also in a report of every morning: it is asked again each time.
 
@@ -50,6 +50,25 @@ A person has as many as they like, each under a subject that the answer gives it
 - It goes to nobody else's dashboard, and the assistant cannot share one.
 - The names on it go out as symbols, those of excluded materials not at all.
 
+## Reports, by words
+
+Asked to change a report, it does so step by step on the page, before the eyes of the person (T152). The owner agreed to the plan and the pictures on 26 December 2026: it may change every report and take it off the list, and nothing is deleted for good. `report_setup` says how a report stands, `change_report` changes it (`backend/ai/report_changes.py`).
+
+| What it changes | Its limits |
+|---|---|
+| The name and the line of a report; which columns stand there, their heads and their order; the headings between the rows; the order of the rows; which rows | A column is one that the report has or can have; two heads are never the same |
+| Up to four figures and four charts over the table | Worked out by `query.py` from the rows of the report, as in an answer. What cannot be added up is refused |
+| Up to six rules that colour a row or a cell red, amber or green; bars in up to four columns | The limit of a rule is a number that the person said, 0, or the day of the files; else the person is asked. A full bar is the largest of its unit |
+| Off the person's list, and back on it | Its rows stay on their page, and every colleague still has it |
+
+- **What is kept says how a report looks, never a figure.** `team/my_reports.py` keeps it for each person, `ai/report_look.py` reads it over the rows whenever the report is opened, and the Excel file has the same look (`ai/report_excel.py`). What a later plan has no column for is left out; a figure or a chart over the table then says so. The column of a month is kept by its month and not by its place, so “hide December” never hides January.
+- **It asks nothing of what never leaves Nexus.** A sales line, a row of the file and the sentences of Verify supply (`is_sent` in `tables.py`) can be shown, hidden, moved and named, and no condition, figure or chart looks into them: a refusal would tell what stands there.
+- **No words of the provider stay in a set-up.** A condition holds a word that the report has; what is looked for in a text, and every title, is what the person typed, or English without any figure and without an address. What a set-up says is no source of an answer, whatever digits stand in it.
+- **It is worked out as a whole before the first step begins**, on a copy, so that nothing begins that could not be shown to its end. The page sends no set-up: it says which step it has come to (`POST /api/ai/look`), and the server does what it laid down for that step itself.
+- **One request is one Undo**, the last five of them. “Original” is the report as Nexus has it, and Undo brings the changes back. Undo, Original and Bring back need the right `read` alone, so whoever loses the assistant still has every way back.
+- Only the person sees it. Another window hears of a change when it asks the next time; a press in one that has not heard of it does nothing, and shows how things stand. A search or a file with rows that the report does not show any more is told the same.
+- What a person hides, moves or sorts by hand is known to their browser alone, so the assistant does not know it, and says so.
+
 ## On the page
 
 Asked to do something on a page, it carries the steps out there, before the eyes of the person. The owner said yes to it on 25 December 2026. The tool is `do_steps` (`backend/ai/steps.py`): a closed set of steps, ten at most. The server checks each and gives it its address and its words; what a page does not have is refused with what it does have, and what a page cannot filter by stands on the card. `frontend/src/run` plays them.
@@ -59,7 +78,7 @@ Asked to do something on a page, it carries the steps out there, before the eyes
 | Opens a page, an order, a material, a supplier's message; filters, sorts, changes the months; takes the list as Excel; fills the screen with the table | Excludes a material, counts one again, gives a task, writes a reason | Publishing, deleting, accounts and rights, how Nexus counts, anything in Odoo, sending anything |
 
 - **It goes where a press of the person would lead**: to the addresses of `addresses.ts`, and by the buttons that a page lends (`ring/offers.ts`). So each step has the person's own rights, asked of the server again, and no figure is worked out in another way.
-- **No step presses a button that saves.** The form is the ordinary one. Views, reports and alerts are still laid before the person as a proposal.
+- **No step presses a button that saves.** The form is the ordinary one. Views, alerts and reports at an hour are still laid before the person as a proposal. What a step changes at once is how a report looks to that person alone (above), and Undo takes it back.
 - **It stops** at once with Stop or Esc, and the page stays as it is. A press on the page, or going to another one, pauses it until “Carry on”; it then goes back to the page of its step. Words that the person wrote in the form meanwhile stay. It stops by itself, and says why, when the plan in use changed, a page cannot be read or takes longer than 20 seconds, or something is not there. A step is ticked only for what the page really shows: rows that are still read again are waited for, and a file counts when it has arrived. In another tab of the browser it waits. A step that the screen has no way for, such as sorting on a phone, is passed over, and the card says so.
 - **It never begins by itself twice**: the server keeps with the question that the steps began and how they ended (`POST /api/ai/ran`). In a window where the question was not asked, or while something is being written on the page, the card has a button instead.
 - **The activity** says it was the person, with Ask AI, for a file that it took and for what was saved from a form that it had filled in (header `Nexus-Helped`). It is a remark of the page and gives no right.

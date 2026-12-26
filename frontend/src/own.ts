@@ -1,7 +1,7 @@
 /**
  * What a person set for themselves hangs on the account and follows them to every computer (backend/team/own.py): the
  * widths and columns of each list, the size of a table, the size of the letters, and that they have seen
- * the tour. The library asks for it by name while a page is drawn (`store` of `HadiProvider`), so whatever is kept with
+ * the tour and what is new. The library asks for it by name while a page is drawn (`store` of `HadiProvider`), so whatever is kept with
  * `useStored` under the provider is kept here, and nothing has to be done for it.
  */
 import type { HadiStore } from "hadi-ui";
@@ -13,6 +13,8 @@ export type Own = Record<string, unknown>;
 export const NAMES = {
   /** Which tour was seen last. */
   tour: "tour",
+  /** Up to which release they have seen what is new (unread.ts). */
+  news: "news",
   size: "size",
 };
 

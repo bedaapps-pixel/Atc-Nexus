@@ -1,5 +1,5 @@
 /** What Ask AI sees of the page that is open, and how long it waits for it. */
-import { opened } from "../addresses";
+import { opened, to } from "../addresses";
 import type { RunStep } from "../api/ai";
 import { fileOf } from "../api/call";
 import { offered } from "../ring/offers";
@@ -92,7 +92,7 @@ function filterOf(label: string, chosen: string): HTMLElement | undefined {
     ?? says(`${MAIN} button`, "Filters");
 }
 /** What the hand points at. Nothing where it is not in sight, such as a row far down: the page goes there all the same. */
-export function controlOf({ do: what, page, at, control = "", chosen = "", form, why }: RunStep): HTMLElement | undefined {
+export function controlOf({ do: what, page, at, control = "", chosen = "", form, why, report }: RunStep): HTMLElement | undefined {
   switch (what) {
     case "open":
       return all(`.hd-side a[href^=${quoted(`/${page.split("/")[1]}`)}]`)[0];
@@ -113,7 +113,23 @@ export function controlOf({ do: what, page, at, control = "", chosen = "", form,
       return control ? says(`${MAIN} button`, control) : undefined;
     case "fill":
       return all(why ? `${MAIN} aside form input` : `${MAIN} aside input`)[0];
+    // Before it is done: the report itself in the list of them, or nothing.
+    case "remove":
+      return report ? (all(`${MAIN} a[href=${quoted(to.report(report))}]`)[0]?.closest<HTMLElement>("tr, li") ?? undefined) : undefined;
+    case "bring_back":
+      return says(`${MAIN} .nx-mystrip button, ${MAIN} .nx-off-line button`, "Removed");
+    case "look":
+      return undefined;
     case "wait":
       return form === "exclude" ? all(`${MAIN} aside form button[type=submit]`)[0] : undefined;
   }
+}
+/** What a step put on a report, or changed of it (`shows`). `at`: nothing of its kind can be pointed at. */
+export function changedAt(shows: string): HTMLElement | undefined {
+  if (shows === "name") return all(".hd-topbar h1, .hd-topbar .nx-title, .hd-pagebar .nx-report")[0];
+  if (shows === "line") return all(`${MAIN} .nx-foot-says`)[0];
+  if (shows === "rows") return all(`${MAIN} .hd-table .hd-group, ${MAIN} .hd-table tbody tr`)[0];
+  const mark = document.querySelector<HTMLElement>(`${MAIN} [data-shows=${quoted(shows)}]`) ?? undefined;
+  const cell = mark?.closest<HTMLTableCellElement>("td, th");
+  return cell ? (cell.closest("table")?.tHead?.rows[0]?.cells[cell.cellIndex] ?? cell) : mark;
 }
