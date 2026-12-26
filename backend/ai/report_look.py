@@ -32,7 +32,7 @@ from planning.excel import chosen
 from planning.models import User
 from planning.reports import FLAT, REPORTS, named, source_of
 from planning.reports.frame import Col, Report, Source
-from planning.web import LIST_MOST, body, call, with_steps
+from planning.web import LIST_MOST, Stop, body, call, with_steps
 from team import my_reports
 from team.my_reports import Look
 
@@ -360,13 +360,13 @@ def in_turn(order: Iterable[str], every: Sequence[str]) -> list[str]:
 def _by_size(found: Found, most: int) -> Found:
     """Names stand from the largest to the smallest, and states in the order that they have everywhere. `most`: only so
     many of the largest, whatever they are."""
-    whole, unknown = Counter[Any](), set()
+    whole, known = Counter[Any](), set()  # known: at least one part of it is a number
     for row in found.rows:
         whole[row[0]] += _float(row[-1])
-        if not isinstance(bare(row[-1]), (int, float, Decimal)):
-            unknown.add(row[0])
+        if isinstance(bare(row[-1]), (int, float, Decimal)):
+            known.add(row[0])
     names = in_order(whole, lambda name: whole[name], True)
-    names = [*(x for x in names if x not in unknown), *(x for x in names if x in unknown)][: most or None]
+    names = [*(x for x in names if x in known), *(x for x in names if x not in known)][: most or None]
     if all(name in OF_WORD for name in whole):
         names.sort(key=rank)
     place = {name: i for i, name in enumerate(names)}
@@ -422,6 +422,7 @@ def for_page(of: Seen) -> dict[str, Any]:
         "bars": of.bars,
         "only": of.words(only) if only else "",
         "sorted": sorted_in_words(of),
+        "sort": of.sort,
         "over": _over(of, [] if of.r.long else of.rows),
         "group": of.group,
     }
@@ -458,12 +459,16 @@ def _over(of: Seen, rows: Sequence[Row]) -> dict[str, Any]:
 @call("GET", right="read")
 def mine(request: HttpRequest) -> dict[str, Any]:
     """How this person changed their reports. With `months`: and how many rows those have in them that show only some.
-    Without, it needs no plan, so it is there also while one is still being worked out."""
+    Without, it needs no plan, so it is there also while one is still being worked out. The rows are left out while
+    something else is counted for this person: the page asks again for them, and has the rest at once."""
     if "months" not in request.GET:
         return my_reports.own(request.user)
     source = source_of(with_steps(request.GET.get("revision")), request.GET)
     looks = my_reports.of(request.user)["looks"]
     some = [r for r in REPORTS if not r.long and looks.get(r.id, {}).get("only")]
     if some:
-        one_look_at_a_time(request.user)
+        try:
+            one_look_at_a_time(request.user, waits=0)
+        except Stop:
+            return my_reports.own(request.user)
     return my_reports.own(request.user) | {"rows": {r.id: Seen(r, source, looks[r.id]).many for r in some}}

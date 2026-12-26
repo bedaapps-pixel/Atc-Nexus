@@ -41,7 +41,8 @@ function told(next: MyReports, by: "read" | "changed", counted = ""): void {
     who: person(),
     mine: { ...next, rows: next.rows ?? (same ? was.mine.rows : undefined) },
     counted: next.rows ? counted : same ? was.counted : "",
-    turn: (was?.turn ?? 0) + (by === "changed" ? 1 : 0),
+    // What another window changed is known without the rows when an answer of Ask AI asked for it: whoever counts asks again.
+    turn: (was?.turn ?? 0) + (by === "changed" || (was && !same && !next.rows) ? 1 : 0),
     first: was ? was.first : by === "read" ? next.version : null,
   };
   for (const tell of ears) tell();
@@ -66,7 +67,7 @@ function read(revision: number, turn: number, months?: Months): Promise<MyReport
 }
 /**
  * Without it a page shows the reports as Nexus has them, so a failure is not worth a word: what stands there is right.
- * `months`: in which the page counts rows. While a plan is still worked out they cannot be counted, so it asks again.
+ * `months`: in which the page counts rows. While a plan is still worked out, or something else is counted for this person, they are not there, so it asks again.
  */
 export function useMine(revision: number, onStop: (e: ApiError) => void, months?: Months): Mine {
   const at = useSyncExternalStore(hear, now);
@@ -77,7 +78,7 @@ export function useMine(revision: number, onStop: (e: ApiError) => void, months?
   const counted = months === undefined ? "" : `${revision} ${months}`;
   useEffect(() => {
     let gone = false;
-    read(revision, turn, months).then((said) => { if (!gone) { setWaits(false); told(said, "read", counted); } }, (e: unknown) => {
+    read(revision, turn, months).then((said) => { if (!gone) { setWaits(months !== undefined && !said.rows); told(said, "read", counted); } }, (e: unknown) => {
       if (gone || !(e instanceof ApiError)) return;
       setWaits(e.code === "steps_pending");
       stop(e);

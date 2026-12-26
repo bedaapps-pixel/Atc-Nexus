@@ -10,7 +10,7 @@ import type { ApiError } from "../api/call";
 import { over, type Look, type MyReports, type OverChart, type OverFigure, type Report, type ReportRow, type Tone } from "../api/reports";
 import { chartOf, cutOf, kindsOf, said } from "../cards";
 import { Charted, hasLegend, Legend } from "../Charted";
-import { useAct, useLoad } from "../hooks";
+import { useAct, useLoad, useWhileSeen } from "../hooks";
 import { asNexusHasIt, backOnList, hears, undoIt } from "../my-reports";
 import type { Months } from "../range";
 import { CARD, MINE } from "../words/dashboard";
@@ -80,7 +80,10 @@ export interface TopsProps {
 export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
   const answer = useLoad(rows ? `${of.id} ${of.revision} ${months} ${end ?? ""} ${asks}` : null, (signal) => hears(over(of, months, end, rows!, signal)), onStop);
   const { busy, old } = rows ? { busy: answer.busy, old: answer.old || !answer.data } : { busy: false, old: false };
-  const failed = !!rows && old && !busy && answer.error;
+  // What was asked for just before is still being counted.
+  const waits = !!rows && answer.error?.code === "wait";
+  useWhileSeen(() => { if (!answer.busy) answer.again(); }, waits ? 1500 : null);
+  const failed = !!rows && old && !busy && !waits && answer.error;
   const { figures, charts } = (rows && answer.data) || look.over;
   return (
     <section className="nx-tops" aria-label={MY.over} aria-busy={busy} tabIndex={charts.length > 1 ? 0 : undefined} data-old={(old && !failed) || undefined} data-alone={!charts.length || undefined}>

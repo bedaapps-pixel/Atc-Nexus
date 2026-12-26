@@ -168,6 +168,7 @@ export const lookAnswers = {
           "bars": {},
           "only": "",
           "sorted": "",
+          "sort": [],
           "over": {"figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}], "charts": []},
           "group": "",
         },
@@ -244,6 +245,7 @@ export const lookAnswers = {
           "bars": {},
           "only": "",
           "sorted": "",
+          "sort": [],
           "over": {
             "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
             "charts": [
@@ -360,6 +362,7 @@ export const lookAnswers = {
           "bars": {},
           "only": "",
           "sorted": "",
+          "sort": [],
           "over": {
             "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
             "charts": [
@@ -476,6 +479,7 @@ export const lookAnswers = {
           "bars": {"days": {"": 48}},
           "only": "",
           "sorted": "",
+          "sort": [],
           "over": {
             "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
             "charts": [
@@ -592,6 +596,7 @@ export const lookAnswers = {
           "bars": {"days": {"": 48}},
           "only": "",
           "sorted": "Days late, largest first",
+          "sort": [{"id": "days", "desc": true}],
           "over": {
             "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
             "charts": [
@@ -708,6 +713,7 @@ export const lookAnswers = {
           "bars": {"days": {"": 48}},
           "only": "",
           "sorted": "Days late, largest first",
+          "sort": [{"id": "days", "desc": true}],
           "over": {
             "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
             "charts": [
@@ -824,6 +830,7 @@ export const lookAnswers = {
           "bars": {"days": {"": 48}},
           "only": "",
           "sorted": "Days late, largest first",
+          "sort": [{"id": "days", "desc": true}],
           "over": {
             "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
             "charts": [
@@ -1008,6 +1015,7 @@ export const lookAnswers = {
         "bars": {"days": {"": 48}},
         "only": "",
         "sorted": "Days late, largest first",
+        "sort": [{"id": "days", "desc": true}],
         "over": {
           "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
           "charts": [
@@ -1124,6 +1132,7 @@ export const lookAnswers = {
         "bars": {"days": {"": 48}},
         "only": "",
         "sorted": "Days late, largest first",
+        "sort": [{"id": "days", "desc": true}],
         "over": {
           "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
           "charts": [

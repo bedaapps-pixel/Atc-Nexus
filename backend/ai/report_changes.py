@@ -26,6 +26,7 @@ from django.db import transaction
 
 from ahead.said import MONTHS
 from planning.kept import mine
+from planning.lists_excel import ORIGIN
 from planning.models import User
 from planning.reports import FLAT, REPORTS, named
 from planning.reports.frame import Report
@@ -145,6 +146,8 @@ _WEEKS = {typed(w): n for n, words in {1: "week weeks اسبوع اسابيع", 
 # They say how many there are, and not which number: only whoever typed them may.
 _HOW_MANY = ("zero", "couple", "dozens", "hundreds", "thousands", "millions")
 _BROKEN = str.maketrans({"٫": ".", "٬": ",", "،": " ", "-": " ", "/": " "})
+_DOTTED = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b")  # a day
+_SPACED = re.compile(r"(?<![\d.,])\d{1,3}(?: \d{3})+(?![\d.,])")  # “12 500”
 _TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?|[^\W\d_]+")
 _NUMBER_WORD = re.compile(rf"\b(?:{'|'.join((*_HOW_MANY, *_WORDS))})+\b", re.I)
 _MONTHS = {typed(name): n for name, n in MONTHS.items()}
@@ -156,13 +159,15 @@ def numbers_in(said: Iterable[str]) -> set[Decimal]:
     out: set[Decimal] = set()
     for text in said:
         before: Decimal | None = None  # the number that ends just before this word
-        for word in _TOKEN.findall(typed(SYMBOL.sub(" ", text)).translate(_BROKEN)):
+        plain = _DOTTED.sub(r"\1 \2 \3", typed(SYMBOL.sub(" ", text)).translate(_BROKEN))
+        out |= {Decimal(x.replace(" ", "")) for x in _SPACED.findall(plain) if len(x) <= DIGITS_MOST}
+        for word in _TOKEN.findall(plain):
             bare = word[1:] if word.startswith("و") and word[1:] in _SAID else word
             now = _digits(word) if word[0].isdigit() else _SAID.get(bare)
             if before is not None and word in _TIMES:
                 now = before * _TIMES[word]
-            elif before is not None and now is not None and _goes_on(before, now):
-                now += before
+            elif before is not None and now is not None:
+                now = _together(before, now)
             if word in _WEEKS:
                 out.add(7 * _WEEKS[word] * (before or 1))
             if now is not None:
@@ -181,10 +186,15 @@ def _digits(word: str) -> Decimal | None:
         return None
 
 
-def _goes_on(before: Decimal, now: Decimal) -> bool:
-    """“thirty five”, “خمسة وتلاتين”, “hundred twenty”: said one after the other they are one number."""
-    small, large = sorted((before, now))
-    return (small < 10 <= large < 100 and large % 10 == 0) or (now < 100 <= before and before % 100 == 0)
+def _together(before: Decimal, now: Decimal) -> Decimal:
+    """“thirty five”, “خمسة وتلاتين”, “two hundred”, “hundred and twenty five”: one after the other they are one
+    number. Otherwise the second one is a number of its own."""
+    ones, tens = before % 100, now >= 10 and now % 10 == 0 and now < 100
+    if now == 100 and 1 < ones < 10:
+        return before - ones + ones * 100
+    if (tens and 0 < ones < 10) or (now < 10 <= before and before % 10 == 0) or (now < 100 <= before and not ones):
+        return before + now
+    return now
 
 
 def _their_words(desk: Desk, said: str, what: str, most: int, there: Iterable[str] = ()) -> str:
@@ -216,11 +226,13 @@ def _their_words(desk: Desk, said: str, what: str, most: int, there: Iterable[st
 class _One:
     """One report while its changes are laid down: the set-up as it will be by then, and its steps."""
 
-    def __init__(self, desk: Desk, r: Report, look: Look, off: bool, others: Mapping[str, tuple[str, ...]]):
+    def __init__(
+        self, desk: Desk, r: Report, look: Look, off: bool, others: Callable[[], Mapping[str, tuple[str, ...]]]
+    ):
         self.desk, self.r, self.look, self.off = desk, r, look, off
         self.own = {c.id for c in r.columns}  # without the months of a plan, which others will not have
         self.asked = {c.id for c in r.columns if is_sent(r.id, c)}
-        self.others = others  # what each report is called, this one too
+        self.others = others  # what each report is called by then, this one too
 
     @property
     def seen(self) -> Seen:
@@ -298,7 +310,7 @@ class _One:
         if op not in ("is", "is_not"):
             return [_their_words(self.desk, said, "What is looked for", WORD_MOST, self._stands(f))]
         found = [x for x in self._in(f) if typed(f.sent(x)) == typed(said)] or [
-            x for x in (*OF_WORD, *NAMELESS, *self._stands(f)) if typed(x) == typed(said)
+            x for x in (*OF_WORD, *ORIGIN.values(), *NAMELESS, *self._stands(f)) if typed(x) == typed(said)
         ]
         if not found:
             there = sorted({f.sent(x) for x in self._in(f)})
@@ -370,7 +382,9 @@ class _One:
         words = {w for x in ledger.typed for w in _TOKEN.findall(typed(x))}
         month = day.month in {_MONTHS.get(w) for w in words} or Decimal(day.month) in numbers
         year = Decimal(day.year) in numbers or any(abs(day - x) <= NEAR for x in near)
-        return month and year and (whole or Decimal(day.day) in numbers)
+        # “From January on” and “before the end of November” name a day as well.
+        ends = day.day == 1 or (day + timedelta(days=1)).day == 1
+        return month and year and (whole or ends or Decimal(day.day) in numbers)
 
     # ------------------------------------------------------------- what becomes of it
 
@@ -406,7 +420,7 @@ type Laid = tuple[dict[str, Any], str, str]  # what is kept, what the person rea
 
 def _name(one: _One, x: Change) -> Laid:
     text = _their_words(one.desk, x["text"], "The name", NAME_MOST, one.called)
-    if any(typed(text) in y for id, y in one.others.items() if id != one.r.id):
+    if text and any(typed(text) in y[1:] for id, y in one.others().items() if id != one.r.id):
         raise Refused("Another report is called that. With two of one name nobody knows which is meant.")
     label = f"Call it “{text}”" if text else f"Call it “{one.r.name}” again"
     return one.then({"do": "set", "key": "name", "value": text}, text), label, "name"
@@ -450,7 +464,7 @@ def _move(one: _One, x: Change) -> Laid:
             raise Refused("A column cannot stand before itself.")
     label = f"Put {of.heads(some)} " + (f"before {of.heads([before])}" if before else "at the end")
     last = lambda some: [of.lasts(c) for c in some]  # noqa: E731
-    op = {"do": "move", "value": last(some), "before": of.lasts(before), "every": last(ids)}
+    op = {"do": "move", "value": last(some), "before": of.lasts(before), "every": last(of.first)}
     return one.then(op), label, f"column:{some[0]}"
 
 
@@ -603,6 +617,7 @@ def change_report(desk: Desk, given: Mapping[str, Any]) -> str:
                       "what is left for the next time.")  # fmt: skip
     now, walk = my_reports.of(desk.user), Walk(desk)
     ones: dict[str, _One] = {}
+    others = lambda: _names({"looks": now["looks"] | {id: one.look for id, one in ones.items()}})  # noqa: E731
     give: dict[str, Any] = {}
     for i, x in enumerate(changes, 1):
         try:
@@ -612,7 +627,7 @@ def change_report(desk: Desk, given: Mapping[str, Any]) -> str:
             if r.id not in ones:
                 look = now["looks"].get(r.id, {})
                 desk.learns(look.get("names", ()))
-                ones[r.id] = _One(desk, r, look, r.id in now["removed"], _names(now))
+                ones[r.id] = _One(desk, r, look, r.id in now["removed"], others)
             if r.long and x["do"] in NOT_LONG:
                 raise Refused(f"{r.name} is a very long report: figures, charts, bars, and only some of its rows, are "
                               "not there for it yet. Tell the person so; the rest can be done.")  # fmt: skip

@@ -514,10 +514,10 @@ def _long(card: Mapping[str, Any]) -> bool:
     return bool(table and table.many)
 
 
-def one_look_at_a_time(user: User) -> None:
+def one_look_at_a_time(user: User, waits: float = WAITS_MOST) -> None:
     """One look of a person at a time, for each takes a processor for a moment. One that the page has given up goes on
     here, so the next one waits for it, and not for long."""
-    until = monotonic() + WAITS_MOST
+    until = monotonic() + waits
     with connection.cursor() as c:
         while True:
             c.execute("select pg_try_advisory_xact_lock(%s, %s)", [LOOKING, user.pk])

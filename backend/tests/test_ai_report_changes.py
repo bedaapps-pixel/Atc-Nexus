@@ -120,6 +120,9 @@ def test_t152_several_reports_and_the_list_in_one_request(plan):
         ("over thirty five days", {30, 35}), ("2 thousand", {2, 2000}), ("٢ ألف", {2, 2000}), ("1,250.5 kg", {Decimal("1250.5")}),
         ("late by two weeks", {2, 14}), ("متأخر أسبوعين", {14}), ("a week", {7}), ("a hundred and twenty", {100, 120}),
         ("over one day", {1}), ("nothing", set()), ("٣٫٥ طن", {Decimal("3.5")}), ("10-20", {10, 20}),
+        ("over two hundred", {2, 200}), ("خمس مية", {5, 500}), ("one hundred and twenty five", {1, 100, 120, 125}),
+        ("ميه وخمسه وعشرين", {100, 105, 125}), ("1 000 kg", {0, 1, 1000}), ("12.11.2026", {12, 11, 2026}),
+        ("two thousand five hundred", {2, 2000, 2005, 2500}), ("5 or 200", {5, 200}),
     ],
 )  # fmt: skip
 def test_t152_the_numbers_that_a_person_typed(text, there):
@@ -231,7 +234,7 @@ def test_t152_what_cannot_be_is_refused_in_words_and_nothing_of_it_begins(plan):
     assert "as Nexus has it" in no(d, change("original"))
     assert "One to 9" in no(d, *[change("sort", "due")] * 10) and "One to 9" in no(d)
     six = [change("hide", "po", report=r.id) for r in REPORTS if "po" in {c.id for c in r.columns}]
-    many = [*six, *(change("name", text="Mine", report=r.id) for r in REPORTS)][:9]
+    many = [*six, *(change("line", text="Mine", report=r.id) for r in REPORTS)][:9]
     assert "are carried out at once" in no(said("Mine"), *many)
     assert not MyReports.objects.exists()
 
@@ -412,13 +415,18 @@ def test_t152_c2_a_limit_below_zero_and_the_year_of_a_day(plan):
     assert run["steps"][1]["label"] == "Red, the whole row: Was due is Nov 2026"
     sets(desk(), run)
     assert "where due is 2026-11" in does(desk(), "report_setup", report="late")
+    for text, op, day in (("before 12.11.2026", "below", "2026-11-12"), ("until the end of November", "at_most", "2026-11-30"),
+                          ("from December on", "at_least", "2026-12-01")):  # fmt: skip
+        assert lays(said(text), red(op, day, column="due")), text
+    assert "never said" in no(said("in November"), due("2026-11-29"))
     assert "not with both" in no(said("in November and 12 November"), due("2026-11", "2026-11-12"))
     assert no(said("over " + "9" * 40 + " and 5"), red("above", "1e999999999999999999"))
 
 
 def test_t152_a_report_is_the_one_of_its_id_whatever_another_is_called(plan):
     d = said("call it late, call it Mine")
-    assert "Another report" in no(d, change("name", report="shortages", text="late"))
+    assert "Another report" in no(said("Weekly"), *(change("name", report=x, text="Weekly") for x in ("buy", "late")))
+    assert lays(said("Hold"), change("name", report="expedite", text="Hold"))  # an id, which nobody sees
     assert "Another report" in no(said("Overdue incoming"), change("name", report="buy", text="Overdue incoming"))
     my_reports.change(d.user, "shortages", lambda _: {"name": "Late"}, "x", "x")
     assert "- late = Overdue incoming" in does(desk(), "report_setup", report="late")
@@ -442,6 +450,7 @@ def test_t152_an_older_step_leaves_what_came_after_it():
     look = became(became({}, move("d", "b")), move("c", "d"))
     assert look["order"] == ["a", "c", "d", "b"]
     assert became(look, move("d", "b"))["order"] == ["a", "c", "d", "b"]
+    assert became({}, move("c", "b"))["order"] == ["a", "c", "b", "d"]
     assert became({"order": ["b", "a"]}, move("a", "gone"))["order"] == ["b", "c", "d", "a"]
 
 
@@ -487,3 +496,17 @@ def test_t152_r042_what_an_excluded_material_is_in_can_still_be_taken_off(plan):
     assert Unnamed().of(run) == run
     again = change("figure", item=id, text="Lines", how="count", where=[cond("code", "is", symbol)])
     assert "excluded material" in no(new, again)
+
+
+def test_t152_a_move_brings_back_no_move_of_another_request(plan):
+    d = desk()
+    sets(d, lays(d, change("move", "days", before="origin")))
+    later = lays(d, change("move", "po"))
+    my_reports.change(d.user, "late", lambda _: {}, "x", "x")
+    sets(d, later)
+    order = my_reports.look_of(d.user, "late")["order"]
+    assert order[-1] == "po" and order.index("days") > order.index("origin")
+
+
+def test_t152_a_word_that_is_only_not_there_today_is_one_all_the_same(plan):
+    assert lays(desk(), change("colour", tone="amber", where=[cond("origin", "is", "Unknown")]))

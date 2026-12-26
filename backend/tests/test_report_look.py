@@ -7,12 +7,18 @@ import re
 import zipfile
 from collections import Counter, defaultdict
 from datetime import date, timedelta
+from decimal import Decimal
 
 import openpyxl
 import pytest
 
+from ai import report_look
+from ai.query import Found
+from ai.report_look import _by_size
+from planning.excel import UNKNOWN
 from planning.models import Excluded, Site, User
 from planning.reports import REPORTS
+from planning.web import Stop
 from team import my_reports
 from team.models import MyReports
 from tests.make import CUTOFF, day, line, order, receipt, stock
@@ -498,3 +504,26 @@ def test_t152_a_name_in_a_chart_of_the_file_is_never_taken_for_a_cell(c):
     drawn = "".join(book.read(x).decode() for x in book.namelist() if "charts/chart" in x)
     assert drawn and "Bolt!\u200bM10" in drawn and "Bolt!\u200bM12" in drawn
     assert all("Figures and Charts" in x for x in re.findall(r"<c:f>(.*?)</c:f>", drawn))
+
+
+def test_t152_c1_one_part_that_is_not_known_does_not_make_the_largest_small(c):
+    """Of a name with a split: its known parts say how large it is."""
+    rows = [["Small", "a", Decimal(1)], ["Big", "a", Decimal(500)], ["Big", "b", UNKNOWN], ["None", "a", UNKNOWN],
+            ["Middle", "a", Decimal(20)]]  # fmt: skip
+    found = Found(None, [], rows, 5, None, 5)
+    order = lambda most: [*dict.fromkeys(x[0] for x in _by_size(found, most).rows)]  # noqa: E731
+    assert order(0) == ["Big", "Middle", "Small", "None"] and order(2) == ["Big", "Middle"]
+
+
+def test_t152_the_set_up_does_not_wait_for_what_is_counted_beside_it(c, monkeypatch):
+    use([order("MO/1", day(20), line(5, "A"))], [stock(0, code="A")])
+    looks("buy", name="Mine", only=[["code", "known", []]])
+    revision = Site.objects.get().revision
+
+    def busy(user, waits):
+        assert waits == 0
+        raise Stop(429, "wait", "Wait.")
+
+    monkeypatch.setattr(report_look, "one_look_at_a_time", busy)
+    own = get(c, "my-reports", revision=revision, months=6)
+    assert own["names"] == {"buy": "Mine"} and "rows" not in own

@@ -3,12 +3,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { forget } from "../api/call";
+import { ApiError, forget } from "../api/call";
 import { App } from "../App";
 import { answers } from "../made/answers";
 import { lookAnswers } from "../made/looks";
 import { pretend, type Scene } from "../made/server";
 import type { LookAnswers } from "../made/shape";
+import { hears } from "../my-reports";
 import { AI } from "../words/ask";
 import { MY } from "../words/reports";
 import { RUN } from "../words/run";
@@ -195,7 +196,7 @@ type Side = { columns: { id: string; head: string; hidden?: boolean }[]; rows: {
 const six = (answers.report as unknown as Record<string, Side>).shortages!;
 const goes = six.columns.map((c) => /^[dib][345]$/.test(c.id));
 const three = { ...six, columns: six.columns.filter((_, i) => !goes[i]), rows: six.rows.map((r) => ({ ...r, cells: r.cells.filter((_, i) => !goes[i]) })) };
-const LOOK = { name: "Monthly shortages", over: { figures: [], charts: [] }, rules: [], bars: {}, only: "", sorted: "", group: "" };
+const LOOK = { name: "Monthly shortages", over: { figures: [], charts: [] }, rules: [], bars: {}, only: "", sorted: "", sort: [], group: "" };
 
 describe("what a person set by hand", () => {
   for (const [what, look, by, same] of [
@@ -215,9 +216,38 @@ describe("what a person set by hand", () => {
       await waitFor(() => expect(heads().length).toBeGreaterThanOrEqual(before.length), long);
       await act(() => new Promise((done) => setTimeout(done, 100)));
       expect(same(heads())).toBe(same(before));
-      expect(JSON.parse(localStorage.getItem("hadi.table.report-shortages")!)).toMatchObject(by);
+      const kept = posted("/api/me/own").map((a) => (a.body!.own as Record<string, unknown>)["table.report-shortages"]).filter(Boolean);
+      expect(kept.map((x) => (typeof x === "string" ? JSON.parse(x) : x))).toEqual(kept.map(() => expect.objectContaining(by)));
     }, 40_000);
   }
+});
+
+describe("the first change by Ask AI", () => {
+  it("leaves the order and the sort of the person where it does not touch them", async () => {
+    const own = { ...real.first.own, version: 1, changed: ["late"], names: { late: "Mine" } };
+    let named = false;
+    instead = (url) => (url.startsWith("/api/reports/late?") ? [200, { ...real.first.late, ...(named && { look: { ...LOOK, name: "Mine" } }) }] : named && url.startsWith("/api/my-reports") ? [200, { ...own, rows: {} }] : undefined);
+    localStorage.setItem("hadi.table.report-late", JSON.stringify({ order: ["supplier", "days", "code"] }));
+    opens("/reports/late");
+    await userEvent.click(within(await table()).getByRole("button", { name: /^Days late/ }));
+    const sorted = () => screen.getAllByRole("columnheader").filter((h) => (h.getAttribute("aria-sort") ?? "none") !== "none").map((h) => h.textContent);
+    await waitFor(() => expect(sorted()).toHaveLength(1));
+    const before = [...sorted(), ...heads()];
+    expect(heads()[1]).toMatch(/^Days late/);
+    named = true;
+    // Another window had it renamed, and this one hears of it.
+    await act(() => hears(Promise.reject(new ApiError("changed", "Changed.", { mine: own }))).catch(() => undefined));
+    await screen.findByRole("group", { name: MY.changed }, long);
+    await act(() => new Promise((done) => setTimeout(done, 100)));
+    expect([...sorted(), ...heads()]).toEqual(before);
+  }, 40_000);
+  it("asks for the rows again while the server has not counted them", async () => {
+    const counts = () => asked.filter((a) => a.url.startsWith("/api/my-reports?")).length;
+    instead = (url) => (url.startsWith("/api/my-reports?") ? [200, { ...real.first.own, version: 1, changed: ["late"], names: { late: "Mine" }, ...(counts() > 1 && { rows: { late: 41 } }) }] : undefined);
+    opens("/reports");
+    await screen.findByRole("link", { name: "Mine" }, long); // at once, and the number of its rows when it is there
+    await screen.findByText("41", {}, long);
+  }, 40_000);
 });
 
 describe("how many rows a report has", () => {

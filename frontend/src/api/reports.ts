@@ -80,6 +80,8 @@ export interface Look {
   only: string;
   /** In which order they come. Empty: in that of Nexus. */
   sorted: string;
+  /** The same, by the columns: their heads can change, and the order stays. */
+  sort: { id: string; desc: boolean }[];
   /** The column under whose words they stand, or a dash for none. Empty: as Nexus has them. */
   group: string;
 }

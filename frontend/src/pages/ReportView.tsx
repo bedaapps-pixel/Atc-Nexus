@@ -264,10 +264,10 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
  * What the person had set by hand on that very thing would hide it, so it gives way; the rest of it stays.
  */
 function useLaidOut(id: string, of: Report | null, version: number | undefined, list: ReturnType<typeof useList>, ungroup: () => void) {
-  const before = useRef<{ id: string; version: number | undefined; order: string; hidden: Record<string, boolean>; sorted: string; group: string } | null>(null);
+  const before = useRef<{ id: string; version: number | undefined; order: string[]; hidden: Record<string, boolean>; sorted: string; group: string } | null>(null);
   const lay = useEffectEvent((now: Report) => {
     const next = {
-      id, version, order: now.look ? now.columns.map((c) => c.id).join() : "", sorted: now.look?.sorted ?? "", group: now.look?.group ?? "",
+      id, version, order: now.columns.map((c) => c.id), sorted: JSON.stringify(now.look?.sort ?? []), group: now.look?.group ?? "",
       hidden: Object.fromEntries(now.columns.map((c) => [c.id, !!c.hidden])),
     };
     const was = before.current;
@@ -275,8 +275,10 @@ function useLaidOut(id: string, of: Report | null, version: number | undefined, 
     // In another period there are other columns: that is no change of the set-up, and takes nothing from the person.
     if (was?.id !== id || was.version === version) return;
     const { sort, order, hidden } = list.state;
+    const both = (some: string[], other: string[]) => some.filter((c) => other.includes(c)).join();
+    const moved = both(next.order, was.order) !== both(was.order, next.order);
     const kept = Object.fromEntries(Object.entries(hidden).filter(([c]) => !(c in next.hidden) || !(c in was.hidden) || next.hidden[c] === was.hidden[c]));
-    const state = { ...list.state, sort: next.sorted === was.sorted ? sort : [], order: next.order === was.order ? order : [], hidden: kept };
+    const state = { ...list.state, sort: next.sorted === was.sorted ? sort : [], order: moved ? [] : order, hidden: kept };
     if (JSON.stringify(state) !== JSON.stringify(list.state)) list.onState({ ...state, page: 1 });
     if (next.group !== was.group) ungroup();
   });
