@@ -24,7 +24,7 @@ export const builtAnswers = {
           "what": "run",
           "steps": [
             {"at": {}, "do": "open", "page": "/reports", "label": "Open Reports", "stays": true},
-            {"at": {}, "do": "build", "page": "/reports", "label": "Build the new report “Suppliers to call”, Overdue incoming", "shows": "new", "stays": true, "report": "own-00000001"},
+            {"at": {}, "do": "build", "page": "/reports", "label": "Build the new report “Suppliers to call”, from Overdue incoming", "shows": "new", "stays": true, "report": "own-00000001"},
             {"at": {}, "do": "open", "page": "/reports/own-00000001", "label": "Open Suppliers to call", "stays": true},
             {"at": {}, "do": "look", "page": "/reports/own-00000001", "label": "Add the figure “Suppliers to call”", "shows": "item:f00000000", "stays": true, "report": "own-00000001"},
             {"at": {}, "do": "look", "page": "/reports/own-00000001", "label": "Add the chart “When they were due”", "shows": "item:c00000001", "stays": true, "report": "own-00000001"},

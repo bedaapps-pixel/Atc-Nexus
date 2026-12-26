@@ -569,7 +569,7 @@ def _build(one: _One, x: Change) -> Laid:
     op = one.then(op, name, *_values(base["where"]))
     one.off = False
     one._is(r)
-    where = f", {called(base['table'])}" if called(base["table"]) else ""
+    where = f", from {called(base['table'])}" if called(base["table"]) else ""
     return op, f"Build “{name}” anew{where}" if there else f"Build the new report “{name}”{where}", "new"
 
 

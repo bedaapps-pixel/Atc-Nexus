@@ -284,7 +284,7 @@ def test_t153_a_set_becomes_a_report_step_by_step_before_the_eyes_of_the_person(
     assert my_reports.is_own(id)
     assert [(x["do"], x["page"], x["label"]) for x in run["steps"]] == [
         ("open", "/reports", "Open Reports"),
-        ("build", "/reports", "Build the new report “Who is late”, Overdue incoming"),
+        ("build", "/reports", "Build the new report “Who is late”, from Overdue incoming"),
         ("open", f"/reports/{id}", "Open Who is late"),
         ("look", f"/reports/{id}", "Add the chart “Lines by supplier”"),
         ("look", f"/reports/{id}", "Add the figure “Late lines”"),
