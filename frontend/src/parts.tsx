@@ -126,6 +126,13 @@ export function Top({ title, views, filters, on, clear, noTable, plan, active, m
   );
 }
 
+/** What it is, on two lines where it takes them, and one line under it. What is cut is whole in its title. */
+export const Two = ({ first, then, more }: { first: string; then?: string; more?: ReactNode }) => (
+  <span className="nx-two">
+    <span className="nx-lines-2" title={first}>{first}</span>
+    {(then || more) && <span className="hd-note nx-tail"><span className="nx-one" title={then}>{then}</span>{more}</span>}
+  </span>
+);
 /** The filters in the bar of the table: `toolbar={<Bar clear={clear}>{filters}</Bar>}`. On a small screen they are in `Top`. */
 export const Bar = ({ children, clear }: { children: ReactNode; clear?: ClearProps }) => (useSmall() ? null : <>{children}{clear && <Clear {...clear} />}</>);
 export interface ClearProps {
@@ -482,7 +489,7 @@ export function CopyText({ text, label, done, onCopied }: { text: string; /** â€
 }
 
 /** A code in a row, with what has to be known beside it also where the other columns are out of sight. */
-export const Named = ({ code, under, off }: { code: string; under?: string; /** What was taken off its need. */ off?: number }) =>
+export const Named = ({ code, under, off }: { code: string; under?: ReactNode; /** What was taken off its need. */ off?: number }) =>
   under || off ? <span className="nx-two"><strong>{code}</strong><small className="hd-note">{under}{!!off && under && ", "}<Taken off={off} /></small></span> : <strong>{code}</strong>;
 
 /** The way back to the page it stands under, first in the strip. On a phone the arrow alone. */

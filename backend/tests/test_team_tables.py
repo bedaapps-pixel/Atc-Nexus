@@ -18,10 +18,12 @@ from team.models import (
     Dashboard,
     DashboardShown,
     Fault,
+    Follow,
     Grant,
     Notice,
     Photo,
     Profile,
+    Remark,
     Setting,
     Task,
     TaskLine,
@@ -213,10 +215,12 @@ def test_i07_going_back_dropping_an_upload_and_the_clean_up_leave_every_row_of_t
     Photo.objects.create(user=who, picture=b"\x89PNG", kind="png")
     Notice.objects.create(to=who, kind="given", task=task)
     Fault.objects.create(place="here", kind="OSError", version="1")
+    Follow.objects.create(user=who, kind="order", key="WO/1")
+    Remark.objects.create(kind="order", key="WO/1", words="Ask on Sunday", by=who, press=uuid.uuid4())
     board = Dashboard.objects.create(user=who, rows=[{"high": 136, "cards": []}])
     DashboardShown.objects.create(dashboard=board, to=ada("ben"))
     was = everything()
-    assert all(was.values()) and len(was) == 13
+    assert all(was.values()) and len(was) == 15
 
     assert post(c, f"/api/plans/{first.pk}/use", revision=2).status_code == 200
     send(c, more(3), cutoff="2026-12-03")

@@ -22,6 +22,7 @@ const FILES = {
   "/reports/mine": () => import("./MineView"),
   "/reports/": () => import("./ReportView"),
   "/tasks": () => import("./TasksView"),
+  "/following": () => import("./FollowingView"),
   "/data": () => import("./DataView"),
   "/data/twice": () => import("./PairsView"),
   "/settings": () => import("./SettingsView"),
@@ -83,6 +84,7 @@ export const MyAccount = page("/account", (file) => file.MyAccount);
 export const ActivityView = page("/settings/activity", (file) => file.ActivityView);
 export const FaultsView = page("/settings/errors", (file) => file.FaultsView);
 export const TasksView = page("/tasks", (file) => file.TasksView);
+export const FollowingView = page("/following", (file) => file.FollowingView);
 export const GuideView = page("/guide", (file) => file.GuideView);
 export const DataView = page("/data", (file) => file.DataView);
 export const PairsView = page("/data/twice", (file) => file.PairsView);

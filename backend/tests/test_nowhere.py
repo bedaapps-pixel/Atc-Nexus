@@ -130,6 +130,9 @@ def asked(c, before):
         ],
         "api/tasks/<int:pk>": [(f"tasks/{pk}", {}) for pk in before["tasks"]],
         "api/notices": [("notices", {})],
+        "api/marks": [("marks", {"kind": kind}) for kind in ("material", "order")],
+        "api/following": [("following", {})],
+        "api/remarks": [("remarks", {"kind": "material", "key": f"{x}|{UNIT}"}) for x in (CODE, IDLE)],
         "api/ai": [("ai", {})],
         "api/ai/mine": [("ai/mine", {})],
         "api/ai/talks": [("ai/talks", q) for q in ({}, {"find": "short"}, {"kind": "material", "id": f"{CODE}|{UNIT}"})],
@@ -291,6 +294,12 @@ def test_r042_an_excluded_material_is_on_no_page_in_no_file_and_in_no_answer(c):
         r = post(other, "/api/tasks", **task)
         assert r.status_code == 200, r.json()
         given[kind] = r.json()["id"]
+    # I follow it, what nobody asks for as well, and a colleague wrote what they know of it.
+    keys = [f"{x}|{UNIT}" for x in (CODE, IDLE)]
+    assert post(c, "/api/follow", kind="material", keys=keys, on=True).status_code == 200
+    for i, key in enumerate(keys):
+        said = {"about": {"kind": "material", "key": key}, "words": "Quirk sends it", "key": str(uuid.UUID(int=i))}
+        assert post(other, "/api/remarks", **said).status_code == 200
     # A step of the rescue plan of an order is a task about the order, and it is for a material.
     task = {"title": f"Buy 5 {UNIT} of {CODE}, here by 1 Dec", "words": "", "who": me, "due": None, "names": [CODE]}
     task |= {"about": {"kind": "order", "key": "P/MO/00001"}, "key": "00000000-0000-4000-8000-000000000009"}

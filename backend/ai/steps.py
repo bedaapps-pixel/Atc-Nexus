@@ -191,6 +191,13 @@ GROUP = Choice("group", "Product group", _among(_of_orders("group"), NO_GROUP), 
 SEC = Choice("sec", "SEC item", _sec, "a symbol, or none")
 
 
+MARK = Choice(
+    "mark", "Marks",
+    _words(worse="Got worse", better="Got better", new="New in this plan", followed="I follow", noted="With a note"),
+    "worse, better, new, followed or noted",
+)  # fmt: skip
+
+
 def _shape(other: str, label: str) -> Choice:
     """The rows as a list, or as a drawing over the dates."""
     return Choice(
@@ -254,12 +261,13 @@ PAGES: dict[str, Page] = {
         SEARCH, CATEGORY, _shape("map", "Map"),
         Choice("action", "Action", _words(**{k: ACTIONS[v] for k, v in ON_MATERIALS.items()}),
                "; ".join(f"{k} for {ACTIONS[v]}" for k, v in ON_MATERIALS.items()), at="do"),
+        MARK,
     ), _heads(
         text={"code": "Code", "name": "Description"},
         date={"short": "Short from"},
         number={"waiting": "Affected orders", "onHand": "On Hand", "held": "QC Hold", "opening": "Usable"},
     ), months=True, files=True),
-    "plan": Page("/plan", "Material Plan", (SEARCH,), months=True, later=False, files=True),
+    "plan": Page("/plan", "Material Plan", (SEARCH, MARK), months=True, later=False, files=True),
     "orders": Page("/orders", "MO Readiness", (
         Choice("view", "View", _words(all="All", **STATE), "all, data, short, late, covered, ready or none"),
         SEARCH, _shape("timeline", "Timeline"),
@@ -272,6 +280,7 @@ PAGES: dict[str, Page] = {
         Choice("material", "Material", _codes_of, "the symbol of a material that they ask for"),
         Choice("alone", "One thing holds it", _yes, YES),
         Choice("unconfirmed", "Delivery date unconfirmed", _yes, YES),
+        MARK,
     ), _heads(
         text={"ref": "SEC item, order", "product": "Product", "state": "State"},
         date={"start": "Start", "ready": "Can start"},
@@ -282,6 +291,7 @@ PAGES: dict[str, Page] = {
                ends=("moved", "plan"), usual="now"),
         SEARCH, CATEGORY, replace(GROUP, ends=("sec",)), SEC,
         Choice("action", "Action", _words(**ACTIONS, data="Data Issue"), f"{', '.join(ACTIONS)} or data"),
+        MARK,
     ), _heads(
         text={"code": "Code", "name": "Description", "category": "Category"},
         date={"first": "First affected start"},
@@ -304,6 +314,10 @@ PAGES: dict[str, Page] = {
                ends=("who",), usual="mine"),
         SEARCH,
     ), right="tasks"),
+    "following": Page("/following", "Following", (
+        Choice("view", "View", _words(orders="Orders", materials="Materials"), "orders or materials", usual="orders"),
+        SEARCH,
+    ), files=True),
     "settings": Page("/settings", "Settings, Excluded materials", (SEARCH,), _heads(
         text={"code": "Code", "name": "Description", "why": "Why"},
         date={"since": "Since"},

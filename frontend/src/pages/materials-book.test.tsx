@@ -37,15 +37,15 @@ describe("the list", () => {
     open("/materials?view=all");
     await rowOf("RM-01");
     const heads = screen.getAllByRole("columnheader").slice(1).map((h) => h.textContent.replaceAll("\u00a0", " "));
-    expect(heads.slice(0, 7)).toEqual(["Code", "Description", "On Hand", "QC Hold", "Demand Dec 2026", "Incoming Dec 2026", "Balance Dec 2026"]);
-    expect(heads).toHaveLength(4 + 6 * 3);
+    expect(heads.slice(0, 8)).toEqual(["Code", "Description", "Marks", "On Hand", "QC Hold", "Demand Dec 2026", "Incoming Dec 2026", "Balance Dec 2026"]);
+    expect(heads).toHaveLength(5 + 6 * 3);
     const still = screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("data-pin") && h.textContent);
     expect(still.map((h) => h.textContent)).toEqual(["Code", "Description"]);
   });
   it("T072: says what of the first month is older, with a legend and in words for a screen reader (C33)", async () => {
     open("/materials?view=all");
     const said = cells(await rowOf("RM-01"));
-    expect(said.slice(1, 7)).toEqual(["Name of RM-01KG, needed 9 Oct 2026", "12", "2", "142.5, 110 part of the demand from before December 2026110", "90, 40 of it on late deliveries without a new date40", "−42.5"]);
+    expect(said.slice(1, 8)).toEqual(["Name of RM-01KG, needed 9 Oct 2026", "", "12", "2", "142.5, 110 part of the demand from before December 2026110", "90, 40 of it on late deliveries without a new date40", "−42.5"]);
     expect(document.querySelector(".nx-legend")!.textContent).toBe("under Demand: part of the demand from before December 2026");
     expect((await rowOf("LATE")).querySelector(".nx-old")).toBeNull();
   });
@@ -63,10 +63,10 @@ describe("the list", () => {
   });
   it("T072: shows 0 for nothing and a dash for what is not known (A40)", async () => {
     open("/materials?view=all");
-    expect(cells(await rowOf("ZERO")).slice(4, 7)).toEqual(["0", "3, 3 of it on late deliveries without a new date3", "10"]);
+    expect(cells(await rowOf("ZERO")).slice(5, 8)).toEqual(["0", "3, 3 of it on late deliveries without a new date3", "10"]);
     const blind = cells(await rowOf("BLIND"));
-    expect([blind[4], blind[5], blind[6]]).toEqual(["—", "0", "—"]);
-    expect(cells(await rowOf("ABSENT")).slice(2, 4)).toEqual(["—", "—"]);
+    expect([blind[5], blind[6], blind[7]]).toEqual(["—", "0", "—"]);
+    expect(cells(await rowOf("ABSENT")).slice(3, 5)).toEqual(["—", "—"]);
   });
   it("says beside each action and category how many materials it leaves on this view", async () => {
     for (const view of ["?view=all", ""]) for (const name of ["Action", "Category"]) {
@@ -160,7 +160,7 @@ describe("the list", () => {
     expect((await screen.findByRole("tab", { name: /Not requested/ })).textContent).toMatch(new RegExp(`${idle.total}$`));
     expect(screen.getByRole("tab", { name: /^All/ }).textContent).toMatch(new RegExp(`${list.rows.length}$`));
     await userEvent.click(screen.getByRole("tab", { name: /Not requested/ }));
-    expect(cells(await rowOf("IDLE-1"))).toEqual(["IDLE-1", "Name of IDLE-1KG", "3", "1"]);
+    expect(cells(await rowOf("IDLE-1"))).toEqual(["IDLE-1", "Name of IDLE-1KG", "", "3", "1"]);
     expect(screen.queryByRole("button", { name: "Export" })).toBeNull(); // the server has no file of them
     await userEvent.click(screen.getByRole("button", { name: "IDLE-1" }));
     expect(within(await panel()).getByText("Not requested")).toBeTruthy();

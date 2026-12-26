@@ -22,6 +22,7 @@ const CHAPTERS: Chapter[] = [
   { path: "/plan", page: PAGE.plan, href: (months) => to.plan(undefined, months) },
   { path: "/procurement", page: PAGE.procurement, href: (months) => to.procurement({ months }) },
   { path: "/tasks", page: PAGE.tasks, href: () => to.tasks() },
+  { path: "/following", page: PAGE.following, href: () => to.following() },
   { path: "/reports", page: PAGE.reports, href: () => to.reports() },
 ];
 export const chapters = () => CHAPTERS.filter((c) => isOpen(c.path));

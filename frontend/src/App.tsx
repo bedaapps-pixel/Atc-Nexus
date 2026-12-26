@@ -19,13 +19,14 @@ import { PAGES as KEPT, REPORT_PAGE } from "./kept";
 import { OpenAsk, useAsk } from "./ask";
 import { Account, Bell, Initials } from "./Bell";
 import { OpensWith } from "./KeptViews";
+import { forgetMarks, MarksHere } from "./Marks";
 import { leaveFull } from "./full";
 import { look } from "./look";
 import type { TourProps } from "./Tour";
 import { NAMES, sizeOf, storeOf, USUAL, wider, type OwnStore, type Size } from "./own";
 import { Curtain, Mark, Opens } from "./Mark";
-import { Card, Core, Dial, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
-import { AccountsView, ActivityView, AssistantView, BuyingView, CompareView, DataView, FaultsView, GuideView, MapView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReplyView, ReportsView, ReportView, RightsView, RulesView, ScreenView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
+import { Card, Core, Dial, Flagged, Files, Gap, Lift, Months, Plate, Reel, Transformer } from "./Models";
+import { AccountsView, ActivityView, AssistantView, BuyingView, CompareView, DataView, FaultsView, FollowingView, GuideView, MapView, MaterialsView, MineView, MyAccount, NotLoaded, OrdersView, OverviewView, PairsView, PlanView, ReplyView, ReportsView, ReportView, RightsView, RulesView, ScreenView, SettingsBegin, SettingsView, ShortageView, TasksView, arrived } from "./pages";
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamFrame } from "./pages/TasksAbout";
@@ -223,6 +224,7 @@ const PAGES: PageEntry[] = [
   { href: "/procurement", label: PAGE.procurement, icon: <Lift />, group: "plan", view: { Page: BuyingView, may: "Nexus works out whom to call and what to buy from four files of Odoo.", reads: "Whom to call and what to buy shows here when a plan is published." } },
   { href: "/reports", label: PAGE.reports, icon: <Plate />, group: "team", view: { Page: ReportsView, may: "Nexus writes its reports from four files of Odoo.", reads: "The reports show here when a plan is published." } },
   { href: "/tasks", label: PAGE.tasks, icon: <Card />, group: "team" },
+  { href: "/following", label: PAGE.following, icon: <Flagged />, group: "team", view: { Page: FollowingView, may: "Orders and materials are followed from their lists, so four files of Odoo come first.", reads: "The orders and materials you follow show here when a plan is published." } },
   { href: "/data", label: PAGE.data, icon: <Files />, group: "files" },
   { href: "/settings", label: PAGE.settings, icon: <Dial />, group: "files", view: { Page: SettingsView, begins: SettingsBegin, may: "Materials are excluded from the ones that open orders ask for, so four files of Odoo come first.", reads: "Which materials are excluded shows here when a plan is published." } },
 ];
@@ -250,7 +252,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const pages = PAGES.filter((p) => isOpen(p.href));
-  useEffect(() => forgetPlaces, []);
+  useEffect(() => () => { forgetPlaces(); forgetMarks(); }, []);
   useStays();
   useBack();
   useLayoutEffect(() => leaveFull, [pathname]);
@@ -462,6 +464,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       {plan.data ? (
         <Written value={plan.data.written}>
         <TakesFiles value={may(user, "export")}>
+        <MarksHere value={isOn("marks") && active ? { revision: plan.data.revision, mayWrite: may(user, "reasons"), onStop: stop } : null}>
         <Told value={tale}>
         <TeamFrame team={team && may(user, "tasks") ? { touched: told?.touched ?? null, onTold: () => void ask(), onStop: stop } : null}>
         {isOn("ring") && active && (
@@ -536,6 +539,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         </OpenAsk>
         </TeamFrame>
         </Told>
+        </MarksHere>
         </TakesFiles>
         </Written>
       ) : plan.error && !plan.busy ? (

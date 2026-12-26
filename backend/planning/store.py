@@ -345,6 +345,14 @@ def lines(batch_id: int, months: int, skip: int = 0) -> tuple[Line, ...]:
     return _now(batch_id, months, skip)[0]
 
 
+def conditions(batch_id: int, months: int, codes: Collection[str] | None = None) -> Iterator[tuple[Material, Advice]]:
+    """What is said of each material that is shown, and none of its figures: for a plan that is looked at beside the
+    one in use, whose lines would push that one out. `codes`: of these alone."""
+    rows = Material.shown.filter(batch_id=batch_id)
+    for m in (rows if codes is None else rows.filter(code__in=codes)).iterator():
+        yield m, _advice(m, _months_in(m.months, 0, months))
+
+
 def every_line(batch_id: int, months: int) -> tuple[Line, ...]:
     """With the excluded ones, for the list of them alone (`excluded.py`)."""
     shown, left_out = _now(batch_id, months)
@@ -377,14 +385,7 @@ def _of_materials(
         series = _months_in(m.months, skip, months)
         here = [x for x in served[m.n] if not skip or x[0] >= series[0].first]
         left_out = m.excluded if excluded is None else (m.code, m.uom) in excluded
-        advice = advise(
-            series,
-            fault=m.fault,
-            unread=m.unread,
-            freed=freed(m.on_hand, m.opening),
-            differ=disagree(m),
-            excluded=left_out,
-        )
+        advice = _advice(m, series, left_out)
         until = next_month(series[-1].first)
         blind = _blind(m)
         if blind:
@@ -401,6 +402,17 @@ def _of_materials(
         )
     out.sort(key=lambda x: (x.advice.short_from or date.max, -x.advice.waiting, x.code, x.uom))
     return tuple(out)
+
+
+def _advice(m: Material, series: list[Month], excluded: bool = False) -> Advice:
+    return advise(
+        series,
+        fault=m.fault,
+        unread=m.unread,
+        freed=freed(m.on_hand, m.opening),
+        differ=disagree(m),
+        excluded=excluded,
+    )
 
 
 def by_affected(orders: int | None, first: date | None, code: str, uom: str) -> tuple:
@@ -478,9 +490,8 @@ def _head(x: Line) -> dict[str, Any]:
     } | ({"off": number(x.off)} if x.off else {})
 
 
-def material_rows(batch_id: int, months: int, only: str | None = None) -> list[dict[str, Any]]:
-    """What stands month by month is one list for each figure, in the order of the months. `only`: the row of this one
-    material, `code|unit`."""
+def material_rows(batch_id: int, months: int, keys: Collection[str] | None = None) -> list[dict[str, Any]]:
+    """What stands month by month is one list for each figure, in the order of the months. `keys`: these alone."""
     return [
         _head(x)
         | {
@@ -496,7 +507,7 @@ def material_rows(batch_id: int, months: int, only: str | None = None) -> list[d
             "credit": number(x.unconfirmed),
         }
         for x in lines(batch_id, months)
-        if only is None or material_key(x) == only
+        if keys is None or material_key(x) in keys
     ]
 
 

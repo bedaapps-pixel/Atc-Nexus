@@ -148,6 +148,20 @@ test.describe("next and previous", () => {
     await expect.poll(() => page.evaluate(() => document.activeElement?.closest("tr")?.textContent ?? "")).toContain(ref);
   });
 
+  test("closed, the row that was read last has the focus and keeps it, also where the one that was pressed is still in sight", async ({ page }) => {
+    await page.goto("/orders?view=late");
+    await page.locator(".nx-list tbody th button").first().click();
+    for (const says of ["2 of 12", "3 of 12"]) {
+      await next(page).click();
+      await expect(place(page)).toHaveText(says);
+    }
+    const ref = new URL(page.url()).searchParams.get("open")!;
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".hd-panel")).toHaveCount(0);
+    await page.waitForTimeout(400); // Back looks for what was pressed a moment later
+    expect(await page.evaluate(() => document.activeElement?.closest("tr")?.textContent ?? "")).toContain(ref);
+  });
+
   test("keep the filters, and are off at both ends", async ({ page }) => {
     await page.goto("/orders?view=late");
     await page.locator(".nx-list tbody th button").first().click();

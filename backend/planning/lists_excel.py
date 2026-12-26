@@ -13,6 +13,7 @@ from engine.model import Fault, Status
 from engine.months import View
 from engine.rules import MAX_MONTHS
 from engine.steps import Kind
+from team import beside, things
 
 from .buying import Do, actions, calls
 from .excel import (
@@ -159,6 +160,7 @@ def _of_order(batch: Batch, rows: Sequence[Mapping[str, Any]]) -> list[Cell]:
             if any("twiceWith" in x for x in rows)
             else []
         ),
+        *beside.cells(batch, things.ORDER, rows, lambda x: x["ref"], STATE, MAX_MONTHS),
     ]
 
 

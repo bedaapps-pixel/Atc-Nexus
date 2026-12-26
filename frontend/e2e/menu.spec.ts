@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { PHONE, test } from "./made";
 
-for (const height of [720, 899, 900, 945])
+for (const height of [720, 939, 940, 945])
   test(`every entry is in sight at ${height}, with room for one more`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height });
     await page.goto("/orders");
@@ -38,11 +38,11 @@ test("at a desk it is always narrow: also for whoever left it wide, with nothing
   await expect(side.getByRole("button", { name: /menu (wide|narrow)/ })).toHaveCount(0);
   await side.getByRole("link").first().focus();
   const reached: string[] = [];
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 16; i++) {
     reached.push(await page.evaluate(() => (document.activeElement!.closest(".hd-side") ? (document.activeElement!.getAttribute("aria-label") ?? document.activeElement!.textContent!) : "")));
     await page.keyboard.press("Tab");
   }
-  expect(reached.filter(Boolean)).toHaveLength(12);
+  expect(reached.filter(Boolean)).toHaveLength(13);
   await page.reload();
   await expect(side).toBeVisible();
   expect(await width()).toBe(88);
@@ -68,7 +68,7 @@ for (const of of [{ viewport: { width: 1440, height: 900 } }, PHONE])
       if (of === PHONE) await page.getByRole("button", { name: "Search" }).first().click();
       else await page.keyboard.press("Control+K");
       const lines = page.getByRole("option");
-      await expect(lines).toHaveCount(10);
+      await expect(lines).toHaveCount(11);
       // The window grows into its place: what is measured is where it stands.
       const wrong = () => lines.evaluateAll((all) => all.flatMap((e) => {
         const high = e.getBoundingClientRect().height, sign = e.querySelector("svg")!.getBoundingClientRect();

@@ -5,6 +5,7 @@ import { AskedAbout } from "../AskedAbout";
 import { to } from "../addresses";
 import { order, type Check, type Named, type OrderDetail, type OrderHead, type OrderLine, type Todo } from "../api/orders";
 import { may } from "../api/session";
+import { Changed, Follow, Remarks, type Marks } from "../Marks";
 import { bring, useAnswer, useOpened } from "../hooks";
 import { SidePanel } from "../Panel";
 import { Beside, Code, OrderName, To, ago, type PageProps } from "../parts";
@@ -34,6 +35,7 @@ export interface PanelProps extends Omit<PageProps, "onChange"> {
   onPart: (part: string) => void;
   /** The months of the list, which the links keep. */
   months: Months;
+  marks: Marks | null;
   onClose: () => void;
   /** Opens another order here, by its number: Back returns to this one. */
   onFollow: (ref: string) => void;
@@ -57,7 +59,7 @@ export function OrderPanel(p: PanelProps) {
   return p.part === "rescue" && isOn("rescue") ? <RescuePanel n={p.n} revision={p.plan.revision} months={p.months} onBack={(to) => p.onPart(to ?? "")} onClose={p.onClose} onFollow={p.onFollow} onStop={p.onStop} /> : <Panel {...p} />;
 }
 
-function Panel({ n, turn, part, onPart, months, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
+function Panel({ n, turn, part, onPart, months, marks, plan, active, user, onStop, onClose, onFollow, onReason }: PanelProps) {
   const { format } = useHadi();
   const { data, error, busy, again } = useAnswer(`${plan.revision} ${n} ${turn}`, () => order(n, plan.revision), onStop);
   const body = useRef<HTMLDivElement>(null);
@@ -73,20 +75,23 @@ function Panel({ n, turn, part, onPart, months, plan, active, user, onStop, onCl
       </SidePanel>
     );
   const o = data.order;
+  const about = { kind: "order", key: o.ref, label: o.ref } as const;
   return (
-    <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={o.product} onClose={onClose} panelKey={o.ref}>
+    <SidePanel title={<>{o.sec && <>{o.sec} </>}<span className={o.sec ? "hd-muted" : undefined}><Code>{o.ref}</Code></span></>} sub={<>{o.product}<Follow marks={marks} about={about} /></>} onClose={onClose} panelKey={o.ref}>
       <div ref={body} className="nx-gap">
         <div className="nx-lines">
           <Status tone={STATE[o.status].tone}>{STATE[o.status].label}</Status>
           <Starts o={o} cutoff={active.cutoff} />
           <Beside kind="order" of={o.ref} months={months} />
         </div>
+        <Changed marks={marks} of={o.ref} />
         {o.leftOut > 0 && <LeftOut n={o.leftOut} />}
         {o.twiceWith && <p>Written twice with {o.twiceWith.map((ref, i) => <Fragment key={ref}>{i > 0 && ", "}<button type="button" className="hd-link" onClick={() => onFollow(ref)}>{ref}</button></Fragment>)}. {TAKEN.asks(o.twiceWith.length)} <To href={to.twice()}>{TAKEN.open}</To></p>}
         <Reason data={data} may={may(user, "reasons")} onReason={onReason} />
         <WhatToDo data={data} months={months} format={format} onRescue={() => onPart("rescue")} />
+        <Remarks about={about} />
         <AskedAbout kind="order" id={o.ref} />
-        <TasksAbout about={{ kind: "order", key: o.ref, label: o.ref }} />
+        <TasksAbout about={about} />
         <Materials data={data} months={months} format={format} />
         <Parts title="Made for it" of={data.parts} onFollow={onFollow} />
         <Parts title="It is a part of" of={data.partOf ? [data.partOf] : []} onFollow={onFollow} />

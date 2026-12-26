@@ -38,6 +38,8 @@ const RELEASED = {
   plans: true,
   /** The large screen (T143). */
   screen: true,
+  /** What changed since the plan before, the stars with their page, and the notes of the team. */
+  marks: true,
   /** “This morning”, above the first page. */
   morning: true,
   /** “Rescue plan”, in the panel of an order. */

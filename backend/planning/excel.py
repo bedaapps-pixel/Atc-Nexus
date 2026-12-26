@@ -491,8 +491,10 @@ def materials_book(
     report: str,
     view: View | None = None,
     cut: Mapping[int, Sequence[Month]] | None = None,
+    more: Sequence[tuple[Column, Callable[[Line], Any]]] = (),
 ) -> bytes:
-    """`view` with `cut`, the periods of each material by its `n`: other ones than the months from that of the files."""
+    """`view` with `cut`, the periods of each material by its `n`: other ones than the months from that of the files.
+    `more`: columns after all others, which are not of the calculation."""
     batch = site.active
     assert batch
     later = bool(view and view.skips(batch.cutoff))
@@ -540,4 +542,5 @@ def materials_book(
             else []
         ),
     ]
-    return workbook(report, site, columns, list(map(cells, rows)), notes)
+    columns += [column for column, _ in more]
+    return workbook(report, site, columns, [cells(x) + [of(x) for _, of in more] for x in rows], notes)

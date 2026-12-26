@@ -49,9 +49,12 @@ def orders(request):
 # ------------------------------------------------------------------ the rows
 
 
-def order_rows(batch: Batch, months: int, material: str = "", skip: int = 0, ref: str = "") -> list[dict[str, Any]]:
-    """The earliest start first, then by number (R004); an order without a start stands last. `ref`: this one alone."""
-    found = steps.in_period(batch, months, skip)
+def order_rows(
+    batch: Batch, months: int, material: str = "", skip: int = 0, ref: str = "", refs: Collection[str] | None = None
+) -> list[dict[str, Any]]:
+    """The earliest start first, then by number (R004); an order without a start stands last. `ref`: this one alone.
+    `refs`: these alone, whenever they start."""
+    found = steps.in_period(batch, months, skip) if refs is None else Order.objects.filter(batch=batch, ref__in=refs)
     if ref:
         found = found.filter(ref=ref)
     if material:

@@ -81,6 +81,74 @@ describe("what stands on it", () => {
     expect(await href("Orders by product group", /^Power/)).toBe("/orders?view=all&months=6&group=Power+transformers");
     expect(await href("Late delivery lines by supplier", /^Norrvik/)).toMatch(/^\/procurement\?.*supplier/);
   });
+  it("a chart over dates is gone into, asks for that one alone, and comes out again (A146)", async () => {
+    await open();
+    const starts = within(await card("Orders by the month they start"));
+    await starts.findByRole("button", { name: "All 6 months" });
+    const bars = () => starts.getAllByRole("button", { name: /: Ready Now / });
+    const months = bars().length;
+    await userEvent.click(starts.getByRole("button", { name: "Into this time" }));
+    await waitFor(() => expect(looks()).toHaveLength(2));
+    expect(looks()[1]).toMatchObject({ cards: [{ of: "starts", kind: "bars" }], near: { months: 4, by: "half" } });
+    // Nothing stands behind a half month, so it is no button any more; and the way to all orders stays.
+    await waitFor(() => expect(starts.getAllByRole("img", { name: /^(1–15|16–\d+) \w+: Ready Now / })).toHaveLength(8));
+    expect(starts.getByRole("link").textContent).toMatch(/^See \d+ orders$/);
+    await userEvent.click(starts.getByRole("button", { name: "Back out" }));
+    await waitFor(() => expect(bars()).toHaveLength(months));
+    expect(looks()).toHaveLength(2);
+    const below = within(await card("Materials below zero, week by week"));
+    await userEvent.click(await below.findByRole("button", { name: "Into this time" }));
+    await waitFor(() => expect(below.getAllByRole("listitem").map((x) => x.textContent)).toContain("Days"));
+    expect(looks()).toHaveLength(2); // it is read where Week by week reads it
+  });
+  it("of other choices no half month stays when the right ones do not come, and none is asked for before the card itself", async () => {
+    await open();
+    const starts = within(await card("Orders by the month they start"));
+    const halves = () => starts.queryAllByRole("img", { name: /^(1–15|16–\d+) \w+: / });
+    await userEvent.click(await starts.findByRole("button", { name: "Into this time" }));
+    await waitFor(() => expect(halves()).toHaveLength(8));
+    refuse = (url, body) => (url.startsWith("/api/dashboard/look") && "near" in (body as object) ? new Response(JSON.stringify({ code: "fault", message: "No" }), { status: 500 }) : null);
+    await choose(screen.getByRole("combobox", { name: "Product group" }), "Power transformers");
+    expect((await starts.findByRole("alert", undefined, { timeout: 3000 })).textContent).toContain("The figures could not be read");
+    // Its months stand there, under the choice that is on.
+    expect(halves()).toHaveLength(0);
+    expect(starts.getByRole("button", { name: /^Feb: / })).toBeTruthy();
+    refuse = null;
+    asked.length = 0;
+    await userEvent.click(starts.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(halves()).toHaveLength(8));
+    expect(looks()).toMatchObject([{ near: { by: "half" }, slicers: { group: ["Power transformers"] } }]);
+    // The next choice: first the card, then its half months.
+    asked.length = 0;
+    await choose(screen.getByRole("combobox", { name: "State" }), "Ready Now");
+    await waitFor(() => expect(looks().map((a) => "near" in a)).toEqual([false, true]), { timeout: 3000 });
+  });
+  it("of other months no figure of the weeks stays when the right ones do not come, and the card asks again", async () => {
+    await open();
+    const below = within(await card("Materials below zero, week by week"));
+    await userEvent.click(await below.findByRole("button", { name: "Into this time" }));
+    await waitFor(() => expect(below.getAllByRole("listitem").map((x) => x.textContent)).toContain("Days"));
+    refuse = (url) => (url.startsWith("/api/overview/weeks") ? new Response(JSON.stringify({ code: "fault", message: "No" }), { status: 500 }) : null);
+    await userEvent.click(screen.getByRole("radio", { name: "3 months" }));
+    const again = await below.findByRole("button", { name: "Try again" });
+    expect(below.queryAllByRole("img")).toHaveLength(0);
+    refuse = null;
+    await userEvent.click(again);
+    await waitFor(() => expect(below.queryAllByRole("img").length).toBeGreaterThan(0));
+    expect(below.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+  it("says so when a step could not be read, and what stood there stays", async () => {
+    refuse = (url, body) => (url.startsWith("/api/dashboard/look") && "near" in (body as object) ? new Response(JSON.stringify({ code: "fault", message: "No" }), { status: 500 }) : null);
+    await open();
+    const starts = within(await card("Orders by the month they start"));
+    await userEvent.click(await starts.findByRole("button", { name: "Into this time" }));
+    expect((await starts.findByRole("alert")).textContent).toContain("The figures could not be read");
+    expect(starts.getAllByRole("button", { name: /^Feb: Ready Now / })).toHaveLength(1);
+    refuse = () => null;
+    await userEvent.click(starts.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(starts.getAllByRole("img", { name: /–15 \w+: Ready Now / }).length).toBeGreaterThan(0));
+    expect(starts.queryByRole("alert")).toBeNull();
+  });
   it("has a table with exactly the columns that were asked for, which is searched like any other", async () => {
     // As many lines are drawn as the window has room for.
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(600);

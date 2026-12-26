@@ -5,6 +5,7 @@ import type { ApiError } from "../api/call";
 import { to } from "../addresses";
 import { keyOf, material, type By, type MaterialDetail, type MonthLine, type NeedLine, type ReceiptLine, type ToDo } from "../api/materials";
 import { useLoad } from "../hooks";
+import { Changed, Follow, Remarks, type Marks } from "../Marks";
 import { SidePanel } from "../Panel";
 import { Beside, Code, CopyButton, SmallTable, Taken, To, ToOrder } from "../parts";
 import { quantity } from "../quantity";
@@ -68,6 +69,7 @@ function speak(m: MaterialDetail, later: boolean, format: Format): Speak {
 interface Props {
   n: number;
   view: View;
+  marks: Marks | null;
   revision: number;
   at: Pressed | null;
   mayExclude: boolean;
@@ -77,7 +79,7 @@ interface Props {
   onPart: (part: string) => void;
 }
 
-export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClose, onPart }: Props) {
+export function MaterialPanel({ n, view, marks, revision, at, mayExclude, onStop, onClose, onPart }: Props) {
   const { format } = useHadi();
   const { count: months, reach, cut } = view;
   const { data, error: fault, busy, again } = useLoad(`${revision} ${n} ${months} ${cut?.by} ${cut?.from}`, () => material(n, revision, months, cut ?? {}), onStop);
@@ -102,6 +104,7 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
   // A part of a month, from the chart. One of a month that the period does not hold is an address of another plan.
   const near = at?.by && at.by !== as.by ? { by: at.by, month: at.month === "late" ? view.every[0]! : monthOf(at.month) } : null;
   const held = near && data.months.some((t) => monthOf(t.first) === near.month);
+  const about = { kind: "material", key: keyOf(data), label: data.code } as const;
   return (
     <SidePanel
       title={data.code}
@@ -109,18 +112,21 @@ export function MaterialPanel({ n, view, revision, at, mayExclude, onStop, onClo
         <>
           {data.name && <Code>{data.name}</Code>}
           <span className="nx-under"><span className="nx-code">Copy the code<CopyButton>{data.code}</CopyButton></span></span>
+          <Follow marks={marks} about={about} />
         </>
       }
       onClose={onClose}
       panelKey={`${data.code} ${key}`}
     >
       {at && <div ref={opened} className="nx-opened">{near ? held && <BehindNear m={data} at={at} by={near.by} month={near.month} since={view.every[0]!} revision={revision} period={reach} onStop={onStop} /> : <Behind m={data} at={at} as={as} period={reach} />}</div>}
+      <Changed marks={marks} of={about.key} />
       <Story m={data} />
       <Beside kind="material" of={keyOf(data)} months={reach} />
       <BalanceChart m={data} revision={revision} at={at && near && held ? { day: at.month === "late" ? data.months[0]!.first : at.month, by: near.by } : null} onStop={onStop} onOpen={onPart} />
       <WhatToDo m={data} period={reach} />
+      <Remarks about={about} />
       <AskedAbout kind="material" id={keyOf(data)} />
-      <TasksAbout about={{ kind: "material", key: keyOf(data), label: data.code }} />
+      <TasksAbout about={about} />
       <Months m={data} as={as} period={reach} />
       <TakenOnce m={data} months={reach} />
       <Deliveries m={data} period={reach} />

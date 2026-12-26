@@ -193,6 +193,7 @@ test("next and previous in the panel go through the rows as they stand here, and
     }).toBe(true);
     await panel.locator(".nx-steps button").last().press("Escape");
     await expect(panel).toBeHidden();
+    await page.waitForTimeout(400); // and it stays there: Back looks for what was pressed a moment later
     await expect.poll(() => page.evaluate(() => document.activeElement?.closest("[data-row]")?.getAttribute("data-row"))).toBe(String(last));
   }
 });

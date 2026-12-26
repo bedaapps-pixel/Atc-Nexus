@@ -3,12 +3,14 @@
  * plant's other pages have: a card counts what they list, and a slicer leaves the same rows out.
  */
 import type { Cell, Head, Kept, Mine, Shown, Theirs } from "../api/dashboard";
+import type { By } from "../api/materials";
 import { add, ROWS_MOST, SLICERS, type Card, type Slicer, type Stands } from "../dashboard";
-import { asked as saidIn, rangeOf, type Months } from "../range";
+import { asked as saidIn, monthsAfter, rangeOf, type Months } from "../range";
 import { GROUP } from "../words";
 import { HELD, STATE } from "../words/orders";
 import { boardOf } from "./board";
 import type { Plant } from "./plant";
+import { spansIn } from "./stock";
 
 type Said = [status: number, body: unknown];
 type Line = Record<string, Cell | string[]>;
@@ -51,7 +53,7 @@ const LOOK: Record<string, string> = Object.fromEntries((Object.keys(STATE) as (
 const PARTS = (["ready", "covered", "late", "short", "data", "none"] as const).map((s) => STATE[s].label);
 const WHY = { buy: "Not ordered", confirm: "Late, new date needed", advance: "Comes too late", check: "Check in Odoo", start: "A part starts after it" } as const;
 
-interface LookedAt { cards: Pick<Card, "of" | "kind">[]; slicers?: Partial<Record<Slicer, string[]>>; over?: Slicer[]; brief?: boolean; materials?: number }
+interface LookedAt { cards: Pick<Card, "of" | "kind">[]; slicers?: Partial<Record<Slicer, string[]>>; over?: Slicer[]; brief?: boolean; materials?: number; near?: { from: string; months: number; by: By } }
 /** Rows of a list that is only pictured (backend/ai/cards.py). */
 const BRIEF = 4;
 
@@ -110,7 +112,7 @@ export class Boards {
 
   // ------------------------------------------------------------------ the figures
 
-  private look({ cards, slicers = {}, over = [], brief, materials }: LookedAt, plant: Plant, months: Months, revision: number) {
+  private look({ cards, slicers = {}, over = [], brief, materials, near }: LookedAt, plant: Plant, months: Months, revision: number) {
     const { from } = saidIn(months);
     const tables = tablesOf(plant, months, !materials ? months : from ? rangeOf(from, materials) : materials);
     const picked = Object.entries(slicers).filter(([, v]) => v.length) as [Slicer, string[]][];
@@ -142,7 +144,11 @@ export class Boards {
       const says = labels.length < every ? { cut: every } : asked.split ? { parts: true as const } : { whole: true as const };
       const parts = asked.split ? PARTS.filter((s) => rows.some((r) => r[asked.split] === s)) : ["count"];
       const count = (l: string, part: string) => of(l).filter((r) => !asked.split || r[asked.split] === part).length;
-      return { ...said, chart: { title: "", kind, unit: "", by: asked.labels, labels, labelKind: headOf(asked.labels).kind, series: parts.map((p) => ({ id: p, name: p === "count" ? noun(query.table) : p, look: (LOOK[p] ?? "") as "", values: labels.map((l) => count(l, p)) })), looks: null, about, ...says } };
+      const chart = { title: "", kind, unit: "", by: asked.labels, labels, labelKind: headOf(asked.labels).kind, series: parts.map((p) => ({ id: p, name: p === "count" ? noun(query.table) : p, look: (LOOK[p] ?? "") as "", values: labels.map((l) => count(l, p)) })), looks: null, about, ...says };
+      if (!near || name !== "starts") return { ...said, chart };
+      const spans = monthsAfter(`${near.from}-01`).slice(0, near.months).flatMap((m) => spansIn(m, near.by));
+      const inside = (part: string, { first, last }: (typeof spans)[number]) => rows.filter((r) => r.state === part && typeof r.start === "string" && first <= r.start && r.start <= last).length;
+      return { ...said, chart: { ...chart, labels: spans.map((s) => s.first), ends: spans.map((s) => s.last), labelKind: "date", series: chart.series.map((s) => ({ ...s, values: spans.map((x) => inside(s.name, x)) })) } };
     };
     const choices = choicesOf(tables);
     return { cards: cards.map(card), choices: Object.fromEntries(over.map((by) => [by, choices[by]])) };

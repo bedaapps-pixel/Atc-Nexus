@@ -19,7 +19,7 @@ export const KIND: Record<Kind, string> = { figure: "Figure", bars: "Bars", stac
 export const READY: Record<string, { kind: Kind; title: string; about: string; part?: Part }> = {
   starts: { kind: "stacked", title: "Orders by the month they start", about: "Open orders, each in its state" },
   late: { kind: "lying", title: "Late delivery lines by supplier", about: "Past their day, the most first" },
-  below: { kind: "area", title: "Materials below zero, week by week", about: "At the end of each week" },
+  below: { kind: "area", title: "Materials below zero, week by week", about: "Materials whose balance ends below zero" },
   groups: { kind: "ring", title: "Orders by product group", about: "Open orders" },
   todo: { kind: "bars", title: "Materials by what to do", about: "One material can stand under two" },
   answers: { kind: "lying", title: "What one answer would free", about: "Orders that wait for this answer alone" },
