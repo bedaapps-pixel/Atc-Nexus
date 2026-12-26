@@ -1,7 +1,7 @@
 /** What stands under the words of an answer: charts, files to take, what waits for a press, pages to open, messages to copy. */
 import { FileSpreadsheet, FileText, PanelsTopLeft, Presentation } from "lucide-react";
 import { Button, Link, Notice, Proposal, useHadi } from "hadi-ui";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { isOpen, to } from "./addresses";
 import { beneath } from "./ai";
@@ -12,6 +12,7 @@ import { openTable, useAct } from "./hooks";
 import { CopyText } from "./parts";
 import { Plot } from "./Plot";
 import { RunCard } from "./run/RunCard";
+import { canAll } from "./run/store";
 import { isOn } from "./switches";
 import { SHOWS } from "./words/ai";
 import { FILE } from "./words/files";
@@ -24,11 +25,15 @@ export function Beneath({ of, all, revision, onPress }: { of: Asked; all: Return
     if (x.what === "paper") return <PaperCard key={symbol} of={x} />;
     if (x.what === "page") return <PageCard key={symbol} of={x} />;
     if (x.what === "message") return <Letter key={symbol} of={x} />;
-    if (x.what === "run") return <RunCard key={symbol} of={of} symbol={symbol} run={x} revision={revision} />;
+    if (x.what === "run" && canAll(x)) return <RunCard key={symbol} of={of} symbol={symbol} run={x} revision={revision} />;
     if (x.what === "step") return null; // it stands with its sentence (AskReply.tsx)
+    if (x.what !== "proposal" || !Object.hasOwn(SHOWS.act, x.act)) return <LoadAgain key={symbol}>{SHOWS.newer}</LoadAgain>;
     return <Asks key={symbol} of={x} did={of.did[symbol]} onPress={(yes) => onPress(of.key, symbol, yes)} />;
   });
 }
+
+/** In place of what this page cannot show. It is never loaded by itself: what the person has begun on it would go. */
+export const LoadAgain = ({ children }: { children: ReactNode }) => <Notice tone="warning" action={<Button onClick={() => location.reload()}>{SHOWS.load}</Button>}>{children}</Notice>;
 
 function Drawing({ of }: { of: Drawn }) {
   const { format } = useHadi();

@@ -7,6 +7,7 @@ import { COMPARE, isOpen, MOVED, to } from "./addresses";
 import { ahead, useAhead } from "./ahead";
 import { ApiError, get, showing } from "./api/call";
 import type { Data } from "./api/data";
+import { Alone } from "./Alone";
 import { broke } from "./api/faults";
 import { may, me, signIn, signOut, type User } from "./api/session";
 import { readPlans, whoIsThere } from "./api/start";
@@ -29,6 +30,7 @@ import { AccountsView, ActivityView, AssistantView, BuyingView, CompareView, Dat
 import type { Draft } from "./pages/DataView";
 import { PasswordForm } from "./pages/PasswordForm";
 import { TeamFrame } from "./pages/TasksAbout";
+import { useNewest } from "./newest";
 import { NoPlan, type PageProps } from "./parts";
 import { placeOf } from "./place";
 import { NexusRing } from "./ring";
@@ -290,12 +292,15 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   const silent = useRef(false);
   const team = isOn("team");
   const [told, setTold] = useState<Glance>();
-  const ask = () =>
-    get<{ revision: number; today: string; written?: number; judging?: Data["judging"]; tasks?: Glance }>(`/api/revision${team ? "?team=1" : ""}`).then(
+  const newest = useNewest(draft.files.length > 0 || pathname.startsWith("/procurement/reply"));
+  const ask = () => {
+    newest.asked();
+    return get<{ site?: string; revision: number; today: string; written?: number; judging?: Data["judging"]; tasks?: Glance }>(`/api/revision${team ? "?team=1" : ""}`).then(
       (r) => {
         if (team) setTold(r.tasks);
         if (silent.current) toast("Nexus answers again.");
         silent.current = false;
+        newest.hears(r.site);
         if (revision !== undefined && (r.revision !== revision || r.today !== today || (r.written !== undefined && (r.written !== written || r.judging !== judging)))) again();
       },
       (e: unknown) => {
@@ -307,6 +312,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         stop(e);
       },
     );
+  };
   useWhileSeen(() => void ask(), 60_000);
   // How many tasks are mine stands in the menu from the start, and not after a minute.
   const first = useEffectEvent(() => { if (team) void ask(); });
@@ -392,10 +398,13 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
   ];
   // At a desk the menu is always narrow (the owner's wish), and the button that made it wide is gone (menu.css). Whoever left it wide finds it narrow too: here where only the browser keeps it, in own.ts where the account does.
   useState(() => { try { localStorage.removeItem("hadi.menu.narrow"); } catch { /* where nothing is kept it is narrow */ } });
+  // A question that is not taken yet, or was refused, stands nowhere else (newest.ts).
+  const waits = <i hidden data-unsaved={!!asking.sending || undefined} />;
   // The large screen has nothing around it. Before the first plan its address leads to the first page, below.
   if (plan.data && active && pathname === to.screen() && isOpen(to.screen()))
     return (
       <Written value={plan.data.written}>
+        {waits}
         <Arrives alone><Suspense fallback={null}><ScreenView plan={plan.data} active={active} user={user} onStop={stop} onChange={again} /></Suspense></Arrives>
       </Written>
     );
@@ -411,7 +420,11 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       onSearch={small ? () => setSearching(true) : undefined}
       notifications={small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}{bell}</>}
       assistant={small && mayAsk && <AssistantButton name={AI.name} open={asks} onOpen={openAsk} busy={asking.busy} />}
-      panel={asks && <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} over={over} onStop={stop} /></Suspense></Arrives>}
+      panel={asks && (
+        <Alone instead={(number) => <div className="nx-scroll"><Failed title={AI.broke} onRetry={() => location.reload()}>{AI.stands}{number && ` ${TELL(number)}`}</Failed></div>}>
+          <Arrives title={AI.away}><Suspense fallback={null}><AskPanel asking={asking} revision={revision} over={over} onStop={stop} /></Suspense></Arrives>
+        </Alone>
+      )}
       foot={
         <Account ring={!small && <>{isOn("ring") && active && <span className="nx-foot-ring" ref={setFoot} />}</>}><Menu
           trigger={<IconButton label={`Account of ${user.fullName}`} icon={<Initials of={user.fullName} />} />}
@@ -431,6 +444,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
       }
     >
       <FindsAgain value={false}>
+      {waits}
       {!small && (
         <div className="nx-corner">
           <Written value={plan.data?.written ?? 0}><Told value={tale}><StorySign /></Told></Written>
@@ -460,9 +474,9 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
         )}
         {active && explains && <Tells revision={plan.data.revision} months={plan.data.defaultMonths} cutoff={active.cutoff} onStop={stop} />}
         {mayAsk && active && (asking.open || asking.talk) && (
-          <Suspense>
+          <Alone><Suspense>
             <Player asking={asking} revision={plan.data.revision} months={plan.data.defaultMonths} title={title} small={small} over={over} onTask={() => void ask()} onStop={stop} />
-          </Suspense>
+          </Suspense></Alone>
         )}
         <OpenAsk value={mayAsk ? {
           ask: (question) => {

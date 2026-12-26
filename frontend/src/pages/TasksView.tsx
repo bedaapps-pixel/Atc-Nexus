@@ -105,6 +105,8 @@ export function TasksView({ plan, active, user, onStop, told, onTold }: TasksPro
   const rows = data?.rows ?? [];
   return (
     <>
+      {/* Those of other tasks are not in sight (newest.ts). */}
+      <i hidden data-unsaved={Object.values(drafts).some((d) => d.trim()) || undefined} />
       <DataPage
         title={TASKS.title}
         strip={

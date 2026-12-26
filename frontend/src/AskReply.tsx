@@ -5,12 +5,14 @@ import { useState, type ReactNode } from "react";
 import { beneath, isArabic, partsOf, plainOf, sourceOf, type Piece } from "./ai";
 import type { Answered, Asked } from "./api/ai";
 import type { Asking } from "./ask";
-import { Beneath, FirstStep } from "./AskShows";
+import { Alone } from "./Alone";
+import { Beneath, FirstStep, LoadAgain } from "./AskShows";
 import { copy } from "./hooks";
 import { isOpen } from "./place";
 import { ReadAloud } from "./Voice";
-import { AROUND, WHY } from "./words/ai";
+import { AROUND, SHOWS, WHY } from "./words/ai";
 import { AI } from "./words/ask";
+import { TELL } from "./words/faults";
 import { STATE } from "./words/orders";
 
 interface Props {
@@ -28,7 +30,12 @@ interface Props {
 export function AskReply({ of, revision, voice, onPress, onAgain, onRate, onShare }: Props) {
   const { t } = useHadi();
   if (isOpen(of)) return <div className="hd-answer" aria-busy><p className="hd-row hd-muted"><span className="hd-spin" aria-hidden /> {of.doing || t.writing}</p></div>;
-  if (of.answer) return <Said of={of} answer={of.answer} revision={revision} voice={voice} onPress={onPress} onAgain={onAgain} onRate={onRate} onShare={onShare} />;
+  if (of.answer)
+    return (
+      <Alone instead={(number) => <LoadAgain>{SHOWS.broke}{number && ` ${TELL(number)}`}</LoadAgain>}>
+        <Said of={of} answer={of.answer} revision={revision} voice={voice} onPress={onPress} onAgain={onAgain} onRate={onRate} onShare={onShare} />
+      </Alone>
+    );
   return of.state === "stopped" ? <p className="hd-note">{t.stopped}</p> : <NotSaid why={WHY[of.why] ?? WHY.fault} onAgain={onAgain} />;
 }
 export function NotSaid({ why, onAgain }: { why: ReactNode; onAgain?: () => void }) {

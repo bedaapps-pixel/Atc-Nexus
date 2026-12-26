@@ -1,7 +1,11 @@
 /** What Ask AI carries out on the pages (docs/ai.md, “On the page”): the steps, and how far it is. One at a time, in this window alone. */
 import { useSyncExternalStore } from "react";
-import type { RunOf } from "../api/ai";
+import type { RunOf, RunStep } from "../api/ai";
 import type { Step } from "../api/ring";
+
+const DOES: Record<RunStep["do"], true> = { open: true, filter: true, panel: true, sort: true, full: true, excel: true, form: true, fill: true, wait: true };
+/** Whether this page can do each of them: the server can be of a version after the one that this page was opened with. */
+export const canAll = ({ steps }: RunOf) => steps.every((s) => Object.hasOwn(DOES, s.do));
 
 /** `waits`: a form is filled in, and the last press is the person's. */
 export type Mode = "begins" | "runs" | "paused" | "waits" | "done" | "stopped";

@@ -313,6 +313,7 @@ describe("arranging without a pointer", () => {
     refuse = (url, body) => (url === "/api/dashboard" && body ? new Response(JSON.stringify({ code: "fault", message: "It did not work." }), { status: 500 }) : null);
     await inMenu("Ready Now", "Take off");
     expect(await screen.findByText(/Not saved. It did not work./)).toBeTruthy();
+    expect(document.querySelector("[data-unsaved]")).toBeTruthy(); // so the page is not loaded again under it
     refuse = null;
     await press("Try again");
     await waitFor(() => expect(names(kept().at(-1)!.rows)[0]).toEqual(["short", "late_lines"]));

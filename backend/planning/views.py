@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from datetime import date
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -185,14 +187,26 @@ def _batch(b: Batch, site: Site, found: Mapping[int, Counter]) -> dict[str, Any]
 @call("GET", right="read")
 def revision(request):
     """Asked by every open page each minute. `steps`: whether what each order waits for is there (`steps.standing`).
+    `site`: the program of the pages as they are now, for a page that was opened before a release.
     `team=1`: with what concerns the person who asks, which pages without the team never ask for."""
     site = Site.objects.select_related("active").get(pk=1)
     out = {"revision": site.revision, "today": timezone.localdate()}
+    if program := _program(settings.SITE):
+        out["site"] = program
     if request.GET.get("team"):
         out["tasks"] = glance(request.user)
     if site.active is None:
         return out
     return out | {"steps": steps.standing(site.active)} | _judged(site, site.active)
+
+
+@cache
+def _program(site: str | Path) -> str:
+    """As the first page names it, and another program has another name. Read once: the server
+    gives the pages it was started with (whitenoise). Empty: they are not built."""
+    index = Path(site) / "index.html"
+    found = index.is_file() and re.search(r'<script type="module"[^>]* src="([^"]+)"', index.read_text("utf-8"))
+    return found[1] if found else ""
 
 
 def _judged(site: Site, plan: Batch) -> dict[str, Any]:

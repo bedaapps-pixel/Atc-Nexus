@@ -19,9 +19,10 @@ import { ReasonDialog, type Asked } from "../pages/ReasonDialog";
 import { offered, useOffer, type Outcome } from "../ring/offers";
 import { hereAsStep } from "../ring/things";
 import { RUN } from "../words/run";
-import { PACE, wait, writing } from "./page";
-import { change, goesOn, runNow, setRun, still, useRun, type Of, type Run } from "./store";
+import { PACE, wait } from "./page";
+import { canAll, change, goesOn, runNow, setRun, still, useRun, type Of, type Run } from "./store";
 import { walk, type Ground } from "./walk";
+import { writing } from "./writing";
 import "./run.css";
 
 export interface PlayerProps {
@@ -124,7 +125,7 @@ export function Player({ asking, revision, months, title, small, over, onTask, o
   const fresh = useEffectEvent(() => {
     if (!last || !answer || !asking.takeMine(last.key)) return;
     const first = beneath(answer).find(({ of }) => "what" in of && of.what === "run");
-    if (!first || last.did[first.symbol] || !("what" in first.of) || first.of.what !== "run") return;
+    if (!first || last.did[first.symbol] || !("what" in first.of) || first.of.what !== "run" || !canAll(first.of)) return;
     if (!asking.open || answer.plan.revision !== revision || writing()) return; // its card has a button for it
     begin({ key: last.key, symbol: first.symbol, run: first.of, revision: answer.plan.revision }, false);
   });
