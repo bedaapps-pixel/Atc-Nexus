@@ -909,6 +909,16 @@ def test_t038_what_was_found_in_the_new_files_is_open_before_they_are_published(
     assert c.get(f"/api/findings?kind=incoming_differs&upload={old}").status_code == 404
 
 
-def test_t038_a_page_left_open_hears_of_the_new_day_too():
+def test_t038_a_page_left_open_hears_of_the_new_day_too(settings, tmp_path):
+    settings.SITE = tmp_path  # without pages, also where they are built
     said = person().get("/api/revision").json()
     assert said == {"revision": 0, "today": timezone.localdate().isoformat()}
+
+
+def test_a_page_left_open_over_a_release_hears_which_program_the_pages_have_now(settings, tmp_path):
+    settings.SITE = tmp_path / "none"
+    assert "site" not in person().get("/api/revision").json()
+    settings.SITE = tmp_path
+    script = '<script type="module" crossorigin src="/assets/index-4f2a.js"></script>'
+    (tmp_path / "index.html").write_text(f'<head><script src="/other.js"></script>{script}</head>')
+    assert person("reader", publish=False).get("/api/revision").json()["site"] == "/assets/index-4f2a.js"

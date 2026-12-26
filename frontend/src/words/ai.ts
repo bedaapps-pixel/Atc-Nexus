@@ -36,6 +36,10 @@ export const FIRST: Record<string, string[]> = {
 export const OTHER_PAGES = [PAGE_ASKS, "What needs me today?", "What has to be bought first?"];
 /** What stands under an answer. */
 export const SHOWS = {
+  /** This page was opened before the version that made the answer. */
+  newer: "Nexus has a newer version than this page, and this part of the answer needs it. Before you load it, send or save what you have begun on the page.",
+  broke: "This answer cannot be shown here. Before you load Nexus again, send or save what you have begun on the page.",
+  load: "Load Nexus again",
   take: (title: string, kind: string) => `Take ${title} as ${kind}`,
   rows: (n: number, format: Format) => format.count(n, { one: "row", other: "rows" }),
   open: "Open the page",

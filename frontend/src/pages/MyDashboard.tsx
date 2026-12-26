@@ -150,7 +150,7 @@ function Own({ keeping, others, ...props }: Props & { keeping: ReturnType<typeof
   });
   const gallery = <Gallery of={wanted} pictures={pictures} known={known} low={!empty} onPut={put} />;
   const back = undo && <Button variant="quiet" icon={<Undo2 />} onClick={undo}>{MINE.undo}</Button>;
-  const failed = fault && <Notice tone="danger" action={<Button variant="quiet" onClick={keeping.again}>{MINE.again}</Button>}>{fault}</Notice>;
+  const failed = fault && <Notice tone="danger" action={<Button variant="quiet" onClick={keeping.again}>{MINE.again}</Button>}>{fault}<i hidden data-unsaved /></Notice>; // what was changed stands nowhere else (newest.ts)
   // Taken off to the last card, it is still shown to whoever it was shown to, until that is taken back.
   const sharing = (!empty || mine!.shownTo.length > 0) && <Sharing of={mine!} onShare={keeping.share} onStop={props.onStop} />;
   if (empty)

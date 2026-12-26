@@ -23,6 +23,14 @@ A release may be cut off anywhere, by a restart or a full disk. A note stands in
 
 Nothing reaches into the server: it asks, with a key that can only read this one repository. The plan spoke of a key that starts the release from outside; this does the same without a door.
 
+## A page that is open while a release goes out
+
+It is of the version it was opened with, and from then on the server that answers it is of the next one (A168).
+
+- **It is loaded again by itself** when nobody has touched it for five minutes and nothing would be lost (`frontend/src/newest.ts`). `/api/revision`, which every page in sight asks each minute, names the program of the pages as they are now (`site`). Words, ticks, chosen files, a form, a dialog, steps on the page, a file on its way and a full screen each keep it as it is, so a television in full screen goes on with its program (A144). **A new page that holds something in the window alone, and in none of these, says so by `data-unsaved`.**
+- **What it does not know it says so of.** An answer of Ask AI with something that this page has never heard of has “Load Nexus again” in its place, and the rest of the answer stands. A new kind of what an answer shows (`Shown`), or of a step (`RunStep`), needs nothing more for that.
+- **A fault in an answer, in the panel of Ask AI or in what plays the steps stays there** (`frontend/src/Alone.tsx`), and the page beside it goes on. It has its number under Settings, Errors, as before.
+
 ## The release that brings the team: who may do what, before and after
 
 No account is new, and each can do afterwards what it could before, but for one step towards less (R057): the first open account that could publish is the Super Admin, a second one becomes an Engineer who uploads and publishes, and no longer leaves materials out, takes off what is written twice or goes back to an earlier plan. A closed one that could publish becomes a Viewer. Whoever looks after the server takes two lists and holds one against the other. They hold names, so they stay on the server or with the owner's papers and never come into this repository.
