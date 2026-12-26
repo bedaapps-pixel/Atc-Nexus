@@ -81,6 +81,38 @@ describe("what stands on it", () => {
     expect(await href("Orders by product group", /^Power/)).toBe("/orders?view=all&months=6&group=Power+transformers");
     expect(await href("Late delivery lines by supplier", /^Norrvik/)).toMatch(/^\/procurement\?.*supplier/);
   });
+  it("a chart over dates is gone into, asks for that one alone, and comes out again (A146)", async () => {
+    await open();
+    const starts = within(await card("Orders by the month they start"));
+    await starts.findByRole("button", { name: "All 6 months" });
+    const bars = () => starts.getAllByRole("button", { name: /: Ready Now / });
+    const months = bars().length;
+    await userEvent.click(starts.getByRole("button", { name: "Into this time" }));
+    await waitFor(() => expect(looks()).toHaveLength(2));
+    expect(looks()[1]).toMatchObject({ cards: [{ of: "starts", kind: "bars" }], near: { months: 4, by: "half" } });
+    // Nothing stands behind a half month, so it is no button any more; and the way to all orders stays.
+    await waitFor(() => expect(starts.getAllByRole("img", { name: /^(1–15|16–\d+) \w+: Ready Now / })).toHaveLength(8));
+    expect(starts.getByRole("link").textContent).toMatch(/^See \d+ orders$/);
+    await userEvent.click(starts.getByRole("button", { name: "Back out" }));
+    await waitFor(() => expect(bars()).toHaveLength(months));
+    expect(looks()).toHaveLength(2);
+    const below = within(await card("Materials below zero, week by week"));
+    await userEvent.click(await below.findByRole("button", { name: "Into this time" }));
+    await waitFor(() => expect(below.getAllByRole("listitem").map((x) => x.textContent)).toContain("Days"));
+    expect(looks()).toHaveLength(2); // it is read where Week by week reads it
+  });
+  it("says so when a step could not be read, and what stood there stays", async () => {
+    refuse = (url, body) => (url.startsWith("/api/dashboard/look") && "near" in (body as object) ? new Response(JSON.stringify({ code: "fault", message: "No" }), { status: 500 }) : null);
+    await open();
+    const starts = within(await card("Orders by the month they start"));
+    await userEvent.click(await starts.findByRole("button", { name: "Into this time" }));
+    expect((await starts.findByRole("alert")).textContent).toContain("The figures could not be read");
+    expect(starts.getAllByRole("button", { name: /^Feb: Ready Now / })).toHaveLength(1);
+    refuse = () => null;
+    await userEvent.click(starts.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(starts.getAllByRole("img", { name: /–15 \w+: Ready Now / }).length).toBeGreaterThan(0));
+    expect(starts.queryByRole("alert")).toBeNull();
+  });
   it("has a table with exactly the columns that were asked for, which is searched like any other", async () => {
     // As many lines are drawn as the window has room for.
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(600);

@@ -13,6 +13,7 @@ from ai import cards
 from ai.query import Query
 from ai.query import test_of as fits_of
 from planning import board, store
+from planning.lists_excel import STATE
 from planning.models import Order, Site, Wait
 from planning.search import typed
 from planning.web import Stop
@@ -139,6 +140,52 @@ def test_the_ready_cards_say_what_their_pages_say_over_many_made_up_plans(c):
         assert buy["total"] == first["pairs"].get("buy", first["pairs"].get("purchase", 0))
         seen += Counter(late=weeks["late"], below=sum(first["below"]), waits=waits["total"], buy=buy["total"])
     assert min(seen[x] for x in ("late", "below", "waits", "buy")) > 10
+
+
+def near(c, first, count, cut, **more):
+    return one(c, "starts", "stacked", near={"from": first[:7], "months": count, "by": cut}, **more)["chart"]
+
+
+@pytest.mark.parametrize("slicers", [{}, {"state": [STATE["ready"], STATE["short"]]}])
+def test_the_parts_of_a_month_are_its_orders_by_their_start(c, slicers):
+    """A146: by half month, week and day, held against the Start of each order as MO Readiness has it."""
+    parts = 0
+    for seed in range(1500, 1512):
+        forget()
+        keep(made_up(random.Random(seed)))
+        chosen = slicers.get("state", [*STATE.values()])
+        listed = c.get("/api/orders?months=12").json()["rows"]
+        rows = [r for r in listed if r["start"] and STATE[r["status"]] in chosen]
+        card = one(c, "starts", "stacked", slicers=slicers)
+        if "chart" not in card:
+            continue
+        labels, series = card["chart"]["labels"], card["chart"]["series"]
+        months = [x for x in labels if x[:1].isdigit()]
+        for cut, many, shows in (("half", {2}, 4), ("week", {4}, 2), ("day", {28, 30, 31}, 1)):
+            for at in range(0, len(months) - shows + 1, 2):
+                got = near(c, months[at], shows, cut, slicers=slicers)
+                assert [(x["name"], x["look"]) for x in got["series"]] == [(x["name"], x["look"]) for x in series]
+                assert got["labelKind"] == "date" and len(got["labels"]) == len(got["ends"])
+                for month in months[at : at + shows]:
+                    here = [i for i, x in enumerate(got["labels"]) if x[:7] == month[:7]]
+                    assert len(here) in many
+                    for part, all_ in zip(got["series"], series, strict=True):
+                        assert sum(part["values"][i] for i in here) == all_["values"][labels.index(month)]
+                for part in got["series"]:
+                    for first, last, n in zip(got["labels"], got["ends"], part["values"], strict=True):
+                        its = [r for r in rows if STATE[r["status"]] == part["name"] and first <= r["start"] <= last]
+                        assert n == len(its)
+                        parts += n
+    assert parts > 20
+
+
+def test_the_parts_of_a_range_that_begins_later_are_those_of_its_months(c):
+    plan_of_four()
+    got = near(c, "2027-01", 1, "day", months=2, **{"from": "2027-01"})
+    assert len(got["labels"]) == 31 and total({"chart": got}) == 1
+    # The other cards of the same look stay as they are.
+    both = look(c, ("groups", "ring"), ("starts", "bars"), near={"from": "2027-01", "months": 1, "by": "day"})["cards"]
+    assert both[0] == one(c, "groups", "ring") and len(both[1]["chart"]["labels"]) == 31
 
 
 def test_where_one_month_is_asked_for_the_materials_count_three_as_on_the_first_page(c):
@@ -356,6 +403,18 @@ def test_a_description_is_kept_as_it_was_sent(c):
         {"over": [["group"]]},
         {"over": ["group", "group"]},
         {"brief": 1},
+        {"near": None},
+        {"near": "2027-01"},
+        {"near": {"from": "2027-01", "months": 1}},
+        {"near": {"from": "2027-01", "months": 1, "by": ["day"]}},
+        {"near": {"from": "2027-01", "months": 1, "by": "hour"}},
+        {"near": {"from": "2027-01", "months": 1, "by": "month"}},
+        {"near": {"from": "2026-12", "months": 1, "by": "month"}},
+        {"near": {"from": "2027-01", "months": 0, "by": "day"}},
+        {"near": {"from": "2027-13", "months": 1, "by": "day"}},
+        {"near": {"from": 202701, "months": 1, "by": "day"}},
+        {"near": {"from": "2027-02", "months": 1, "by": "day"}, "months": 2},
+        {"near": {"from": "2026-12", "months": 1, "by": "day"}, "from": "2027-01", "months": 2},
     ],
 )
 def test_a_look_that_makes_no_sense_is_refused(c, bad):

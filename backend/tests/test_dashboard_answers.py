@@ -68,6 +68,7 @@ def test_the_answers_the_page_is_built_on_are_those_of_the_server():
     out["look"] = look(c, *all_, months=6)
     out["sliced"] = look(c, *all_, months=6, slicers={"supplier": ["Vendor A"], "month": ["2026-12"]})
     out["nothing"] = look(c, *all_, months=6, slicers={"state": ["Ready Now"], "supplier": ["Vendor A"]})
+    out["near"] = look(c, ("starts", "bars"), months=6, near={"from": "2026-12", "months": 2, "by": "week"})
     now = f"{HEAD}{written(settled(numbered(out, (me, them))))} satisfies DashboardAnswers;\n"
     if os.environ.get("WRITE_ANSWERS"):
         FILE.write_text(now, encoding="utf-8")

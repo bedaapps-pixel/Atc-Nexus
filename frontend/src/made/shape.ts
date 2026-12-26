@@ -180,6 +180,8 @@ export interface DashboardAnswers {
   sliced: Looked;
   /** Slicers that leave nothing. */
   nothing: Looked;
+  /** Two of the months by week. */
+  near: Looked;
 }
 export interface AiAnswers {
   opening: Opening;

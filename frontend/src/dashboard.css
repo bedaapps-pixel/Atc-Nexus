@@ -148,6 +148,7 @@
   font-size: 12px;
 }
 .nx-card > footer > .hd-link {
+  flex: none;
   margin-inline-start: auto;
   white-space: nowrap;
 }
@@ -263,6 +264,47 @@
 }
 .nx-plot[data-bare] .nx-plot-tip {
   inset-block: 0 auto;
+}
+
+/* Where one stands in the time, on one line whatever the card is wide: first the steps in between go, then the words, then the way to the side. */
+.nx-plot[data-bare] {
+  container: plot / inline-size;
+}
+.nx-plot[data-bare] .nx-where {
+  margin-block-start: 2px;
+}
+.nx-plot[data-bare] .nx-where-ways > b {
+  white-space: nowrap;
+}
+@container plot (inline-size < 640px) {
+  .nx-mine:not([data-small]) .nx-where {
+    flex-wrap: nowrap;
+  }
+  .nx-mine:not([data-small]) .nx-where ol {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .nx-mine:not([data-small]) .nx-where li:not(:first-child, :last-child) {
+    display: none;
+  }
+  .nx-mine:not([data-small]) .nx-where-ways {
+    flex: none;
+  }
+}
+@container plot (inline-size < 500px) {
+  .nx-mine:not([data-small]) .nx-where-ways > b {
+    display: none;
+  }
+}
+@container plot (inline-size < 360px) {
+  .nx-mine:not([data-small]) :is(.nx-where li + li, .nx-where-ways > button:has(~ b), .nx-where-ways > b + button) {
+    display: none;
+  }
+}
+/* Under each other on a phone it has two lines, and the drawing keeps its height. */
+.nx-rows[data-small] .nx-cell:has(.nx-where) {
+  block-size: calc(var(--high) + 64px);
 }
 
 /* Bars that lie, and the parts of a ring. */

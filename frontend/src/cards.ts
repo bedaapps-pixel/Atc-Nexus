@@ -6,17 +6,21 @@
 import type { Format } from "hadi-ui";
 import { to, type OrdersAt } from "./addresses";
 import type { Drawn } from "./api/ai";
+import type { ApiError } from "./api/call";
 import type { Board, Weeks } from "./api/board";
 import type { Cell, Figure, Head, Listed, Picked, Shown } from "./api/dashboard";
+import type { By } from "./api/materials";
 import type { State } from "./api/orders";
 import type { Overview } from "./api/overview";
 import { answersOf, flowOf, nameOf, type Answer, type Flow, type Part } from "./board";
 import type { Card, Kind, Slicer } from "./dashboard";
 import { isWords } from "./ai";
 import { labelsOf, seriesOf } from "./drawn";
+import { named } from "./pages/periods";
 import type { Drawn as Series } from "./Plot";
 import { quantity } from "./quantity";
-import { reaching, type Months } from "./range";
+import { monthsAfter, reaching, type Months } from "./range";
+import type { Sight } from "./sight";
 import { GROUP, MATERIALS, NONE, ORDERS } from "./words";
 import { LATE_LINES, NO_SUPPLIER, UNASSIGNED } from "./words/buying";
 import { CARD, NO_START, READY, TODO_SHORT } from "./words/dashboard";
@@ -36,6 +40,16 @@ export interface Chart {
   whole?: boolean;
   /** Its colours are parts of each label, and need their names also where the slicers left one of them. */
   parts?: boolean;
+  /** Its labels are periods, and one goes into them (A146). */
+  time?: InTime;
+}
+/** The two ready cards over dates. */
+export type OverTime = "starts" | "below";
+export interface InTime {
+  of: OverTime;
+  by: By;
+  /** The first day of each label. Empty: it has none, as the orders without a Start. */
+  days: string[];
 }
 export interface Piece {
   title: string;
@@ -70,6 +84,11 @@ export interface Known {
   weeks: Source<Weeks>;
   /** Asks for the figures once more. */
   again: () => void;
+  /** What a card over dates shows of some of its months, in a finer cut. */
+  near: (of: OverTime, at: Sight, signal: AbortSignal) => Promise<Chart>;
+  /** Of the plan, the months and the choices: when it is another one, what was read from near is read again. */
+  asked: string;
+  onStop: (e: ApiError) => void;
 }
 
 /** All series of a label in one figure. Null: none of them is known. */
@@ -159,6 +178,7 @@ export function pieceOf(card: Pick<Card, "of" | "title">, shown: Shown | undefin
   const { chart } = shown;
   const ofStart = chart.labelKind === "month" && shown.table === "readiness";
   const series = seriesOf(chart, "bar");
+  const time = card.of === "starts" ? timeOf(chart.labels) : undefined;
   const drawing = {
     labels: labelsOf(chart, k.format).map((l) => (!ofStart ? l : l === NOT_KNOWN ? NO_START : l.replace(EARLIER, "$1"))),
     series: card.of === "late" ? series.map((s) => ({ ...s, look: "unsure" as const })) : series, // as on the first page
@@ -167,10 +187,34 @@ export function pieceOf(card: Pick<Card, "of" | "title">, shown: Shown | undefin
   return {
     ...said,
     about: chart.cut === undefined ? said.about : [chart.cut ? CARD.cut(k.format.number(chart.labels.length), k.format.number(chart.cut)) : CARD.cutSome, said.about].filter(Boolean).join(" "),
-    chart: { ...drawing, whole: chart.whole, names: !TIME.includes(chart.labelKind), unit: chart.unit, noun: chart.unit ? "" : noun[1], parts: chart.parts, hrefs: ready && chart.labels.map((l) => (typeof l === "string" ? (WAYS[card.of as string]?.(l, k) ?? null) : null)) },
+    chart: { ...drawing, whole: chart.whole, names: !TIME.includes(chart.labelKind), unit: chart.unit, noun: chart.unit ? "" : noun[1], parts: chart.parts, time, hrefs: ready && chart.labels.map((l) => (typeof l === "string" ? (WAYS[card.of as string]?.(l, k) ?? null) : null)) },
     all: all && all.href ? { href: all.href, says: all.says } : undefined,
   };
 }
+/** Months one after the other: under a slicer that chose some of them there is no time to go along. What is from before them leads into the first. */
+function timeOf(labels: Drawn["labels"]): InTime | undefined {
+  const days = labels.filter((l): l is string => typeof l === "string" && !isWords(l, "month"));
+  const first = days[0];
+  if (!first || days.some((d, i) => d !== monthsAfter(first)[i])) return undefined;
+  return { of: "starts", by: "month", days: labels.map((l) => (typeof l !== "string" || l === NOT_KNOWN ? "" : isWords(l, "month") ? first : l)) };
+}
+/** The orders by the parts of a month. They lead nowhere: MO Readiness has the months of a Start, and nothing finer. */
+export function startsFrom(shown: Shown | undefined, at: Sight, format: Format): Chart | null {
+  if (!shown || !("chart" in shown) || !shown.chart.ends) return null;
+  const { chart } = shown;
+  const days = chart.labels as string[];
+  return { labels: days.map((first, i) => named({ first, last: chart.ends![i]! }, at.by, format)), series: seriesOf(chart, "bar"), names: false, unit: "", noun: ORDERS.other, parts: true, time: { of: "starts", by: at.by, days } };
+}
+/** How many materials are below zero at the end of each week, or of each day of one month. What nobody knows is left out. */
+export function belowOf({ weeks, below }: Weeks, by: By, format: Format): Chart {
+  const known = weeks.flatMap((w, i) => (w.first === null || below[i] === null || below[i] === undefined ? [] : [{ first: w.first, last: w.last, n: below[i] }]));
+  return {
+    labels: known.map((w) => format.dateShort(w.last)), names: false, unit: "", noun: MATERIALS.other,
+    series: [{ name: upper(MATERIALS.other), values: known.map((w) => w.n), look: "less", as: "bar" }],
+    time: { of: "below", by, days: known.map((w) => w.first) },
+  };
+}
+const upper = (noun: string) => noun[0]!.toUpperCase() + noun.slice(1);
 const words = (shown: Shown) => ("columns" in shown ? shown.about : "figure" in shown ? shown.figure.about : "chart" in shown ? shown.chart.about : "");
 
 const sliced = ({ picked }: Known, ...by: Slicer[]) => by.some((x) => picked[x]?.length);
@@ -237,10 +281,9 @@ const DRAWN: Record<string, (k: Known, orders: number[] | null) => Partial<Piece
     };
   },
   below: (k) =>
-    of(k.weeks, ({ weeks, below }) => {
-      const known = weeks.flatMap((w, i) => (w.first === null || below[i] === null ? [] : [i]));
-      const drawn = counted(known.map((i) => k.format.dateShort(weeks[i]!.last)), known.map((i) => below[i]!), "less", MATERIALS.other);
-      return { ...drawn, chart: drawn.chart && { ...drawn.chart, names: false }, all: { href: to.runShort(k.months), says: OF_MATERIALS } };
+    of(k.weeks, (weeks) => {
+      const chart = belowOf(weeks, "week", k.format);
+      return { ...(chart.series[0]!.values.some(Boolean) ? { chart } : { empty: true as const }), all: { href: to.runShort(k.months), says: OF_MATERIALS } };
     }),
 };
 const of = <T,>({ data, failed }: Source<T>, drawn: (data: T) => Partial<Piece>): Partial<Piece> => (data ? drawn(data) : failed ? { failed } : {});
@@ -249,4 +292,4 @@ const left = ({ orders }: Board, chosen: number[] | null) => {
   return orders.n.flatMap((n, i) => (!some || some.has(n) ? [i] : []));
 };
 const counted = (labels: string[], values: number[], look: Series["look"], noun: string, hrefs?: (string | null)[]): Partial<Piece> =>
-  values.some((v) => v) ? { chart: { labels, names: true, series: [{ name: noun[0]!.toUpperCase() + noun.slice(1), values, look, as: "bar" }], unit: "", noun, hrefs } } : { empty: true };
+  values.some((v) => v) ? { chart: { labels, names: true, series: [{ name: upper(noun), values, look, as: "bar" }], unit: "", noun, hrefs } } : { empty: true };

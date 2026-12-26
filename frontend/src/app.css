@@ -3769,7 +3769,7 @@ th:has(> .nx-time-axis) .hd-clip {
 .nx-plot[data-grow] .nx-plot-frame {
   position: relative;
 }
-.nx-plot[data-grow] svg:not([data-paper]) {
+.nx-plot[data-grow] .nx-plot-frame > svg:not([data-paper]) {
   position: absolute;
   inset: 0 auto auto 0;
 }

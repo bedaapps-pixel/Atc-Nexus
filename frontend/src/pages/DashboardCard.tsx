@@ -1,17 +1,20 @@
 /** One card of a dashboard: its heading with all that can be done to it, what stands in it, and the way to what it counts. */
 import { ArrowDown, ArrowUp, Check, ChartArea, ChartBarBig, ChartColumn, ChartColumnStacked, ChartLine, ChartPie, Ellipsis, GripVertical, Table2, X } from "lucide-react";
-import { Empty, Failed, IconButton, Loading, Menu, useHadi, useToast } from "hadi-ui";
-import type { ComponentProps, PointerEvent, ReactNode } from "react";
+import { Button, Empty, Failed, IconButton, Loading, Menu, useHadi, useToast } from "hadi-ui";
+import { useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { isOpen } from "../addresses";
 import type { Board } from "../api/board";
-import { kindsOf, said, type Chart, type Known, type Piece } from "../cards";
+import { kindsOf, said, type Chart, type InTime as Over, type Known, type Piece } from "../cards";
 import type { Card as Of, Kind } from "../dashboard";
+import { useLoad } from "../hooks";
+import { useNearer } from "../nearer";
 import { To, Way } from "../parts";
-import { Plot } from "../Plot";
+import { Plot, type Time } from "../Plot";
 import { quantity } from "../quantity";
 import type { Months } from "../range";
 import { Lying, Ring } from "../Shapes";
+import { wholeOf, written, type Sight } from "../sight";
 import { Trend } from "../Trend";
 import { CARD, KIND, MINE, SLICE, SLICER } from "../words/dashboard";
 import { DashboardList } from "./DashboardList";
@@ -73,6 +76,7 @@ export function DashboardCard({ of, piece, plan, known, old, unread, doing, arra
     if (figure) return <FigureOf of={figure} about={about} />;
     if (list) return <DashboardList id={of.id} title={title} of={list} plan={plan} reach={known} sliced={sliced} still={arrange} />;
     if (flow && board) return <Flowing of={flow} board={board} months={months} sliced={sliced} />;
+    if (chart?.time && kind !== "table" && kind !== "lying") return <InTime of={chart} time={chart.time} kind={kind} title={title} known={known} />;
     if (chart) return <Charted of={chart} kind={kind} title={title} />;
     return unread ? <Empty title={MINE.figures} /> : <Loading rows={of.kind === "figure" ? 1 : 5} />;
   };
@@ -104,7 +108,31 @@ export function DashboardCard({ of, piece, plan, known, old, unread, doing, arra
     </section>
   );
 }
-function Charted({ of, kind, title }: { of: Chart; kind: Kind; title: string }) {
+const DAYS_ONLY = ["day"] as const;
+/**
+ * A chart over dates: the wheel goes into a month and out again, as in every other one (A146). What it is drawn of there
+ * the server has worked out in the finer cut; until that has come, the step before stays.
+ */
+function InTime({ of, time, kind, title, known: { near: read, asked, onStop } }: { of: Chart; time: Over; kind: Kind; title: string; known: Known }) {
+  const near = useNearer(wholeOf(time.days.filter(Boolean), time.by), { cuts: time.of === "below" ? DAYS_ONLY : undefined });
+  const inside = near.path.length > 1;
+  const load = useLoad(inside ? `${asked} ${time.of} ${written(near.now)}` : null, async (signal) => ({ sight: near.now, chart: await read(time.of, near.now, signal) }), onStop);
+  const [seen, setSeen] = useState<{ sight: Sight; chart: Chart } | null>(null);
+  const now = inside ? (!load.old && load.data) || seen : null;
+  if (now !== seen) setSeen(now);
+  const { sight, chart } = now ?? { sight: near.whole, chart: of };
+  const { days } = chart.time!;
+  return (
+    <Charted
+      of={chart}
+      kind={kind}
+      title={title}
+      time={{ near, drawn: written(sight), busy: load.busy, at: days.find(Boolean)!, dayOf: (i) => days[i] ?? "" }}
+      note={inside && load.error && !load.busy && <span role="alert">{MINE.figures}. <Button variant="quiet" onClick={load.again}>{MINE.again}</Button></span>}
+    />
+  );
+}
+function Charted({ of, kind, title, time, note }: { of: Chart; kind: Kind; title: string; time?: Time; note?: ReactNode }) {
   const go = useNavigate();
   if (kind === "table") return <TableOf of={of} title={title} />;
   if (kind === "ring") return <Ring of={of} title={title} />;
@@ -121,6 +149,8 @@ function Charted({ of, kind, title }: { of: Chart; kind: Kind; title: string }) 
       names={of.names}
       labels={of.labels}
       series={of.series.map((s) => ({ ...s, as, stack: kind === "stacked" && of.series.length > 1 ? "all" : undefined }))}
+      time={time}
+      note={note}
       onOpen={ways?.some(Boolean) ? (i) => ways[i] && void go(ways[i]) : undefined}
     />
   );
