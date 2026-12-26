@@ -1,0 +1,49 @@
+{
+  "piece": "L014",
+  "name": "The gates of Hadi are taken out",
+  "way": "short",
+  "opened": "2026-12-26T15:56:14.216Z",
+  "log": [
+    {
+      "at": "2026-12-26T15:56:14.356Z",
+      "do": "decide",
+      "id": "L014-D1",
+      "kind": "permission",
+      "what": "hadi-gate is taken out of Nexus: .github/hadi-gate.mjs, .github/hadi-gate.json and .github/workflows/hadi-gate.yml. No program asks for the owner's comment on GitHub any more. The rule of main stays with its five checks, so do the tests, the reader who did not build it and the release by live"
+    },
+    {
+      "at": "2026-12-26T15:56:14.416Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-26T16:00:07.355Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The three files of the check and its run on GitHub are gone; the pages say how a change is merged without it. Nothing of the application, the tests or the release changed but a line that named these files"
+    },
+    {
+      "at": "2026-12-26T16:01:10.461Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-26T16:16:26.895Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A171: on 564d0c4 every check on GitHub was green, whole, every-page 1 to 6, release and gap with the real containers among them; 161 tests of which checks a push plays also here; no file but history names hadi-gate any more. A020: the row says not needed, since the check it would renew is gone. The checks run once more on the last commit"
+    },
+    {
+      "at": "2026-12-26T16:16:27.285Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-26T16:16:27.335Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A171: a reader who built none of it read the whole change: the three files and the line that named them are gone and nothing beside them, and going back was played on a copy for twelve commits of main. A020: the reader found this row still open; corrected. Six points on the pages, all put right in the reader's own sense; those lines were not read again",
+      "mark": "50d66e921a52"
+    }
+  ]
+}

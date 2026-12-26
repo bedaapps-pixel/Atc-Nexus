@@ -237,21 +237,6 @@ P is the line in `product.md`.
 | The answers of the assistant with the real model: how often they are right, how long they take, what they cost | There is no key yet. The questions are ready: `scripts/server/try-answers.sh` asks them at the server, in a database of its own with a made-up plant, for 8 dollars at most | When the owner has put the key in, on made-up data, and before anybody is let in |
 | I07 | It belongs to piece 4 | With its piece |
 
-## The gates before a merge
-
-Run on 24 December 2026, with Hadi 0.15.1 and again with 0.16.0, on a copy of this repository with the gate on its main version, and a stand-in for GitHub's answers. Nothing was merged here. On GitHub itself only the run on the branch that brings the gate in was seen, green; the first pull request after its merge is the first real judgement.
-
-| Tried | Seen |
-|---|---|
-| Code without a piece in `docs/line/` | Refused, `merge` too |
-| A piece whose tests and review are open | Refused, both named |
-| Code changed after its review | Refused |
-| Every station closed | Passed, and `merge` merged it into the copy's main version |
-| Papers only | Passed |
-| The gate taken out | Waits for the owner; a yes written through Claude does not count, one by his hand does |
-| A changed figure in the example of an agreed rule | Refused until it is said with `decide` and the owner's yes stands beside it |
-| Code pushed straight to `main` | Not held back: the run on `main` is red afterwards |
-
 # The test sheet of piece 2
 
 Written with the plan; the last column is filled by whoever walks the row on the temporary copy. The tests that run by themselves are named in each task.

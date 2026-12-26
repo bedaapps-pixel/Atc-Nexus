@@ -28,7 +28,7 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A017 | The three reports: what to buy, late from suppliers, readiness of orders | 2026-12-23 | P048 |
 | A018 | Excluded materials, the order written twice, the rules to read, half-month and week, kept views | 2026-12-23 | P040 to P050 |
 | A019 | Follow-up of tasks by a team | 2026-12-19 | T105 |
-| A020 | The renewal of the merge check, once, at the end | 2026-12-24 | later: on the coordinator's word |
+| A020 | The renewal of the merge check, once, at the end | 2026-12-24 | not needed: the check is taken out, A171 |
 | A026 | Bring back both: the team with tasks and rights, and all eight reports; plan and drawing first (18:52 in Riyadh) | 2026-12-24 | P051, P052, P053, P054 |
 | A027 | Follow the book in everything, and take back whatever the owner had changed (19:56 in Riyadh) | 2026-12-24 | P021, P022, P026, P034, P035, P038, P039 |
 | A028 | The sign-in holds under many tries, and nobody can keep the owner out by them; released by itself, before the rest | 2026-12-25 | L012 |
@@ -123,3 +123,4 @@ What the owner asked for and is still open on 24 December 2026, in neutral words
 | A168 | Fault told by the owner on 26 December: after a question that Ask AI carries out on the page the whole page was gone (E-1). The tab was open since before the release, and its program took the steps of the new server for a proposal | 2026-12-26 | this change, “A page that is open while a release goes out” in `release.md` |
 | A169 | Seen in the round of A168, on the version before it as well (7 of 25 on a busy computer): whoever presses a second entry of the menu before the first page has come, and that entry is the page they are leaving, finds it begun anew, without its filters. The browser test pressed as fast and now waits for the page | 2026-12-26 | later: harmless, the filters are chosen again |
 | A170 | The empty space under Overview after a press in its drawing: the list of orders beside it made the page as long as the whole list | 2026-12-26 | this change: `.nx-over-rows` in `app.css`, and a test in `e2e/overview.spec.ts` |
+| A171 | Take the old check of approvals, `hadi-gate`, out of Nexus for good; the tests, the reader and the protection of `main` stay | 2026-12-26 | this change: `release.md`, “Before a merge” |

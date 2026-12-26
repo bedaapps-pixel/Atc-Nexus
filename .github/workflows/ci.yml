@@ -31,7 +31,7 @@ jobs:
         run: python3 scripts/which-checks.py >>"$GITHUB_OUTPUT"
         env: { GITHUB_TOKEN: "${{ github.token }}" }
 
-  # Whether the merge would start the checks on main at all: red keeps the merge tool from merging. It stands alone, so
+  # Whether the merge would start the checks on main at all: red means that it is not merged. It stands alone, so
   # that it can be started again without the others.
   starts:
     needs: which

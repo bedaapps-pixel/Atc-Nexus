@@ -2,7 +2,7 @@
 
 ## The rules
 
-The numbers in brackets are of the specification of 17 December 2026: C and A its rules and scenarios, p its pages. Each rule stands in one place, nearly all of them in `backend/engine`; where another part does it, the rule says so. A reader who did not write this page held it against the code on 23 December. “State” begins with `agreed`, `assumed` or `replaced`, and `hadi-gate` reads it: a rule that was agreed and changes waits for the owner. The three without a number come from the longer document (`MASTER_PROMPT`).
+The numbers in brackets are of the specification of 17 December 2026: C and A its rules and scenarios, p its pages. Each rule stands in one place, nearly all of them in `backend/engine`; where another part does it, the rule says so. A reader who did not write this page held it against the code on 23 December. “State” begins with `agreed`, `assumed` or `replaced`: a rule that was agreed and changes waits for the owner. The three without a number come from the longer document (`MASTER_PROMPT`).
 
 | No. | Rule | Example | State |
 |---|---|---|---|

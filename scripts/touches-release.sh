@@ -14,7 +14,6 @@ SAYS=no
 while IFS= read -r -d '' f; do
   case "$f" in
     docs/* | README.md) ;;                                              # papers
-    .github/hadi-gate.json | .github/hadi-gate.mjs) ;;                  # the gates of the method
     frontend/src/* | frontend/public/* | frontend/index.html) ;;        # the pages, not how they are built
     frontend/e2e/* | frontend/playwright.config.ts | frontend/eslint.config.js) ;;
     backend/tests/* | backend/tools/* | backend/engine/*) ;;            # tests, made-up files, the calculation
