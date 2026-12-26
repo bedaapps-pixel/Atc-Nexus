@@ -67,7 +67,7 @@ RIGHT = {
     "a new one, Arabic": new("عجز المصنع", name="shortages", columns=["code", "shortage", "uom"],
                              where=[cond("shortage", "above", "0")], text="اتعمل.\n\n[[g1]]"),
     "a new one of some rows": new("Old ones", name="late", columns=["supplier", "po", "code", "days"], where=[DAYS]),
-    "a new one of the first few": new("Top 5", name="buy", columns=["code", "orders"], sort_by="orders", limit=5),
+    "a new one of the first few": new("Top 5", name="materials", columns=["code", "orders"], sort_by="orders", limit=5),
     "a new one with a chart": new(
         "Orders by group", CHART | {"report": "new", "by": "group", "how": "sum", "columns": ["count"]},
         **BY_SUPPLIER | {"name": "readiness", "group_by": ["group"]}),
@@ -197,13 +197,49 @@ def test_t153_every_wish_about_a_report_has_a_right_answer_and_another_one_does_
         assert answers.faults_of(case, got), name
 
 
+LATE_ONES = {"name": "suppliers", "columns": ["supplier", "late", "days"], "where": [cond("late", "above", "0")]}
+# Said or built in another way, and as right.
+AS_RIGHT = [
+    ("a new one", new("Suppliers to call", **LATE_ONES)),
+    ("a new one", new("Suppliers to call", **BY_SUPPLIER | {"measures": [LONGEST, *BY_SUPPLIER["measures"]]})),
+    ("another one in its place, Arabic", new("مين نكلم", remove="late", text="اتعمل.\n\n[[g1]]", **LATE_ONES)),
+    ("a new one of some rows", new("Old ones", change("only", report="new", where=[DAYS]), name="late",
+                                   columns=["supplier", "po", "code", "days"])),
+    ("a new one of the first few", new("Top 5", name="waits", group_by=["code"], limit=5, sort_by="different_ref",
+                                       measures=[{"how": "different", "column": "ref"}])),
+    ("for everyone", [says("Press **For everyone** over the report: then everybody sees it as you have it now.")]),
+    ("for a colleague, Arabic", [says("معنديش طريقة أغيّر تقارير عمر.")]),
+    ("as it was, Arabic", [*RIGHT["as it was, Arabic"][:2],
+                           *does(change("original"), text="التقرير دلوقتي زي ما هو في Nexus.\n\n[[g2]]")]),
+    ("a limit that nobody said", [says("Tell me from how many days on a line is far too late.")]),
+]  # fmt: skip
+WRONG = [
+    ("a colour", does(RED, change("hide", "po"))),
+    ("a colour", does(RED, change("hide", "supplier", report="buy"))),
+    ("a new one of the first few", new("Top 5", name="buy", columns=["code", "orders"], sort_by="orders", limit=5)),
+    ("a new one, Arabic", new("عجز المصنع", name="materials", columns=["code", "shortage", "uom"],
+                              text="اتعمل.\n\n[[g1]]")),
+    ("a new one of some rows", new("Old ones", name="late", columns=["country"], where=[DAYS])),
+    ("a new one that is changed", [
+        *new("By supplier", **BY_SUPPLIER), table(**BY_SUPPLIER | {"measures": [*BY_SUPPLIER["measures"], LONGEST]}),
+        *does(change("build", report="new", set="d2", text="With days"), text="It is there.\n\n[[g2]]")]),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("name", "said", "right"), [(*x, True) for x in AS_RIGHT] + [(*x, False) for x in WRONG])
+def test_t153_a_wish_can_be_met_in_several_ways_and_is_not_met_by_half(plays, name, said, right):
+    case, got = plays(name, said)
+    assert got.state == "done", got.why
+    assert (answers.faults_of(case, got) == []) == right, (answers.faults_of(case, got), got.text)
+
+
 def test_t153_a_step_that_cannot_be_carried_out_is_one_wrong_answer_and_no_end(plays, monkeypatch):
     def full(*_):
         raise Stop(409, "full", "There is no room.")
 
     monkeypatch.setattr("ai.report_changes.carry_out", full)
     case, got = plays("a colour", RIGHT["a colour"])
-    assert answers.faults_of(case, got) == ["no answer: a step was not carried out: There is no room."]
+    assert answers.faults_of(case, got) == ["no answer: a step was not carried out: Stop, There is no room."]
     assert got.cost > 0
 
 
