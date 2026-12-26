@@ -78,6 +78,8 @@ for (const theme of ["light", "dark"] as const)
     await readable(page);
     await page.goBack();
     await expect(panel).toBeHidden();
+    // Back at the figure that was pressed: only then does the next step begin.
+    await expect(demand).toBeFocused();
     // The arrow keys go from the code over the copy buttons and the star to the figures.
     await row.locator("button.hd-open").first().focus();
     for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
