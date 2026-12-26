@@ -26,6 +26,24 @@
       "at": "2026-12-26T16:01:10.461Z",
       "do": "start",
       "station": 7
+    },
+    {
+      "at": "2026-12-26T16:16:26.895Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A171: on 564d0c4 every check on GitHub was green, whole, every-page 1 to 6, release and gap with the real containers among them; 161 tests of which checks a push plays also here; no file but history names hadi-gate any more. A020: the row says not needed, since the check it would renew is gone. The checks run once more on the last commit"
+    },
+    {
+      "at": "2026-12-26T16:16:27.285Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-26T16:16:27.335Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A171: a reader who built none of it read the whole change: the three files and the line that named them are gone and nothing beside them, and going back was played on a copy for twelve commits of main. A020: the reader found this row still open; corrected. Six points on the pages, all put right in the reader's own sense; those lines were not read again",
+      "mark": "50d66e921a52"
     }
   ]
 }
