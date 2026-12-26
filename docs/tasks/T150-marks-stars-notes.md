@@ -1,5 +1,5 @@
 # T150 · What changed, stars and notes
-State: built. After: T127. Feature: P062, P063, P064. Rules: R071, R072, R073.
+State: done. After: T127. Feature: P062, P063, P064. Rules: R071, R072, R073.
 Release: joint, fifth batch.
 
 ## What
@@ -8,7 +8,7 @@ Release: joint, fifth batch.
 - Notes of the team on an order or a material, seen by everybody.
 
 ## Why now
-The owner said yes to it on 25 December 2026, after seeing the list of what would make Nexus easier.
+The owner said yes to it on 25 December 2026, after seeing the list of what would make Nexus easier. The look was agreed from pictures on 26 December.
 
 ## How
 `planning/changes.py` is the one place that says what changed. `team/follows.py`, `team/remarks.py` and `team/marks.py` answer the pages; `team/changed.py` writes the notice when a plan is published or brought back. `frontend/src/Marks.tsx` has everything that stands in a row or a panel, and `pages/FollowingView.tsx` the page. Two new tables, `team/0008`; the version before does not know them, and nothing hangs on them. It leaves out a notice of a kind that it does not know, and a page that was opened before this version gets one that it can read.

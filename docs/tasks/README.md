@@ -185,7 +185,7 @@ Planned on 24 December 2026; the owner said yes to the plan and its four points 
 | [T142](T142-earlier-plans.md) | The shortages of the plans that are kept, beside each other | T064, T106, T129 | joint, third batch of 25 December | A142; P085 | done |
 | [T143](T143-large-screen.md) | The first page on a television | T129, T142 | joint, third batch of 25 December | A143; P086 | done |
 | [T132](T132-my-dashboard.md) | My dashboard: cards that each person puts and arranges, slicers over all of them, shown to colleagues | T129 | joint, fourth batch of 25 December | A061; P061 | done |
-| [T150](T150-marks-stars-notes.md) | What changed since the plan before, stars with a page of their own, and notes of the team | T127 | joint, fifth batch | A095, A096, A097 | built |
+| [T150](T150-marks-stars-notes.md) | What changed since the plan before, stars with a page of their own, and notes of the team | T127 | joint, fifth batch | A095, A096, A097 | done |
 
 ## What can be built side by side
 
