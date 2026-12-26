@@ -239,7 +239,12 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
     there = mine.columns
     shown = [_column(there, c) for c in columns]
     notes = r.later if source.skip and r.later else r.notes
-    told = [("Figures", r.figures or SAME.format(f"“{r.page}”")), ("One row", f"{r.one}."), *_end(r, source), *notes]
+    told = [
+        ("Figures", f"{r.figures}." if r.figures else SAME.format(f"“{r.page}”")),
+        ("One row", f"{r.one}."),
+        *_end(r, source),
+        *notes,
+    ]
     told += [("Adding up", UNITS), UNKNOWN_IS]
     if r.long:
         given = data.get("ask")
@@ -250,11 +255,10 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
         told = [*_under_headings(r, there, long.ask.group, long.groups), *told]
         if long.said:
             told.append(("Not here", long.said))
-        over = report_look.long_rows(mine, long.ask)
-        rows, count, beside, has = long.all(), long.count, long.beside(), lambda _: True
+        over = report_look.long_rows(mine, long)
+        rows, count, beside, has = over or long.all(), long.count, long.beside(), lambda _: True
     else:
         over = rows = mine.chosen(data, request.user)
-        mine.picked = report_look.Picked.of(r, data)
         if group := _group(r, data.get("group") or ""):
             under: dict[str, list[Row]] = {}
             for x in rows:
@@ -273,7 +277,7 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
             ids.append("")
             told.append((f"Column “{c.under.head}”", c.under.means))
     said = words_of(data) or "All rows"
-    dress = report_excel.Dressed(mine, ids, None if r.long else rows, over) if mine.look else None
+    dress = report_excel.Dressed(mine, ids, over) if mine.look else None
     if dress:
         told = [*dress.notes(), *told]
     return written(request, site, source.months, r.name, f"report-{r.id}", said, cells, rows, told, source.skip,

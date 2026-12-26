@@ -17,7 +17,6 @@ their own, and can take that of everyone; whoever wants a report back that is of
 
 from __future__ import annotations
 
-import re
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
@@ -29,7 +28,7 @@ from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
 
-from planning.kept import mine
+from planning.kept import OWN, mine
 from planning.models import User
 from planning.web import UNREADABLE, Stop, body, call, not_too_often, note, speaks_of
 
@@ -39,7 +38,6 @@ from .models import MyReports, SharedReports
 PAST_MOST = 5  # requests that can be taken back
 BUILT_MOST = 30  # reports that a person had built and that stand in their list
 EVER_MOST = 100  # with those that are off it: nothing is deleted
-OWN = re.compile(r"own-[0-9a-f]{8}")  # the id of a report that somebody had built
 # In place of a set-up: the person wants the report as Nexus has it, although everybody has it in another way.
 PLAIN = {"nexus": True}
 ENDS = ("report_own", "report_back")  # presses that take one for everyone back
@@ -126,7 +124,10 @@ def of(user: User) -> State:
 
 
 def look_of(user: User, report: str) -> Look:
-    return of(user).look(report)
+    """The same as `of(user).look(report)`, for every page of a report: without reading all the others."""
+    look = MyReports.objects.filter(user=user).values_list(f"looks__{report}", flat=True).first()
+    look = look or SharedReports.objects.values_list(f"looks__{report}", flat=True).first() or {}
+    return {} if look == PLAIN else look
 
 
 def name_of_built(report: str) -> str:
@@ -150,7 +151,7 @@ def _back(now: State, report: str) -> dict[str, Any] | None:
     return None
 
 
-def own(user: User) -> dict[str, Any]:
+def own(user: User, now: State | None = None) -> dict[str, Any]:
     """For the page. `undo`: by the report what Undo would take back, and `by` the answer that did it. `gone`: what the
     last request took off the list, as long as it is off. `built`: the reports that this person or, for everyone, a
     Super Admin had built, the newest of their own first. `everyone`: whose press set a report up for everyone, and
@@ -158,7 +159,7 @@ def own(user: User) -> dict[str, Any]:
     from ai.report_new import head_of  # they ask here how somebody changed a report
     from ai.unnamed import Unnamed  # an excluded material is nowhere (R042), also where a title of before has it
 
-    now = of(user)
+    now, unnamed = now or of(user), Unnamed()
     looks = now.all
     last = now.past[-1]["of"] if now.past else {}
     touched = dict.fromkeys(x for past in now.past for x in past["of"])
@@ -171,21 +172,21 @@ def own(user: User) -> dict[str, Any]:
     }
     built = now.built
     turn = [*reversed([k for k in now.looks if k in built]), *(k for k in built if k not in now.looks)]
-    return Unnamed().of(said) | {
+    return unnamed.of(said) | {
         "version": now.seen,
         "by": {k: x["step"] for k, x in backs.items() if " " in x["step"]},  # `Original` is of no answer
         "changed": sorted(k for k in looks if k in now.looks and k not in built),
         "removed": off,
         "gone": [k for k, was in last.items() if k in off and was.get("removed") is False],
-        "built": [head_of(k, built[k]) | {"own": k in now.looks} for k in turn],
+        "built": [head_of(k, built[k], unnamed) | {"own": k in now.looks} for k in turn],
         "everyone": _everyone(now),
         "offAll": now.for_all.removed,
     }
 
 
 def _everyone(now: State) -> dict[str, dict[str, Any]]:
-    who = {k: x for k, x in now.for_all.who.items() if k in now.for_all.looks}
-    names = {u.pk: u.shown for u in User.objects.filter(pk__in={x["by"] for x in who.values()})} if who else {}
+    who = now.for_all.who
+    names = {u.pk: u.shown for u in User.objects.filter(pk__in={x["by"] for x in who.values()})}
     return {k: {"who": names.get(x["by"], ""), "at": x["at"], "own": not now.follows(k)} for k, x in who.items()}
 
 
@@ -326,9 +327,13 @@ def undo(user: User, report: str, version: int) -> None:
             if "removed" in was:
                 now.puts(x, off=was["removed"])
         now.past[at]["of"] = {x: was for x, was in last["of"].items() if x in later}
-        for past in now.past[at + 1 :]:  # what Undo passed over, since it would have changed nothing
-            past["of"].pop(report, None)
-        now.past = [x for x in now.past if x["of"]]
+        _forgets(now, report, at + 1)  # what Undo passed over, since it would have changed nothing
+
+
+def _forgets(now: State, report: str, since: int = 0) -> None:
+    for past in now.past[since:]:
+        past["of"].pop(report, None)
+    now.past = [x for x in now.past if x["of"]]
 
 
 # ------------------------------------------------------------------ for everyone
@@ -347,10 +352,7 @@ def _for_everyone(user: User, report: str, act: str, version: int) -> Iterator[S
         if act not in ENDS:  # to take it back stays open
             not_too_often(user.username, act)
         yield now
-        for past in now.past:
-            past["of"].pop(report, None)
-        now.past = [x for x in now.past if x["of"]]
-        now.for_all.who = {k: x for k, x in now.for_all.who.items() if k in now.for_all.looks}
+        _forgets(now, report)
         now.for_all.version += 1
         now.for_all.save()
         note(user.username, act, name, ref=report)
@@ -386,6 +388,7 @@ def only_me(user: User, report: str, version: int) -> None:
             look = now.for_all.looks.pop(report, None)
             if look is None:
                 raise Stop(409, "nothing", "It is not set up for everyone any more.")
+            now.for_all.who.pop(report, None)
             _has_again(now, report, look)
             if is_own(report):  # nobody else has it, so there is no list left that it could be off
                 now.for_all.removed = [x for x in now.for_all.removed if x != report]

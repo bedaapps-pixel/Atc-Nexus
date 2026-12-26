@@ -38,8 +38,8 @@ from .makes import NONE_THERE
 from .models import Ask
 from .papers import shown as day_in_words
 from .query import Query, Refused
-from .report_new import Built, built
-from .tables import NAMELESS, TABLES
+from .report_new import built, field_of
+from .tables import NAMELESS
 from .tools import Desk, a_list, a_text, a_tool, an_object, set_of
 
 MOST = 10  # steps
@@ -228,8 +228,7 @@ def _of_report(r: Report, f: Filter) -> Choice:
 def _in_report(r: Report, f: Filter) -> Callable[[Desk, str], Told]:
     """A word of its rows, as the report writes it."""
     col = next(c for c in r.columns if c.id == f.id)
-    fields = r.fields if isinstance(r, Built) else TABLES[r.id].by_id if r.id in TABLES else {}
-    hides = f.id in fields and fields[f.id].hides
+    hides = field_of(r, col).hides
 
     def there(desk: Desk) -> set[str]:
         source = desk.source(Query(table=r.id, months=MAX_MONTHS))

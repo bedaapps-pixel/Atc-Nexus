@@ -19,7 +19,7 @@ from planning.excel import UNKNOWN
 from planning.lists_excel import NO_SEC, NO_SUPPLIER, NOT_NAMED, WHY, because
 from planning.models import Wait
 from planning.reports import REPORTS, SHORTAGES
-from planning.reports.frame import Ask, Col, Report, Source
+from planning.reports.frame import Ask, Col, Report, Source, pair_of
 
 from . import changes
 
@@ -92,6 +92,9 @@ class Table:
     fields: tuple[Field, ...]
     # Of a long one, how many rows it has: they are read one after the other, and never kept together.
     many: Callable[[Source], int] | None = None
+    # What a row leads to when it stands in a report of its own (`report_new.py`), and the key of that.
+    opens: str = ""
+    target: Callable[[Row], str | None] = lambda _: None
 
     @property
     def tells(self) -> tuple[str, ...]:
@@ -134,7 +137,7 @@ def _of_report(r: Report) -> Table:
     if r.id == "readiness":
         rows, fields = _by_month(r.rows), (*fields, MONTH, ONE_ANSWER, NEW_DATE, TO_BUY)
     many = (lambda s: r.long(s, Ask()).every) if r.long else None
-    return Table(r.id, r.one, r.page, r.noun, rows, fields, many)
+    return Table(r.id, r.one, r.page, r.noun, rows, fields, many, r.opens, r.target)
 
 
 MONTH = Field("month", "Month of Start", "month", lambda x: x["startMonth"],
@@ -172,7 +175,7 @@ def _materials() -> Table:
     fields = tuple(as_field("materials", c) for c in has)
     one = "One material in one unit that an open order asks for, whether something is wrong with it or not"
     return Table("materials", one, "Material Explorer", ("material", "materials"),
-                 _sheet, fields)  # fmt: skip
+                 _sheet, fields, opens="material", target=pair_of)  # fmt: skip
 
 
 def _changed_orders() -> Table:
@@ -193,6 +196,7 @@ def _changed_orders() -> Table:
             Field("product", "Product", "text", of("product"), trims=True),
             Field("sec", "SEC item", "text", of("sec"), hides="K"),
         ),
+        opens="order", target=of("ref"),
     )  # fmt: skip
 
 
@@ -217,6 +221,7 @@ def _changed_materials() -> Table:
             Field("uom", "UoM", "text", of("uom")),
             Field("category", "Category", "text", of("category")),
         ),
+        opens="material", target=pair_of,
     )  # fmt: skip
 
 
@@ -238,6 +243,7 @@ def _suppliers() -> Table:
                   "the last thing that they wait for", counts="orders"),
             Field("first", "First start", "date", of("first")),
         ),
+        opens="supplier", target=of("key"),
     )  # fmt: skip
 
 
@@ -258,6 +264,7 @@ def _waits() -> Table:
             Field("uom", "Unit", "text", lambda x: x["wait"]["uom"] or None),
             Field("due", "Delivery due", "date", of_wait("due"), "The scheduled day of the delivery"),
         ),
+        opens="order", target=lambda x: x["ref"],
     )  # fmt: skip
 
 

@@ -59,39 +59,42 @@ export interface Mine {
 }
 /** Several of a page ask at once: the report and each answer of Ask AI that changed one. */
 let reading: { of: string; answer: Promise<MyReports> } | null = null;
-function read(revision: number, turn: number, months?: Months): Promise<MyReports> {
-  const of = `${person()} ${revision} ${turn} ${months}`;
+function read(revision: number, turn: number, months?: Months, built?: boolean): Promise<MyReports> {
+  const of = `${person()} ${revision} ${turn} ${months} ${built}`;
   if (reading?.of === of) return reading.answer;
-  const now = { of, answer: myReports(revision, months).finally(() => { if (reading === now) reading = null; }) };
+  const now = { of, answer: myReports(revision, months, built).finally(() => { if (reading === now) reading = null; }) };
   reading = now;
   return now.answer;
 }
 /**
  * Without it a page shows the reports as Nexus has them, so a failure is not worth a word: what stands there is right.
- * `months`: in which the page counts rows. While a plan is still worked out, or something else is counted for this person, they are not there, so it asks again.
+ * `months`: in which the page counts rows, `built`: also those of the reports that were built. While a plan is still worked out, or something else is counted for this person, they are not there, so it asks again.
  */
-export function useMine(revision: number, onStop: (e: ApiError) => void, months?: Months): Mine {
+export function useMine(revision: number, onStop: (e: ApiError) => void, months?: Months, built = false): Mine {
   const at = useSyncExternalStore(hear, now);
   const stop = useEffectEvent(onStop);
   const turn = at?.turn ?? 0;
   const [waits, setWaits] = useState(false);
   const [tries, setTries] = useState(0);
-  const counted = months === undefined ? "" : `${revision} ${months}`;
+  /** What was counted with the ones that were built is good for whoever asks without them. */
+  const counted = months === undefined ? "" : `${revision} ${months}, ${built ? "built" : ""}`;
   useEffect(() => {
     let gone = false;
-    read(revision, turn, months).then((said) => { if (!gone) { setWaits(months !== undefined && !said.rows); told(said, "read", counted); } }, (e: unknown) => {
+    read(revision, turn, months, built).then((said) => { if (!gone) { setWaits(months !== undefined && !said.rows); told(said, "read", counted); } }, (e: unknown) => {
       if (gone || !(e instanceof ApiError)) return;
       setWaits(e.code === "steps_pending");
       stop(e);
     });
     return () => { gone = true; };
-  }, [revision, turn, months, counted, tries]);
+  }, [revision, turn, months, built, counted, tries]);
   useWhileSeen(() => setTries((n) => n + 1), waits ? 4000 : null);
-  const mine = useMemo(() => (!at ? NOTHING : counted && at.counted !== counted ? { ...at.mine, rows: undefined } : at.mine), [at, counted]);
+  const mine = useMemo(() => (!at ? NOTHING : counted && !at.counted.startsWith(counted) ? { ...at.mine, rows: undefined } : at.mine), [at, counted]);
   return { mine, look: at && at.mine.version !== at.first ? at.mine.version : undefined };
 }
 /** How many rows a report has as this person sees it. Null: it shows only some of them, and those are not counted yet. */
 export const rowsIn = (r: { id: string; rows: number | null }, mine: MyReports) => mine.rows ? (mine.rows[r.id] ?? r.rows) : mine.changed.includes(r.id) || mine.everyone[r.id] ? null : r.rows;
+/** Changed by them, or built: theirs alone, and not as everybody has it. */
+export const isTheirs = (report: string, mine: Pick<MyReports, "changed" | "built">) => mine.changed.includes(report) || mine.built.some((b) => b.id === report && b.own);
 /** One that was built, whoever had it: its name is made by Nexus (`an_id` in backend/ai/report_new.py). */
 export const isBuilt = (report: string) => report.startsWith("own-");
 

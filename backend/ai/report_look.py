@@ -35,7 +35,7 @@ from engine.rules import next_month
 from planning.excel import chosen
 from planning.models import User
 from planning.reports import FLAT, REPORTS, _ask, named, one_at_a_time, source_of
-from planning.reports.frame import Ask, Col, Report, Source
+from planning.reports.frame import Col, Long, Report, Source
 from planning.web import CHOSEN_MOST, LIST_MOST, UNREADABLE, Stop, body, call, several, with_steps
 from team import my_reports
 from team.my_reports import Look, is_own
@@ -44,15 +44,14 @@ from .cards import LABELS_MOST, one_look_at_a_time, said_of, with_months
 from .looks import OF_WORD, rank
 from .papers import shown
 from .query import SAYS, UNIT, Found, Query, Refused, Without, bare, in_order, run, test_of
-from .report_new import FILES, LONG_MOST, Built, built, fitting
-from .tables import TABLES, Field, Row, Table, as_field
+from .report_new import FILES, FILES_SAID, LONG_MOST, Built, asked_on, built, field_of, fitting, in_time
+from .tables import TABLES, Field, Row, Table
 from .tools import SERIES_MOST, drawn
 from .unnamed import Unnamed
 
 FIGURES_MOST, CHARTS_MOST, RULES_MOST, BARS_MOST = 4, 4, 6, 4
 UNITS_MOST = 3  # of one figure; quantities of different units are never put together
 TONES = {"red": "Red", "amber": "Amber", "green": "Green"}
-FILES_SAID = "the day of the files"
 LONG = {name for name, table in TABLES.items() if table.many}
 MONTH = "_month"  # behind the name of a column of days: the month of each
 COUNTED = ("count", "different", "sum")  # nothing there is 0, and not: not known
@@ -85,7 +84,7 @@ def table_of(r: Report, columns: Iterable[Col]) -> Table:
     """All the columns of the page, and the month of each that holds days."""
     fields: list[Field] = []
     for c in columns:
-        f = replace(r.fields[c.id], head=c.head) if isinstance(r, Built) else as_field(r.id, c)
+        f = field_of(r, c)
         fields.append(replace(f, counts="") if c.id in NO_NUMBERS else f)
     return Table(r.id, r.one, r.page, r.noun, r.rows or (lambda _: ()), _with_months(fields))
 
@@ -140,23 +139,23 @@ class Rule:
 class Seen:
     """One report as this person has it. With an empty set-up every part of it is the one that Nexus has."""
 
-    def __init__(self, r: Report, source: Source, look: Look):
+    def __init__(self, r: Report, source: Source, look: Look, unnamed: Unnamed | None = None):
         self.r, self.source = r, source
         self.first = {c.id: c for c in r.shown(source)}  # by the id, as Nexus has it
         self.picked = Picked()
         own = {c.id for c in r.columns}
         self.lasting = {c: _by_month(source, c) for c in self.first if c not in own}
-        self.look = self._read(look) if look else {}
+        self.look = self._read(look, (unnamed or Unnamed()).of) if look else {}
         self.name, self.line = self.look.get("name") or r.name, self.look.get("line") or r.one
 
     def lasts(self, column: str) -> str:
         """The name under which a set-up keeps the column, so that it is the same one in another period."""
         return self.lasting.get(column, column)
 
-    def _read(self, look: Look) -> Look:
+    def _read(self, look: Look, unnamed: Callable[[Any], Any]) -> Look:
         """With the columns of the months as this period has them, and without the names of an excluded material
         (R042). A limit stays: a code can be a number as well."""
-        unnamed, there = Unnamed().of, {kept: c for c, kept in self.lasting.items()} | {c: c for c in self.first}
+        there = {kept: c for c, kept in self.lasting.items()} | {c: c for c in self.first}
 
         def where(some: Iterable[Where], table: str = "") -> list[Where]:
             kinds = {f.id: f.kind for f in TABLES[table].fields} if table in TABLES else {}
@@ -210,17 +209,14 @@ class Seen:
 
     def query(self, where: Iterable[Where] = (), table: Table | None = None, **more: Any) -> Query:
         table = table or self.table
-        there = tuple((f, op, tuple(self._day(table, f, v) for v in values)) for f, op, values in where)
-        return Query(table.id, there, **more)
-
-    def _day(self, table: Table, f: str, value: str) -> str:
-        return self.source.batch.cutoff.isoformat() if value == FILES and _in_time(table, f) else value
+        there = tuple((f, op, tuple(values)) for f, op, values in where)
+        return asked_on(Query(table.id, there, **more), self.source.batch.cutoff, table)
 
     def words(self, where: Iterable[Where], table: Table | None = None) -> str:
         """Which rows they are. A day is said as a day, and that of the files by its name."""
         table, said = table or self.table, []
         for f, op, values in where:
-            says, values = (SAYS_DAY, map(_said_day, values)) if _in_time(table, f) else (SAYS, values)
+            says, values = (SAYS_DAY, map(_said_day, values)) if in_time(table, f) else (SAYS, values)
             said.append(f"{table.by_id[f].head} {says[op]} {' or '.join(values)}".strip())
         return ", ".join(said)
 
@@ -274,6 +270,7 @@ class Seen:
     def chosen(self, data: Mapping[str, Any], user: User) -> list[Row]:
         """The rows on the screen (`excel.chosen`). In a window that has not heard that the report shows only some of
         them there are others: it is told how things stand."""
+        self.picked = Picked.of(self.r, data)
         key = self.r.key
         rows = chosen(data, {key(x): x for x in self.r.rows(self.source)})
         there = {key(x) for x in self.rows} if self.only else None
@@ -340,7 +337,7 @@ class Seen:
         of the report, and `apart`: what is chosen on the page and says nothing of those."""
         out = {"id": x["id"], "title": x["title"], "about": ""} | ({"kind": x["kind"]} if key == "charts" else {})
         if x.get("table"):
-            out["from"] = called(x["table"])
+            out |= {"table": x["table"], "from": called(x["table"])}
         try:
             table = self.table_for(x)
         except Refused:
@@ -372,10 +369,7 @@ class Seen:
 
     def _others(self, name: str) -> Sequence[Row]:
         """The rows of another table, read once for all that asks it."""
-        kept = self.source.__dict__.setdefault("others", {})
-        if name not in kept:
-            kept[name] = fitting(Query(name), self.source)
-        return kept[name]
+        return self.source.once(("table", name), lambda: fitting(Query(name), self.source))
 
     def _there(self, table: Table) -> tuple[Callable[[Row], bool], list[str]]:
         """Which rows of another table the choices on the page leave: those of a column that both have. And the names
@@ -439,10 +433,6 @@ _CHOSEN = ("text", "month")  # what a filter of a report chooses from
 def _one_of(f: Field, values: set[str]) -> Callable[[Row], bool]:
     """As the page has it: a word as it stands, and a month by its first day."""
     return lambda x: (v.isoformat() if isinstance(v := f.of(x), date) else v) in values
-
-
-def _in_time(table: Table, f: str) -> bool:
-    return f in table.by_id and table.by_id[f].kind in ("date", "month")
 
 
 def _along(table: Table, name: str) -> str:
@@ -524,14 +514,14 @@ def seen(name: str, source: Source, user: User) -> Seen:
     return as_set_up(name, source, my_reports.look_of(user, name))
 
 
-def as_set_up(name: str, source: Source, look: Look) -> Seen:
+def as_set_up(name: str, source: Source, look: Look, unnamed: Unnamed | None = None) -> Seen:
     """`look`: how they have it. A report that somebody else had built is not there for them."""
     if not is_own(name):
-        return Seen(named(name), source, look)
+        return Seen(named(name), source, look, unnamed)
     if not look:
         raise Stop(404, "gone", NOBODYS)
     try:
-        return Seen(built(name, look), source, look)
+        return Seen(built(name, look, unnamed), source, look, unnamed)
     except Refused as e:  # Nexus was changed since then
         raise Stop(409, "not_there", str(e)) from None
 
@@ -580,8 +570,7 @@ def over(request: HttpRequest, name: str) -> dict[str, Any]:
         given = data.get("ask")
         if not isinstance(given, dict):
             raise Stop(400, "bad_request", UNREADABLE)
-        return _over(of, long_rows(of, _ask(of.r, given, of)))
-    of.picked = Picked.of(of.r, data)
+        return _over(of, long_rows(of, of.r.long(of.source, _ask(of.r, given, of))))
     return _over(of, of.chosen(data, request.user))
 
 
@@ -592,38 +581,38 @@ def _over(of: Seen, rows: Sequence[Row] | None) -> dict[str, Any]:
     return {"figures": of.figures(rows), "charts": of.charts(rows)}
 
 
-def long_rows(of: Seen, ask: Ask) -> list[Row] | None:
+def long_rows(of: Seen, long: Long) -> list[Row] | None:
     """Those of a long report that are asked for. None: too many to be held at once, and nothing was read."""
     if not of.tops:
         return []
-    long = of.r.long(of.source, ask)
     if long.count > LONG_MOST:
         return None
     one_at_a_time()
-    return [*long.all()]
+    return long.part(0, LONG_MOST)  # with what comes for these rows, and not for every one of the plan
 
 
 @call("GET", right="read")
 def mine(request: HttpRequest) -> dict[str, Any]:
-    """How this person changed their reports. With `months`: and how many rows those have in them that show only some,
-    or that were built. Without, it needs no plan, so it is there also while one is still being worked out. The rows
-    are left out while something else is counted for this person: the page asks again for them, and has the rest at
-    once."""
+    """How this person changed their reports. With `months`: and how many rows those have in them that show only some.
+    With `built`, which the list of all reports says: and those that were built. Without `months` it needs no plan, so
+    it is there also while one is still being worked out. The rows are left out while something else is counted for this
+    person: the page asks again for them, and has the rest at once."""
     if "months" not in request.GET:
         return my_reports.own(request.user)
     source = source_of(with_steps(request.GET.get("revision")), request.GET)
-    now = my_reports.of(request.user)
+    now, unnamed = my_reports.of(request.user), Unnamed()
     looks = now.all
     # One that puts the rows of a long table together would hold the list up. What it has is there once it is opened.
     some = [r.id for r in REPORTS if not r.long and looks.get(r.id, {}).get("only")]
-    some += [k for k, look in now.built.items() if not now.off(k) and look["base"]["table"] not in LONG]
+    if "built" in request.GET:
+        some += [k for k, look in now.built.items() if not now.off(k) and look["base"]["table"] not in LONG]
     if some:
         try:
             one_look_at_a_time(request.user, waits=0)
         except Stop:
-            return my_reports.own(request.user)
+            return my_reports.own(request.user, now)
     rows = {}
     for name in some:
         with suppress(Stop):  # what it asks is not there in this plan: it says so when it is opened
-            rows[name] = as_set_up(name, source, looks[name]).many
-    return my_reports.own(request.user) | {"rows": rows}
+            rows[name] = as_set_up(name, source, looks[name], unnamed).many
+    return my_reports.own(request.user, now) | {"rows": rows}

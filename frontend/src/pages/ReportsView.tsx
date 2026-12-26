@@ -11,7 +11,7 @@ import { ofReports, type OfReports } from "../api/views";
 import { OpenAsk } from "../ask";
 import { FindsAgain, useAct, useAnswer, useList, useLoad } from "../hooks";
 import { REPORT_PAGE } from "../kept";
-import { backOnList, isBuilt, undoIt, rowsIn, useMine } from "../my-reports";
+import { backOnList, isBuilt, isTheirs, undoIt, rowsIn, useMine } from "../my-reports";
 import { List, spanOf, Top, type PageProps } from "../parts";
 import { rangeOf } from "../range";
 import { inList } from "../quantity";
@@ -36,7 +36,7 @@ function All({ plan, active, user, onStop }: PageProps) {
   // Without the person's own views the list is still worth something, so it waits for them no longer than it has to.
   const own = useLoad("own", ofReports, onStop);
   const list = useList("reports", plan.revision);
-  const { mine } = useMine(plan.revision, onStop, plan.defaultMonths);
+  const { mine } = useMine(plan.revision, onStop, plan.defaultMonths, true);
   const ask = use(OpenAsk);
   const columns = useMemo(() => columnsOf(own.data, format, mine), [own.data, format, mine]);
   const read = answer.data?.reports;
@@ -101,10 +101,10 @@ function OffList({ all, gone, undo, onStop }: { all: { id: string; name: string 
   );
 }
 
-function columnsOf(own: OfReports | null, format: Format, { changed, everyone, built }: MyReports): Column<ReportListed>[] {
+function columnsOf(own: OfReports | null, format: Format, mine: MyReports): Column<ReportListed>[] {
   const badge = (id: string) => {
-    const theirs = built.some((b) => b.id === id && b.own);
-    return theirs ? <Badge tone="success">{MY.mine}</Badge> : changed.includes(id) ? <Badge tone="info">{MY.mark}</Badge> : everyone[id] && !everyone[id].own ? <Badge>{isBuilt(id) ? MY.forAll : MY.markAll}</Badge> : null;
+    if (isTheirs(id, mine)) return <small>{isBuilt(id) ? <Badge tone="success">{MY.mine}</Badge> : <Badge tone="info">{MY.mark}</Badge>}</small>;
+    return mine.everyone[id]?.own === false && <small><Badge>{isBuilt(id) ? MY.forAll : MY.markAll}</Badge></small>;
   };
   /** With its ready-made views, each of which keeps views and has a file of its own. */
   const ids = (r: ReportListed) => [r.id, ...r.views.map((v) => v.id)];
@@ -112,7 +112,7 @@ function columnsOf(own: OfReports | null, format: Format, { changed, everyone, b
   const taken = (r: ReportListed) => ids(r).map((id) => own?.taken[REPORT_PAGE(id)] ?? "").sort().at(-1)!;
   const columns: Column<ReportListed>[] = [
     { id: "name", header: REPORTS.report, value: (r) => r.name, width: 170, pinned: true, cell: (r) => (
-      <span className="nx-two"><HadiLink className="hd-link nx-few" href={to.report(r.id)}><strong>{r.name}</strong></HadiLink>{badge(r.id) && <small>{badge(r.id)}</small>}</span>
+      <span className="nx-two"><HadiLink className="hd-link nx-few" href={to.report(r.id)}><strong>{r.name}</strong></HadiLink>{badge(r.id)}</span>
     ) },
     said("one", REPORTS.one, (r) => r.one, 214),
     said("whom", REPORTS.whom, (r) => r.whom, 206),

@@ -81,8 +81,10 @@ def test_t153_c1_a_built_report_has_the_figures_of_its_table_counted_another_way
             (x["supplier"], x["code"], x["days"], x["open"]) for x in old
         )
         assert [x["days"] for x in few] == sorted((x["days"] for x in old), reverse=True)
-        n = get(c, "my-reports", revision=r["revision"], **asked)["rows"]
+        n = get(c, "my-reports", revision=r["revision"], built=1, **asked)["rows"]
         assert n == {ID: len(got), "own-00000002": len(few)}
+    # The page of one report does not wait until all the others are counted.
+    assert get(c, "my-reports", revision=r["revision"], **asked)["rows"] == {}
 
 
 def test_t153_c1_what_stands_over_it_adds_up_the_groups_and_can_count_another_table(c):

@@ -289,9 +289,7 @@ class _One:
         return x
 
     def one(self, x: Change, of: Seen) -> str:
-        if len(x["columns"]) != 1:
-            raise Refused("This takes one column in “columns”.")
-        return self.column(x["columns"][0], of)
+        return self.column(_lone(x), of)
 
     def some(self, x: Change, of: Seen, **more: bool) -> list[str]:
         if not x["columns"]:
@@ -371,9 +369,12 @@ class _One:
 
     def _in(self, f: Field, table: Table) -> list[str]:
         """Every word of this column, in the whole report or the other table."""
-        rows = rows_of(table if table.id != self.r.id or not self.r.long else TABLES[self.r.id],
-                       self.desk.source(Query(self.r.id)))  # fmt: skip
-        return [*dict.fromkeys(value for x in rows if isinstance(value := f.of(x), str) and value)]
+        source = self.desk.source(Query(""))
+        if self.r.long and table.id == self.r.id:  # on its page it comes in parts
+            table = TABLES[table.id]
+        words = lambda: [*dict.fromkeys(v for x in rows_of(table, source) if isinstance(v := f.of(x), str) and v)]  # noqa: E731
+        # One request can build the same report twice, with other rows.
+        return words() if is_own(table.id) else source.once(("words", table.id, f.id), words)
 
     def _stands(self, f: Field) -> list[str]:
         return [v for name, v in self._limits if name == f.id]
@@ -458,14 +459,12 @@ class _One:
         query = days_of(set_of(self.desk, x["set"]), self.desk.batch.cutoff)
         for name, op, values in query.where:
             f = TABLES[query.table].by_id[name]
-            if f.kind == "number":
-                for v in values:
+            for v in values:
+                if f.kind == "number":
                     self._number(f, v)
-            elif f.kind != "text":
-                for v in values:
+                elif f.kind != "text":
                     self._day(f, v)
-            elif op == "contains":
-                for v in values:
+                elif op == "contains":
                     _their_words(self.desk, self.desk.known(v), "What is looked for", WORD_MOST)
         if query.limit and Decimal(query.limit) not in numbers_in(self.desk.ledger.typed):
             raise Refused(f"The set holds the first {query.limit} rows alone, and the person never said so. Ask the "
@@ -637,15 +636,17 @@ def _how(x: Change) -> str:
 
 
 def _measured(one: _One, x: Change, of: Seen, table: Table) -> dict[str, Any]:
-    column = ""
-    if x["how"] != "count":
-        if len(x["columns"]) != 1:
-            raise Refused("This takes one column in “columns”.")
-        column = one.asks(x["columns"][0], of, table).id
+    column = "" if x["how"] == "count" else one.asks(_lone(x), of, table).id
     if column in NO_NUMBERS and x["how"] != "different":
         raise Refused(f"“{column}” is a number that names a row, and no quantity.")
     other = {"table": table.id} if table is not of.table else {}
     return {"column": column, "where": one.where(x, of, table)} | other
+
+
+def _lone(x: Change) -> str:
+    if len(x["columns"]) != 1:
+        raise Refused("This takes one column in “columns”.")
+    return x["columns"][0]
 
 
 def _put(x: Change, what: str, item: Mapping[str, Any]) -> str:
@@ -737,12 +738,12 @@ def change_report(desk: Desk, given: Mapping[str, Any]) -> str:
         try:
             if x["do"] not in DOES:
                 raise Refused(f"There is no change “{x['do']}”. There are: {', '.join(DOES)}.")
-            one = _to_build(desk, now, ones, new, leave, others, x) if x["do"] == "build" else None
-            id = one.r.id if one else new.get(typed(x["report"])) or _id_of(now, x["report"])
+            new_ = _to_build(now, new, leave, x) if x["do"] == "build" else new.get(typed(x["report"]))
+            id = new_ or _id_of(now, x["report"])
             if id not in ones:
                 look = now.look(id)
                 desk.learns(look.get("names", ()))
-                ones[id] = one or _One(desk, _as_it_is(id, look), look, now.off(id), others)
+                ones[id] = _One(desk, _as_it_is(id, look), look, now.off(id), others)
             one = ones[id]
             if one.r.long and x["do"] in NOT_LONG:
                 raise Refused(f"{one.r.name} is a very long report: bars, and only some of its rows, are not there for "
@@ -770,20 +771,16 @@ def change_report(desk: Desk, given: Mapping[str, Any]) -> str:
             "back: say that in a few words when it is the first time.")  # fmt: skip
 
 
-def _to_build(
-    desk: Desk, now: State, ones: Mapping[str, _One], new: dict[str, str], leave: Sequence[str],
-    others: Callable[[], Mapping[str, tuple[str, ...]]], x: Change,
-) -> _One:  # fmt: skip
-    """The report that is built: a new one, or one that they had built and that asks something else from now on."""
+def _to_build(now: State, new: dict[str, str], leave: Sequence[str], x: Change) -> str:
+    """The id of the report that is built: a new one, or one that they had built and that asks something else from now
+    on."""
     word = typed(x["report"]) or NEW
     if not word.startswith(NEW):
         id = _id_of(now, x["report"])
         if not is_own(id):
             raise Refused(f"“{id}” is a report of Nexus, which stays what it is. Build a new one, with “{NEW}” in "
                           "“report”, and take this one off their list if they want it gone.")  # fmt: skip
-        look = now.look(id)
-        desk.learns(look.get("names", ()))
-        return ones.get(id) or _One(desk, _as_it_is(id, look), look, now.off(id), others)
+        return id
     if word in new:
         raise Refused(f"“{word}” is built already in this request. Call the second one “{NEW}2”.")
     gone = sum(is_own(id) and id in now.looks and not now.off(id) for id in leave)
@@ -791,7 +788,7 @@ def _to_build(
     if full := my_reports.no_room(now, id, more=len(new), off=gone):
         raise Refused(full)
     new[word] = id
-    return _One(desk, _nothing(id), {}, True, others)
+    return id
 
 
 def _nothing(id: str) -> Report:
@@ -800,7 +797,9 @@ def _nothing(id: str) -> Report:
 
 
 def _as_it_is(id: str, look: Look) -> Report:
-    return built(id, look) if is_own(id) else named(id)
+    if not is_own(id):
+        return named(id)
+    return built(id, look) if look else _nothing(id)
 
 
 def _names(now: State, looks: Mapping[str, Look], leave: Iterable[str] = ()) -> dict[str, tuple[str, str, str]]:
@@ -827,7 +826,7 @@ def _id_of(now: State, said: str) -> str:
 def report_setup(desk: Desk, given: Mapping[str, Any]) -> str:
     now = my_reports.of(desk.user)
     if not given["report"]:
-        lines = [_of_list(desk, now, id, name) for id, (name, *_) in _listed(now)]
+        lines = [_of_list(desk, now, id, name) for id, name in _listed(now)]
         return "\n".join(["The reports of the page Reports, each by its id:", *lines])
     id = _id_of(now, given["report"])
     look = now.look(id)
@@ -859,8 +858,8 @@ def report_setup(desk: Desk, given: Mapping[str, Any]) -> str:
     return "\n".join(out)
 
 
-def _listed(now: State) -> list[tuple[str, tuple[str, ...]]]:
-    return [*((id, (look["name"],)) for id, look in now.built.items()), *((r.id, (r.name,)) for r in REPORTS)]
+def _listed(now: State) -> list[tuple[str, str]]:
+    return [*((id, look["name"]) for id, look in now.built.items()), *((r.id, r.name) for r in REPORTS)]
 
 
 def _of_list(desk: Desk, now: State, id: str, name: str) -> str:

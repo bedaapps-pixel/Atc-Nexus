@@ -25,14 +25,14 @@ NO_BARS = "Not in this file: its rows change their unit too often for bars that 
 
 class Dressed:
     """`columns`: those of the file by their ids, and an empty one where a column stands on the page under another.
-    `rows`: None of a long report. `over`: those that its figures and charts count; None: too many of them."""
+    `rows`: those of the report, as its figures and charts count them; None: of a long one too many are left."""
 
-    def __init__(self, of: Seen, columns: Sequence[str], rows: Sequence[Row] | None, over: Sequence[Row] | None):
+    def __init__(self, of: Seen, columns: Sequence[str], rows: Sequence[Row] | None):
         self.of, self.columns = of, columns
         self.sheets: list[Sheet] = []
         self.bars: Sequence[Bar] = self._stretches(rows) if rows and of.bars else []
         if of.tops:
-            figures, charts = of.figures(over), of.charts(over)
+            figures, charts = of.figures(rows), of.charts(rows)
             self.sheets.append(Sheet(SHEET, (), (), 0, draw=lambda book, sheet: _draw(book, sheet, figures, charts)))
 
     def tones(self, x: Row) -> Sequence[str]:

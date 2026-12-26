@@ -12,7 +12,7 @@ import { over, type ForAll, type Look, type MyReports, type Over, type OverChart
 import { chartOf, cutOf, kindsOf, said } from "../cards";
 import { Charted, hasLegend, Legend } from "../Charted";
 import { useAct, useLoad, useWhileSeen } from "../hooks";
-import { asEveryoneHasIt, asNexusHasIt, backOnList, doForEveryone, hears, isBuilt, undoIt } from "../my-reports";
+import { asEveryoneHasIt, asNexusHasIt, backOnList, doForEveryone, hears, isBuilt, isTheirs, undoIt } from "../my-reports";
 import type { Months } from "../range";
 import { CARD, MINE } from "../words/dashboard";
 import { MY } from "../words/reports";
@@ -63,44 +63,43 @@ export function MyStrip({ id, name, mine, look, forAll, onStop }: MyStripProps) 
   const { format } = useHadi();
   const { busy, fault, act } = useAct(onStop);
   /** `Original` was pressed just now, here or, as the server then says, in another window: the way back from it stays in sight. */
-  const [plain, setPlain] = useState("");
+  const [plain, setPlain] = useState(false);
   const [confirm, dialog] = useConfirm();
   const undoes = mine.undo[id];
   const built = isBuilt(id);
   const all = mine.everyone[id];
-  const own = mine.changed.includes(id) || mine.built.some((b) => b.id === id && b.own);
+  const own = isTheirs(id, mine);
   const off = mine.removed.includes(id);
+  const offAll = mine.offAll.includes(id);
 
-  const undo = undoes && <Button key="undo" variant="quiet" icon={<Undo2 />} title={MY.undoes(undoes)} busy={busy} onClick={() => void act(() => undoIt(id), () => setPlain(""))}>{MY.undo}</Button>;
-  const original = !built && <Button key="original" variant="quiet" icon={<RotateCcw />} title={MY.originalMeans} busy={busy} onClick={() => void act(() => asNexusHasIt(id), () => setPlain(id))}>{MY.original}</Button>;
-  const theirs = all?.own && <Button key="theirs" variant="quiet" icon={<Users />} title={MY.asAllMeans(all.who)} busy={busy} onClick={() => void act(() => asEveryoneHasIt(id), () => setPlain(""))}>{MY.asAll}</Button>;
+  const undo = undoes && <Button key="undo" variant="quiet" icon={<Undo2 />} title={MY.undoes(undoes)} busy={busy} onClick={() => void act(() => undoIt(id), () => setPlain(false))}>{MY.undo}</Button>;
+  const original = !built && <Button key="original" variant="quiet" icon={<RotateCcw />} title={MY.originalMeans} busy={busy} onClick={() => void act(() => asNexusHasIt(id), () => setPlain(true))}>{MY.original}</Button>;
+  const theirs = all?.own && <Button key="theirs" variant="quiet" icon={<Users />} title={MY.asAllMeans(all.who)} busy={busy} onClick={() => void act(() => asEveryoneHasIt(id), () => setPlain(false))}>{MY.asAll}</Button>;
   const asks = async (how: ForAll) => {
     const { title, means, yes, no } = MY.sure[how];
     const body = <>{how === "show" && look && <p>{MY.sees(name, saidOf(look, format))}</p>}<p>{means(built)}</p></>;
-    if (await confirm({ title: title(name), body, confirm: yes, cancel: no })) void act(() => doForEveryone(how, id), () => setPlain(""));
+    if (await confirm({ title: title(name), body, confirm: yes, cancel: no })) void act(() => doForEveryone(how, id), () => setPlain(false));
   };
   const presses = (how: ForAll, icon: ReactNode, says: string) => forAll && <Button key={how} variant={how === "show" ? "plain" : "quiet"} icon={icon} busy={busy} onClick={() => void asks(how)}>{says}</Button>;
   const show = presses("show", <Users />, MY.forAll);
   const onlyMe = presses("only-me", <User />, MY.onlyMe);
   const takeOff = presses("remove", <Archive />, MY.offAll);
-
   const backAll = presses("back", <Users />, MY.backAll);
 
   const strip = (): ReactNode => {
     if (off) {
-      const forEverybody = mine.offAll.includes(id);
       return (
-        <Strip sign={<ArchiveRestore aria-hidden />} says={forEverybody ? MY.offForAll : MY.off} means={MY.offMeans} fault={fault}>
-          {forEverybody ? backAll : (all ?? !built) && takeOff}
+        <Strip sign={<ArchiveRestore aria-hidden />} says={offAll ? MY.offForAll : MY.off} means={MY.offMeans} fault={fault}>
+          {offAll ? backAll : (all ?? !built) && takeOff}
           <Button icon={<ArchiveRestore />} busy={busy} onClick={() => void act(() => backOnList(id))}>{MY.back}</Button>
         </Strip>
       );
     }
     if (own) return <Strip sign={<Sparkles aria-hidden />} says={built ? MY.yours : MY.changed} means={all ? MY.instead(all.who) : built ? MY.builtMeans : MY.only} fault={fault}>{undo}{theirs}{original}{show}</Strip>;
-    if (all && !all.own) return <Strip sign={<Users aria-hidden />} says={MY.setUp(all.who, format.date(all.at))} means={built ? MY.builtMeans : MY.setUpMeans} fault={fault}>{undo}{original}{onlyMe}{mine.offAll.includes(id) ? backAll : takeOff}</Strip>;
+    if (all && !all.own) return <Strip sign={<Users aria-hidden />} says={MY.setUp(all.who, format.date(all.at))} means={built ? MY.builtMeans : MY.setUpMeans} fault={fault}>{undo}{original}{onlyMe}{offAll ? backAll : takeOff}</Strip>;
     if (all) return <Strip sign={<RotateCcw aria-hidden />} says={MY.nexus} means={MY.instead(all.who)} fault={fault}>{undo}{theirs}</Strip>;
-    if (forAll && mine.offAll.includes(id)) return <Strip sign={<Archive aria-hidden />} says={MY.offForAll} means={MY.kept} fault={fault}>{backAll}</Strip>;
-    if ((plain === id || fault) && undo) return <Strip sign={<RotateCcw aria-hidden />} says={MY.nexus} means={MY.nexusMeans} fault={fault}>{undo}</Strip>;
+    if (forAll && offAll) return <Strip sign={<Archive aria-hidden />} says={MY.offForAll} means={MY.kept} fault={fault}>{backAll}</Strip>;
+    if ((plain || fault) && undo) return <Strip sign={<RotateCcw aria-hidden />} says={MY.nexus} means={MY.nexusMeans} fault={fault}>{undo}</Strip>;
     return fault && <Notice tone="danger">{fault}</Notice>;
   };
   return <>{strip()}{dialog}</>;
@@ -131,11 +130,6 @@ export interface TopsProps {
   asks: string;
   onStop: (e: ApiError) => void;
 }
-/** Before anything of a long report is worked out, its place is there. */
-const waiting = ({ figures, charts }: NonNullable<Look["later"]>): Over => ({
-  figures: figures.map((f) => ({ ...f, kind: "number", values: [{ value: null, unit: "" }], more: 0 })),
-  charts: charts.map((c) => ({ ...c, empty: true })),
-});
 /** Over the table, of the very rows that are in it. What was there stays, dimmed, until those of other choices are here. */
 export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
   const answer = useLoad(rows ? `${of.id} ${of.revision} ${months} ${end ?? ""} ${asks}` : null, (signal) => hears(over(of, months, end, rows!, signal)), onStop);
@@ -146,7 +140,8 @@ export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
   const failed = !!rows && old && !busy && !waits && answer.error;
   /** A long one has nothing to show in their place yet. */
   const blank = !!rows && !answer.data && !!look.later;
-  const { figures, charts } = (rows && answer.data) || (look.later ? waiting(look.later) : look.over);
+  // Of a long one their heads are there before anything is worked out, and nothing more of them is drawn.
+  const { figures, charts } = (rows && answer.data) || ((look.later ?? look.over) as Over);
   return (
     <section className="nx-tops" aria-label={MY.over} aria-busy={busy} tabIndex={charts.length > 1 ? 0 : undefined} data-old={(old && !failed) || undefined} data-alone={!charts.length || undefined}>
       {figures.length > 0 && (
@@ -159,7 +154,7 @@ export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
         <section key={c.id} className="nx-over-box nx-card" data-shows={`item:${c.id}`} aria-label={c.title} aria-busy={busy}>
           {failed ? <><Titled title={c.title} /><Failed title={MY.overFailed} onRetry={answer.again}>{failed.message}</Failed></>
             : blank ? <><Titled title={c.title} about={aboutOf(c)} /><Loading rows={2} /></>
-            : <ChartOf of={c} noun={c.from ? MY.nouns.row.other : of.noun.other} late={of.id === "late" || c.from === LATE} />}
+            : <ChartOf of={c} noun={c.from ? MY.nouns.row.other : of.noun.other} late={(c.table ?? of.id) === "late"} />}
         </section>
       ))}
     </section>
@@ -168,8 +163,6 @@ export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
 
 /** Whose rows it counts, where they are not those under it, and which choices of the page say nothing of those. */
 const fromOf = ({ from, apart }: Pick<OverFigure, "from" | "apart">) => [from && MY.from(from), apart && MY.apart(apart)].filter(Boolean).join(". ");
-/** The report whose rows are late, as the server calls it below a chart that counts them. */
-const LATE = "Overdue incoming";
 const aboutOf = (of: Pick<OverChart, "from" | "apart" | "about">) => [fromOf(of), of.about].filter(Boolean).join(" · ");
 
 const Titled = ({ title, about }: { title: string; about?: string }) => <header><div><h2 title={title}><span dir="auto">{title}</span></h2>{about && <span className="hd-note" title={about}>{about}</span>}</div></header>;

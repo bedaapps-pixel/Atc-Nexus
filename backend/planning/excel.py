@@ -85,7 +85,7 @@ def handed(
     told = {"report": report, "revision": site.revision, "rows": rows, "shown": shown}
     note(request.user.username, "exported", target, **told, **more)
     response = HttpResponse(file, content_type=XLSX)
-    name = f"Nexus {_NO_FILE.sub('-', report)} {site.active.cutoff}.xlsx"  # a person can have named the report
+    name = f"Nexus {NOT_IN_A_FILE.sub('-', report)} {site.active.cutoff}.xlsx"  # a person can have named the report
     response["Content-Disposition"] = content_disposition_header(True, name)
     return response
 
@@ -223,7 +223,7 @@ def _bound(
 
 # ------------------------------------------------------------------ a file with more rows than fit in memory
 
-_NO_FILE = re.compile(r'[\\/:*?"<>|]+')  # no computer takes them in the name of a file
+NOT_IN_A_FILE = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')  # no computer takes them in the name of a file
 _ROW_2 = re.compile(r'<row r="2".*?</row>', re.S)
 _NO_XML = re.compile("[\x00-\x08\x0b\x0c\x0d\x0e-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
 _BEGIN = date(1899, 12, 30)  # from which Excel counts its days

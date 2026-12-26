@@ -92,7 +92,7 @@ export interface Look {
   first?: number;
 }
 /** What is known of a figure or a chart before it is worked out. `from`: whose rows it counts in place of those of the report, and `apart`: what is chosen on the page and says nothing of those. */
-interface Head { id: string; title: string; about: string; from?: string; apart?: string[] }
+interface Head { id: string; title: string; about: string; from?: string; apart?: string[]; /** The id of those rows. */ table?: string }
 /** One figure over the table: each unit by itself. `refused`: why this plan has none. */
 export type OverFigure = Head & ({ refused: string } | { kind: "text" | "number" | "date" | "month"; values: { value: Value; unit: string }[]; /** Units that are not among them. */ more: number; without?: number });
 /** `kind`: how it was asked for. */
@@ -208,7 +208,8 @@ export interface MyReports {
   /** Off the list of everyone, unless somebody brought it back for themselves. */
   offAll: string[];
 }
-export const myReports = (revision: number, months?: Months) => get<MyReports>(`/api/my-reports${months === undefined ? "" : `?${query({ revision, ...period(months) })}`}`);
+/** `built`: with the rows of those that were built, which only the list of all reports says. */
+export const myReports = (revision: number, months?: Months, built = false) => get<MyReports>(`/api/my-reports${months === undefined ? "" : `?${query({ revision, ...period(months), ...(built && { built: 1 }) })}`}`);
 const mine = async (what: string, body: object) => read<MyReports>(await send(`/api/my-reports/${what}`, body));
 /** `version`: the one that the page shows. Of another one the server says `changed`, and what stands there now. */
 export const undo = (report: string, version: number) => mine("undo", { report, version });

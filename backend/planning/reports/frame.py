@@ -33,6 +33,13 @@ class Source:
     def __init__(self, batch: Batch, months: int, skip: int = 0, end: date | None = None):
         self.batch, self.months, self.skip, self.end = batch, months, skip, end
         self.firsts = firsts_of(batch.cutoff, months, skip)
+        self._once: dict[Any, Any] = {}
+
+    def once[T](self, key: Any, make: Callable[[], T]) -> T:
+        """What was worked out of these answers, for whoever asks for the same again. A failure is not kept."""
+        if key not in self._once:
+            self._once[key] = make()
+        return self._once[key]
 
     @cached_property
     def lines(self) -> tuple[Line, ...]:
