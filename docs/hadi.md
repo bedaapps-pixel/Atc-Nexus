@@ -39,6 +39,7 @@ Faults looked at: H004. None stands here: a star and a note add a row and change
 | 25 December, 15:30 UTC | The earlier plans as a second view of Shortage Analysis, and a large screen of six pages that turn, both by the pictures that were shown. The large screen is Nexus' own, on the density `board` of `hadi-ui` | The owner, by a button |
 | 25 December, 15:31 UTC | The top line, by the pictures that were shown: a corner with Ask AI and the bell on every page, and Export in the foot of the lists. `AppShell` has no such place at a desk but in a bar of its own, and `DataTable` none in its foot, so both are Nexus’ own (`strip.css`) | The owner, by a button |
 | 25 December, 15:31 UTC | The story of a page, by the pictures of MO Readiness, for the eight others too. It is Nexus' own: the library has neither a tour nor a story | The owner, by a button |
+| 26 December, 15:59 UTC | `hadi-gate` is taken out for good, with its files and its run on GitHub. The five checks that `main` asks for, the trial in a browser, the reader who built none of it and the release by `live` stay as they are | The owner, by a button |
 
 ## Piece 2
 
@@ -60,20 +61,6 @@ Planned on 24 December 2026, the same way as piece 2: `product.md` P040 to P050,
 | Looked at for safety | Yes: one of medium weight, repaired |
 | Table of every promise against its test, by someone who did not build it | `check-1-figures.md`, `check-1-pages.md`: not ready at first; T035 to T041 |
 | Backup restored once | Yes, on made-up data in the checks |
-
-## The gates, and what the next piece needs for them
-
-Seen on copies, 24 December 2026, with these records as they are, by who put the gates in and by a reader who did not. A short change can go through as it is. A repair needs `docs/asks.md` and its checklist. A piece with pages and tasks is refused until:
-
-- **The features have three digits and their “Done when” in the fifth column:** `P1` in `product.md` and wherever it is named becomes `P001`, and the table takes the shape in `record.md` of Hadi's skill (No., A person can, For whom, Rules, Done when, State). With three columns the merge is refused for each feature when station 2 was passed.
-- **`docs/asks.md` stands,** with what the owner asked for and is still open.
-- **Each new task says its feature and its batch** in its second line, such as `Feature: P021. Rules: R008. Batch: 2.`, and has “Checked by” beginning with “ok”. The yes is then said with `--batch 2`, and with `--later` for the features that are not in the batch, those of piece 1 too.
-- **`After:` does not name a task of piece 1:** T010 to T049 have no line `State: done`, so they count as not done. Or that line is added to the one that is named.
-- **Piece 1 has no log.** The plan of the next one is opened with `--way existing`, and a station that was done before the gates is left out with `skip`, which says so.
-
-**The rules in `system.md` got their column “State”** before the gates went in. Without it the check took the example for the state and read only its first word, so a changed figure in an example could pass unseen. A new rule has its state from the start.
-
-**Something old that is built again, or switched off,** has two lines of its own in the checklist since 0.16.0 (C10, C11). They matter here: pieces 2 to 4 build again what the old Nexus had. Each of its functions, and each correction the owner made to it, is a row.
 
 ## Left over, on purpose
 

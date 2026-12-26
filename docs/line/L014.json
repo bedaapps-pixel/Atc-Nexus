@@ -1,0 +1,20 @@
+{
+  "piece": "L014",
+  "name": "The gates of Hadi are taken out",
+  "way": "short",
+  "opened": "2026-12-26T15:56:14.216Z",
+  "log": [
+    {
+      "at": "2026-12-26T15:56:14.356Z",
+      "do": "decide",
+      "id": "L014-D1",
+      "kind": "permission",
+      "what": "hadi-gate is taken out of Nexus: .github/hadi-gate.mjs, .github/hadi-gate.json and .github/workflows/hadi-gate.yml. No program asks for the owner's comment on GitHub any more. The rule of main stays with its five checks, so do the tests, the reader who did not build it and the release by live"
+    },
+    {
+      "at": "2026-12-26T15:56:14.416Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}

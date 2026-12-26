@@ -74,7 +74,7 @@ Never change a file of Nexus on the server: the next release writes over it. Set
 
 A version that does not start never takes the place of the old one, so this is for one that runs and does the wrong thing.
 
-1. It is a release like any other: a pull request that takes the change back. The steps stand in `release.md`, “The gates before a merge”, “To go back a version”. It takes about ten minutes of checks.
+1. It is a release like any other: a pull request that takes the change back. The steps stand in `release.md`, “Before a merge”, “To go back a version”. It takes about ten minutes of checks.
 2. The data stays, with all that was entered since. The version before works with it.
 3. Bring a copy back only when the version also spoilt data, and only after the version before is there again.
 
