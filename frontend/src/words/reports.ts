@@ -40,14 +40,14 @@ export const REPORTS = {
   none: "Nothing stands in this report in these months",
   noneFits: "No row fits",
   /** At the foot of the list. */
-  means: (one: string, page: string) => `${one}. Every figure is the one of ${page}. What you see is what Excel gets.`,
+  means: (one: string, page: string, figures = "") => `${one}. ${figures || `Every figure is the one of ${page}`}. What you see is what Excel gets.`,
   /** The same of one that is given out in parts. */
   partMeans: (one: string, page: string) => `${one}. Every figure is the one of ${page}. Excel gets the rows of every page.`,
   /** On paper, where a part of the rows stands. */
   part: (first: string, last: string, total: string) => `rows ${first} to ${last} of ${total}`,
 };
 
-/** Of a report that somebody had Ask AI set up for themselves (T152). */
+/** Of a report that somebody had Ask AI set up for themselves (T152), or build, and of what a Super Admin shows to everyone (T153). */
 export const MY = {
   changed: "Changed by you with Ask AI",
   only: "Only you see it like this. The figures are those of Nexus.",
@@ -78,6 +78,61 @@ export const MY = {
   empty: "Nothing here with these choices",
   overFailed: "They could not be worked out",
   more: (n: string, one: boolean) => `and ${n} more ${one ? "unit" : "units"}`,
+  /** Under a figure or a chart that counts the rows of another report. */
+  from: (report: string) => `From ${report}`,
+  /** Chosen on the page, and not a word of those rows. */
+  apart: (names: string[]) => `Not counted in: ${names.join(", ")}`,
+
+  /** A report that was built, in the list and over it. */
+  yours: "Your report",
+  mine: "Yours",
+  you: "You",
+  all: "Everyone",
+  builtMeans: "Built with Ask AI. Every figure is worked out by Nexus.",
+  /** Its rows, where they are more than a page takes. */
+  first: (n: string, all: string) => `The first ${n} of ${all} rows. Filter it with Ask AI to have the others.`,
+  build: "New report",
+  buildMeans: "Say in your own words what a row is and what stands over it. Ask AI builds it in front of you.",
+  /** What stands in the box of Ask AI then, to be gone on with. */
+  begins: "Build a new report: ",
+  notThere: "This report is not there",
+  notThereMeans: "Whoever had it built has it for themselves alone, or it was taken back from everyone.",
+  toAll: "All reports",
+
+  /** For everyone. */
+  forAll: "For everyone",
+  onlyMe: "Only me",
+  offAll: "Off for everyone",
+  backAll: "Back for everyone",
+  markAll: "Set up for everyone",
+  setUp: (who: string, day: string) => `Set up for everyone${who ? ` by ${who}` : ""} on ${day}`,
+  setUpMeans: "Everybody sees it like this. The figures are those of Nexus.",
+  /** They have one of their own in its place. */
+  instead: (who: string) => `Only you see it like this. For everyone else it is as ${who || "a Super Admin"} set it up.`,
+  asAll: "As everyone has it",
+  asAllMeans: (who: string) => `The report as ${who || "a Super Admin"} set it up for everyone. Undo brings yours back.`,
+  offForAll: "This report is off the list of everyone",
+  kept: "You brought it back for yourself. The others do not see it in their list.",
+  nouns: {
+    figure: { one: "figure", other: "figures" }, chart: { one: "chart", other: "charts" }, bars: { one: "column with bars", other: "columns with bars" }, row: { one: "row", other: "rows" },
+  },
+  sees: (name: string, what: string[]) => `Everybody who opens ${name} sees it as you do now${what.length ? `: ${what.join("; ")}` : ""}.`,
+  /** Asked before each press that counts for everyone. */
+  sure: {
+    show: {
+      title: () => "Show this report to everyone like this?", yes: "Show everyone", no: "Only me",
+      means: (built: boolean) => `No figure changes. Whoever changed it for themselves keeps their own. ${built ? "“Only me” takes it back." : "“Original” brings back the report as Nexus has it."}`,
+    },
+    "only-me": {
+      title: (name: string) => `Take ${name} back from everyone?`, yes: "Only me", no: "Leave it",
+      means: (built: boolean) => `You keep it as it is. ${built ? "Nobody else has it any more, but who had it changed for themselves." : "Everybody else sees it as Nexus has it."}`,
+    },
+    remove: {
+      title: (name: string) => `Take ${name} off the list of everyone?`, yes: "Take it off", no: "Leave it",
+      means: () => "Nothing is deleted. Links, views and tasks still open it, and everybody can bring it back for themselves.",
+    },
+    back: { title: (name: string) => `Bring ${name} back for everyone?`, yes: "Bring it back", no: "Leave it", means: () => "It stands in the list of everybody again." },
+  },
 };
 
 /** Where the quantity of a row comes from (T111). */

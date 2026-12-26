@@ -4,7 +4,7 @@ import type { RunOf, RunStep } from "../api/ai";
 import type { Step } from "../api/ring";
 import { RUN } from "../words/run";
 
-const DOES: Record<RunStep["do"], true> = { open: true, filter: true, panel: true, sort: true, full: true, excel: true, form: true, fill: true, wait: true, look: true, remove: true, bring_back: true };
+const DOES: Record<RunStep["do"], true> = { open: true, filter: true, panel: true, sort: true, full: true, excel: true, form: true, fill: true, wait: true, look: true, remove: true, bring_back: true, build: true };
 /** They change how the reports look to this person, and nothing else. */
 export const ofReports = ({ steps }: Pick<RunOf, "steps">) => steps.some((s) => s.report !== undefined);
 /** Whether this page can do each of them: the server can be of a version after the one that this page was opened with. */

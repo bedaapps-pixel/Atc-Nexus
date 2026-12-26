@@ -21,7 +21,8 @@
 }
 .nx-mystrip > .hd-end {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px;
   margin-inline-start: auto;
 }
@@ -83,6 +84,9 @@
 }
 .nx-tops-figures dd {
   margin: 0;
+}
+.nx-tops-figures dt > small {
+  display: block;
 }
 .nx-tops-figures dd > span {
   display: block;

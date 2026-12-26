@@ -115,17 +115,21 @@ export function controlOf({ do: what, page, at, control = "", chosen = "", form,
       return all(why ? `${MAIN} aside form input` : `${MAIN} aside input`)[0];
     // Before it is done: the report itself in the list of them, or nothing.
     case "remove":
-      return report ? (all(`${MAIN} a[href=${quoted(to.report(report))}]`)[0]?.closest<HTMLElement>("tr, li") ?? undefined) : undefined;
+      return report ? rowOf(report) : undefined;
     case "bring_back":
       return says(`${MAIN} .nx-mystrip button, ${MAIN} .nx-off-line button`, "Removed");
+    case "build":
+      return all(`${MAIN} .nx-build`)[0];
     case "look":
       return undefined;
     case "wait":
       return form === "exclude" ? all(`${MAIN} aside form button[type=submit]`)[0] : undefined;
   }
 }
-/** What a step put on a report, or changed of it (`shows`). `at`: nothing of its kind can be pointed at. */
-export function changedAt(shows: string): HTMLElement | undefined {
+const rowOf = (report: string) => all(`${MAIN} a[href=${quoted(to.report(report))}]`)[0]?.closest<HTMLElement>("tr, li") ?? undefined;
+/** What a step put on a report, or changed of it (`shows`), or the report itself in the list once it is built. */
+export function changedAt(shows: string, report = ""): HTMLElement | undefined {
+  if (shows === "new") return rowOf(report);
   if (shows === "name") return all(".hd-topbar h1, .hd-topbar .nx-title, .hd-pagebar .nx-report")[0];
   if (shows === "line") return all(`${MAIN} .nx-foot-says`)[0];
   if (shows === "rows") return all(`${MAIN} .hd-table .hd-group, ${MAIN} .hd-table tbody tr`)[0];

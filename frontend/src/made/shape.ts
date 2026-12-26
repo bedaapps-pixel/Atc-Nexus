@@ -203,6 +203,24 @@ export interface LookAnswers {
   /** Of a page that has not seen the last change. */
   changed: { status: number; body: { code: string; message: string; mine: MyReports } };
 }
+/** The same of a report that is built from nothing. */
+export interface StandsBuilt {
+  own: MyReports;
+  /** What its address says: the report, or why there is none. */
+  report: Packed | { status: number; body: { code: string; message: string } };
+  few?: Over;
+}
+export interface BuiltAnswers {
+  id: string;
+  ask: Asked;
+  first: StandsBuilt;
+  after: Record<string, StandsBuilt>;
+  /** Then: the whole request undone, and the report brought back. */
+  undone: StandsBuilt;
+  back: StandsBuilt;
+  /** And by the press of a Super Admin: shown to everyone, off their list, on it again, and only their own. */
+  all: Record<string, StandsBuilt>;
+}
 export interface AiAnswers {
   opening: Opening;
   /** One in English, one in Arabic, one with a chart. */

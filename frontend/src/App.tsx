@@ -491,6 +491,7 @@ function Frame({ user, theme, onTheme, own, size, onSize, onUser, onOut }: Frame
             if (asking.busy) toast(AI.still);
             else asking.send(question, placeOf(pathname, search).place);
           },
+          begin: asking.begins,
           show: asking.show,
           busy: asking.busy,
           ended: asking.ended,

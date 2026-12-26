@@ -120,7 +120,7 @@ def built(name: str, look: Look) -> Built:
         target=target if together else lambda x: target(x) or "",
         columns=tuple(columns),
         filters=tuple(Filter(c.id, c.head, f"Any {_small(c.head)}") for c in told),
-        groups=tuple(Group(c.id, c.head, _turn) for c in told if c.kind == "text"),
+        groups=tuple(Group(c.id, c.head, _turn) for c in told if c.kind == "text" and (c.id,) != query.by),
         notes=(("Built", "With Ask AI. It asks Nexus anew each time, and holds no figure of its own."),
                *([("Rows", f"Only: {said}.")] if (said := unnamed(in_words(_said(query)))) else [])),
         grouped=False,

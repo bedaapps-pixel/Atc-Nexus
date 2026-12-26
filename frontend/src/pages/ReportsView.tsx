@@ -1,21 +1,22 @@
-import { ArchiveRestore, Undo2 } from "lucide-react";
+import { ArchiveRestore, Plus, Undo2 } from "lucide-react";
 import { Badge, Button, Link as HadiLink, Popover, useHadi, type Column, type Format } from "hadi-ui";
 import { DataPage } from "hadi-ui/templates";
-import { useMemo } from "react";
+import { use, useMemo } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router";
 import { isOpen, to } from "../addresses";
 import type { ApiError } from "../api/call";
-import { reports, type MyReports, type ReportOfPlan } from "../api/reports";
+import { reports, type MyReports, type ReportListed } from "../api/reports";
 import { may } from "../api/session";
 import { ofReports, type OfReports } from "../api/views";
+import { OpenAsk } from "../ask";
 import { FindsAgain, useAct, useAnswer, useList, useLoad } from "../hooks";
 import { REPORT_PAGE } from "../kept";
-import { backOnList, undoIt, rowsIn, useMine } from "../my-reports";
+import { backOnList, isBuilt, undoIt, rowsIn, useMine } from "../my-reports";
 import { List, spanOf, Top, type PageProps } from "../parts";
 import { rangeOf } from "../range";
 import { inList } from "../quantity";
 import { MY, REPORTS } from "../words/reports";
-import { Strip } from "./ReportLook";
+import { builtOf, Strip } from "./ReportLook";
 import { ReportTabs } from "./ReportTabs";
 
 /** Before each report had an address of its own its name stood behind the one of this page (T090). Such a link goes on leading to it, with all that is in it. */
@@ -36,8 +37,10 @@ function All({ plan, active, user, onStop }: PageProps) {
   const own = useLoad("own", ofReports, onStop);
   const list = useList("reports", plan.revision);
   const { mine } = useMine(plan.revision, onStop, plan.defaultMonths);
-  const columns = useMemo(() => columnsOf(own.data, format, mine.changed), [own.data, format, mine]);
-  const all = answer.data?.reports;
+  const ask = use(OpenAsk);
+  const columns = useMemo(() => columnsOf(own.data, format, mine), [own.data, format, mine]);
+  const read = answer.data?.reports;
+  const all = useMemo(() => read && [...builtOf(mine), ...read], [read, mine]);
   const rows = useMemo(() => all?.filter((r) => !mine.removed.includes(r.id)).map((r) => asMine(r, mine)), [all, mine]);
   const removed = (all ?? []).flatMap((r) => [r, ...r.views]).filter((r) => mine.removed.includes(r.id)).map(({ id, name }) => ({ id, name: mine.names[id] ?? name }));
   return (
@@ -53,6 +56,7 @@ function All({ plan, active, user, onStop }: PageProps) {
             failed={REPORTS.notRead}
             mayPublish={user.mayPublish}
             plain
+            toolbar={ask && <Button className="nx-build" icon={<Plus />} title={MY.buildMeans} onClick={() => ask.begin(MY.begins)}>{MY.build}</Button>}
             label={REPORTS.all}
             columns={columns}
             rows={rows ?? []}
@@ -70,8 +74,7 @@ function All({ plan, active, user, onStop }: PageProps) {
 }
 
 /** As the person had Ask AI name it, with the rows that it shows them. */
-type Mine = Omit<ReportOfPlan, "rows"> & { rows: number | null };
-const asMine = (r: ReportOfPlan, mine: MyReports): Mine => ({
+const asMine = (r: ReportListed, mine: MyReports): ReportListed => ({
   ...r, name: mine.names[r.id] ?? r.name, one: mine.lines[r.id] ?? r.one, rows: rowsIn(r, mine), views: r.views.filter((v) => !mine.removed.includes(v.id)).map((v) => ({ ...v, name: mine.names[v.id] ?? v.name })),
 });
 
@@ -98,14 +101,18 @@ function OffList({ all, gone, undo, onStop }: { all: { id: string; name: string 
   );
 }
 
-function columnsOf(own: OfReports | null, format: Format, changed: string[]): Column<Mine>[] {
+function columnsOf(own: OfReports | null, format: Format, { changed, everyone, built }: MyReports): Column<ReportListed>[] {
+  const badge = (id: string) => {
+    const theirs = built.some((b) => b.id === id && b.own);
+    return theirs ? <Badge tone="success">{MY.mine}</Badge> : changed.includes(id) ? <Badge tone="info">{MY.mark}</Badge> : everyone[id] && !everyone[id].own ? <Badge>{isBuilt(id) ? MY.forAll : MY.markAll}</Badge> : null;
+  };
   /** With its ready-made views, each of which keeps views and has a file of its own. */
-  const ids = (r: Mine) => [r.id, ...r.views.map((v) => v.id)];
-  const said = (id: string, header: string, value: (r: Mine) => string, width: number): Column<Mine> => ({ id, header, value, width, cell: (r) => <span className="nx-few">{value(r)}</span> });
-  const taken = (r: Mine) => ids(r).map((id) => own?.taken[REPORT_PAGE(id)] ?? "").sort().at(-1)!;
-  const columns: Column<Mine>[] = [
+  const ids = (r: ReportListed) => [r.id, ...r.views.map((v) => v.id)];
+  const said = (id: string, header: string, value: (r: ReportListed) => string, width: number): Column<ReportListed> => ({ id, header, value, width, cell: (r) => <span className="nx-few">{value(r)}</span> });
+  const taken = (r: ReportListed) => ids(r).map((id) => own?.taken[REPORT_PAGE(id)] ?? "").sort().at(-1)!;
+  const columns: Column<ReportListed>[] = [
     { id: "name", header: REPORTS.report, value: (r) => r.name, width: 170, pinned: true, cell: (r) => (
-      <span className="nx-two"><HadiLink className="hd-link nx-few" href={to.report(r.id)}><strong>{r.name}</strong></HadiLink>{changed.includes(r.id) && <small><Badge tone="info">{MY.mark}</Badge></small>}</span>
+      <span className="nx-two"><HadiLink className="hd-link nx-few" href={to.report(r.id)}><strong>{r.name}</strong></HadiLink>{badge(r.id) && <small>{badge(r.id)}</small>}</span>
     ) },
     said("one", REPORTS.one, (r) => r.one, 214),
     said("whom", REPORTS.whom, (r) => r.whom, 206),

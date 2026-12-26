@@ -16,7 +16,7 @@ import pytest
 from tests.make import CUTOFF, line, order, receipt, stock
 from tests.test_ai import calls, is_there, says
 from tests.test_ai_answers import KEY
-from tests.test_ai_makes import asks, c, clock  # noqa: F401
+from tests.test_ai_makes import NOTHING, asks, c, clock  # noqa: F401
 from tests.test_ai_report_changes import change, cond
 from tests.test_answers import written
 from tests.test_buying import use
@@ -26,21 +26,37 @@ from tests.test_steps import by
 from tests.test_team_answers import said, settled
 
 pytestmark = pytest.mark.django_db
-FILE = Path(__file__).parents[2] / "frontend/src/made/looks.ts"
+MADE = Path(__file__).parents[2] / "frontend/src/made"
 HEAD = """/**
- * What the server really answers when Ask AI changes the reports step by step. Written by
+ * What the server really answers when {what}. Written by
  * backend/tests/test_report_answers.py and never by hand:
  *
  *   cd backend && WRITE_ANSWERS=1 python -m pytest tests/test_report_answers.py
  */
-import type { LookAnswers } from "./shape";
+import type {{ {kind} }} from "./shape";
 
-export const lookAnswers = """
+export const {name} = """
 TITLE = "Overdue incoming, clearer"
 ASKED = (
     "On Overdue incoming: the number of late deliveries, a chart by supplier, red above 30 days, a bar on days late, the "
     "oldest first, without the origin. And take Expedite delivery off"
 )
+
+
+def stands_there(file: str, what: str, name: str, kind: str, out: dict) -> None:
+    """The file says what the server says now, or is written."""
+    text = json.dumps(settled(out))
+    # A figure, a chart and a report that was built are found by names that chance gives them.
+    for n, one in enumerate(dict.fromkeys(re.findall(r"item:(\w+)", text))):
+        text = text.replace(one, f"{one[0]}{n:08d}")
+    for n, one in enumerate(dict.fromkeys(re.findall(r"own-\w{8}", text)), 1):
+        text = text.replace(one, f"own-{n:08d}")
+    keys = {k: f"00000000-0000-4000-8000-{i:012d}" for i, k in enumerate(dict.fromkeys(KEY.findall(text)))}
+    head = HEAD.format(what=what, name=name, kind=kind)
+    now = f"{head}{written(json.loads(KEY.sub(lambda m: keys[m[0]], text)))} satisfies {kind};\n"
+    if os.environ.get("WRITE_ANSWERS"):
+        (MADE / file).write_text(now, encoding="utf-8")
+    assert (MADE / file).read_text(encoding="utf-8") == now, "Write the answers again: WRITE_ANSWERS=1"
 
 
 def plan_of_late_ones():
@@ -98,12 +114,54 @@ def test_the_answers_the_reports_are_changed_on_are_those_of_the_server(c):
     out["changed"] = said(post(c, "/api/my-reports/undo", report="late", version=1), 409)
     changed = out["after"][str(max(n for n, step in enumerate(steps) if step["do"] == "look"))]
     assert out["undone"]["late"] == out["first"]["late"] and out["again"]["late"] == changed["late"]
-    text = json.dumps(settled(out))
-    # A figure and a chart are found by names that chance gives them.
-    for n, name in enumerate(dict.fromkeys(re.findall(r"item:(\w+)", text))):
-        text = text.replace(name, f"{name[0]}{n:08d}")
-    keys = {k: f"00000000-0000-4000-8000-{i:012d}" for i, k in enumerate(dict.fromkeys(KEY.findall(text)))}
-    now = f"{HEAD}{written(json.loads(KEY.sub(lambda m: keys[m[0]], text)))} satisfies LookAnswers;\n"
-    if os.environ.get("WRITE_ANSWERS"):
-        FILE.write_text(now, encoding="utf-8")
-    assert FILE.read_text(encoding="utf-8") == now, "Write the answers again: WRITE_ANSWERS=1"
+    stands_there("looks.ts", "Ask AI changes the reports step by step", "lookAnswers", "LookAnswers", out)
+
+
+NEW = "Suppliers to call"
+BUILD = (
+    f"Delete Overdue incoming and build me a new report “{NEW}” in its place: a row for each supplier, how many are late, "
+    "and the longest. With the number of suppliers, and a chart of the late deliveries by month"
+)
+
+
+def test_the_answers_a_report_is_built_on_are_those_of_the_server(c):
+    plan_of_late_ones()
+    x = asks(
+        c, BUILD,
+        calls("ask_table", **NOTHING | {
+            "table": "late", "group_by": ["supplier"], "sort_by": "max_days", "largest_first": True,
+            "measures": [{"how": "count", "column": ""}, {"how": "max", "column": "days"}]}),
+        calls("change_report", title=NEW, changes=[
+            change("remove", report="late"),
+            change("build", report="new", set="d1", text=NEW),
+            change("figure", report="new", text="Suppliers to call", how="count"),
+            change("chart", report="new", text="When they were due", by="due", how="count", kind="bars", of="late"),
+            change("bars_on", "max_days", report="new"),
+        ]),
+        says("The new one is built, and the old one is off your list.\n\n[[g1]]"),
+    )  # fmt: skip
+    steps = x["answer"]["places"]["g1"]["steps"]
+    id = next(s["report"] for s in steps if s["do"] == "build")
+
+    def stands(own=None) -> dict:
+        report = c.get(f"/api/reports/{id}?revision=1&months=6&packed=1")
+        out = {"own": own or get(c, "my-reports"), "report": said(report, report.status_code)}
+        if report.status_code == 200:
+            few = [r["key"] for r in get(c, f"reports/{id}")["rows"]][:1]
+            out["few"] = said(
+                post(c, f"/api/reports/{id}/over", revision=1, months=6, rows=few, q="Norrvik", chosen={})
+            )
+        return out
+
+    out = {"id": id, "ask": x, "first": stands(), "after": {}, "all": {}}
+    assert post(c, "/api/ai/ran", key=x["key"], symbol="g1", how="begun").status_code == 200
+    for n, step in enumerate(steps):
+        if "report" in step:
+            out["after"][str(n)] = stands(said(post(c, "/api/ai/look", key=x["key"], symbol="g1", step=n)))
+    out["undone"] = stands(said(post(c, "/api/my-reports/undo", report=id, version=stands()["own"]["version"])))
+    out["back"] = stands(said(post(c, "/api/my-reports/back", report=id)))
+    for how in ("show", "remove", "back", "only-me"):
+        own = post(c, f"/api/my-reports/everyone/{how}", report=id, version=stands()["own"]["version"])
+        out["all"][how] = stands(said(own))
+    assert out["after"][str(len(steps) - 1)]["own"]["removed"] == ["late"] and out["undone"]["own"]["removed"] == [id]
+    stands_there("built.ts", "Ask AI builds a report from nothing", "builtAnswers", "BuiltAnswers", out)

@@ -1,17 +1,18 @@
 /**
  * How this person had Ask AI change their reports (T152), as this window knows it. Its number stands in what the page
  * asks of a report, so that whoever changed it, a press here, a step of Ask AI or another window, the report is read
- * anew. It is asked for whenever a page of the reports is opened.
+ * anew. It is asked for whenever a page of the reports is opened. With it come the reports that they had built, and
+ * those that a Super Admin shows to everyone (T153).
  */
 import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from "react";
 import { lookAt } from "./api/ai";
 import { ApiError, forget } from "./api/call";
-import { bringBack, myReports, original, undo, type MyReports } from "./api/reports";
+import { asEveryone, bringBack, forEveryone, myReports, original, undo, type ForAll, type MyReports } from "./api/reports";
 import { person } from "./api/session";
 import { useWhileSeen } from "./hooks";
 import type { Months } from "./range";
 
-const NOTHING: MyReports = { version: 0, names: {}, lines: {}, undo: {}, by: {}, changed: [], removed: [], gone: [], rows: {} };
+const NOTHING: MyReports = { version: 0, names: {}, lines: {}, undo: {}, by: {}, changed: [], removed: [], gone: [], rows: {}, built: [], everyone: {}, offAll: [] };
 interface Known {
   who: number | undefined;
   mine: MyReports;
@@ -90,7 +91,9 @@ export function useMine(revision: number, onStop: (e: ApiError) => void, months?
   return { mine, look: at && at.mine.version !== at.first ? at.mine.version : undefined };
 }
 /** How many rows a report has as this person sees it. Null: it shows only some of them, and those are not counted yet. */
-export const rowsIn = (r: { id: string; rows: number }, mine: MyReports) => mine.rows ? (mine.rows[r.id] ?? r.rows) : mine.changed.includes(r.id) ? null : r.rows;
+export const rowsIn = (r: { id: string; rows: number | null }, mine: MyReports) => mine.rows ? (mine.rows[r.id] ?? r.rows) : mine.changed.includes(r.id) || mine.everyone[r.id] ? null : r.rows;
+/** One that was built, whoever had it: its name is made by Nexus (`an_id` in backend/ai/report_new.py). */
+export const isBuilt = (report: string) => report.startsWith("own-");
 
 /** In another window it was changed meanwhile: the page shows it as it is now, and says that nothing was done. */
 function heard(e: unknown): never {
@@ -103,6 +106,8 @@ const does = (what: Promise<MyReports>) => what.then((said) => told(said, "chang
 export const undoIt = (report: string) => does(undo(report, mineNow().version));
 export const asNexusHasIt = (report: string) => does(original(report, mineNow().version));
 export const backOnList = (report: string) => does(bringBack(report));
+export const asEveryoneHasIt = (report: string) => does(asEveryone(report, mineNow().version));
+export const doForEveryone = (how: ForAll, report: string) => does(forEveryone(how, report, mineNow().version));
 /** The step of an answer that Ask AI has come to. */
 export const carriedOut = (key: string, symbol: string, step: number) => does(lookAt(key, symbol, step));
 
