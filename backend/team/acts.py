@@ -22,6 +22,7 @@ KINDS = {
     "tasks": "Tasks",
     "files": "Excel files",
     "dashboards": "Dashboards",
+    "reports": "Reports for everyone",
     "refused": "Not allowed",
 }
 
@@ -73,6 +74,10 @@ ACTS = {
     "task_done": Act("tasks", "Completed a task"),
     "exported": Act("files", "Took an Excel file"),
     "dashboard_shown": Act("dashboards", "Changed who sees their dashboard"),
+    "report_shown": Act("reports", "Showed a report to everyone as they have it"),
+    "report_own": Act("reports", "Took their report back from everyone"),
+    "report_off": Act("reports", "Took a report off the list for everyone"),
+    "report_back": Act("reports", "Brought a report back for everyone"),
     "asked": Act("refused", "Asked for what their account may not do"),
 }
 

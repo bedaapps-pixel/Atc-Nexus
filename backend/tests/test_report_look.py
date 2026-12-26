@@ -253,7 +253,7 @@ def test_t152_c4_each_of_the_ten_changed_in_every_way_and_the_original_is_again_
         assert now["name"] == "Mine" and now != before[r.id]
         assert [x["id"] for x in now["columns"]][:3] == [columns[0].id, columns[3].id, columns[1].id]
         assert all(x["tones"] == {"": "green"} for x in now["rows"])
-        version = my_reports.of(user)["version"]
+        version = my_reports.of(user).seen
         got = post(c, "/api/my-reports/original", report=r.id, version=version)
         assert got.status_code == 200 and r.id not in got.json()["changed"]
         assert get(c, f"reports/{r.id}") == before[r.id]  # cell for cell, and nothing besides
@@ -275,12 +275,12 @@ def test_t152_c4_one_request_is_one_undo_and_a_report_changed_since_stays(c):
     version = own["version"]
     my_reports.undo(user, "buy", version)
     now = my_reports.of(user)
-    assert "buy" not in now["looks"] and now["looks"]["expedite"]["name"] == "Fourth"
-    my_reports.undo(user, "expedite", now["version"])
-    assert my_reports.of(user)["looks"]["expedite"]["name"] == "Third"
-    my_reports.undo(user, "expedite", my_reports.of(user)["version"])
-    assert my_reports.of(user)["looks"] == {}
-    got = post(c, "/api/my-reports/undo", report="expedite", version=my_reports.of(user)["version"])
+    assert "buy" not in now.looks and now.looks["expedite"]["name"] == "Fourth"
+    my_reports.undo(user, "expedite", now.seen)
+    assert my_reports.of(user).looks["expedite"]["name"] == "Third"
+    my_reports.undo(user, "expedite", my_reports.of(user).seen)
+    assert my_reports.of(user).looks == {}
+    got = post(c, "/api/my-reports/undo", report="expedite", version=my_reports.of(user).seen)
     assert (got.status_code, got.json()["code"]) == (409, "nothing")
 
 
@@ -476,9 +476,9 @@ def test_t152_c5_undo_takes_back_only_what_the_request_did(c):
     my_reports.remove(user, "buy", "one", "Take it off")
     looks("buy", "two", name="Mine")
     my_reports.bring_back(user, "buy")
-    my_reports.undo(user, "buy", my_reports.of(user)["version"])
+    my_reports.undo(user, "buy", my_reports.of(user).seen)
     now = my_reports.of(user)
-    assert now["looks"] == {} and now["removed"] == []  # not off the list again
+    assert now.looks == {} and now.removed == []  # not off the list again
     assert my_reports.own(user)["undo"] == {}
 
 

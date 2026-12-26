@@ -65,10 +65,18 @@ class Field:
     counts: str | None = None  # of a number that is no quantity: what it counts, which can be nothing (“”)
     still: str = ""  # the column that has to stand still for this one to be added up
     trims: bool = False  # it begins with a code of the company, which is not sent
+    # In a report that puts rows together (`report_new.py`): a number of rows can be added up again although it has no
+    # unit, and an average cannot although it has one. None: as `adds` has it.
+    sums: bool | None = None
+    partly: Callable[[Row], Any] | None = None  # of such a total: whether some rows are not in it
 
     @property
     def adds(self) -> bool:
         return self.kind == "number" and self.counts is None
+
+    @property
+    def totals(self) -> bool:
+        return self.adds if self.sums is None else self.sums
 
     def sent(self, value: str) -> str:
         return IN_BRACKETS.sub("", value).strip() or "a product" if self.trims else value

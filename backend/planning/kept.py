@@ -6,11 +6,12 @@ else it is not there. Whether its columns and suppliers are still there is seen 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.http import HttpRequest
 from django.utils import timezone
 
@@ -24,6 +25,7 @@ VIEWS_MOST = 30  # of one person on one page
 STATE_MOST = 40_000  # letters: a year by week has some fifty columns
 SAID_MOST = 300  # of a search, of a filter of the table and of the name of a column
 _ID_MOST = 40  # of the name of a column
+_OWN_PAGE = re.compile(r"report-own-[0-9a-f]{8}")
 
 # What a view may hold of the address of each page: its filters, groups and periods. Neither the row that is open nor
 # the plan. The page has the same list (`PAGES` in frontend/src/kept.ts); a test holds the two together.
@@ -54,7 +56,15 @@ PAGES: dict[str, tuple[str, ...]] = {
 }
 
 
+OWN = "report-own-"  # the page of a report that somebody had built; its filters are its own columns
+
+
 # ------------------------------------------------------------------ reading
+
+
+def _with_own(user: User, pages: Iterable[str]) -> list[str]:
+    of_own = KeptView.objects.filter(user=user, page__startswith=OWN).order_by("page")
+    return [*pages, *of_own.values_list("page", flat=True).distinct()]
 
 
 def _views(user: User, pages: Iterable[str]) -> dict[str, list[dict[str, Any]]]:
@@ -71,7 +81,7 @@ def views_of(user: User, page: str) -> list[dict[str, Any]]:
 
 
 def of_every_page(user: User) -> dict[str, list[dict[str, Any]]]:
-    return _views(user, PAGES)
+    return _views(user, _with_own(user, PAGES))
 
 
 # ------------------------------------------------------------------ writing
@@ -203,7 +213,7 @@ def _is_state(page: str, state: Any) -> bool:
         if kind is dict and not all(map(_is_id, part)):
             return False
     return (
-        at.keys() <= set(PAGES[page])
+        (all(map(_is_id, at)) if page.startswith(OWN) else at.keys() <= set(PAGES[page]))
         and all(_is_said(x, SAID_MOST if name == "q" else CHOSEN_MOST) and x for name, x in at.items())
         and all(_is_id(k) and _is_said(x) for k, x in heads.items())
         and len(json.dumps(state, ensure_ascii=False)) <= STATE_MOST
@@ -211,7 +221,7 @@ def _is_state(page: str, state: Any) -> bool:
 
 
 def _page(given: Any) -> str:
-    if not isinstance(given, str) or given not in PAGES:
+    if not isinstance(given, str) or not (given in PAGES or _OWN_PAGE.fullmatch(given)):
         raise Stop(400, "bad_request", "There is no such page.")
     return given
 
@@ -269,8 +279,9 @@ def call_it(request: HttpRequest) -> dict[str, Any]:
 @call("GET", right="read")
 def of_reports(request: HttpRequest) -> dict[str, Any]:
     """For the list of the reports: the kept views of each of them, and when this person took its file last (T114)."""
-    mine = _views(request.user, [f"report-{r.id}" for r in REPORTS])
-    files = Event.objects.filter(who=request.user.username, what="exported", target__in=mine)
+    mine = _views(request.user, _with_own(request.user, [f"report-{r.id}" for r in REPORTS]))
+    files = Event.objects.filter(who=request.user.username, what="exported")
+    files = files.filter(Q(target__in=mine) | Q(target__startswith=OWN))
     taken = dict(files.values_list("target").annotate(at=Max("at")))
     return {"views": mine, "taken": taken}
 

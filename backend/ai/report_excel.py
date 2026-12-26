@@ -24,15 +24,15 @@ NO_BARS = "Not in this file: its rows change their unit too often for bars that 
 
 
 class Dressed:
-    """`columns`: those of the file by their ids, and an empty one where a column stands on the page under another."""
+    """`columns`: those of the file by their ids, and an empty one where a column stands on the page under another.
+    `rows`: None of a long report. `over`: those that its figures and charts count; None: too many of them."""
 
-    def __init__(self, of: Seen, columns: Sequence[str], rows: Sequence[Row] | None):
+    def __init__(self, of: Seen, columns: Sequence[str], rows: Sequence[Row] | None, over: Sequence[Row] | None):
         self.of, self.columns = of, columns
         self.sheets: list[Sheet] = []
         self.bars: Sequence[Bar] = self._stretches(rows) if rows and of.bars else []
-        look = of.look
-        if rows is not None and (look.get("figures") or look.get("charts")):
-            figures, charts = of.figures(rows), of.charts(rows)
+        if of.tops:
+            figures, charts = of.figures(over), of.charts(over)
             self.sheets.append(Sheet(SHEET, (), (), 0, draw=lambda book, sheet: _draw(book, sheet, figures, charts)))
 
     def tones(self, x: Row) -> Sequence[str]:
@@ -56,7 +56,8 @@ class Dressed:
     def notes(self) -> list[tuple[str, str]]:
         """What the page says over the table, and what it calls otherwise than Nexus."""
         of = self.of
-        told = [("Set up", "Changed with Ask AI, by whoever took this file. Every figure is the one of Nexus.")]
+        told = [("Set up", f"{'Built' if 'base' in of.look else 'Changed'} with Ask AI. Every figure is the one of "
+                 "Nexus.")]  # fmt: skip
         if of.name != of.r.name:
             told.append(("Called", of.name))
         if only := of.only:
@@ -91,14 +92,14 @@ def _draw(book: Any, sheet: Any, figures: Sequence[dict[str, Any]], charts: Sequ
                 sheet.write_string(r, 2, x["values"][0]["unit"], words)
             else:
                 sheet.write_string(r, 1, figure_said(x), large)
-            sheet.write_string(r, 4, x["about"], small)
+            sheet.write_string(r, 4, about_of(x), small)
             r += 1
         r += 1
     for x in charts:
         sheet.write_string(r, 0, x["title"], head)
         r += 1
-        if x["about"]:
-            sheet.write_string(r, 0, x["about"], small)
+        if said := about_of(x):
+            sheet.write_string(r, 0, said, small)
             r += 1
         chart = x.get("chart")
         if chart is None:
@@ -120,6 +121,14 @@ def _draw(book: Any, sheet: Any, figures: Sequence[dict[str, Any]], charts: Sequ
         drawn.set_size({"width": WIDE, "height": HIGH * 20})
         sheet.insert_chart(r, len(chart["series"]) + 2, drawn)
         r = max(last + 1, r + HIGH) + 1
+
+
+def about_of(x: dict[str, Any]) -> str:
+    """Which rows it counts, and which choices of the page say nothing of them."""
+    said = [f"From {x['from']}"] if x.get("from") else []
+    said += [x["about"]] if x["about"] else []
+    said += [f"without {' and '.join(x['apart'])}, which it does not have"] if x.get("apart") else []
+    return ", ".join(said)
 
 
 def _number(x: dict[str, Any]) -> float | None:

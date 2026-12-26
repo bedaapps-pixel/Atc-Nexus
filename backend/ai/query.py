@@ -341,7 +341,7 @@ def _measured(table: Table, how: str, name: str) -> Field | None:
         return f
     if f.kind != "number" and (how in ("sum", "average") or f.kind == "text"):
         raise Refused(f"“{name}” is no number: {how} cannot be asked of it.")
-    if how == "sum" and not f.adds:
+    if how == "sum" and not f.totals:
         raise Refused(f"“{name}” is never added up, since one can stand in several rows. Ask for count, different, "
                       "average, min or max.")  # fmt: skip
     return f
@@ -375,7 +375,7 @@ def _measure(how: str, f: Field | None, rows: Sequence[Row]) -> Any:
     if how == "different":
         return Decimal(len({v for v in values if _there(v) and v not in NAMELESS}))
     there = [v for v in values if _there(v) and not (f.kind == "number" and isinstance(v, str))]
-    unknown = sum(v is UNKNOWN for v in values)
+    unknown = sum(v is UNKNOWN or bool(f.partly and f.partly(x)) for v, x in zip(values, rows, strict=True))
     if not there:
         return UNKNOWN if unknown else (Decimal(0) if how == "sum" else None)
     if f.kind == "number":

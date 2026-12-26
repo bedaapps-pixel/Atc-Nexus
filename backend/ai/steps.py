@@ -28,6 +28,8 @@ from planning.reports.frame import Ask as Asked
 from planning.reports.frame import Filter, Report
 from planning.search import typed
 from planning.web import Stop, readable
+from team import my_reports
+from team.my_reports import is_own
 from team.rights import may
 
 from . import makes
@@ -36,6 +38,7 @@ from .makes import NONE_THERE
 from .models import Ask
 from .papers import shown as day_in_words
 from .query import Query, Refused
+from .report_new import Built, built
 from .tables import NAMELESS, TABLES
 from .tools import Desk, a_list, a_text, a_tool, an_object, set_of
 
@@ -225,7 +228,8 @@ def _of_report(r: Report, f: Filter) -> Choice:
 def _in_report(r: Report, f: Filter) -> Callable[[Desk, str], Told]:
     """A word of its rows, as the report writes it."""
     col = next(c for c in r.columns if c.id == f.id)
-    hides = r.id in TABLES and f.id in TABLES[r.id].by_id and TABLES[r.id].by_id[f.id].hides
+    fields = r.fields if isinstance(r, Built) else TABLES[r.id].by_id if r.id in TABLES else {}
+    hides = f.id in fields and fields[f.id].hides
 
     def there(desk: Desk) -> set[str]:
         source = desk.source(Query(table=r.id, months=MAX_MONTHS))
@@ -393,18 +397,33 @@ class Walk:
         self.at: dict[str, str] = {}
         self.stays = False
         self.steps: list[dict[str, Any]] = []
+        self.own: dict[str, Report] = {}  # by their page, reports that these very steps build
+
+    def page_at(self, name: str) -> Page | None:
+        """One of Nexus, or that of a report which the person had built."""
+        if name in PAGES:
+            return PAGES[name]
+        id = name.removeprefix("report-")
+        if name not in self.own and is_own(id) and (look := my_reports.look_of(self.desk.user, id)):
+            self.desk.learns(look.get("names", ()))
+            self.own[name] = built(id, look)
+        return _report(self.own[name]) if name in self.own else None
+
+    @property
+    def there(self) -> Page:
+        return self.page_at(self.page)
 
     # ------------------------------------------------------------- what goes to the page
 
     def put(self, do: str, label: str, **more: Any) -> None:
-        href = PAGES[self.page].href if self.page else ""
+        href = self.there.href if self.page else ""
         self.steps.append({"do": do, "label": label, "page": href, "at": dict(self.at), "stays": self.stays} | more)
 
     def here(self) -> Page:
         if not self.page:
             raise Refused("The first step opens a page, a thing or a set. For the page as the person has it, open that "
                           "page with “to” as_it_is.")  # fmt: skip
-        return PAGES[self.page]
+        return self.there
 
     @property
     def span(self) -> tuple[int, str]:
@@ -437,8 +456,7 @@ class Walk:
 
     def open(self, x: Mapping[str, Any]) -> None:
         name = _one(x)
-        if name in PAGES:
-            page = PAGES[name]
+        if page := self.page_at(name):
             if not may(self.desk.user, page.right):
                 raise Refused(f"The page {page.label} is not open for this person.")
             self.page, self.at, self.stays = name, {}, x["to"] == "as_it_is"
@@ -568,7 +586,7 @@ class Walk:
         self._sorted(column, x["to"] == "down")
 
     def _sorted(self, column: str, down: bool) -> None:
-        head, kind = PAGES[self.page].sorts[column]
+        head, kind = self.there.sorts[column]
         self.put("sort", f"Sort by {head}, {TURNS[kind][down]}", sort={"id": column, "desc": down}, control=head)
 
     def period(self, x: Mapping[str, Any]) -> None:

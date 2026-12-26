@@ -23,7 +23,9 @@ from planning.reports import REPORTS
 from planning.store import material_rows, not_requested, number
 from planning.web import DEFAULT_MONTHS
 
+from . import my_reports
 from .models import Task
+from .my_reports import is_own
 
 About = Task.About
 Found = tuple[str, dict[str, Any] | None]  # what it is called, and what the plan says; None: not known at the moment
@@ -88,6 +90,9 @@ def _delivery(batch: Batch, key: str) -> Found | None:
 
 
 def _report(batch: Batch, key: str) -> Found | None:
+    if is_own(key):  # whoever writes a task about a report that they had built names it by that
+        name = my_reports.name_of_built(key)
+        return (name, {}) if name else None
     return next(((r.name, {}) for r in REPORTS if r.id == key), None)
 
 
