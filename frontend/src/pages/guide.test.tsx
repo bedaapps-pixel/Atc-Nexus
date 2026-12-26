@@ -32,6 +32,9 @@ import { MOVE, STRIP, VIEW as SHORTAGES_OF } from "../words/plans";
 import { REPLY } from "../words/reply";
 import { RESCUE } from "../words/rescue";
 import { MINE as BOARD, SHARE, SLICE } from "../words/dashboard";
+import { PACE } from "../run/page";
+import { runNow, setRun } from "../run/store";
+import { MY } from "../words/reports";
 import { SCREEN } from "../words/screen";
 import { TITLE as RULES } from "../words/rules";
 import { RUN } from "../words/run";
@@ -74,7 +77,7 @@ beforeEach(() => {
   rights = undefined;
   data = undefined;
 });
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); setRun(null); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const topics = [...EVERYONE, ...ADMIN];
 const says = [...topics.flatMap((t) => t.steps), COLOURS.more].flatMap((s) => s.says);
@@ -90,6 +93,14 @@ const canPress = (name: string) => waitFor(() => {
 });
 /** A piece of the ring, as the keyboard or a screen reader presses it. */
 const inRing = async (name: string) => fireEvent.click(await screen.findByRole("menuitem", { name: like(name) }), { detail: 0 });
+/** Ask AI changes one report and takes another off the list, and ends on the list of all. */
+const reshaped = async () => {
+  Object.assign(PACE, { way: 1, press: 1, rest: 10 });
+  open("/reports");
+  await press(like(ASK.open));
+  await userEvent.type(await screen.findByRole("textbox", { name: /question/i }), "Make Overdue incoming clearer{Enter}");
+  await waitFor(() => expect(runNow()?.mode).toBe("done"), { timeout: 15_000 });
+};
 const macros = async () => { await press(like(RING.title)); await inRing(MACROS.label); };
 const stands = async (name: string) => expect((await screen.findAllByText(like(name))).length).toBeGreaterThan(0);
 
@@ -211,6 +222,8 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "filters that are on", go: async () => { open("/orders?start=late&q=MO"); await screen.findByRole("searchbox"); }, press: [CLEAR(2)] },
   { it: "kept views", go: async () => { open("/orders"); await press(like(KEPT.button(""))); await userEvent.type(await screen.findByRole("textbox", { name: KEPT.name }), "Mine"); await press(KEPT.keep); }, stands: [KEPT.views], press: [KEPT.keep, KEPT.openWith] },
   { it: "a report", go: () => open("/reports/late"), press: [EXPORT] },
+  { it: "a report that Ask AI changed", go: async () => { await reshaped(); await userEvent.click(screen.getByRole("link", { name: "Overdue incoming" })); await screen.findByRole("group", { name: MY.changed }); }, press: [MY.undo, MY.original] },
+  { it: "a report that Ask AI took off the list", go: async () => { await reshaped(); await press(like("Removed")); }, press: ["Removed"], stands: [MY.back] },
   { it: "Data", go: () => { data = (d) => ({ published: [...d.published, batch(d.published[0]!, {})] }); open("/data"); }, stands: [UPLOAD.files, UPLOAD.day, UPLOAD.others], press: [UPLOAD.check, UPLOAD.use] },
   {
     it: "files that wait to be published",
@@ -247,7 +260,7 @@ describe("what the guide names", () => {
     await go();
     for (const name of others) await stands(name);
     for (const name of some) await canPress(name);
-  });
+  }, 30_000);
 
   it("is looked for above, each word of it", () => {
     const looked = WHERE.flatMap((p) => [...(p.press ?? []), ...(p.stands ?? [])]);

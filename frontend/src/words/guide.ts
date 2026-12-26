@@ -357,7 +357,7 @@ export const EVERYONE: Topic[] = [
     steps: [
       step`Open a report under ${at.reports}, press ${w(ASK.open)} and say what you want: hide a column, the oldest first, red above 30 days, the number of late deliveries and a chart by supplier over the table.`,
       step`Each change comes before your eyes. ${w(RUN.stop)} or Esc stops it, and what is there by then stays.`,
-      step`Only you see the report like this, and every figure is still the one of Nexus. Search and filters work as before, and the figures and charts go along with them.`,
+      step`Only you see the report like this, and every figure is still the one of Nexus. The search and the filters work as before, and the figures and charts go along with them.`,
       only("export", step`${w(EXPORT)} writes it with the same columns, colours, bars and charts.`),
       step`${w(MY.undo)} over the report takes the last request back. ${w(MY.original)} shows the report as Nexus has it.`,
       step`Do you not need a report at all? Say so, and it is off your list. ${w("Removed")} over the list has it, with ${w(MY.back)}.`,

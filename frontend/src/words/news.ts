@@ -48,7 +48,7 @@ export const BEGAN = "2026-12-26T17:23";
 /** The newest first. */
 export const RELEASES: Release[] = [
   {
-    at: "2026-12-26T22:00",
+    at: "2026-12-26T23:30",
     notes: [
       { title: `${AI.name} changes a report while you watch`, text: "Open a report and say which columns, order, colours, bars or charts you want: each comes before your eyes. Only you see it so, and Undo takes it back.", page: "reports", right: "assistant" },
       { title: "Take a report off your list", text: `Tell ${AI.name} which one you do not need. “Removed” over the list has it, and brings it back at any time.`, page: "reports", right: "assistant" },
