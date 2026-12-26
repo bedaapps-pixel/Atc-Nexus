@@ -62,20 +62,22 @@ def _back(now: Mapping[str, Any], report: str) -> dict[str, Any] | None:
 
 
 def own(user: User) -> dict[str, Any]:
-    """For the page. `undo`: by the report what Undo would take back. `gone`: what the last request took off the list,
-    as long as it is off."""
+    """For the page. `undo`: by the report what Undo would take back, and `by` the answer that did it. `gone`: what the
+    last request took off the list, as long as it is off."""
     from ai.unnamed import Unnamed  # an excluded material is nowhere (R042), also where a title of before has it
 
     now = of(user)
     last = now["past"][-1]["of"] if now["past"] else {}
     touched = dict.fromkeys(x for past in now["past"] for x in past["of"])
+    backs = {k: x for k in touched if (x := _back(now, k))}
     said = {
         "names": {k: x["name"] for k, x in now["looks"].items() if x.get("name")},
         "lines": {k: x["line"] for k, x in now["looks"].items() if x.get("line")},
-        "undo": {k: x["title"] for k in touched if (x := _back(now, k))},
+        "undo": {k: x["title"] for k, x in backs.items()},
     }
     return Unnamed().of(said) | {
         "version": now["version"],
+        "by": {k: x["step"].rpartition(" ")[0] for k, x in backs.items()},
         "changed": sorted(now["looks"]),
         "removed": now["removed"],
         "gone": [k for k, was in last.items() if k in now["removed"] and not was["removed"]],

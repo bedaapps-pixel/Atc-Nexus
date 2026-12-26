@@ -23,9 +23,9 @@ export const lookAnswers = {
           "what": "run",
           "steps": [
             {"at": {}, "do": "open", "page": "/reports/late", "label": "Open Overdue incoming", "stays": true},
-            {"at": {}, "do": "look", "page": "/reports/late", "label": "Add the figure “Late deliveries”", "shows": "item:f66cf3cba", "stays": true, "report": "late"},
-            {"at": {}, "do": "look", "page": "/reports/late", "label": "Add the chart “Late deliveries by supplier”", "shows": "item:c4715b584", "stays": true, "report": "late"},
-            {"at": {}, "do": "look", "page": "/reports/late", "label": "Red, the whole row: Days late above 30", "shows": "item:rdaa038fa", "stays": true, "report": "late"},
+            {"at": {}, "do": "look", "page": "/reports/late", "label": "Add the figure “Late deliveries”", "shows": "item:f00000000", "stays": true, "report": "late"},
+            {"at": {}, "do": "look", "page": "/reports/late", "label": "Add the chart “Late deliveries by supplier”", "shows": "item:c00000001", "stays": true, "report": "late"},
+            {"at": {}, "do": "look", "page": "/reports/late", "label": "Red, the whole row: Days late above 30", "shows": "item:r00000002", "stays": true, "report": "late"},
             {"at": {}, "do": "look", "page": "/reports/late", "label": "Bars in “Days late”", "shows": "column:days", "stays": true, "report": "late"},
             {"at": {}, "do": "look", "page": "/reports/late", "label": "Sort by Days late, largest first", "shows": "sorted", "stays": true, "report": "late"},
             {"at": {}, "do": "look", "page": "/reports/late", "label": "Hide the column “Local or import”", "stays": true, "report": "late"},
@@ -41,7 +41,7 @@ export const lookAnswers = {
     "did": {},
   },
   "first": {
-    "own": {"names": {}, "lines": {}, "undo": {}, "version": 0, "changed": [], "removed": [], "gone": [], "rows": {}},
+    "own": {"names": {}, "lines": {}, "undo": {}, "version": 0, "by": {}, "changed": [], "removed": [], "gone": [], "rows": {}},
     "late": {
       "revision": 1,
       "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -101,7 +101,16 @@ export const lookAnswers = {
   },
   "after": {
     "1": {
-      "own": {"names": {}, "lines": {}, "undo": {"late": "Overdue incoming, clearer"}, "version": 1, "changed": ["late"], "removed": [], "gone": []},
+      "own": {
+        "names": {},
+        "lines": {},
+        "undo": {"late": "Overdue incoming, clearer"},
+        "version": 1,
+        "by": {"late": "00000000-0000-4000-8000-000000000000 g1"},
+        "changed": ["late"],
+        "removed": [],
+        "gone": [],
+      },
       "late": {
         "revision": 1,
         "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -156,7 +165,7 @@ export const lookAnswers = {
         ],
         "look": {
           "name": "Overdue incoming",
-          "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
+          "figures": [{"id": "f00000000", "title": "Late deliveries"}],
           "charts": [],
           "rules": [],
           "bars": {},
@@ -167,11 +176,20 @@ export const lookAnswers = {
         },
         "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "2026-11-19", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "2026-11-22", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-27"],
       },
-      "over": {"figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}], "charts": []},
-      "few": {"figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}], "charts": []},
+      "over": {"figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}], "charts": []},
+      "few": {"figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}], "charts": []},
     },
     "2": {
-      "own": {"names": {}, "lines": {}, "undo": {"late": "Overdue incoming, clearer"}, "version": 2, "changed": ["late"], "removed": [], "gone": []},
+      "own": {
+        "names": {},
+        "lines": {},
+        "undo": {"late": "Overdue incoming, clearer"},
+        "version": 2,
+        "by": {"late": "00000000-0000-4000-8000-000000000000 g1"},
+        "changed": ["late"],
+        "removed": [],
+        "gone": [],
+      },
       "late": {
         "revision": 1,
         "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -226,8 +244,8 @@ export const lookAnswers = {
         ],
         "look": {
           "name": "Overdue incoming",
-          "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
-          "charts": [{"id": "c4715b584", "title": "Late deliveries by supplier", "kind": "lying"}],
+          "figures": [{"id": "f00000000", "title": "Late deliveries"}],
+          "charts": [{"id": "c00000001", "title": "Late deliveries by supplier", "kind": "lying"}],
           "rules": [],
           "bars": {},
           "only": "",
@@ -238,10 +256,10 @@ export const lookAnswers = {
         "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "2026-11-19", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "2026-11-22", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-27"],
       },
       "over": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -258,10 +276,10 @@ export const lookAnswers = {
         ],
       },
       "few": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -279,7 +297,16 @@ export const lookAnswers = {
       },
     },
     "3": {
-      "own": {"names": {}, "lines": {}, "undo": {"late": "Overdue incoming, clearer"}, "version": 3, "changed": ["late"], "removed": [], "gone": []},
+      "own": {
+        "names": {},
+        "lines": {},
+        "undo": {"late": "Overdue incoming, clearer"},
+        "version": 3,
+        "by": {"late": "00000000-0000-4000-8000-000000000000 g1"},
+        "changed": ["late"],
+        "removed": [],
+        "gone": [],
+      },
       "late": {
         "revision": 1,
         "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -334,9 +361,9 @@ export const lookAnswers = {
         ],
         "look": {
           "name": "Overdue incoming",
-          "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
-          "charts": [{"id": "c4715b584", "title": "Late deliveries by supplier", "kind": "lying"}],
-          "rules": [{"id": "rdaa038fa", "tone": "red", "says": "Red row: Days late above 30"}],
+          "figures": [{"id": "f00000000", "title": "Late deliveries"}],
+          "charts": [{"id": "c00000001", "title": "Late deliveries by supplier", "kind": "lying"}],
+          "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {},
           "only": "",
           "sorted": "",
@@ -346,10 +373,10 @@ export const lookAnswers = {
         "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "2026-11-19", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "2026-11-22", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-27"],
       },
       "over": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -366,10 +393,10 @@ export const lookAnswers = {
         ],
       },
       "few": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -387,7 +414,16 @@ export const lookAnswers = {
       },
     },
     "4": {
-      "own": {"names": {}, "lines": {}, "undo": {"late": "Overdue incoming, clearer"}, "version": 4, "changed": ["late"], "removed": [], "gone": []},
+      "own": {
+        "names": {},
+        "lines": {},
+        "undo": {"late": "Overdue incoming, clearer"},
+        "version": 4,
+        "by": {"late": "00000000-0000-4000-8000-000000000000 g1"},
+        "changed": ["late"],
+        "removed": [],
+        "gone": [],
+      },
       "late": {
         "revision": 1,
         "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -442,9 +478,9 @@ export const lookAnswers = {
         ],
         "look": {
           "name": "Overdue incoming",
-          "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
-          "charts": [{"id": "c4715b584", "title": "Late deliveries by supplier", "kind": "lying"}],
-          "rules": [{"id": "rdaa038fa", "tone": "red", "says": "Red row: Days late above 30"}],
+          "figures": [{"id": "f00000000", "title": "Late deliveries"}],
+          "charts": [{"id": "c00000001", "title": "Late deliveries by supplier", "kind": "lying"}],
+          "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {"days": {"": 48}},
           "only": "",
           "sorted": "",
@@ -454,10 +490,10 @@ export const lookAnswers = {
         "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "2026-11-19", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "2026-11-22", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-27"],
       },
       "over": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -474,10 +510,10 @@ export const lookAnswers = {
         ],
       },
       "few": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -495,7 +531,16 @@ export const lookAnswers = {
       },
     },
     "5": {
-      "own": {"names": {}, "lines": {}, "undo": {"late": "Overdue incoming, clearer"}, "version": 5, "changed": ["late"], "removed": [], "gone": []},
+      "own": {
+        "names": {},
+        "lines": {},
+        "undo": {"late": "Overdue incoming, clearer"},
+        "version": 5,
+        "by": {"late": "00000000-0000-4000-8000-000000000000 g1"},
+        "changed": ["late"],
+        "removed": [],
+        "gone": [],
+      },
       "late": {
         "revision": 1,
         "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -550,9 +595,9 @@ export const lookAnswers = {
         ],
         "look": {
           "name": "Overdue incoming",
-          "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
-          "charts": [{"id": "c4715b584", "title": "Late deliveries by supplier", "kind": "lying"}],
-          "rules": [{"id": "rdaa038fa", "tone": "red", "says": "Red row: Days late above 30"}],
+          "figures": [{"id": "f00000000", "title": "Late deliveries"}],
+          "charts": [{"id": "c00000001", "title": "Late deliveries by supplier", "kind": "lying"}],
+          "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {"days": {"": 48}},
           "only": "",
           "sorted": "Days late, largest first",
@@ -562,10 +607,10 @@ export const lookAnswers = {
         "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-19", "2026-11-22", "2026-11-27"],
       },
       "over": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -582,10 +627,10 @@ export const lookAnswers = {
         ],
       },
       "few": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -603,7 +648,16 @@ export const lookAnswers = {
       },
     },
     "6": {
-      "own": {"names": {}, "lines": {}, "undo": {"late": "Overdue incoming, clearer"}, "version": 6, "changed": ["late"], "removed": [], "gone": []},
+      "own": {
+        "names": {},
+        "lines": {},
+        "undo": {"late": "Overdue incoming, clearer"},
+        "version": 6,
+        "by": {"late": "00000000-0000-4000-8000-000000000000 g1"},
+        "changed": ["late"],
+        "removed": [],
+        "gone": [],
+      },
       "late": {
         "revision": 1,
         "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -658,9 +712,9 @@ export const lookAnswers = {
         ],
         "look": {
           "name": "Overdue incoming",
-          "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
-          "charts": [{"id": "c4715b584", "title": "Late deliveries by supplier", "kind": "lying"}],
-          "rules": [{"id": "rdaa038fa", "tone": "red", "says": "Red row: Days late above 30"}],
+          "figures": [{"id": "f00000000", "title": "Late deliveries"}],
+          "charts": [{"id": "c00000001", "title": "Late deliveries by supplier", "kind": "lying"}],
+          "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {"days": {"": 48}},
           "only": "",
           "sorted": "Days late, largest first",
@@ -670,10 +724,10 @@ export const lookAnswers = {
         "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-19", "2026-11-22", "2026-11-27"],
       },
       "over": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -690,10 +744,10 @@ export const lookAnswers = {
         ],
       },
       "few": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -716,6 +770,7 @@ export const lookAnswers = {
         "lines": {},
         "undo": {"late": "Overdue incoming, clearer", "expedite": "Overdue incoming, clearer"},
         "version": 7,
+        "by": {"late": "00000000-0000-4000-8000-000000000000 g1", "expedite": "00000000-0000-4000-8000-000000000000 g1"},
         "changed": ["late"],
         "removed": ["expedite"],
         "gone": ["expedite"],
@@ -774,9 +829,9 @@ export const lookAnswers = {
         ],
         "look": {
           "name": "Overdue incoming",
-          "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
-          "charts": [{"id": "c4715b584", "title": "Late deliveries by supplier", "kind": "lying"}],
-          "rules": [{"id": "rdaa038fa", "tone": "red", "says": "Red row: Days late above 30"}],
+          "figures": [{"id": "f00000000", "title": "Late deliveries"}],
+          "charts": [{"id": "c00000001", "title": "Late deliveries by supplier", "kind": "lying"}],
+          "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
           "bars": {"days": {"": 48}},
           "only": "",
           "sorted": "Days late, largest first",
@@ -786,10 +841,10 @@ export const lookAnswers = {
         "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-19", "2026-11-22", "2026-11-27"],
       },
       "over": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -806,10 +861,10 @@ export const lookAnswers = {
         ],
       },
       "few": {
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
         "charts": [
           {
-            "id": "c4715b584",
+            "id": "c00000001",
             "title": "Late deliveries by supplier",
             "about": "",
             "chart": {
@@ -828,7 +883,16 @@ export const lookAnswers = {
     },
   },
   "original": {
-    "own": {"names": {}, "lines": {}, "undo": {"late": "Original", "expedite": "Overdue incoming, clearer"}, "version": 8, "changed": [], "removed": ["expedite"], "gone": []},
+    "own": {
+      "names": {},
+      "lines": {},
+      "undo": {"late": "Original", "expedite": "Overdue incoming, clearer"},
+      "version": 8,
+      "by": {"late": "", "expedite": "00000000-0000-4000-8000-000000000000 g1"},
+      "changed": [],
+      "removed": ["expedite"],
+      "gone": [],
+    },
     "late": {
       "revision": 1,
       "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -892,6 +956,7 @@ export const lookAnswers = {
       "lines": {},
       "undo": {"late": "Overdue incoming, clearer", "expedite": "Overdue incoming, clearer"},
       "version": 9,
+      "by": {"late": "00000000-0000-4000-8000-000000000000 g1", "expedite": "00000000-0000-4000-8000-000000000000 g1"},
       "changed": ["late"],
       "removed": ["expedite"],
       "gone": ["expedite"],
@@ -950,9 +1015,9 @@ export const lookAnswers = {
       ],
       "look": {
         "name": "Overdue incoming",
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
-        "charts": [{"id": "c4715b584", "title": "Late deliveries by supplier", "kind": "lying"}],
-        "rules": [{"id": "rdaa038fa", "tone": "red", "says": "Red row: Days late above 30"}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries"}],
+        "charts": [{"id": "c00000001", "title": "Late deliveries by supplier", "kind": "lying"}],
+        "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
         "bars": {"days": {"": 48}},
         "only": "",
         "sorted": "Days late, largest first",
@@ -962,10 +1027,10 @@ export const lookAnswers = {
       "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-19", "2026-11-22", "2026-11-27"],
     },
     "over": {
-      "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
+      "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
       "charts": [
         {
-          "id": "c4715b584",
+          "id": "c00000001",
           "title": "Late deliveries by supplier",
           "about": "",
           "chart": {
@@ -982,10 +1047,10 @@ export const lookAnswers = {
       ],
     },
     "few": {
-      "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
+      "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
       "charts": [
         {
-          "id": "c4715b584",
+          "id": "c00000001",
           "title": "Late deliveries by supplier",
           "about": "",
           "chart": {
@@ -1003,7 +1068,16 @@ export const lookAnswers = {
     },
   },
   "back": {
-    "own": {"names": {}, "lines": {}, "undo": {"late": "Overdue incoming, clearer"}, "version": 10, "changed": ["late"], "removed": [], "gone": []},
+    "own": {
+      "names": {},
+      "lines": {},
+      "undo": {"late": "Overdue incoming, clearer"},
+      "version": 10,
+      "by": {"late": "00000000-0000-4000-8000-000000000000 g1"},
+      "changed": ["late"],
+      "removed": [],
+      "gone": [],
+    },
     "late": {
       "revision": 1,
       "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -1058,9 +1132,9 @@ export const lookAnswers = {
       ],
       "look": {
         "name": "Overdue incoming",
-        "figures": [{"id": "f66cf3cba", "title": "Late deliveries"}],
-        "charts": [{"id": "c4715b584", "title": "Late deliveries by supplier", "kind": "lying"}],
-        "rules": [{"id": "rdaa038fa", "tone": "red", "says": "Red row: Days late above 30"}],
+        "figures": [{"id": "f00000000", "title": "Late deliveries"}],
+        "charts": [{"id": "c00000001", "title": "Late deliveries by supplier", "kind": "lying"}],
+        "rules": [{"id": "r00000002", "tone": "red", "says": "Red row: Days late above 30"}],
         "bars": {"days": {"": 48}},
         "only": "",
         "sorted": "Days late, largest first",
@@ -1070,10 +1144,10 @@ export const lookAnswers = {
       "texts": ["supplier:Norrvik Steel", "Norrvik Steel", "Local", "Saudi Arabia", "IN/1", "BL-0010", "Name of BL-0010", "PC", "2026-10-14", "Raw Material / Wire", "2026-10-21", "supplier:Baltic Boards", "Baltic Boards", "2026-10-26", "supplier:Delta Fittings", "Delta Fittings", "2026-10-29", "2026-11-19", "2026-11-22", "2026-11-27"],
     },
     "over": {
-      "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
+      "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 7, "unit": ""}], "more": 0}],
       "charts": [
         {
-          "id": "c4715b584",
+          "id": "c00000001",
           "title": "Late deliveries by supplier",
           "about": "",
           "chart": {
@@ -1090,10 +1164,10 @@ export const lookAnswers = {
       ],
     },
     "few": {
-      "figures": [{"id": "f66cf3cba", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
+      "figures": [{"id": "f00000000", "title": "Late deliveries", "about": "", "kind": "number", "values": [{"value": 3, "unit": ""}], "more": 0}],
       "charts": [
         {
-          "id": "c4715b584",
+          "id": "c00000001",
           "title": "Late deliveries by supplier",
           "about": "",
           "chart": {
@@ -1111,7 +1185,7 @@ export const lookAnswers = {
     },
   },
   "undone": {
-    "own": {"names": {}, "lines": {}, "undo": {}, "version": 11, "changed": [], "removed": [], "gone": []},
+    "own": {"names": {}, "lines": {}, "undo": {}, "version": 11, "by": {}, "changed": [], "removed": [], "gone": []},
     "late": {
       "revision": 1,
       "months": ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"],
@@ -1174,7 +1248,7 @@ export const lookAnswers = {
     "body": {
       "code": "changed",
       "message": "Your reports were changed in another window, so nothing was done. You see them as they are now.",
-      "mine": {"names": {}, "lines": {}, "undo": {}, "version": 11, "changed": [], "removed": [], "gone": []},
+      "mine": {"names": {}, "lines": {}, "undo": {}, "version": 11, "by": {}, "changed": [], "removed": [], "gone": []},
     },
   },
 } satisfies LookAnswers;

@@ -7,7 +7,7 @@ import type { Asked, RunOf } from "../api/ai";
 import type { ApiError } from "../api/call";
 import { MOST } from "../api/ring";
 import { leaveFull } from "../full";
-import { undoes, undoIt, useMine } from "../my-reports";
+import { undoneBy, undoIt, useMine } from "../my-reports";
 import { offered } from "../ring/offers";
 import { SHOWS } from "../words/ai";
 import { RUN } from "../words/run";
@@ -28,11 +28,11 @@ function shortened(title: string): string {
 }
 
 /** Takes back what these steps changed of the reports, wherever the person is by then. Nothing of it is left once it is taken back, or changed again since. */
-function UndoReports({ run, revision }: { run: RunOf; revision: number }) {
+function UndoReports({ of, symbol, revision }: { of: string; symbol: string; revision: number }) {
   const { mine } = useMine(revision, () => undefined);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
-  const report = undoes(mine, run.title, run.steps.map((s) => s.report));
+  const report = undoneBy(mine, of, symbol);
   if (!report) return said && <span role="status">{said}</span>;
   const undo = () => {
     setBusy(true);
@@ -89,7 +89,7 @@ export function RunCard({ of, symbol, run, revision }: { of: Asked; symbol: stri
       {!goes && !current && <p className="hd-note">{run.over ? RUN.over : RUN.older}</p>}
       {!goes && (here || current) && (
         <span className="nx-files">
-          {ofReports(run) && revision !== undefined && <UndoReports run={run} revision={revision} />}
+          {ofReports(run) && revision !== undefined && <UndoReports of={of.key} symbol={symbol} revision={revision} />}
           {here && <Button icon={<CornerUpLeft />} onClick={() => { leaveFull(); void go(here.from); }}>{RUN.back}</Button>}
           {keeps && macro.length <= MOST.steps && offered("macro") && <Button icon={<Workflow />} busy={busy} onClick={() => void keep()}>{RUN.macro}</Button>}
           {current && here?.mode !== "done" && <Button icon={is === "ready" ? <Play /> : <RotateCcw />} variant={is === "ready" ? "main" : "plain"} disabled={goesOn(now)} onClick={start}>{is === "ready" ? RUN.begin : RUN.again}</Button>}

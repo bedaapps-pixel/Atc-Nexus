@@ -204,7 +204,7 @@ def _in_excel(c, r, rows) -> int:
     bars = [(str(k.sqref), rule.type) for k, some in data.conditional_formatting._cf_rules.items() for rule in some]
     assert bars and {kind for _, kind in bars} == {"dataBar"}
     beside = [[x for x in row if x is not None] for row in book["Figures and Charts"].values]
-    assert ["Lines", str(len(rows))] in [x[:2] for x in beside]
+    assert ["Lines", len(rows)] in [x[:2] for x in beside]
     drawn = Counter(x["supplier"] for x in rows)
     assert {x[0]: x[1] for x in beside if x and x[0] in drawn} == drawn
     assert len(book["Figures and Charts"]._charts) == 1

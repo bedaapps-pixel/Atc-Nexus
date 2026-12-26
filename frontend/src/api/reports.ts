@@ -174,6 +174,8 @@ export interface MyReports {
   lines: Record<string, string>;
   /** What `Undo` takes back there. */
   undo: Record<string, string>;
+  /** The answer that did that: its key and the symbol of its steps. "" where it was a press on `Original`. */
+  by: Record<string, string>;
   changed: string[];
   /** Off their list. */
   removed: string[];

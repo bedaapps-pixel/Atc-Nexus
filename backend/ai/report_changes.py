@@ -665,7 +665,7 @@ def carry_out(user: User, ask: Ask, symbol: str, step: int) -> None:
         if there is None:
             raise Stop(404, "gone", "This step is not there any more.")
         report, op = named(there[0]).id, there[1]
-        request = f"{ask.pk} {symbol} {at['at']}"
+        request = f"{ask.key} {symbol} {at['at']}"  # the page finds its answer by the first two
         if op["do"] == "remove":
             my_reports.remove(user, report, request, put["title"])
         elif op["do"] == "back":

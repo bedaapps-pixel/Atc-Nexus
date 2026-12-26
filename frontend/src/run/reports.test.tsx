@@ -90,7 +90,7 @@ describe("a report that Ask AI changes", () => {
     const tops = within(await screen.findByRole("region", { name: MY.over }));
     await waitFor(() => expect(tops.getByRole("definition").textContent).toBe("7"));
     expect(within(tops.getByRole("list", { name: "Late deliveries by supplier" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Norrvik Steel3", "Baltic Boards2", "Delta Fittings2"]);
-    expect(screen.getByRole("note", { name: MY.said }).textContent).toBe(`Red row: Days late above 30${MY.sorted("Days late, largest first")}`);
+    expect(screen.getByRole("note", { name: MY.said }).textContent).toBe(`Red row: Days late above 30${MY.sortedUnder("Days late, largest first")}`);
     expect(screen.getAllByText("red row")).toHaveLength(4);
     expect(main.querySelectorAll(".nx-barred")).toHaveLength(7);
     expect(heads().some((h) => h?.startsWith("Local or import"))).toBe(false);

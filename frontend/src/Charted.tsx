@@ -8,6 +8,7 @@ import { quantity } from "./quantity";
 import { Lying, Ring } from "./Shapes";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
+import "./dashboard.css";
 
 export const hasLegend = (of: Chart, kind: Kind) => (of.series.length > 1 || !!of.parts) && kind !== "table";
 export const Legend = ({ of }: { of: Chart }) => <ul className="nx-card-legend">{of.series.map((s) => <li key={s.name}><i data-look={s.look} aria-hidden />{s.name}</li>)}</ul>;

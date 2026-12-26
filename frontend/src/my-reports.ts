@@ -9,7 +9,7 @@ import { ApiError } from "./api/call";
 import { bringBack, myReports, original, undo, type MyReports } from "./api/reports";
 import { person } from "./api/session";
 
-export const NOTHING: MyReports = { version: 0, names: {}, lines: {}, undo: {}, changed: [], removed: [], gone: [], rows: {} };
+export const NOTHING: MyReports = { version: 0, names: {}, lines: {}, undo: {}, by: {}, changed: [], removed: [], gone: [], rows: {} };
 interface Known {
   who: number | undefined;
   mine: MyReports;
@@ -73,5 +73,5 @@ export const backOnList = (report: string) => does(bringBack(report));
 export const carriedOut = (key: string, symbol: string, step: number) => does(lookAt(key, symbol, step));
 
 /** What one request changed is taken back together, so any of its reports will do. */
-export const undoes = (mine: MyReports, title: string, reports: (string | undefined)[]) => reports.find((r) => r !== undefined && mine.undo[r] === title);
+export const undoneBy = (mine: MyReports, key: string, symbol: string) => Object.keys(mine.by).find((r) => mine.by[r] === `${key} ${symbol}`);
 export const useMineNow = () => useSyncExternalStore(hear, mineNow);

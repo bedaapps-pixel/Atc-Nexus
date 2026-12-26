@@ -46,7 +46,7 @@ export function Strip({ sign, says, means, children, fault }: { sign: ReactNode;
 /** Nothing on a report that is as Nexus has it. */
 export function MyStrip({ id, mine, onStop }: { id: string; mine: MyReports; onStop: (e: ApiError) => void }) {
   const { busy, fault, act } = useAct(onStop);
-  /** `Original` was pressed here just now, so the way back from it stays in sight. */
+  /** `Original` was pressed just now, here or, as the server then says, in another window: the way back from it stays in sight. */
   const [plain, setPlain] = useState("");
   const undoes = mine.undo[id];
   const undo = undoes && <Button variant="quiet" icon={<Undo2 />} title={MY.undoes(undoes)} busy={busy} onClick={() => void act(() => undoIt(id), () => setPlain(""))}>{MY.undo}</Button>;
@@ -61,7 +61,7 @@ export function MyStrip({ id, mine, onStop }: { id: string; mine: MyReports; onS
       </Strip>
     );
   }
-  if (plain === id && undo) return <Strip sign={<RotateCcw aria-hidden />} says={MY.nexus} means={MY.nexusMeans} fault={fault}>{undo}</Strip>;
+  if ((plain === id || fault) && undo) return <Strip sign={<RotateCcw aria-hidden />} says={MY.nexus} means={MY.nexusMeans} fault={fault}>{undo}</Strip>;
   return fault && <Notice tone="danger">{fault}</Notice>;
 }
 
@@ -95,7 +95,7 @@ export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
       )}
       {charts.map((c) => (
         <section key={c.id} className="nx-over-box nx-card" data-shows={`item:${c.id}`} aria-label={c.title} aria-busy={busy}>
-          {failed && (old || !c.shown) ? <><Titled title={c.title} /><Failed title={MY.overFailed} onRetry={again}>{error.message}</Failed></> : <ChartOf title={c.title} kind={c.kind} shown={c.shown} noun={of.noun.other} />}
+          {failed && (old || !c.shown) ? <><Titled title={c.title} /><Failed title={MY.overFailed} onRetry={again}>{error.message}</Failed></> : <ChartOf title={c.title} kind={c.kind} shown={c.shown} noun={of.noun.other} late={of.id === "late"} />}
         </section>
       ))}
     </section>
@@ -104,12 +104,14 @@ export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
 
 const Titled = ({ title, about }: { title: string; about?: string }) => <header><div><h2 title={title}><span dir="auto">{title}</span></h2>{about && <span className="hd-note" title={about}>{about}</span>}</div></header>;
 
-function ChartOf({ title, kind, shown, noun }: { title: string; kind: Look["charts"][number]["kind"]; shown: OverChart | undefined; noun: string }) {
+/** `late`: what is counted is late, so it has the colour of that as on the first page. */
+function ChartOf({ title, kind, shown, noun, late }: { title: string; kind: Look["charts"][number]["kind"]; shown: OverChart | undefined; noun: string; late: boolean }) {
   const { format } = useHadi();
   if (!shown) return <><Titled title={title} /><div className="nx-card-body"><Loading rows={3} /></div></>;
   if ("refused" in shown) return <><Titled title={title} about={shown.about} /><Empty title={shown.refused} /></>;
   if ("empty" in shown) return <><Titled title={title} about={shown.about} /><Empty title={MY.empty} /></>;
-  const chart = chartOf(shown.chart, noun, format);
+  const whole = chartOf(shown.chart, noun, format);
+  const chart = late && whole.series.length === 1 && !whole.series[0]!.looks ? { ...whole, series: whole.series.map((s) => ({ ...s, look: "unsure" as const })) } : whole;
   const kinds = kindsOf(chart);
   const as = kinds.includes(kind) ? kind : kinds[0]!;
   const { without } = shown.chart;
@@ -137,12 +139,12 @@ function FigureOf({ of }: { of: OverFigure }) {
 }
 
 /** What the colours mean, which rows are here and how they follow each other, in words. */
-export const Said = ({ look: { rules, only, sorted } }: { look: Look }) =>
+export const Said = ({ look: { rules, only, sorted }, grouped }: { look: Look; grouped: boolean }) =>
   rules.length || only || sorted ? (
     <p className="nx-look-says" role="note" aria-label={MY.said}>
       {rules.map((r) => <span key={r.id} data-shows={`item:${r.id}`}><i data-tint={TINT[r.tone]} aria-hidden />{r.says}</span>)}
       {only && <span data-shows="only">{MY.shows(only)}</span>}
-      {sorted && <span data-shows="sorted">{MY.sorted(sorted)}</span>}
+      {sorted && <span data-shows="sorted">{(grouped ? MY.sortedUnder : MY.sorted)(sorted)}</span>}
     </p>
   ) : null;
 

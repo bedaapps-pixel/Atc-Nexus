@@ -224,7 +224,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
           {data && look && !old && (look.figures.length > 0 || look.charts.length > 0) && !instead && (
             <Tops of={data} look={look} months={months} end={end || undefined} rows={rows.length < data.rows.length ? rows.map((r) => r.key) : undefined} asks={JSON.stringify([answer.data?.version, text.trim(), chosen.map(({ f, value }) => [f.id, value])])} onStop={onStop} />
           )}
-          {look && !old && <Said look={look} />}
+          {look && !old && <Said look={look} grouped={!!group} />}
         </>
       }
       table={
@@ -355,11 +355,25 @@ const underOf = (r: ReportRow, { id, under }: ReportColumn) => {
 };
 const DAY = /^\d{4}-\d\d-\d\d$/;
 const UNIT = "uom";
-/** A bar and its number have room for each other. */
+/** A bar and its number have room for each other. Those columns take it from the widest one of words, so that the table stays as wide as the page. */
 const BARRED = 130;
+const WORDS = 160;
+/** What a letter of a heading takes, and the room beside it for the sign of the order and the line to pull. */
+const LETTER = 8;
+const BESIDE_HEAD = 34;
+function widthsOf({ columns, look }: Report): number[] {
+  // A heading somebody named is as wide as its longest word, which else breaks in the middle.
+  const wide = (head: string): number => Math.max(...head.split(/\s+/).map((word) => word.length)) * LETTER + BESIDE_HEAD;
+  const all = columns.map((c) => (look ? Math.max(c.width, wide(c.head), look.bars[c.id] ? BARRED : 0) : c.width));
+  const more = columns.reduce((sum, c, i) => sum + (c.hidden ? 0 : all[i]! - c.width), 0);
+  const widest = columns.reduce((best, c, i) => (i && !c.hidden && c.kind === "text" && c.width > (columns[best]?.width ?? 0) ? i : best), -1);
+  if (widest > 0) all[widest] = Math.max(Math.min(all[widest]!, WORDS), all[widest]! - more);
+  return all;
+}
 function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow>[] {
   const { look } = of;
   const unit = of.columns.findIndex((c) => c.id === UNIT);
+  const widths = widthsOf(of);
   /** The mark by which Ask AI finds the column, its colour and its bar. */
   const dressed = (r: ReportRow, i: number, said: ReactNode): ReactNode => {
     const { id } = of.columns[i]!;
@@ -386,7 +400,7 @@ function columnsOf(of: Report, format: Format, phone: boolean): Column<ReportRow
       const whole = more ? <span className="nx-two">{said}<small className="hd-note" title={c.under!.means}>{more}</small></span> : said;
       return look ? dressed(r, i, whole) : whole;
     },
-    width: phone && i === 0 ? Math.min(c.width, 130) : look?.bars[c.id] ? Math.max(c.width, BARRED) : c.width,
+    width: phone && i === 0 ? Math.min(c.width, 130) : widths[i],
     pinned: i === 0,
     hidden: c.hidden,
     sortable: c.sorts,

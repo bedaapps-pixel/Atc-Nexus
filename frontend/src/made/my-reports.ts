@@ -11,10 +11,13 @@ export class MyReportsMade {
   private now: Stands = first;
   /** Each change has a number of its own, whatever the one was that it was written with. */
   private version = 0;
+  /** The question whose steps they are, which has a key of its own here. */
+  private key = "";
 
   static readonly asked = ask.answer;
   private own(): MyReports {
-    return { ...this.now.own, version: this.version };
+    const by = Object.fromEntries(Object.entries(this.now.own.by).map(([report, one]) => [report, one.replace(ask.key, this.key)]));
+    return { ...this.now.own, by, version: this.version };
   }
   private stand(now: Stands | undefined): Said {
     if (!now) return [404, { code: "gone", message: "This step is not there any more." }];
@@ -24,7 +27,10 @@ export class MyReportsMade {
   }
   /** Null: it is none of these addresses. `reads`: whoever only reads cannot ask, but takes back. */
   answer(path: string, body: Record<string, unknown>): Said | null {
-    if (path === "/api/ai/look") return this.stand(after[String(body.step)]);
+    if (path === "/api/ai/look") {
+      this.key = String(body.key);
+      return this.stand(after[String(body.step)]);
+    }
     if (path === "/api/my-reports") return [200, { ...this.own(), rows: {} }];
     if (path === "/api/reports/late" && this.version) return [200, this.now.late];
     if (path === "/api/reports/late/over") return [200, body.rows ? this.now.few : this.now.over];

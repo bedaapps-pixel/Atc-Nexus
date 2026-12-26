@@ -72,6 +72,8 @@ export const MY = {
   said: "What the colours, the order and the choice of rows are",
   shows: (only: string) => `Shows only: ${only}`,
   sorted: (by: string) => `Order: ${by}`,
+  /** The rows stand under headings, which follow each other as Nexus has them. */
+  sortedUnder: (by: string) => `Order under each heading: ${by}`,
   over: "Figures and charts over the table",
   empty: "Nothing here with these choices",
   overFailed: "They could not be worked out",

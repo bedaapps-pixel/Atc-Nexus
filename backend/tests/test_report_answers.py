@@ -7,6 +7,7 @@ other answers are (test_answers.py). Whoever changes one writes the file again:
 
 import json
 import os
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -94,6 +95,9 @@ def test_the_answers_the_reports_are_changed_on_are_those_of_the_server(c):
     changed = out["after"][str(max(n for n, step in enumerate(steps) if step["do"] == "look"))]
     assert out["undone"]["late"] == out["first"]["late"] and out["again"]["late"] == changed["late"]
     text = json.dumps(settled(out))
+    # A figure and a chart are found by names that chance gives them.
+    for n, name in enumerate(dict.fromkeys(re.findall(r"item:(\w+)", text))):
+        text = text.replace(name, f"{name[0]}{n:08d}")
     keys = {k: f"00000000-0000-4000-8000-{i:012d}" for i, k in enumerate(dict.fromkeys(KEY.findall(text)))}
     now = f"{HEAD}{written(json.loads(KEY.sub(lambda m: keys[m[0]], text)))} satisfies LookAnswers;\n"
     if os.environ.get("WRITE_ANSWERS"):

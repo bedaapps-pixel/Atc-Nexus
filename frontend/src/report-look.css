@@ -30,6 +30,7 @@
 .nx-tops {
   position: relative;
   display: flex;
+  flex: none;
   gap: 10px;
   padding: 10px 16px 4px;
   overflow: auto hidden;
@@ -202,10 +203,55 @@
   text-align: end;
 }
 
+/* What is off somebody's list, under "Removed": the name and its way back at the two ends of a line. */
+.nx-off-list > ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-off-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.nx-off-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Where the table would have no height left, the page itself is moved, and the table has most of a screen under what stands over it. */
+@media screen and ((max-width: 640px) or (max-height: 620px)) {
+  .hd-fillpage:has(.nx-tops) {
+    position: relative;
+    overflow: hidden auto;
+  }
+  .hd-fillpage:has(.nx-tops) > .hd-beside {
+    flex: none;
+    block-size: max(420px, 82%);
+  }
+}
 @media (max-width: 640px) {
   .nx-mystrip > .hd-end {
     flex: 1 1 100%;
     justify-content: space-between;
+  }
+  .nx-tops {
+    flex-direction: column;
+    overflow: visible;
+  }
+  .nx-tops > .nx-card {
+    flex: none;
+  }
+  .nx-tops > .nx-tops-figures {
+    flex: none;
+    block-size: auto;
+    padding-block: 14px;
+    gap: 10px;
   }
 }
 @media print {

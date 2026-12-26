@@ -12,7 +12,7 @@ from planning.reports.frame import Row
 
 from .ledger import plain
 from .looks import DEEP, INK, MUTED
-from .paper_excel import FONT, draw_beside
+from .paper_excel import FONT, PART, WHOLE, draw_beside
 from .papers import label_of, shown
 from .report_look import Seen
 
@@ -75,7 +75,9 @@ class Dressed:
 
 def _draw(book: Any, sheet: Any, figures: Sequence[dict[str, Any]], charts: Sequence[dict[str, Any]]) -> None:
     head = book.add_format({"bold": True, "font_name": FONT, "font_size": 12, "font_color": DEEP})
-    large = book.add_format({"bold": True, "font_name": FONT, "font_size": 14, "font_color": INK, "align": "left"})
+    bold = {"bold": True, "font_name": FONT, "font_size": 14, "font_color": INK, "align": "left"}
+    large = book.add_format(bold)
+    whole, part = (book.add_format(bold | {"num_format": form}) for form in (WHOLE, PART))
     words = book.add_format({"font_name": FONT, "font_color": INK})
     small = book.add_format({"font_name": FONT, "font_size": 9, "font_color": MUTED})
     sheet.hide_gridlines(2)
@@ -87,7 +89,11 @@ def _draw(book: Any, sheet: Any, figures: Sequence[dict[str, Any]], charts: Sequ
         r += 1
         for x in figures:
             sheet.write_string(r, 0, x["title"], words)
-            sheet.write_string(r, 1, figure_said(x), large)
+            if (alone := _number(x)) is not None:
+                sheet.write_number(r, 1, alone, whole if alone == int(alone) else part)
+                sheet.write_string(r, 2, x["values"][0]["unit"], words)
+            else:
+                sheet.write_string(r, 1, figure_said(x), large)
             sheet.write_string(r, 4, x["about"], small)
             r += 1
         r += 1
@@ -118,6 +124,14 @@ def _draw(book: Any, sheet: Any, figures: Sequence[dict[str, Any]], charts: Sequ
         drawn.set_size({"width": WIDE, "height": HIGH * 20})
         sheet.insert_chart(r, len(chart["series"]) + 2, drawn)
         r = max(last + 1, r + HIGH) + 1
+
+
+def _number(x: dict[str, Any]) -> float | None:
+    """A figure that is one number stands in the file as one, so that a formula can take it."""
+    if "refused" in x or x["more"] or x.get("without") or len(x["values"]) != 1 or x["kind"] in ("date", "month"):
+        return None
+    value = x["values"][0]["value"]
+    return None if value is None or isinstance(value, dict) else float(value)
 
 
 def figure_said(x: dict[str, Any]) -> str:
