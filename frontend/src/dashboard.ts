@@ -19,7 +19,12 @@ export const BESIDE_MOST = 4;
 export const CARDS_MOST = 24;
 export const ROWS_MOST = 12;
 export const LOW = 120;
+/** Lower than this a drawing would lie over the words under it. A row of figures alone goes down to `LOW`. */
+const DRAWN = 200;
 export const HIGH = 760;
+/** How high a row stands: one kept lower than what it holds can be read at is drawn at that. */
+const leastOf = (r: Row) => (r.cards.every((c) => c.kind === "figure") ? LOW : DRAWN);
+export const highOf = (r: Row) => Math.max(r.high, leastOf(r));
 /** A list and the flow need the whole width. */
 const alone = (c: Card) => c.kind === "list" || c.kind === "flow";
 
@@ -111,6 +116,8 @@ export function wider(rows: Row[], id: string, by: 1 | -1): Row[] {
   return at < cards.length - 1 ? widen(rows, row, at, cards[at]!.span + by) : at > 0 ? widen(rows, row, at - 1, cards[at - 1]!.span - by) : rows;
 }
 export const heighten = (rows: Row[], row: number, to: number): Row[] => {
-  const high = Math.max(LOW, Math.min(HIGH, Math.round(to / 10) * 10));
-  return rows[row]?.high === high ? rows : rows.map((r, i) => (i === row ? { ...r, high } : r));
+  const now = rows[row];
+  if (!now) return rows;
+  const high = Math.max(leastOf(now), Math.min(HIGH, Math.round(to / 10) * 10));
+  return now.high === high ? rows : rows.map((r, i) => (i === row ? { ...r, high } : r));
 };

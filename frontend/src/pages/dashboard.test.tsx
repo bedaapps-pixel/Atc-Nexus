@@ -123,6 +123,20 @@ describe("what stands on it", () => {
     await choose(screen.getByRole("combobox", { name: "State" }), "Ready Now");
     await waitFor(() => expect(looks().map((a) => "near" in a)).toEqual([false, true]), { timeout: 3000 });
   });
+  it("of other months no figure of the weeks stays when the right ones do not come, and the card asks again", async () => {
+    await open();
+    const below = within(await card("Materials below zero, week by week"));
+    await userEvent.click(await below.findByRole("button", { name: "Into this time" }));
+    await waitFor(() => expect(below.getAllByRole("listitem").map((x) => x.textContent)).toContain("Days"));
+    refuse = (url) => (url.startsWith("/api/overview/weeks") ? new Response(JSON.stringify({ code: "fault", message: "No" }), { status: 500 }) : null);
+    await userEvent.click(screen.getByRole("radio", { name: "3 months" }));
+    const again = await below.findByRole("button", { name: "Try again" });
+    expect(below.queryAllByRole("img")).toHaveLength(0);
+    refuse = null;
+    await userEvent.click(again);
+    await waitFor(() => expect(below.queryAllByRole("img").length).toBeGreaterThan(0));
+    expect(below.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
   it("says so when a step could not be read, and what stood there stays", async () => {
     refuse = (url, body) => (url.startsWith("/api/dashboard/look") && "near" in (body as object) ? new Response(JSON.stringify({ code: "fault", message: "No" }), { status: 500 }) : null);
     await open();

@@ -32,6 +32,7 @@ The two ready cards over dates are gone into as every other chart (A146, A167): 
 - The materials below zero go from the weeks into the days of one month, read where “Week by week” reads them (`/api/overview/weeks?near=`).
 - A month that is gone into has no link: MO Readiness filters a Start by its month, and by nothing finer. Under a slicer that leaves months that do not follow each other the card stays as it is. As a table or lying bars it shows the whole.
 - Where one stands is not in the address, because a dashboard has many cards: a page that is loaded anew shows the whole.
+- A row that holds a drawing, a list or a ring goes no lower than 200 px (`highOf` in `dashboard.ts`), one of figures alone 120: lower, the drawing would lie over the words under it. A row kept lower by an older version is drawn at that.
 
 ## Done when
 - Each ready card says the figure of the page it is taken from, and a link stands only where that page lists the very rows.

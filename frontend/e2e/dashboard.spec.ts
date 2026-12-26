@@ -156,13 +156,15 @@ test.describe("with a pointer", () => {
     const card = page.getByRole("region", { name: STARTS });
     const line = card.getByRole("group", { name: "Time in sight" });
     await expect(line).toBeVisible();
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       await card.getByRole("button", { name: `${STARTS}: more` }).click();
       await page.getByRole("menuitem", { name: "Lower row" }).click();
       await clear(page);
       await whole(page);
     }
     await expect(line).toBeHidden();
+    // Lower than it can be read at it does not go: the drawing lies over nothing that stands under it.
+    expect(await page.locator(".nx-card:has(.nx-plot)").evaluateAll((all) => all.filter((c) => c.querySelector(".nx-plot-frame > svg")!.getBoundingClientRect().bottom > c.querySelector("footer")!.getBoundingClientRect().top + 1).length)).toBe(0);
     const places = card.locator(".hd-hit");
     await places.nth(2).focus();
     await page.keyboard.press("+");
