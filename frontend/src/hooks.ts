@@ -7,6 +7,7 @@ import { person } from "./api/session";
 import type { KeptState } from "./api/views";
 import { tableOf } from "./kept";
 import { fitting, tidy } from "./several";
+import { forgetLed, isLed } from "./steps";
 
 /** The bar over ticked rows goes away with the button that empties it, and the focus would be nowhere: it goes to the tick of the head, and the list stays where it is. */
 export function useAfterBar(box: RefObject<HTMLElement | null>) {
@@ -653,6 +654,7 @@ export function useBack(): void {
     // A choice on a page is the same step under another key.
     const now = { ...(before ?? (how === "REPLACE" ? left.get(last.current) : undefined)) };
     last.current = key;
+    forgetLed();
     write(left, key, now);
     const note = () => WHOLE.forEach((one) => { const box = document.querySelector(one); if (box) now[one] = movedOf(box); });
     /** They stand there when nothing came any more for a moment: a panel that begins at a part of it moves itself there first. */
@@ -668,6 +670,7 @@ export function useBack(): void {
       unfolded = unfolded.filter((name) => !there.some((f) => f.name === name));
     };
     const focused = () => {
+      if (isLed()) goal = undefined;
       const el = goal && alike(goal.name)[goal.nth];
       el?.focus({ preventScroll: true });
       return !goal || (!!el && document.activeElement === el);

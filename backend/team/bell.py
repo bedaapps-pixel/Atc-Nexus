@@ -20,6 +20,7 @@ from .notices import theirs, unread
 from .rights import RIGHT_WORDS
 
 PAGE = 100
+OWN = ("key", "tasks")  # of a thing, for what stands below alone
 NAMED_MOST = 3  # things that a notice names; of the others it says how many
 
 
@@ -27,12 +28,11 @@ def _things(says: Mapping[str, Any], excluded: left_out.Unnamed) -> dict[str, An
     """What it names, and of how many more it only says that they are there: without what is excluded by now. One that
     the version before wrote has the first ones alone, and how many tasks and things there were in all."""
     there = left_out.unnamed(says["things"], excluded)
-    gone = [x for x in says["things"] if x not in there]
+    gone = [] if len(there) == len(says["things"]) else [x for x in says["things"] if x not in there]
     return {
-        "things": [{k: x[k] for k in ("kind", "label", "now")} for x in there[:NAMED_MOST]],
-        "more": says["more"] + max(0, len(there) - NAMED_MOST),
-        "tasks": max(0, says["tasks"] - sum(x.get("tasks", 1) for x in gone)),
-    }
+        "things": [{k: v for k, v in x.items() if k not in OWN} for x in there[:NAMED_MOST]],
+        "more": says.get("more", 0) + max(0, len(there) - NAMED_MOST),
+    } | ({"tasks": max(0, says["tasks"] - sum(x.get("tasks", 1) for x in gone))} if "tasks" in says else {})
 
 
 def _row(
@@ -48,7 +48,11 @@ def _row(
     if "role" in says:
         given = [RIGHT_WORDS[r] for r in says["given"] if r in RIGHT_WORDS]
         says = {"role": ROLE_WORDS[ROLES.index(says["role"])], "given": given}
-    if "things" in says:
+    if "followed" in says:
+        named = _things({"things": says["followed"]}, excluded)
+        # A page that was opened before this version reads `things`, `tasks` and `more`, and knows no such change.
+        says |= {"followed": named["things"], "others": named["more"], "things": [], "tasks": 0, "more": 0}
+    elif "things" in says:
         says |= _things(says, excluded)
     if "title" in says:  # of a report or an alert that the person named, before that material was excluded
         says["title"] = words.of(says["title"])

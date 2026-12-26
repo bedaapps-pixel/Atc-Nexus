@@ -386,4 +386,31 @@ export const dashboardAnswers = {
     ],
     "choices": {},
   },
+  "near": {
+    "cards": [
+      {
+        "notBy": [],
+        "table": "readiness",
+        "noun": ["order", "orders"],
+        "chart": {
+          "title": "",
+          "kind": "bars",
+          "unit": "",
+          "by": "month",
+          "labels": ["2026-12-01", "2026-12-08", "2026-12-15", "2026-12-22", "2027-01-01", "2027-01-08", "2027-01-15", "2027-01-22"],
+          "labelKind": "date",
+          "looks": null,
+          "series": [
+            {"id": "Ready Now", "name": "Ready Now", "look": "good", "values": [0, 0, 1, 0, 0, 0, 0, 0]},
+            {"id": "Late Material", "name": "Late Material", "look": "unsure", "values": [0, 0, 0, 0, 0, 0, 0, 0]},
+            {"id": "Data Issue", "name": "Data Issue", "look": "check", "values": [0, 0, 1, 0, 1, 0, 0, 0]},
+          ],
+          "about": "",
+          "parts": true,
+          "ends": ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-31", "2027-01-07", "2027-01-14", "2027-01-21", "2027-01-31"],
+        },
+      },
+    ],
+    "choices": {},
+  },
 } satisfies DashboardAnswers;

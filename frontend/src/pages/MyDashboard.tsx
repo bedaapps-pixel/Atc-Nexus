@@ -7,9 +7,9 @@ import { ApiError } from "../api/call";
 import { look, theirs as readTheirs, type Look, type Mine, type Picked, type Reach, type Shown } from "../api/dashboard";
 import type { Overview } from "../api/overview";
 import { person } from "../api/session";
-import { pieceOf, type Known, type Piece } from "../cards";
+import { belowOf, pieceOf, startsFrom, type Known, type Piece } from "../cards";
 import { Chooser } from "../Chooser";
-import { add, cardsOf, CARDS_MOST, change, heighten, SLICERS, step, takeOff, wider, type Card, type Kind, type Row, type Slicer } from "../dashboard";
+import { add, cardsOf, CARDS_MOST, change, heighten, highOf, SLICERS, step, takeOff, wider, type Card, type Kind, type Row, type Slicer } from "../dashboard";
 import { useAct, useLoad, useRoom, Written, type Loaded, type useView } from "../hooks";
 import { readKept, useKeeping } from "../keeping";
 import { OpenAsk } from "../ask";
@@ -140,7 +140,7 @@ function Own({ keeping, others, ...props }: Props & { keeping: ReturnType<typeof
     turn: (kind) => keeping.change({ rows: change(rows, c.id, { kind }) }),
     step: (by) => keeping.change({ rows: step(rows, c.id, by) }),
     ...(!small && rows[row]!.cards.length > 1 && { wider: (by) => keeping.change({ rows: wider(rows, c.id, by) }) }),
-    ...(!small && { higher: (by) => keeping.change({ rows: heighten(rows, row, rows[row]!.high + by * 40) }) }),
+    ...(!small && { higher: (by) => keeping.change({ rows: heighten(rows, row, highOf(rows[row]!) + by * 40) }) }),
     off: () => {
       const all = cardsOf(rows);
       const at = all.indexOf(c);
@@ -250,10 +250,26 @@ function useFigures({ plan, reach, view, data, board, onBoard, onStop }: Props, 
   useEffect(() => { if (flows) read(); }, [flows]);
   const needs = !cards.length || cards.some((c) => c.of === "below");
   const come = useLoad(needs ? `${plan} ${reach.orders} weeks` : null, () => readWeeks(plan, reach.orders), onStop);
-  const source = <T,>({ data, error, busy, again }: Loaded<T>) => ({ data, failed: error && !busy ? { words: error.message, again } : undefined });
-  const known: Known = { months: reach.orders, materials: reach.materials, cutoff: data.cutoff, picked, format, overview: data, board: source(board), weeks: source(come), again: answer.again };
+  // What was read for other months or another plan goes when the right one could not be read: the card says so and asks again. A plan that is not the newest any more is read again by the frame.
+  const source = <T,>({ data, error, busy, old, again }: Loaded<T>) => ({ data: old && error && error.code !== "stale" ? null : data, failed: error && !busy ? { words: error.message, again } : undefined });
   // What stands there was asked with other choices, or of other months: it stays while the right ones are on their way, and no longer.
   const other = !!answer.data && answer.data.key !== key;
+  const near: Known["near"] = {
+    starts: {
+      of: key,
+      waits: other,
+      read: async (at, signal) => {
+        const near = { from: at.first.slice(0, 7), months: at.months, by: at.by };
+        const said = await looked(signal, () => look(plan, reach, { cards: [{ of: "starts", kind: "bars" }], slicers: picked, near }, signal));
+        const chart = startsFrom(said.cards[0], at, format);
+        if (!chart) throw new ApiError("fault", MINE.figures);
+        return chart;
+      },
+    },
+    // No slicer touches it.
+    below: { of: base, waits: come.old, read: async (at) => belowOf(await readWeeks(plan, reach.orders, at.first.slice(0, 7)), at.by, format) },
+  };
+  const known: Known = { months: reach.orders, materials: reach.materials, cutoff: data.cutoff, picked, format, overview: data, board: source(board), weeks: source(come), again: answer.again, onStop, near };
   return {
     known,
     shown: (c: Card) => (other && !answer.busy ? undefined : answer.data?.shown.get(askedBy(c))),

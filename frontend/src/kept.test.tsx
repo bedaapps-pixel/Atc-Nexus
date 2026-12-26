@@ -92,7 +92,7 @@ describe("what a view holds", () => {
     expect(same(a, { ...nothing, at: { q: "x" } })).toBe(false);
   });
   it("takes off what was chosen before", () => {
-    expect(addressOf(PAGES.plan!, { ...nothing, at: { months: "3" } })).toEqual({ q: null, months: "3", open: null, part: null, near: null });
+    expect(addressOf(PAGES.plan!, { ...nothing, at: { months: "3" } })).toEqual({ q: null, mark: null, months: "3", open: null, part: null, near: null });
   });
 });
 

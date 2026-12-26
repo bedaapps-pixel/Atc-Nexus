@@ -21,6 +21,7 @@ import { FAULTS } from "../words/faults";
 import { ADMIN, ASK, COLOURS, EVERYONE, GUIDE, TEAM, TONES, type Topic } from "../words/guide";
 import { HANDS } from "../words/hands";
 import { KEPT } from "../words/kept";
+import { MARKS, NOTES, STAR } from "../words/marks";
 import { HABITS, LIKELY } from "../words/likely";
 import { ACCOUNT, EXPORT, PAGE, SHORT } from "../words/menu";
 import { MORNING } from "../words/morning";
@@ -200,6 +201,8 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
     },
     press: [PANEL.undo],
   },
+  { it: "the marks of a list", go: async () => { open("/orders"); await userEvent.click(await screen.findByRole("button", { name: /^Filters/ })); await userEvent.click(await screen.findByRole("combobox", { name: MARKS.title })); }, stands: ["Filters", MARKS.title, MARKS.choice.worse, MARKS.choice.better] },
+  { it: "what the team says of an order", go: () => open(to.order("P/MO/26043")), stands: [NOTES.title], press: [STAR.says(false)] },
   { it: "the ring of a page", go: async () => { open("/overview"); await press(like(RING.title)); }, press: [RING.title, MACROS.label] },
   { it: "the ring of an order", go: async () => { open(to.order(ORDERS[0]!.ref)); await screen.findByRole("complementary"); await press(like(RING.title)); }, press: [ON_ORDER.open.label] },
   { it: "its macros", go: async () => { open("/overview"); await macros(); }, press: [MACROS.morning.label, MACROS.add.label, CHOOSE.title] },

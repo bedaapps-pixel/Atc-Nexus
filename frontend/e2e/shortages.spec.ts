@@ -87,7 +87,7 @@ test("shows every column at 1440 beside the menu", async () => {
   await list("/shortages");
   await whole("1440 beside the menu");
   const heads = page.locator("th[scope=col]:not(.hd-lead)");
-  expect(await heads.count()).toBe(11);
+  expect(await heads.count()).toBe(12);
   const last = (await heads.last().boundingBox())!;
   expect(last.x + last.width).toBeLessThanOrEqual(1440);
 });

@@ -50,7 +50,7 @@ interface Props {
 }
 export interface Time {
   near: Nearer;
-  /** The first day of a label. */
+  /** The first day of a label. Empty: it has none, and nobody goes into it. */
   dayOf: (at: number) => string;
   /** Another one for each step that is drawn: the figures of a step come after the press. */
   drawn: string;
@@ -150,13 +150,13 @@ export function Plot({ title, labels, series, unit, onOpen, names, note, height:
   /** Where the next label began: what was pointed at reaches so far. */
   const until = useRef("");
   /** The label that holds the day pointed at, in this cut; −1: the day is not in sight. */
-  const held = () => labels.findLastIndex((_, i) => !!time && monthOf(time.dayOf(i)) === monthOf(pointed.current) && time.dayOf(i) <= pointed.current);
+  const held = () => labels.findLastIndex((_, i) => !!time?.dayOf(i) && monthOf(time.dayOf(i)) === monthOf(pointed.current) && time.dayOf(i) <= pointed.current);
   const monthAt = (x: number | null) => {
     const left = svg.current?.getBoundingClientRect().left ?? 0;
     const i = x === null ? Math.min(at ?? stop, labels.length - 1) : Math.floor((x - left) / step);
-    if (!time || i < 0 || i >= labels.length) return undefined;
+    if (!time?.dayOf(i) || i < 0 || i >= labels.length) return undefined;
     setFrom((i + 0.5) / labels.length);
-    until.current = labels[i + 1] === undefined ? `${time.dayOf(i).slice(0, 7)}-99` : time.dayOf(i + 1);
+    until.current = !labels[i + 1] || !time.dayOf(i + 1) ? `${time.dayOf(i).slice(0, 7)}-99` : time.dayOf(i + 1);
     return monthOf((pointed.current = time.dayOf(i)));
   };
   useTurns(frame, time?.near, monthAt, { busy: time?.busy, again: table });

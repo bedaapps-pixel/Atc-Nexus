@@ -17,7 +17,7 @@ from openpyxl import load_workbook
 
 from ai import paper_pdf, papers, regular, reports
 from ai.asker import answer
-from ai.changes import _of_material
+from ai.changes import IDLE, _of_material
 from ai.ledger import Ledger
 from ai.management.commands.assist import clean_up, take
 from ai.models import KEPT_FOR, Ask, Paper, Regular, Talk
@@ -303,11 +303,22 @@ def test_what_is_below_zero_is_no_part_of_a_whole(two):
 
 
 def test_more_of_the_same_state_has_a_word_of_its_own():
-    of = lambda state: {"state": state}  # noqa: E731
-    said = [_of_material(of(a), of(b), more) for a, b, more in (
+    said = [_of_material(a, b, more) for a, b, more in (
         ("Runs short", "Runs short", 5), ("Runs short", "Runs short", -5), ("Enough", "Runs short", 5),
-        ("Runs short", "Enough", -5), ("Runs short", "Runs short", None))]  # fmt: skip
-    assert said == ["More missing", "Less missing", "Worse", "Better", "Another day"]
+        ("Runs short", "Enough", -5), ("Runs short", "Runs short", None), ("", "Enough", None), ("Runs short", "", None), (IDLE, "Enough", None),
+        ("Enough", IDLE, None), (IDLE, "Runs short", None))]  # fmt: skip
+    assert said == [
+        "More missing",
+        "Less missing",
+        "Worse",
+        "Better",
+        "Another day",
+        "New",
+        "Gone",
+        "New",
+        "Gone",
+        "Worse",
+    ]
 
 
 @pytest.mark.parametrize("down", [True, False])

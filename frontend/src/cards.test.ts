@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createFormat } from "hadi-ui";
 import { describe, expect, it } from "vitest";
 import type { Look, Shown } from "./api/dashboard";
-import { kindsOf, opens, ordersBy, pieceOf, shares, sums, type Known } from "./cards";
+import { belowOf, kindsOf, opens, ordersBy, pieceOf, shares, startsFrom, sums, type Known } from "./cards";
 import { boardOf, weeksIn } from "./made/board";
 import { CUTOFF, Plant } from "./made/plant";
 import { dashboardAnswers } from "./made/shown";
@@ -17,11 +17,42 @@ interface Cases {
   drawnThere: Record<string, string[]>;
 }
 const plant = new Plant();
+const NOT_READ = { read: () => Promise.reject(new Error("not asked")), of: "", waits: false };
 const known = (picked: Known["picked"] = {}): Known => ({
-  months: 6, materials: 6, cutoff: CUTOFF, picked, format: createFormat("en-GB", "latn"), overview: plant.overview(6, 1), board: { data: boardOf(plant, 6, 0, 1) }, weeks: { data: weeksIn(new Stockroom(plant), 6, 0, 1) }, again: () => undefined,
+  months: 6, materials: 6, cutoff: CUTOFF, picked, format: createFormat("en-GB", "latn"), overview: plant.overview(6, 1), board: { data: boardOf(plant, 6, 0, 1) }, weeks: { data: weeksIn(new Stockroom(plant), 6, 0, 1) }, again: () => undefined, near: { starts: NOT_READ, below: NOT_READ }, onStop: () => undefined,
 });
 const NAMES = ["ready", "short", "late_lines", "starts", "late", "groups", "waits", "buy", "flow", "answers", "todo", "below", "critical", "unheard_of"];
 const piece = (of: string, k = known(), from: Look = dashboardAnswers.look) => pieceOf({ of, title: "" }, from.cards[NAMES.indexOf(of)], k);
+
+describe("a chart over dates can be gone into (A146)", () => {
+  const format = createFormat("en-GB", "latn");
+  const labels = ["Before Dec 2026", "2026-12-01", "2027-01-01", "Not known"];
+  const from = (chart: object): Look => ({ ...dashboardAnswers.look, cards: dashboardAnswers.look.cards.map((c, i) => (i === NAMES.indexOf("starts") ? { ...c, chart: { ...(c as { chart: object }).chart, ...chart } } : c)) }) as Look;
+  it("knows the first day of each month; what is older leads into the first, and an order without a Start nowhere", () => {
+    expect(piece("starts").chart!.time).toMatchObject({ of: "starts", by: "month", days: ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"] });
+    expect(piece("starts", known(), from({ labels })).chart!.time!.days).toEqual(["2026-12-01", "2026-12-01", "2027-01-01", ""]);
+  });
+  it("is left as it is where a slicer chose months that do not follow each other, or none", () => {
+    expect(piece("starts", known(), from({ labels: ["2026-12-01", "2027-02-01"] })).chart!.time).toBeUndefined();
+    expect(piece("starts", known(), from({ labels: ["Not known"] })).chart!.time).toBeUndefined();
+    expect(piece("groups").chart!.time).toBeUndefined();
+  });
+  it("the server's weeks are those of the months, in the same states and colours", () => {
+    const [weeks, months] = [startsFrom(dashboardAnswers.near.cards[0], { first: "2026-12-01", months: 2, by: "week" }, format)!, piece("starts").chart!];
+    expect(weeks.labels).toEqual(["1–7 Dec", "8–14 Dec", "15–21 Dec", "22–31 Dec", "1–7 Jan", "8–14 Jan", "15–21 Jan", "22–31 Jan"]);
+    expect(weeks.series.map((s) => [s.name, s.look])).toEqual(months.series.map((s) => [s.name, s.look]));
+    const sum = (v: (number | null)[]) => v.reduce((a: number, b) => a + (b ?? 0), 0);
+    weeks.series.forEach((s, i) => expect([sum(s.values.slice(0, 4)), sum(s.values.slice(4))]).toEqual(months.series[i]!.values.slice(0, 2)));
+    expect(weeks.hrefs).toBeUndefined();
+    expect(startsFrom({ refused: "Another one" }, { first: "2026-12-01", months: 2, by: "week" }, format)).toBeNull();
+  });
+  it("by day the materials below zero are those of Week by week, and end the month as the week does", () => {
+    const stock = new Stockroom(plant);
+    const [weeks, days] = [belowOf(weeksIn(stock, 6, 0, 1), "week", format), belowOf(weeksIn(stock, 6, 0, 1, "2027-02"), "day", format)];
+    expect(days.labels).toHaveLength(28);
+    expect(days.series[0]!.values.at(-1)).toBe(weeks.series[0]!.values[weeks.time!.days.indexOf("2027-02-22")]);
+  });
+});
 
 describe("what the server said becomes a card", () => {
   it("each ready one, and one that this version does not know", () => {

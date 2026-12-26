@@ -8,11 +8,13 @@ import { keyOf, material, materials, planExcel, type MaterialDetail, type Materi
 import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView } from "../hooks";
 import { useKept } from "../KeptViews";
+import { Changed, Follow, MarkFilter, MarksFoot, MarksSmall, Remarks, awaiting, markIn, markSaid, marksColumn, useMarked, useMarks, type Marks } from "../Marks";
 import { Bar, Clear, Code, Excel, led, List, Named, Period, SmallTable, spanOf, Taken, To, ToOrder, Top, useExcel, Views, type ExcelProps, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { monthOf, inAddress, monthsIn, rangeOf, reaching } from "../range";
 import { useOffer } from "../ring/offers";
 import { finder } from "../search";
+import { either } from "../several";
 import { isOn } from "../switches";
 import { shown, ticked, ticksIn, unticked } from "../table";
 import { useEdge } from "../edge";
@@ -46,12 +48,19 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
   const text = get("q");
   const answer = useAnswer(`${plan.revision} ${months}`, () => materials(plan.revision, months), onStop);
   const { data, error, busy, again } = answer;
+  const marks = useMarks("material", months);
+  const mark = markIn(marks, get("mark"));
+  const marked = useMarked(marks, mark);
+  const fitting = useMemo(() => (data?.rows ?? []).filter(finder(text)), [data, text]);
+  const rows = useMemo(() => fitting.filter((r) => marked(keyOf(r))), [fitting, marked]);
+  const many = (by: typeof marked) => fitting.filter((r) => by(keyOf(r))).length;
   const reach = (m: string | null) => set(inAddress(m));
   useOffer("months", { at: months, show: reach });
   const period = <Period months={months} plan={plan} onChange={reach} />;
   const filters = open ? undefined : (
     <>
       <SearchInput label="Search the materials" placeholder="Code, name, category" value={typed} onChange={type} />
+      <MarkFilter marks={marks} value={mark} onChange={(v) => set({ mark: v })} many={many} />
       {period}
     </>
   );
@@ -79,9 +88,9 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
             />
           }
           filters={filters}
-          shows={open ? (data?.rows.find((r) => keyOf(r) === open)?.code ?? "") : text && `“${text}”`}
+          shows={open ? (data?.rows.find((r) => keyOf(r) === open)?.code ?? "") : [either(markSaid(mark)), text && `“${text}”`].filter(Boolean).join(", ")}
           months={months}
-          on={(text ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
+          on={(text ? 1 : 0) + (mark ? 1 : 0) + (months === plan.defaultMonths ? 0 : 1)}
           plan={plan}
           active={active}
           mayPublish={user.mayPublish}
@@ -91,7 +100,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
       }
       table={
         !open ? (
-          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={answer} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} excel={file} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null })} />
+          <Every ref={every} view={kept} onStop={onStop} plan={plan.revision} answer={awaiting(answer, marks, mark)} rows={rows} many={many} marks={marks} mark={mark} onMark={(m) => set({ mark: m })} text={text} mayPublish={user.mayPublish} toolbar={<Bar>{filters}</Bar>} excel={file} onOpen={(r) => show(keyOf(r))} onAll={() => set({ q: null, mark: null })} />
         ) : (
           <div className="nx-page nx-scroll">
             {error && !busy ? (
@@ -99,7 +108,7 @@ export function PlanView({ plan, active, user, onStop }: PageProps) {
             ) : !data || busy ? (
               <Loading rows={8} />
             ) : (
-              <One rows={data.rows} open={open} months={months} revision={data.revision} period={period} excel={file} onStop={onStop} onOpen={(r) => show(keyOf(r))} onList={() => set({ open: null })} />
+              <One marks={marks} rows={data.rows} open={open} months={months} revision={data.revision} period={period} excel={file} onStop={onStop} onOpen={(r) => show(keyOf(r))} onList={() => set({ open: null })} />
             )}
           </div>
         )
@@ -116,11 +125,12 @@ interface OneProps extends Pick<PageProps, "onStop"> {
   months: number;
   revision: number;
   period: ReactNode;
+  marks: Marks | null;
   excel?: ExcelProps;
   onOpen: (r: MaterialRow) => void;
   onList: () => void;
 }
-function One({ rows, open, months, revision, period, excel, onStop, onOpen, onList }: OneProps) {
+function One({ marks, rows, open, months, revision, period, excel, onStop, onOpen, onList }: OneProps) {
   const { format } = useHadi();
   const at = rows.findIndex((r) => keyOf(r) === open);
   const row = rows[at];
@@ -154,22 +164,23 @@ function One({ rows, open, months, revision, period, excel, onStop, onOpen, onLi
       ) : !data || old ? (
         <Loading rows={8} />
       ) : (
-        <Material key={open} m={data} category={row.category} months={months} revision={revision} onStop={onStop} />
+        <Material key={open} marks={marks} m={data} category={row.category} months={months} revision={revision} onStop={onStop} />
       )}
     </>
   );
 }
 
-function Material({ m, category, months, revision, onStop }: { m: MaterialDetail; category: string; months: number; revision: number } & Pick<PageProps, "onStop">) {
+function Material({ m, marks, category, months, revision, onStop }: { m: MaterialDetail; marks: Marks | null; category: string; months: number; revision: number } & Pick<PageProps, "onStop">) {
   const { format } = useHadi();
   const go = useNavigate();
+  const about = { kind: "material", key: keyOf(m), label: m.code } as const;
   return (
     <>
       <header className="nx-material">
         <div>
           <h2 className="hd-title-2"><Code>{m.code}</Code></h2>
           <p className="hd-muted">{m.name && <Code>{m.name}</Code>} {category && `${category}. `}In {m.uom}.</p>
-          <p><To href={to.material(m, months)}>Material Explorer</To></p>
+          <p className="hd-row"><Follow marks={marks} about={about} /><To href={to.material(m, months)}>Material Explorer</To></p>
         </div>
         <Facts
           items={[
@@ -181,6 +192,7 @@ function Material({ m, category, months, revision, onStop }: { m: MaterialDetail
           ]}
         />
       </header>
+      <Changed marks={marks} of={about.key} />
       {m.fault ? <Notice tone="unknown">{FAULT[m.fault]}</Notice> : m.waiting === null ? <Notice tone="unknown">{UNREAD}</Notice> : m.unread > 0 && <Notice tone="unknown">{LINES_UNREAD(m.unread)}</Notice>}
       {m.disputed && <Notice tone="unknown">{TO_DO.verify.label}. {DIFFER(`${quantity(m.received)} ${m.uom}`, `${quantity(m.control)} ${m.uom}`)}</Notice>}
       <Months m={m} />
@@ -188,6 +200,7 @@ function Material({ m, category, months, revision, onStop }: { m: MaterialDetail
       <TakenOnce m={m} months={months} />
       <Deliveries m={m} months={months} />
       <Turn m={m} months={months} />
+      <Remarks about={about} />
     </>
   );
 }
@@ -346,6 +359,13 @@ interface EveryProps extends Pick<PageProps, "onStop"> {
   /** The number of the plan. */
   plan: number;
   answer: ReturnType<typeof useAnswer<Awaited<ReturnType<typeof materials>>>>;
+  /** What the search and the marks leave. */
+  rows: MaterialRow[];
+  /** How many a mark would leave. */
+  many: (marked: (key: string) => boolean) => number;
+  marks: Marks | null;
+  mark: string;
+  onMark: (mark: string) => void;
   text: string;
   mayPublish: boolean;
   toolbar: ReactNode;
@@ -353,13 +373,13 @@ interface EveryProps extends Pick<PageProps, "onStop"> {
   onOpen: (r: MaterialRow) => void;
   onAll: () => void;
 }
-function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, excel, onOpen, onAll }: EveryProps) {
+function Every({ ref, view, onStop, plan, answer, rows, many, marks, mark, onMark, text, mayPublish, toolbar, excel, onOpen, onAll }: EveryProps) {
   const { format } = useHadi();
   const phone = useMedia("(max-width: 640px)");
   const { data } = answer;
   // Here and not above: Back from one material finds the list where it stood.
   const list = useList("plan", plan);
-  const lines = useMemo(() => (data?.rows ?? []).filter(finder(text)).flatMap((r) => (data?.months ?? []).map((month, i): Line => ({ r, i, month }))), [data, text]);
+  const lines = useMemo(() => rows.flatMap((r) => (data?.months ?? []).map((month, i): Line => ({ r, i, month }))), [data, rows]);
   /** What only the first month has: in every other one there is none of it, unless it is not known at all. */
   const once = (q: number | null, i: number) => (i && q !== null ? 0 : q);
   /** As in Material Explorer: from four figures on without decimals, so that every column is in sight beside the open menu. “9,999,999” stands whole in 75, and in 82 where it is bold, also in the letters of the system. */
@@ -370,8 +390,9 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, exc
   const gap = of("gap", MONTH.gap, (l) => l.r.gaps[l.i] ?? null, 82, "gap");
   const closing = of("closing", MONTH.closing, (l) => l.r.balances[l.i] ?? null, phone ? 92 : 104);
   const columns: Column<Line>[] = [
-    { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <Named code={l.r.code} under={[phone && l.r.uom, inDoubt(l.r)].filter(Boolean).join(", ")} off={l.r.off} />, width: phone ? 126 : 132, pinned: true, filterable: false },
+    { id: "code", header: "Code", value: (l) => l.r.code, cell: (l) => <Named code={l.r.code} under={phone ? <>{[l.r.uom, inDoubt(l.r)].filter(Boolean).join(", ")} <MarksSmall marks={marks} of={keyOf(l.r)} /></> : inDoubt(l.r)} off={l.r.off} />, width: phone ? 126 : 132, pinned: true, filterable: false },
     { id: "month", header: "Month", kind: "date", value: (l) => l.month, cell: (l) => `${format.monthShort(l.month)}\u00a0${l.month.slice(0, 4)}`, width: 82 },
+    ...(phone ? [] : marksColumn(marks, (l: Line) => keyOf(l.r), (l) => l.r.code)),
     ...(phone ? [gap, closing] : []), // beside the month without moving the list
     { id: "name", header: "Description", value: (l) => l.r.name, cell: (l) => <span className="nx-lines-2" title={l.r.name}>{l.r.name}</span>, width: 150, filterable: false },
     { id: "uom", header: "Unit", value: (l) => l.r.uom, width: 62, filterable: false, sortable: false },
@@ -386,7 +407,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, exc
   useImperativeHandle(ref, () => ({
     now: () => ({
       rows: shown(lines, columns, list.state).rows.map((l) => [l.r.n, l.i]),
-      said: [...(text.trim() ? [`“${text.trim()}”`] : []), ...ticked(columns, list.state, format.month)],
+      said: [...markSaid(mark), ...(text.trim() ? [`“${text.trim()}”`] : []), ...ticked(columns, list.state, format.month)],
     }),
   }));
   return (
@@ -400,7 +421,7 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, exc
           failed="The materials could not be read"
           mayPublish={mayPublish}
           label="Material Plan"
-          toolbar={<>{toolbar}<Clear on={(text ? 1 : 0) + ticksIn(list.state)} onClear={() => { onAll(); list.onState(unticked(list.state)); }} />{kept.button}</>}
+          toolbar={<>{toolbar}<Clear on={(text ? 1 : 0) + (mark ? 1 : 0) + ticksIn(list.state)} onClear={() => { onAll(); list.onState(unticked(list.state)); }} />{kept.button}</>}
           columns={columns}
           rows={lines}
           rowKey={(l) => `${keyOf(l.r)} ${l.month}`}
@@ -408,8 +429,8 @@ function Every({ ref, view, onStop, plan, answer, text, mayPublish, toolbar, exc
           tells={(l, column) => ofMonth(l.r, column, l.i, data?.months ?? [], format)}
           noun={ROWS}
           onOpen={(l) => onOpen(l.r)}
-          empty={text ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}
-          note={LIST}
+          empty={text || mark ? <Empty title="No material fits" action={<Button onClick={onAll}>{NO_FILTERS}</Button>} /> : "No open order asks for a material"}
+          note={<>{LIST} <MarksFoot marks={marks} many={many} onMark={(m) => { onMark(m); list.onState(unticked(list.state)); }} /></>}
         />
       </div>
     </>

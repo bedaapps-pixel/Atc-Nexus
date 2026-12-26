@@ -547,6 +547,32 @@ body {
     flex: 1 1 100%;
   }
 }
+/* A filter more, on lists that have six already: each is as wide as what it says, so all of it stands on one line at 1440. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  .hd-toolbar:has(> .nx-marked) .hd-search {
+    flex: 1 1 124px;
+    max-inline-size: 260px;
+  }
+  .hd-toolbar:has(> .nx-marked):has(> .nx-shapes) > .nx-pick:not([data-on]) {
+    max-inline-size: calc(138px * var(--nx-wider, 1));
+  }
+  /* While filters are on, what takes them off has its words, and Views and Columns their signs alone. The name of a view that is on stays. */
+  html:not([data-full]) .hd-toolbar:has(> .nx-marked):has(> .nx-clear) {
+    --beside: 72px;
+  }
+  .hd-toolbar:has(> .nx-marked):has(> .nx-clear) > :is(.nx-kept, .hd-end) > .hd-btn:not([data-on]) {
+    padding-inline: 6px;
+    gap: 0;
+    font-size: 0;
+  }
+  .hd-toolbar:has(> .nx-marked):has(> .nx-clear) > :is(.nx-kept, .hd-end) svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+  .hd-toolbar:has(> .nx-marked) > .nx-pick.nx-marked:not([data-on]) {
+    max-inline-size: calc(106px * var(--nx-wider, 1));
+  }
+}
 /* What takes the filters off comes after them. The search gives it its room, so that a filter does not bring a second line. */
 @media (min-width: 901px) and (max-width: 1599px) {
   .hd-toolbar:has(> .nx-clear) .hd-search {
@@ -2282,7 +2308,7 @@ a.nx-over-bar:hover {
   white-space: nowrap;
 }
 /* Six filters stand on one line at 1280, with Views, Columns and Full screen beside them. */
-.hd-toolbar:has(> [aria-label="First month"], > * > [aria-label="First month"]) .hd-search {
+.hd-toolbar:not(:has(> .nx-marked)):has(> [aria-label="First month"], > * > [aria-label="First month"]) .hd-search {
   flex: 1 0 180px;
   max-inline-size: 260px;
 }
@@ -2323,6 +2349,7 @@ a.nx-over-bar:hover {
   min-inline-size: 0;
 }
 .nx-cards .hd-cards {
+  position: relative; /* or a word for screen readers alone, in a card out of sight, makes the page itself longer */
   flex: 1 1 auto;
   min-block-size: 0;
   overflow-y: auto;
@@ -3742,7 +3769,7 @@ th:has(> .nx-time-axis) .hd-clip {
 .nx-plot[data-grow] .nx-plot-frame {
   position: relative;
 }
-.nx-plot[data-grow] svg:not([data-paper]) {
+.nx-plot[data-grow] .nx-plot-frame > svg:not([data-paper]) {
   position: absolute;
   inset: 0 auto auto 0;
 }
@@ -4228,6 +4255,171 @@ tr[data-ring] > * {
 @media print {
   .nx-ring-over,
   .nx-macro {
+    display: none;
+  }
+}
+
+/* ---- What stands beside an order or a material (Marks.tsx): what changed, the star, the notes. */
+/* Three places that stay where they are, so that the eye finds each one down the list. */
+.nx-marks {
+  display: grid;
+  grid-template-columns: 16px 24px auto;
+  align-items: center;
+  justify-content: start;
+  column-gap: 2px;
+}
+.nx-marks > span {
+  display: inline-flex;
+  align-items: center;
+}
+.nx-marks > :has(.nx-noted) {
+  grid-column: 3;
+}
+.nx-became {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+  font-weight: 700;
+}
+.nx-became svg,
+.nx-noted svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.nx-became svg {
+  stroke-width: 2.6;
+}
+.nx-became[data-what="better"] {
+  color: var(--hd-success);
+}
+.nx-became[data-what="worse"] {
+  color: var(--hd-danger);
+}
+.nx-noted {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--hd-muted);
+  font-size: var(--hd-fs-note);
+}
+.nx-marks .nx-star {
+  inline-size: 24px;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  border-color: transparent;
+  background: none;
+  color: var(--hd-muted);
+  opacity: 0;
+}
+:is(tr:hover, tr:focus-within) .nx-marks .nx-star {
+  opacity: 1;
+}
+/* A star that is on is filled, so that it is told from the others without its colour. */
+.nx-star[data-on],
+.nx-marks .nx-star[aria-pressed="true"] {
+  color: var(--hd-warning);
+  opacity: 1;
+}
+.nx-star[data-on] svg,
+:is(.nx-star, .nx-follow)[aria-pressed="true"] svg {
+  fill: var(--hd-warning);
+  stroke: var(--hd-warning);
+}
+/* Under the name of a panel, on a line of its own. */
+.nx-follows {
+  display: block;
+  margin-block-start: var(--hd-space-2);
+}
+.hd-row > .nx-follows {
+  margin-block-start: 0;
+}
+/* On a phone, under a code. */
+.nx-marks-small:empty {
+  display: none;
+}
+.nx-marks-small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-became, .nx-noted) {
+  vertical-align: middle;
+}
+.nx-two > small > :is(.nx-star, .nx-became, .nx-noted) {
+  margin-inline-start: 4px;
+}
+:is(.nx-marks-small, .nx-two > small) > :is(.nx-star, .nx-became, .nx-noted) svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.nx-marks-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+.nx-marks-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  font-size: var(--hd-fs-note);
+}
+.nx-marks-line .nx-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hd-muted);
+}
+.nx-marks-line svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.nx-changed {
+  display: flex;
+  gap: var(--hd-space-2);
+}
+.nx-changed .nx-became {
+  align-self: start;
+  block-size: 1.5em;
+}
+.nx-marks-foot {
+  white-space: normal;
+}
+/* The cards of a phone have no column to keep, and room for whole sentences. */
+@media (max-width: 640px) {
+  .nx-marks {
+    display: flex;
+    gap: 6px;
+  }
+  .nx-marks > :empty {
+    display: none;
+  }
+  .nx-cards .nx-two .nx-one {
+    white-space: normal;
+  }
+}
+/* A finger cannot rest on a row: there the star is a sign, and it is pressed in the panel. */
+@media (hover: none) {
+  .nx-marks .nx-star {
+    pointer-events: none;
+  }
+  /* What is gone from the plan has no panel with more to say, so on Following it is pressed itself. */
+  .nx-cards .nx-marks {
+    grid-template-columns: 16px 44px auto;
+  }
+  .nx-cards .nx-marks .nx-star {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media print {
+  .nx-marks .nx-star:not([aria-pressed="true"]) {
     display: none;
   }
 }

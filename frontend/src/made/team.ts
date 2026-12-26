@@ -331,7 +331,7 @@ export const teamAnswers = {
       {"kind": "plan", "words": "Files and plans"},
       {"kind": "materials", "words": "Excluded materials"},
       {"kind": "twice", "words": "Written twice"},
-      {"kind": "notes", "words": "Reasons and messages"},
+      {"kind": "notes", "words": "Reasons, messages and notes"},
       {"kind": "tasks", "words": "Tasks"},
       {"kind": "files", "words": "Excel files"},
       {"kind": "dashboards", "words": "Dashboards"},
@@ -941,7 +941,7 @@ export const teamAnswers = {
             "more": 0,
             "tasks": 2,
             "cutoff": "2026-12-01",
-            "things": [{"kind": "order", "label": "P/MO/00002", "now": "short"}, {"kind": "material", "label": "RM-01", "now": "short"}],
+            "things": [{"now": "short", "kind": "order", "label": "P/MO/00002"}, {"now": "short", "kind": "material", "label": "RM-01"}],
           },
         },
         {

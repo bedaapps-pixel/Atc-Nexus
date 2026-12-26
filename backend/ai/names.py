@@ -14,10 +14,10 @@ from collections.abc import Iterable, Iterator, Sequence, Set
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+from planning.changes import NoneBefore, before
 from planning.models import Batch, Excluded, Idle, Material, Order, Receipt, User
 from planning.search import typed
 
-from .changes import NoneBefore, before
 from .ledger import KINDS, Ledger
 from .tables import NAMELESS, TABLES
 

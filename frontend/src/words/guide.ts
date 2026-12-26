@@ -20,6 +20,7 @@ import { DECIDED, PAIRS, PANEL, UPLOAD } from "./data";
 import { FAULTS } from "./faults";
 import { HANDS } from "./hands";
 import { KEPT } from "./kept";
+import { MARKS, NOTES, STAR } from "./marks";
 import { ACCOUNT, EXPORT, PAGE, SHORT } from "./menu";
 import { NOTICES } from "./notices";
 import { TICKS } from "./ticks";
@@ -71,6 +72,7 @@ const at = {
   shortages: { is: PAGE.shortages, href: to.shortages() },
   procurement: { is: PAGE.procurement, href: to.procurement() },
   reports: { is: PAGE.reports, href: to.reports() },
+  following: { is: PAGE.following, href: to.following() },
   data: { is: PAGE.data, href: to.data() },
   twice: { is: PAIRS.title, href: to.twice() },
   settings: { is: PAGE.settings, href: to.settings() },
@@ -238,6 +240,35 @@ export const EVERYONE: Topic[] = [
       step`Read what would change. Then press ${w(PANEL.button.ready)}.`,
       step`Are they two needs? Press ${w(PANEL.twoNeeds)}. Both go on counting.`,
       step`Was it wrong? Open the pair again and press ${w(PANEL.undo)}. New files ask about each pair again.`,
+    ],
+  },
+  {
+    id: "changed",
+    title: "See what a new plan changed",
+    steps: [
+      step`Open ${at.orders} or ${at.materials}. In the column ${w(MARKS.title)}, an arrow up means that the row stands better than in the plan before, an arrow down that it stands worse.`,
+      step`Rest the pointer on the arrow, or open the row: it says how it stood and how it stands now.`,
+      step`To see these alone, press their count under the list, or choose ${w(MARKS.choice.worse)} or ${w(MARKS.choice.better)} in the filter ${w(MARKS.title)}. ${at.orders} has it under ${w("Filters")}.`,
+      step`A row that stands as before has no arrow, also when a quantity in it is another one.`,
+    ],
+  },
+  {
+    id: "follow",
+    title: "Keep an eye on an order or a material",
+    steps: [
+      step`Press the star in its row, or open it and press ${w(STAR.says(false))}. Only you see your stars.`,
+      step`All of them stand on ${at.following}, with what became of each and the last note of the team.`,
+      step`When a new plan changes one of them, you hear it with the bell beside your account. Press the star once more to stop.`,
+    ],
+  },
+  {
+    id: "note",
+    title: "Leave a note for the team",
+    right: "reasons",
+    steps: [
+      step`Open the order or the material. Write under ${w(NOTES.title)}, such as: called the supplier, they answer on Sunday.`,
+      step`Everybody sees it, with your name and the day. The row in the list shows how many there are.`,
+      step`A note changes no figure, stays through every new plan and goes nowhere outside Nexus. Whoever wrote it can take it back.`,
     ],
   },
   {

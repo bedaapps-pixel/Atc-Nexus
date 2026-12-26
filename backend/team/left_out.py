@@ -27,11 +27,12 @@ class Unnamed:
 
     keys: frozenset[Key]
     codes: frozenset[str]
+    names: frozenset[str]  # of `keys`, whole: a unit may have a line in it too
 
     def has(self, kind: str, key: str) -> bool:
         """`key`: the name of a thing (`says.py`)."""
         if kind == About.MATERIAL:
-            return tuple(key.rsplit("|", 1)) in self.keys
+            return key in self.names
         if kind != About.DELIVERY:
             return False
         return self.delivers(*key.split("|")[-2:])
@@ -42,7 +43,11 @@ class Unnamed:
 
 def now() -> Unnamed:
     keys = frozenset(Excluded.objects.values_list("code", "uom"))
-    return Unnamed(keys, frozenset(_codes().values_list("code", flat=True)) if keys else frozenset())
+    return Unnamed(
+        keys,
+        frozenset(_codes().values_list("code", flat=True)) if keys else frozenset(),
+        frozenset(f"{code}|{uom}" for code, uom in keys),
+    )
 
 
 def code_list() -> Func:

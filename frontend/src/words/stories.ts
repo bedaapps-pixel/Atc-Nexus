@@ -291,6 +291,48 @@ export const TASKS_STORY = {
     own: (title: string, n: number) => ({ says: title, why: `Yours for ${n} ${s(n, "day", "days")}. Do it, or hand it over` }),
     ask: (who: string, title: string, n: number) => ({ says: `Ask ${who} what stops it`, why: `${title}, ${n} ${s(n, "day", "days")}` }),
   },
+  next: `What do you watch over yourself? ${PAGE.following} goes on from here.`,
+};
+
+export const FOLLOWING_STORY = {
+  asks: {
+    title: (orders: Said, materials: Said) => `You follow ${[orders, materials].filter(Boolean).join(" and ")}`,
+    text: "Nobody can watch a whole plant. The stars stand on what matters to you, and this page says what became of it.",
+    none: "You follow nothing yet",
+    noneText: "A star on an order or a material brings it here, and you hear of it when a new plan changes it. Only you see your stars.",
+    parts: { order: "Orders", material: "Materials" },
+  },
+  now: {
+    title: (says: Said, n: number, worse: Said, w: number) => `${says} of them ${s(n, "is", "are")} not as before${w ? `, and ${worse} got worse` : ""}`,
+    same: "All of them stand as in the plan before",
+    text: (day: Said) => `Held against the files of ${day}.`,
+    none: "There is nothing to hold them against",
+    noneText: "What became of them shows here when there is a plan before this one.",
+    pending: "The plan before this one is still being worked out. What changed shows here by itself.",
+    never: "The plan before this one cannot be compared with it. What changed shows here again with the next plan.",
+    empty: "What becomes of them shows here",
+    emptyText: "With each new plan this page says what got better and what got worse.",
+    as: "As before",
+  },
+  means: {
+    title: (held: Said, all: Said) => `${held} of your ${all} cannot start as planned`,
+    text: "Something holds each of these: a shortage, a delivery that comes too late, or a line in the files. A press on the order says what it is.",
+    materials: (says: Said, n: number, all: Said) => `${says} of your ${all} ${s(n, "needs", "need")} something`,
+    materialsText: "It runs short, or a line in the files has to be checked first.",
+    none: "Nothing that you follow is held up",
+    noneText: "The material is there, or comes in time.",
+    gone: "This plan has nothing of what you follow",
+    goneText: "Its files do not have it any more.",
+    empty: "So nobody tells you what changes",
+    emptyText: "You find it yourself, on the page of each order and each material.",
+  },
+  decide: {
+    worse: (name: string) => `See what holds ${name}`,
+    short: (name: string) => `See what can be done for ${name}`,
+    better: (name: string) => `Go on with ${name}`,
+    gone: (n: number) => ({ says: "Take the star off what is gone", why: `This plan does not have ${s(n, "it", "them")} any more` }),
+    begin: { says: "Choose what you want to follow", why: "Press the star beside an order" },
+  },
   next: `And who has to hear of all this? ${PAGE.reports} goes on from here.`,
 };
 

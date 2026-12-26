@@ -135,7 +135,7 @@ def shown(pk: int, me: User) -> dict[str, Any]:
 # ------------------------------------------------------------------ what is sent
 
 
-def _text(data: Mapping[str, Any], name: str, most: int, *, needed: str = "") -> str:
+def text_of(data: Mapping[str, Any], name: str, most: int, *, needed: str = "") -> str:
     given = data.get(name, "")
     if not isinstance(given, str) or not readable(given):
         raise Stop(400, "bad_request", UNREADABLE)
@@ -148,7 +148,7 @@ def _text(data: Mapping[str, Any], name: str, most: int, *, needed: str = "") ->
 
 
 def _title(data: Mapping[str, Any]) -> str:
-    return " ".join(_text(data, "title", TITLE_MOST, needed="Write in a few words what is to be done.").split())
+    return " ".join(text_of(data, "title", TITLE_MOST, needed="Write in a few words what is to be done.").split())
 
 
 def _due(data: Mapping[str, Any]) -> date | None:
@@ -177,7 +177,7 @@ def _what_about(data: Mapping[str, Any]) -> tuple[str, str]:
         return "", ""
     if not isinstance(given, dict) or not isinstance(kind := given.get("kind"), str) or kind not in says.ASKED:
         raise Stop(400, "bad_request", UNREADABLE)
-    return kind, _text(given, "key", KEY_MOST)
+    return kind, text_of(given, "key", KEY_MOST)
 
 
 # ------------------------------------------------------------------ writing
@@ -188,7 +188,7 @@ def _codes(data: Mapping[str, Any]) -> list[str]:
     given = data.get("names", [])
     if not isinstance(given, list) or len(given) > CODES_MOST:
         raise Stop(400, "bad_request", UNREADABLE)
-    return [_text({"name": x}, "name", KEY_MOST, needed=UNREADABLE) for x in given]
+    return [text_of({"name": x}, "name", KEY_MOST, needed=UNREADABLE) for x in given]
 
 
 def _not_too_many(by: User) -> None:
@@ -415,7 +415,7 @@ def add(request: HttpRequest) -> dict[str, Any]:
     data = body(request)
     title = _title(data)
     speaks_of(request, title)
-    words, due, key = _text(data, "words", WORDS_MOST), _due(data), key_of(data)
+    words, due, key = text_of(data, "words", WORDS_MOST), _due(data), key_of(data)
     about, who = _what_about(data), _who(data)
     return shown(give(request.user, title, words, about, who, due, key, _codes(data)), request.user)
 
@@ -430,7 +430,7 @@ def _names(request: HttpRequest, pk: int) -> None:
 @call("POST", right="tasks")
 def write(request: HttpRequest, pk: int) -> dict[str, Any]:
     data = body(request)
-    say(request.user, pk, _text(data, "words", WORDS_MOST, needed="Write something first."), key_of(data))
+    say(request.user, pk, text_of(data, "words", WORDS_MOST, needed="Write something first."), key_of(data))
     return shown(pk, request.user)
 
 
@@ -451,5 +451,5 @@ handed = _changes("task_handed", lambda by, pk, data, version: hand(by, pk, _who
 done = _changes("task_done", lambda by, pk, data, version: complete(by, pk, version))
 edited = _changes(
     "task_changed",
-    lambda by, pk, data, version: change(by, pk, version, _title(data), _text(data, "words", WORDS_MOST), _due(data)),
+    lambda by, pk, data, version: change(by, pk, version, _title(data), text_of(data, "words", WORDS_MOST), _due(data)),
 )

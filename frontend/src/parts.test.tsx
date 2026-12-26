@@ -97,7 +97,7 @@ describe("what is switched on", () => {
     const router = open("/");
     expect(await screen.findByRole("table", { name: /Critical materials/ })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/overview");
-    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", expect.stringMatching(/^Tasks/), "Data", "Settings"]);
+    expect(await menu()).toEqual(["Overview", "Material Explorer", "Material Plan", "MO Readiness", "Shortage Analysis", "Procurement", "Reports", expect.stringMatching(/^Tasks/), "Following", "Data", "Settings"]);
   });
   it.each([
     ["/overview", "Critical materials"], ["/materials", "Material Explorer: Runs short"], ["/plan", "Material Plan"], ["/orders?view=short", "MO Readiness: Uncovered Shortage"],

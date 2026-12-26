@@ -26,6 +26,14 @@ The owner asked for a tab that everybody builds by words, with tables and slicer
 - What is chosen stands in the address: `view=mine`, `of` (a colleague), `by-supplier`, `by-group`, `by-state`, `by-month`.
 - The page offers to ask only when `adds` is on (`switches.ts`). What is typed there, or asked while it is open, is meant for it (`board` of the place of a question).
 
+## Into the time
+The two ready cards over dates are gone into as every other chart (A146, A167): the wheel, two fingers, + and −, and the line under the drawing. `InTime` in `pages/DashboardCard.tsx`; a card of one's own words is not.
+- The orders by half month, week and day of their Start come from `look` with `near` (`_from_near` in `ai/cards.py`): the same rows as the months, under the same slicers and in the same states, so the parts of a month add up to it.
+- The materials below zero go from the weeks into the days of one month, read where “Week by week” reads them (`/api/overview/weeks?near=`).
+- A month that is gone into has no link: MO Readiness filters a Start by its month, and by nothing finer. Under a slicer that leaves months that do not follow each other the card stays as it is. As a table or lying bars it shows the whole.
+- Where one stands is not in the address, because a dashboard has many cards: a page that is loaded anew shows the whole.
+- A row that holds a drawing, a list or a ring goes no lower than 200 px (`highOf` in `dashboard.ts`), one of figures alone 120: lower, the drawing would lie over the words under it. A row kept lower by an older version is drawn at that.
+
 ## Done when
 - Each ready card says the figure of the page it is taken from, and a link stands only where that page lists the very rows.
 - A change of another window is never written over, and what was changed here meanwhile is one Undo away.

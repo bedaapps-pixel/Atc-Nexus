@@ -2,6 +2,7 @@
 import type { Card, Kind, Slicer, Stands } from "../dashboard";
 import { asked, type Months } from "../range";
 import type { Drawn } from "./ai";
+import type { By } from "./materials";
 import { get, query, read, send, type ApiError } from "./call";
 
 /** What the server holds. The whole of it is sent with the version it was read in. */
@@ -61,8 +62,9 @@ export type Shown = { notBy?: Slicer[]; table?: string; noun?: [string, string] 
   /**
    * `parts`: its colours are parts of each label, also where the slicers left one of them. `whole`: its labels are parts
    * of one whole. `cut`: a limit left some labels out, and so many there are; 0: more than are drawn.
+   * `ends`: under `near`, the last day of each label, which is its first.
    */
-  | { chart: Omit<Drawn, "set" | "kind"> & { kind: Kind; parts?: true; whole?: true; cut?: number } }
+  | { chart: Omit<Drawn, "set" | "kind"> & { kind: Kind; parts?: true; whole?: true; cut?: number; ends?: string[] } }
   | Listed
   /** The page draws it itself, of these orders. Null: of all of them. */
   | { orders: number[] | null }
@@ -91,6 +93,8 @@ interface Asked {
   over?: Slicer[];
   /** Of a list only what a small picture of it shows. */
   brief?: boolean;
+  /** Some of the months in a finer cut, for the orders by their Start (A146). `from`: 2027-02. */
+  near?: { from: string; months: number; by: By };
 }
 /** The figures of these cards, in their order. The materials cover three months where one was asked for, as on the whole first page. */
 export const look = (revision: number, { orders, materials }: Reach, what: Asked, signal?: AbortSignal) =>

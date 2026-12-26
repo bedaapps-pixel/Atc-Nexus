@@ -14,6 +14,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from engine.rules import DEFAULT_MONTHS
+from planning.changes import NoneBefore
 from planning.excel import UNKNOWN
 from planning.models import Site
 from planning.periods import range_of
@@ -21,7 +22,6 @@ from planning.reports.frame import Source
 from planning.search import typed
 from planning.web import Stop
 
-from .changes import NoneBefore
 from .looks import rank
 from .tables import NAMELESS, TABLES, Field, Row, Table
 

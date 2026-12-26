@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { add, BESIDE_MOST, CARDS_MOST, cardsOf, change, HIGH, heighten, KINDS, LOW, move, NARROWEST, ROWS_MOST, SLICERS, step, takeOff, WIDE, widen, wider, type Kind, type Row } from "./dashboard";
+import { add, BESIDE_MOST, CARDS_MOST, cardsOf, change, HIGH, heighten, highOf, KINDS, LOW, move, NARROWEST, ROWS_MOST, SLICERS, step, takeOff, WIDE, widen, wider, type Kind, type Row } from "./dashboard";
 
 const made = (...kinds: Kind[]) => kinds.reduce<Row[]>((rows, kind, i) => add(rows, { id: `c${i}`, of: "ready", kind, title: "" }), []);
 const looks = (rows: Row[]) => rows.map((r) => r.cards.map((c) => `${c.id}:${c.span}`).join(" "));
@@ -75,7 +75,13 @@ describe("a dashboard", () => {
     expect(looks(wider(rows, "c0", 1))).toEqual(["c0:7 c1:5"]);
     expect(looks(wider(rows, "c1", 1))).toEqual(["c0:5 c1:7"]);
     expect(wider(made("list"), "c0", 1)).toHaveLength(1);
-    expect([heighten(rows, 0, 5)[0]!.high, heighten(rows, 0, 9999)[0]!.high, heighten(rows, 0, 333)[0]!.high]).toEqual([LOW, HIGH, 330]);
+    expect([heighten(rows, 0, 5)[0]!.high, heighten(rows, 0, 9999)[0]!.high, heighten(rows, 0, 333)[0]!.high]).toEqual([200, HIGH, 330]);
+    const figures = made("figure", "figure");
+    expect(heighten(figures, 0, 5)[0]!.high).toBe(LOW);
+    // Kept lower than a drawing can be read at, by an older version: it is drawn at that, and pulled on from there.
+    const old = [{ ...rows[0]!, high: LOW }, { ...figures[0]!, high: LOW }];
+    expect(old.map(highOf)).toEqual([200, LOW]);
+    expect(heighten(rows, 9, 300)).toBe(rows);
   });
   it("is sound whatever is done to it", () => {
     let seed = 7;

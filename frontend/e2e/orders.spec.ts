@@ -33,7 +33,7 @@ const whole = (page: Page) =>
 /** A figure or a head that is cut says something else than it should. */
 const cut = (page: Page, of: string) =>
   page.locator(of).evaluateAll((all) => all.filter((e) => (e as HTMLElement).offsetWidth > 0 && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
-const EVERY = ["SEC item, order", "Product", "Quantity", "Start", "State", "What holds it", "Can start", "Days late"];
+const EVERY = ["SEC item, order", "Marks", "Product", "Quantity", "Start", "State", "What holds it", "Can start", "Days late"];
 
 for (const theme of ["light", "dark"] as const)
   test.describe(`at a desk, ${theme}`, () => {

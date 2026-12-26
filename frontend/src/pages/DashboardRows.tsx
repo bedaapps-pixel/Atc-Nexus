@@ -2,7 +2,7 @@
 import { GripVertical } from "lucide-react";
 import { useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { BESIDE_MOST, cardsOf, heighten, KINDS, move, widen, WIDE, type Card, type Row, type Spot } from "../dashboard";
+import { BESIDE_MOST, cardsOf, heighten, highOf, KINDS, move, widen, WIDE, type Card, type Row, type Spot } from "../dashboard";
 import { MINE } from "../words/dashboard";
 
 interface Pull { id: string; spot: Spot | null }
@@ -88,7 +88,7 @@ export function DashboardRows({ rows, arrange, small, titleOf, card, onChange }:
     pullLine(e, (x) => widen(rows, row, at, (from(x) / frame.width) * WIDE - before));
   };
   const tall = (row: number) => (e: Press) => {
-    const [y0, high] = [e.clientY, rows[row]!.high];
+    const [y0, high] = [e.clientY, highOf(rows[row]!)];
     pullLine(e, (_, y) => heighten(rows, row, high + y - y0));
   };
 
@@ -103,7 +103,7 @@ export function DashboardRows({ rows, arrange, small, titleOf, card, onChange }:
           className="nx-row"
           data-line={spot?.row === row && spot.at === null ? (spot.after ? "under" : "over") : undefined}
           data-low={r.high <= KINDS.figure || undefined}
-          style={small ? undefined : ({ gridTemplateColumns: r.cards.map((c) => `minmax(0, ${c.span}fr)`).join(" "), "--high": `${r.high}px` } as CSSProperties)}
+          style={small ? undefined : ({ gridTemplateColumns: r.cards.map((c) => `minmax(0, ${c.span}fr)`).join(" "), "--high": `${highOf(r)}px` } as CSSProperties)}
         >
           {r.cards.map((c, at) => (
             <div key={c.id} className="nx-cell" data-place={`${row} ${at}`} style={small ? ({ "--high": `${c.kind === "figure" ? 128 : Math.max(330, Math.min(r.high, c.kind === "flow" ? KINDS.flow : 440))}px` } as CSSProperties) : undefined}>

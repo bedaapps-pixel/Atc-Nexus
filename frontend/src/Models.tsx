@@ -126,6 +126,14 @@ export const Card = () => (
     <Line of="white" wide={2.8} through={[[-4.5, 2.5, 0], [0.5, 5, 0], [3.5, -6, 0]]} />
   </Model>
 );
+/** Following: the crate with a flag on it, so that it is found among the others. */
+export const Flagged = () => (
+  <Model down={6}>
+    <Box of="tank" from={[-7.5, -7.5, -7]} to={[7.5, 7.5, 1]} />
+    <Line of="steel-left" wide={1.6} through={[[0, 0, 1], [0, 0, 18]]} />
+    <path d={line([[0, 0, 18], [9, 0, 18], [6.4, 0, 14.6], [9, 0, 11.2], [0, 0, 11.2]])} fill="var(--copper-left)" />
+  </Model>
+);
 /** Data: the four files of Odoo, one on the other. */
 export const Files = () => (
   <Model down={1}>

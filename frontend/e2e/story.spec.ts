@@ -2,9 +2,9 @@
 import { expect, type Page } from "@playwright/test";
 import { inside, PHONE, readable, SCREENS, test } from "./made";
 
-const PAGES = ["data", "overview", "orders", "shortages", "materials", "plan", "procurement", "tasks", "reports"];
+const PAGES = ["data", "overview", "orders", "shortages", "materials", "plan", "procurement", "tasks", "following", "reports"];
 /** The parts that show a place on the page. */
-const LIT = { data: ["Question", "Now"], overview: ["Question", "Now"], orders: ["Question", "Now", "Meaning"], shortages: ["Question", "Now", "Meaning"], materials: ["Question", "Now"], plan: ["Question"], procurement: ["Question", "Now", "Meaning"], tasks: ["Question"], reports: ["Question"] };
+const LIT = { data: ["Question", "Now"], overview: ["Question", "Now"], orders: ["Question", "Now", "Meaning"], shortages: ["Question", "Now", "Meaning"], materials: ["Question", "Now"], plan: ["Question"], procurement: ["Question", "Now", "Meaning"], tasks: ["Question"], following: ["Question", "Now"], reports: ["Question"] };
 const sign = (page: Page) => page.getByRole("button", { name: "The story of this page" });
 const card = (page: Page) => page.locator(".nx-story");
 const begin = async (page: Page, at: string) => {

@@ -20,6 +20,7 @@ import { boardOf, weekOf, weeksIn } from "./board";
 import { Boards } from "./dashboard";
 import { found } from "./find";
 import { Hands } from "./hands";
+import { Marks } from "./marks";
 import { part } from "./parts";
 import { materialAnswers } from "./materials";
 import { materialFrom, plansFrom } from "./plans";
@@ -60,6 +61,8 @@ export const SCENES = {
   ai_day: "The limit of the day is reached",
   ai_fails: "The provider does not answer",
   mine: "My upload is worked out and waits for me to publish it",
+  nobefore: "There is no plan before this one, and nobody follows or wrote anything",
+  between: "The plan before is still worked out, so nobody knows yet what changed",
   voice: "Questions to the assistant can be spoken",
   learning: "Nexus has read one plan, and no delivery has come yet",
   board: "My dashboard has cards already, and all slicers",
@@ -93,6 +96,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   };
   const assistant = new Assistant(is("ai_off") ? "off" : is("ai_day") ? "day" : is("ai_fails") ? "fails" : "", is("another"), is("voice"), is("talks"), () => revision, () => boards.asked());
   let { plant, stock, hands, excluded } = judge();
+  const marks = new Marks({ none: is("nobefore") || is("calm"), reads: is("reads"), pending: is("between") }, plant.list(12, 7).rows, stock.list(6));
   const replies = new Replies(() => plant, is("ai_fails"));
   /** Which writing of the plan it is, and when the next one is there: the worker needs a moment. */
   let written = 1;
@@ -204,6 +208,8 @@ export function pretend(...scenes: Scene[]): typeof fetch {
       if (of) shelf.taken[`report-${of}`] = `${TODAY}T10:00:00Z`;
       return [200, body];
     }
+    const beside = marks.answer(path, ask, body, revision, () => plant.list(12, revision).rows, (m) => stock.list(m));
+    if (beside) return beside;
     if (path.startsWith("/api/replies") || path.startsWith("/api/promises")) return replies.answer(path, ask, body, revision) ?? say(404, "missing", "There is no made-up answer for this.");
     if (path === "/api/pairs") return [200, { revision, toLook: 0, rows: [] }];
     const n = Number(path.split("/").at(-1));

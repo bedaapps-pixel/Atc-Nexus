@@ -9,21 +9,26 @@ nobody takes its figure for a filtered one.
 
 from __future__ import annotations
 
+from bisect import bisect
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from functools import cached_property
+from operator import itemgetter
 from time import monotonic, sleep
 from typing import Any
 
 from django.db import connection
 from django.http import HttpRequest
 
+from engine.months import View
+from engine.rules import By, days_of, months_from
 from planning.board import plans_ready
 from planning.excel import UNKNOWN
 from planning.lists_excel import NO_GROUP, STATE
 from planning.models import User
-from planning.periods import DEFAULT_MONTHS, firsts_of, range_of
+from planning.periods import DEFAULT_MONTHS, firsts_of, range_of, view_of
 from planning.reports import one_at_a_time
 from planning.reports.frame import Source
 from planning.web import UNREADABLE, Stop, body, call, readable, with_steps
@@ -99,6 +104,10 @@ READY = {
 # The page draws these itself, from what it has read of the plan anyway (`pages/MyDashboard.tsx`). True: they are made
 # of orders, and hear which of them the slicers leave.
 DRAWN_THERE = {"flow": True, "answers": True, "todo": False, "below": False, "critical": False}
+
+
+# The ready card whose months can be gone into (A146). The other one, `below`, has its days from `planning.board`.
+IN_TIME = "starts"
 
 
 # ------------------------------------------------------------------ what a card may ask
@@ -195,13 +204,21 @@ class NotNow(Refused):
 class Look:
     """One look at a dashboard: the rows of a table are worked out once for all its cards. `brief`: of a list only what
     a small picture of it shows. `materials`: so many months the rows count that are no orders; as on the first page
-    they are three where one month was asked for (p17)."""
+    they are three where one month was asked for (p17). `near`: the months of `IN_TIME` that are looked at from near, in
+    the finer cut."""
 
     def __init__(
-        self, desk: Desk, months: int, start: str, picked: Mapping[str, Sequence[str]], brief: bool, materials: int
+        self,
+        desk: Desk,
+        months: int,
+        start: str,
+        picked: Mapping[str, Sequence[str]],
+        brief: bool,
+        materials: int,
+        near: View | None = None,
     ):
         self.desk, self.months, self.start, self.picked, self.brief = desk, months, start, picked, brief
-        self.materials = materials
+        self.materials, self.near = materials, near
         self._left: dict[str, tuple[list[Row], list[str]]] = {}
         self._answers: dict[Query, tuple[Found, int]] = {}
         self._work = 0
@@ -313,7 +330,10 @@ class Look:
                 return said | {"empty": True}
             if kind == "figure":
                 return said | self._figure(found, given["values"], every, asked == "ready")
-            return said | {"chart": self._chart(found, given, kind)}
+            chart = self._chart(found, given, kind)
+            if self.near and asked == IN_TIME:
+                chart = self._from_near(chart, found, self.near)
+            return said | {"chart": chart}
         except (Refused, KeyError, TypeError, ValueError) as e:
             why = str(e) if isinstance(e, Refused) else "Nexus cannot read what this card asks."
             return {"refused": why} | ({"again": True} if isinstance(e, NotNow) else {})
@@ -376,6 +396,24 @@ class Look:
                 out["whole"] = True
         return out
 
+    def _from_near(self, chart: dict[str, Any], found: Found, near: View) -> dict[str, Any]:
+        """Its orders once more, by the half month, week or day of their Start (R040) in place of the month, and in the
+        same states. The parts of a month add up to it, for they are the same rows. `ends`: the last day of each."""
+        spans = [days for first in months_from(near.first, near.count) for days in days_of(first, near.by)]
+        fields, rows = found.table.by_id, self.left(found.table)[0]
+        self.spend(len(rows) * 2)
+        many = Counter[tuple[int, Any]]()
+        for x in rows:
+            start = fields["start"].of(x)
+            if isinstance(start, date) and spans[0][0] <= start <= spans[-1][1]:
+                many[bisect(spans, start, key=itemgetter(0)) - 1, fields["state"].of(x)] += 1
+        return chart | {
+            "labels": [first.isoformat() for first, _ in spans],
+            "ends": [last.isoformat() for _, last in spans],
+            "labelKind": "date",
+            "series": [x | {"values": [many[i, x["name"]] for i in range(len(spans))]} for x in chart["series"]],
+        }
+
     def _every_month(self, chart: dict[str, Any], hows: Sequence[str], found: Found) -> dict[str, Any]:
         """A month in which nothing is stands there as 0, where things are counted or added up: a gap in time would
         read as if the next month followed. `where`: a card that asks for some days or months alone says nothing of the
@@ -423,7 +461,7 @@ def _said(value: Any) -> Any:
 @call("POST", right="read", reads=True)
 def look(request: HttpRequest) -> dict[str, Any]:
     """The cards of a dashboard, in the order in which they are sent, each with what stands in it. `over`: the slicers
-    whose choices are asked for; they are the same whatever is chosen."""
+    whose choices are asked for; they are the same whatever is chosen. `near`: some of the months in a finer cut."""
     data = body(request)
     site = with_steps(request.GET.get("revision"))
     cards, picked, start = data.get("cards"), data.get("slicers", {}), data.get("from") or ""
@@ -440,10 +478,11 @@ def look(request: HttpRequest) -> dict[str, Any]:
         or type(brief) is not bool
     ):
         raise Stop(400, "bad_request", UNREADABLE)
-    months, _ = range_of(_period(data.get("months", DEFAULT_MONTHS), start), site.active.cutoff)
+    months, skip = range_of(_period(data.get("months", DEFAULT_MONTHS), start), site.active.cutoff)
     materials, _ = range_of(_period(data.get("materials", months), start), site.active.cutoff)
     desk = Desk(request.user, site, Ledger())
-    this = Look(desk, months, start, {k: v for k, v in picked.items() if v}, brief, materials)
+    near = _near(data["near"], site.active.cutoff, months, skip) if "near" in data else None
+    this = Look(desk, months, start, {k: v for k, v in picked.items() if v}, brief, materials, near)
     _one_after_the_other(request.user)
     # The long reports last: whoever reads one keeps everybody else from theirs until this answer is done.
     said = {
@@ -453,6 +492,16 @@ def look(request: HttpRequest) -> dict[str, Any]:
         "cards": [said[i] for i in range(len(cards))],
         "choices": {name: this.choices(name) for name in over},
     }
+
+
+def _near(asked: Any, cutoff: date, months: int, skip: int) -> View:
+    """Which of the months of the page, and how they are cut: `from`, `months` and `by`, as Material Explorer asks."""
+    if not isinstance(asked, dict) or asked.keys() != {"from", "months", "by"} or not isinstance(asked["by"], str):
+        raise Stop(400, "bad_request", UNREADABLE)
+    view = view_of(asked, cutoff, days=True)
+    if not view or view.by == By.MONTH or not skip <= view.skips(cutoff) <= skip + months - view.count:
+        raise Stop(400, "bad_request", "“near” is some of the months that are asked for, in a finer cut.")
+    return view
 
 
 def _long(card: Mapping[str, Any]) -> bool:

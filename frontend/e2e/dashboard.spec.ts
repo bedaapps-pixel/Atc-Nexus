@@ -23,6 +23,25 @@ const whole = async (page: Page) =>
       out: [...document.querySelectorAll<HTMLElement>(".nx-card > *")].filter((e) => e.getBoundingClientRect().bottom > e.parentElement!.getBoundingClientRect().bottom + 1).map((e) => `${e.parentElement!.getAttribute("aria-label")}: ${e.className || e.tagName}`),
     };
   })).toEqual({ sideways: false, over: 0, out: [] });
+/** The line under a drawing lies neither over it nor over what stands under the card's body. */
+const clear = async (page: Page) =>
+  expect(await page.locator(".nx-card .nx-where").evaluateAll((all) => all.filter((w) => {
+    const line = w.getBoundingClientRect();
+    const [drawn, foot] = [w.closest(".nx-plot")!.querySelector(".nx-plot-frame > svg")!, w.closest(".nx-card")!.querySelector("footer")].map((e) => e?.getBoundingClientRect());
+    return line.height > 0 && (line.top < drawn!.bottom - 1 || (!!foot && line.bottom > foot.top + 1));
+  }).length)).toBe(0);
+const [STARTS, BELOW] = ["Orders by the month they start", "Materials below zero, week by week"] as const;
+/** Nothing of the line under a drawing goes out of its card or lies over the next word, and the drawing keeps a height that can be read. */
+const inOneLine = async (page: Page) =>
+  expect(await page.locator(".nx-card .nx-where").evaluateAll((all) => all.map((w) => {
+    const parts = [...w.querySelectorAll("li, b, .nx-where-ways > button")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+    const card = w.closest(".nx-card")!.getBoundingClientRect();
+    return {
+      out: parts.filter((r) => r.right > card.right || r.left < card.left).length,
+      over: parts.filter((a, i) => parts.some((b, k) => k > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length,
+      low: w.closest(".nx-plot")!.querySelector(".nx-plot-frame")!.getBoundingClientRect().height < 90,
+    };
+  }))).toEqual([{ out: 0, over: 0, low: false }, { out: 0, over: 0, low: false }]);
 const rows = (page: Page) => page.locator(".nx-row").evaluateAll((all) => all.map((r) => [...r.querySelectorAll<HTMLElement>("[data-card]")].map((c) => c.dataset.card)));
 
 for (const { name, of } of SCREENS)
@@ -40,6 +59,20 @@ for (const { name, of } of SCREENS)
         }
         await page.goto(AT);
         await there(page);
+        // Each step of the time has its room too, and says all of its words (A167).
+        for (const name of [STARTS, BELOW])
+          for (const into = page.getByRole("region", { name }).getByRole("button", { name: "Into this time" }); await into.isEnabled(); ) {
+            const steps = page.getByRole("region", { name }).getByRole("group", { name: "Time in sight" }).locator("li");
+            const before = await steps.count();
+            await into.click();
+            await expect(steps).toHaveCount(before + 1);
+            await expect(page.locator(".nx-card [aria-busy]")).toHaveCount(0);
+            await whole(page);
+            await inOneLine(page);
+          }
+        await readable(page);
+        await page.goto(AT);
+        await there(page);
         await page.getByRole("button", { name: "Arrange" }).click();
         await whole(page);
         await readable(page);
@@ -55,6 +88,7 @@ test.describe("on a narrow page", () => {
       await page.emulateMedia({ media: "print" });
       await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
       await whole(page);
+      await clear(page);
       const cut = await page.locator(".nx-card svg").evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().bottom > e.closest(".nx-cell")!.getBoundingClientRect().bottom + 1).length);
       expect(cut, "drawings that go on under their card").toBe(0);
       await page.emulateMedia({ media: "screen" });
@@ -118,6 +152,52 @@ test.describe("with a pointer", () => {
     expect(ends.every((x) => Math.abs(x) <= 1)).toBe(true);
   });
 
+  test("in a low row the line under the drawing gives its room to it, and the keys still go into the time", async ({ page }) => {
+    const card = page.getByRole("region", { name: STARTS });
+    const line = card.getByRole("group", { name: "Time in sight" });
+    await expect(line).toBeVisible();
+    for (let i = 0; i < 6; i++) {
+      await card.getByRole("button", { name: `${STARTS}: more` }).click();
+      await page.getByRole("menuitem", { name: "Lower row" }).click();
+      await clear(page);
+      await whole(page);
+    }
+    await expect(line).toBeHidden();
+    // Lower than it can be read at it does not go: the drawing lies over nothing that stands under it.
+    expect(await page.locator(".nx-card:has(.nx-plot)").evaluateAll((all) => all.filter((c) => c.querySelector(".nx-plot-frame > svg")!.getBoundingClientRect().bottom > c.querySelector("footer")!.getBoundingClientRect().top + 1).length)).toBe(0);
+    const places = card.locator(".hd-hit");
+    await places.nth(2).focus();
+    await page.keyboard.press("+");
+    await expect(places.first()).toHaveAttribute("aria-label", /^1–15 Dec: /);
+    await page.keyboard.press("-");
+    await expect(places.first()).toHaveAttribute("aria-label", /^Before Dec: /);
+  });
+
+  test("the wheel goes into the time of a card and out again, and nothing moves away from under it (A167)", async ({ page }) => {
+    for (const [name, counts] of [[STARTS, [8, 8, 31]], [BELOW, [28]]] as const) {
+      const card = page.getByRole("region", { name });
+      const [steps, places] = [card.getByRole("group", { name: "Time in sight" }).locator("li"), card.locator(".hd-hit")];
+      const whole_ = await places.count();
+      const frame = card.locator(".nx-plot-frame");
+      await frame.scrollIntoViewIfNeeded();
+      const to = (await card.getByRole(name === STARTS ? "button" : "img", { name: name === STARTS ? /^Jan: / : /^14 Feb: / }).boundingBox())!;
+      const [x, y] = [to.x + to.width / 2, to.y + to.height / 2];
+      await page.mouse.move(x - 4, y);
+      await page.mouse.move(x, y);
+      const stands = () => frame.evaluate((f) => { const r = f.getBoundingClientRect(); return [r.top, r.height].map(Math.round); });
+      const before = await stands();
+      for (const [i, count] of counts.entries()) {
+        await page.mouse.wheel(0, -100);
+        await expect(steps).toHaveCount(i + 2);
+        await expect(places).toHaveCount(count);
+        expect(await stands()).toEqual(before);
+        await page.waitForTimeout(350);
+      }
+      await steps.first().getByRole("button").click();
+      await expect(places).toHaveCount(whole_);
+    }
+  });
+
   test("a slicer filters all of it, Back takes it away, and the choice is there again on the way back from another page", async ({ page }) => {
     await choose(page.getByRole("combobox", { name: "Product group" }), "Power transformers");
     await expect(page).toHaveURL(/by-group=Power/);
@@ -139,6 +219,7 @@ test.describe("with a pointer", () => {
     expect(await high()).toBeGreaterThan(150);
     expect((await page.locator('[data-card="groups"] .nx-ring-of > svg').boundingBox())!.height).toBeGreaterThan(90); // a sheet is drawn smaller
     await whole(page);
+    await clear(page);
   });
 
   test("the keyboard goes on from the card that came, and from the one beside it that is left", async ({ page }) => {

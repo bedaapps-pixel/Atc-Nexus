@@ -1,5 +1,6 @@
 """What concerns one person, said to that person inside Nexus and nowhere else (T124, R063). A notice is written in the
-same transaction as what it speaks of, never to whoever did it, and goes after 90 days. Nothing hangs on one: the
+same transaction as what it speaks of, and goes after 90 days. Never to whoever did it, but for what a new plan says of
+what they follow: that they do not know. Nothing hangs on one: the
 history of a task and the activity say all of it for good.
 
 Read and marked in `bell.py`. What another plan changed about the tasks of a person: `changed.py`.
@@ -29,6 +30,7 @@ TAKEN = "taken"  # to whoever had it: `to`, the number of whoever has it now
 SAID = "said"  # to whoever has it and whoever gave it: `words`
 DONE = "done"  # the same
 RIGHTS = "rights"  # to whose they are: `role`, `given`
+FOLLOWED = "followed"  # `did`, `cutoff`, `followed`: what this person follows, each as it stood and as it stands
 SHOWN = "shown"  # to whom somebody shows the dashboard they made
 PLAN = "plan"  # `did`, `cutoff`, `things`: all that changed for this person, each with how many tasks speak of it
 # From Nexus itself, to whoever asked for it (ai/regular.py).
@@ -36,15 +38,18 @@ PAPER = "paper"  # a report that was asked for is there: `title`, `paper`, `file
 SHARED = "shared"  # a colleague showed an answer of Ask AI (ai/talks.py): `title`, `ask`
 ALERT = "alert"  # what somebody waits to hear of: `title`, `new`, `all`, `names`, `table`, `cutoff`
 # After a version is taken back there may be some that only the later one knew: they are not counted and not shown.
-KINDS = (GIVEN, HANDED, TAKEN, SAID, DONE, RIGHTS, SHOWN, PLAN, SHARED, PAPER, ALERT)
+KINDS = (GIVEN, HANDED, TAKEN, SAID, DONE, RIGHTS, SHOWN, PLAN, FOLLOWED, SHARED, PAPER, ALERT)
 
 
 def tell(to: Iterable[User], by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
     """One for each of them, and none for whoever did it. The caller holds the transaction."""
-    those = {user.pk for user in to} - {by.pk}
-    Notice.objects.bulk_create(
-        Notice(to_id=pk, kind=kind, task=task, at=at, detail={"by": by.pk} | detail) for pk in sorted(those)
-    )
+    for pk in sorted({user.pk for user in to} - {by.pk}):
+        write(pk, by, kind, at, task, **detail)
+
+
+def write(to: int, by: User, kind: str, at: datetime, task: Task | None = None, /, **detail: Any) -> None:
+    """Also to whoever did it, where they do not know what came of it: what a new plan says of what they follow."""
+    Notice.objects.create(to_id=to, kind=kind, task=task, at=at, detail={"by": by.pk} | detail)
 
 
 def from_nexus(to: User, kind: str, at: datetime, /, **detail: Any) -> None:

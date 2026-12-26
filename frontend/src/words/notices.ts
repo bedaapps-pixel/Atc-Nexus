@@ -1,15 +1,16 @@
 /** The words of notices (T124): one sentence for each kind, and beneath it what belongs to it. */
 import type { Format } from "hadi-ui";
 import { to } from "../addresses";
-import type { Changed, Notice } from "../api/notices";
+import type { Changed, FollowedChange, Notice } from "../api/notices";
 import { conditionSaid } from "../words";
 import { FILE } from "./files";
+import { stateSaid } from "./marks";
 import { STATE } from "./orders";
 
 export const NOTICES = {
   tab: "Notices",
   title: "Notices",
-  means: "Only what concerns you, and never what you did yourself. Kept for 90 days. Nothing is sent out of Nexus.",
+  means: "Only what concerns you. Kept for 90 days. Nothing is sent out of Nexus.",
   all: "Mark all as read",
   unread: "Not read yet",
   more: "Show more",
@@ -38,6 +39,15 @@ function nowSays(of: Changed): string {
   return of.now === "late" ? `${of.label} is late now` : `${of.label} has another day`;
 }
 
+/** “P/MO/1 was Late Material, now Ready Now” */
+function followedSays({ kind, label, before, now, start, ready }: FollowedChange, format: Format): string {
+  if (!now) return `${label} is not in this plan any more`;
+  if (!before) return `${label} is new, “${stateSaid(kind, now)}”`;
+  if (before !== now) return `${label} was “${stateSaid(kind, before)}”, now “${stateSaid(kind, now)}”`;
+  const day = (iso: string | null) => (iso ? format.date(iso) : "no day");
+  return start ? `${label} starts on ${day(start[1])}, not ${day(start[0])}` : ready ? `${label} can start on ${day(ready[1])}, not ${day(ready[0])}` : `${label} has another day`;
+}
+
 /** `href`: where it leads. `answer`: in place of a page it opens the panel of the assistant with that answer. */
 export function saysOfNotice(n: Notice, format: Format): { title: string; body?: string; href: string; answer?: string } {
   const by = n.by.fullName;
@@ -49,6 +59,16 @@ export function saysOfNotice(n: Notice, format: Format): { title: string; body?:
   if (n.kind === "done") return { title: `${quoted(n.task)} is completed`, body: `By ${by}`, href };
   if (n.kind === "shown") return { title: `${by} shows you their dashboard`, body: "You look at it with your own rights, and it stays theirs to change.", href: to.dashboard(n.by.id) };
   if (n.kind === "rights") return { title: `${by} changed your rights`, body: `You are ${n.of.role} now.${n.of.given.length ? ` Given to you by name: ${n.of.given.join(", ")}.` : ""}`, href: to.me() };
+  if (n.kind === "followed") {
+    const { did, cutoff, followed, others } = n.of;
+    const [first] = followed;
+    return {
+      title: `${did === "published" ? "New files" : "The files of before"}: what you follow changed`,
+      // Empty: all of it is about materials that are excluded by now.
+      body: followed.length ? `${[...followed.map((t) => followedSays(t, format)), ...(others ? [`${format.number(others)} more`] : [])].join("; ")}. Files of ${format.date(cutoff)}, by ${by}.` : "",
+      href: to.following({ view: first?.kind === "material" ? "materials" : undefined }),
+    };
+  }
   if (n.kind === "shared") return { title: `${by} shared an answer of Ask AI with you`, body: n.of.title, href: "", answer: n.of.ask };
   if (n.kind === "paper") return { title: `“${n.of.title}” is ready`, body: `${n.of.files.map((f) => FILE[f]).join(" and ")}, from the files of ${format.date(n.of.cutoff)}.`, href: to.mine() };
   if (n.kind === "alert") {
