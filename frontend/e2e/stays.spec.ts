@@ -8,6 +8,8 @@ const goes = async (page: Page, name: string) => {
   if (page.viewportSize()!.width < 900) await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("navigation", { name: "Menu" }).filter({ visible: true }).getByRole("link", { name }).click();
 };
+/** The address is there before the page is, and until then the menu is still that of the page before: a press on its entry begins that one anew. */
+const stands = (page: Page, title: string) => expect(page.locator("#hd-main").getByRole("heading", { level: 1, name: title })).toBeAttached();
 const at = (page: Page) => page.evaluate(() => location.pathname + location.search);
 const top = (page: Page) => page.locator(".nx-list .hd-scroll").evaluate((e) => e.scrollTop);
 const first = (page: Page) => page.locator(".nx-list tbody tr:not([aria-hidden])").evaluateAll((rows) => {
@@ -35,13 +37,13 @@ test.describe("on a computer", () => {
       await expect.poll(() => first(page)).toBe(row);
     };
     await goes(page, "Procurement");
-    await expect(page).toHaveURL(/\/procurement/);
+    await stands(page, "Procurement");
     await goes(page, "Explorer");
     await same();
     await page.reload(); // the page itself, too
     await same();
     await goes(page, "Procurement");
-    await expect(page).toHaveURL(/\/procurement/);
+    await stands(page, "Procurement");
     await page.reload();
     await expect(page.locator(".nx-list tbody td").first()).toBeVisible();
     await goes(page, "Explorer");
@@ -61,7 +63,7 @@ test.describe("on a computer", () => {
     await expect(clear(page)).toHaveText("Clear 1");
     await expect(page.getByRole("button", { name: "Clear filters" })).toBeHidden();
     await goes(page, "Procurement");
-    await expect(page).toHaveURL(/\/procurement/);
+    await stands(page, "Procurement");
     await goes(page, "Plan");
     await expect(clear(page)).toHaveText("Clear 1");
     await clear(page).click();
@@ -88,13 +90,13 @@ test.describe("on a computer", () => {
     await page.goto(was);
     await expect(clear(page)).toBeVisible();
     await goes(page, "Procurement");
-    await expect(page).toHaveURL(/\/procurement/);
+    await stands(page, "Procurement");
     await expect(page.locator(".nx-groups")).toBeVisible(); // the address is there before the page
     await page.keyboard.press("Control+K");
     await page.getByRole("option", { name: /MO Readiness/ }).first().click();
     await expect.poll(() => at(page)).toBe(was);
     await goes(page, "Procurement");
-    await expect(page).toHaveURL(/\/procurement/);
+    await stands(page, "Procurement");
     await expect(page.locator(".nx-groups")).toBeVisible(); // the address is there before the page
     await page.locator(".nx-foot").getByRole("button", { name: /^Actions/ }).click();
     const piece = (name: RegExp) => page.locator(".nx-ring").getByRole("menuitem", { name });
@@ -115,7 +117,7 @@ test.describe("on a phone", () => {
     await page.goto("/orders?view=late&q=MO");
     await expect(clear(page)).toBeVisible();
     await goes(page, "Procurement");
-    await expect(page).toHaveURL(/\/procurement/);
+    await stands(page, "Procurement");
     await goes(page, "Readiness");
     await expect.poll(() => at(page)).toBe("/orders?view=late&q=MO");
     await clear(page).click();
