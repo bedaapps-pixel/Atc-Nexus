@@ -94,6 +94,7 @@ const place = (page: Page) =>
 const HAS_FOCUS = `(el) => { const at = el?.closest?.("a, button") ?? el?.closest?.("tr")?.querySelector("a, button"); return at ? at.textContent + " | " + (at.closest("tr")?.textContent ?? "") : ""; }`;
 /** Presses it, looks at what comes, and goes back: the page stands as it was left, with the focus on what was pressed. */
 async function follow(page: Page, press: () => Promise<void>, look: () => Promise<void>) {
+  await page.waitForLoadState("networkidle"); // the marks beside the names come after the rows
   await page.waitForTimeout(200); // a box that was moved is written down a moment later
   const before = await place(page);
   await page.evaluate(`document.addEventListener("click", (e) => { window.pressed = (${HAS_FOCUS})(e.target); }, { capture: true, once: true })`);
