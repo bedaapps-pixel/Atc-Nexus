@@ -58,6 +58,32 @@ def test_a_new_entry_passes(repo):
     assert repo.says()[0] == 0
 
 
+@pytest.mark.parametrize(
+    "now",
+    [
+        ("2030-01-03T10:00", "2030-01-01T10:00"),  # a merge that kept one side
+        ("2030-01-03T10:00", "2030-01-02T11:00", "2030-01-01T10:00"),
+        ("2030-01-02T10:00",),
+        ("2030-01-02T11:00", "2030-01-01T10:00"),  # only its moment is another one
+    ],
+)
+def test_no_entry_of_another_release_is_lost(repo, now):
+    repo.commit({PAGE: "2", NEWS: entries("2030-01-02T10:00", "2030-01-01T10:00")})
+    repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+    repo.commit({PAGE: "3", NEWS: entries(*now)})
+    code, said = repo.says()
+    assert code == 1 and "is gone" in said
+
+
+@pytest.mark.parametrize(
+    "now", [("2030-01-01T10:00", "2030-01-02T10:00"), ("2029-12-31T10:00", "2030-01-01T10:00")]
+)  # the lower one is new, and the upper one is new and older
+def test_a_new_entry_stands_on_top_and_is_the_latest(repo, now):
+    repo.commit({PAGE: "2", NEWS: entries(*now)})
+    code, said = repo.says()
+    assert code == 1 and "on top" in said
+
+
 def test_other_words_in_an_old_entry_are_no_new_one(repo):
     repo.commit({PAGE: "2", NEWS: entries("2030-01-01T10:00").replace("[]", '["x"]')})
     assert repo.says()[0] == 1

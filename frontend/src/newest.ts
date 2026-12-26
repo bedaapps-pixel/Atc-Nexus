@@ -1,6 +1,6 @@
 /** A page that is left open is of the version it was opened with, and Nexus goes on: it is loaded again by itself, when nobody is at it and nothing would be lost. */
 import { useEffect, useRef } from "react";
-import { writing } from "./run/writing";
+import { onPage } from "./run/writing";
 
 /** The program that this page runs, as the first page of its version names it. */
 const mine = () => document.querySelector("script[type=module][src]")?.getAttribute("src") ?? "";
@@ -15,9 +15,9 @@ const typed = () => [...document.querySelectorAll<HTMLInputElement | HTMLTextAre
  * that are carried out, and what is on its way. What cannot be seen in one of these says so itself by `data-unsaved`; a
  * password that is shown once has `data-private`. Only a press brings the full screen of a television back.
  */
-const HOLDS = "[data-unsaved], [data-private], [role=dialog]:not(:has(.nx-news)), [role=alertdialog], [role=menu], .nx-macro, .nx-tour-head"; // what is new is told again
+const HOLDS = "[data-unsaved], [data-private], [role=dialog]:not(:has(.nx-news)), [role=alertdialog], [role=menu], .nx-macro, .nx-tour-head"; // what is new is told again after it
 /** Something is being filled in or carried out here. */
-export const held = () => typed() || writing() || !!document.fullscreenElement || !!document.querySelector(HOLDS);
+export const held = () => typed() || onPage() || !!document.fullscreenElement || !!document.querySelector(HOLDS);
 const holds = () => held() || !!document.querySelector("[aria-busy=true]");
 
 /**

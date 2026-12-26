@@ -3,8 +3,9 @@
 
 What each release tells stands in frontend/src/words/news.ts, the newest on top, and opens as “What’s new” when somebody
 comes (docs/release.md, "What each release tells"). Here only this is looked at: when something changed that goes to the
-server, the newest entry is another one than that of main (on main itself: than that of the version that is live). An
-entry can say that nobody would notice, and why (`quiet`). A release that is taken back takes its entry with it, and passes.
+server, there is an entry on top that main has not (on main itself: that the version that is live has not), and none of
+the others was lost. An entry can say that nobody would notice, and why (`quiet`). Going back a version takes the newest
+entry away again, and passes.
 
     scripts/says-news.py            against the place where this branch left main
     scripts/says-news.py COMMIT     against another one
@@ -44,14 +45,18 @@ def git(*what):
     return subprocess.run(["git", *what], check=True, capture_output=True, text=True).stdout
 
 
-def newest(commit):
-    """The first entry of the list. "": there is no list, as before the first release that had one."""
+def moments(commit):
+    """Of its entries, in their order. Nothing: there is no list, as before the first release that had one."""
     if not git("ls-tree", "--name-only", commit, "--", NEWS).strip():
-        return ""
-    entry = ENTRY.search(git("show", f"{commit}:{NEWS}"))
-    if not entry:
+        return []
+    found = ENTRY.findall(git("show", f"{commit}:{NEWS}"))
+    if not found:
         sys.exit(f"::error::{NEWS} has no entry that can be read. Each begins with its moment, such as 2026-12-31T16:30.")
-    return entry[1]
+    return found
+
+
+def refuse(why):
+    sys.exit(f"::error file={NEWS}::{why}")
 
 
 def main(since):
@@ -61,15 +66,28 @@ def main(since):
             since = "origin/live"
     changed = [f for f in git("diff", "--name-only", "--no-renames", "-z", since, "HEAD").split("\0") if f]
     seen = [f for f in changed if not any(fnmatchcase(f, p) for p in NOT_SEEN)]
-    if not seen:
+    before, now = moments(since), moments("HEAD")
+    lost = [at for at in before if at not in now]
+    new = [at for at in now if at not in before]
+    if lost and not new and now == before[len(lost) :]:
+        print(f"This goes back a version, and its entry went with it: {', '.join(lost)}.")
+    elif lost:
+        refuse(
+            f"The entry of an earlier release is gone from {NEWS}: {', '.join(lost)}. Bring it back as it was, also after"
+            " a merge that both sides wrote in. When that release itself was taken back, its entry stays with no notes and"
+            " `quiet` that says so."
+        )
+    elif new and (now[0] not in new or now[0] != max(now)):
+        refuse(f"The new entry in {NEWS} has to stand on top and be later than every other. New: {', '.join(new)}.")
+    elif new:
+        print(f"This release has its entry: {now[0]}.")
+    elif not seen:
         print("Nothing changed that people use, so there is nothing to tell.")
-    elif newest(since) != newest("HEAD"):
-        print(f"The newest entry is that of {newest('HEAD') or 'no release: the list went with it'}.")
     else:
-        sys.exit(
-            f"::error file={NEWS}::This release changes Nexus and tells nobody. Write an entry on top of RELEASES in"
-            f" {NEWS}: in plain words what people can do now, or `quiet` with the reason when nobody would notice."
-            f" What changed: {', '.join(seen[:5])}{' and others' if seen[5:] else ''}."
+        refuse(
+            f"This release changes Nexus and tells nobody. Write an entry on top of RELEASES in {NEWS}: in plain words"
+            " what people can do now, or `quiet` with the reason when nobody would notice. What changed:"
+            f" {', '.join(seen[:5])}{' and others' if seen[5:] else ''}."
         )
 
 

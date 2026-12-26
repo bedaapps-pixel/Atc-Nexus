@@ -36,6 +36,12 @@ export function News({ user, own, ready, asked, onClose }: NewsProps) {
   const { pathname } = useLocation();
   const [waits, setWaits] = useState<Told[]>(() => (own ? unread(user, { tour: own.read(NAMES.tour), news: own.read(NAMES.news) }) : []));
   const [came, setCame] = useState(false);
+  const seen = () => own?.write(NAMES.news, newest(RELEASES));
+
+  // To whoever begins, all of Nexus is new: they are told from the next release on. The tour comes first, on the page where it begins.
+  const [begins] = useState(() => own?.read(NAMES.tour) === undefined && own?.read(NAMES.news) === undefined);
+  const begin = useEffectEvent(() => { if (begins) seen(); });
+  useEffect(() => { if (ready) begin(); }, [ready]);
 
   // Over nothing that is being filled in or carried out: then it waits for the next page.
   const come = useEffectEvent(() => { if (!inField() && !held()) setCame(true); });
@@ -49,7 +55,7 @@ export function News({ user, own, ready, asked, onClose }: NewsProps) {
   const told = asked ? unread(user) : came ? waits : [];
   const close = () => {
     if (waits.length) {
-      own?.write(NAMES.news, newest(RELEASES));
+      seen();
       void own?.flush(); // whoever loads the page again right after this does not find it again
     }
     setWaits([]);

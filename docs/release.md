@@ -31,7 +31,8 @@ Whoever opens Nexus after a release finds one window, “What’s new”, with w
 - **In the words of the people who work with it:** what they can do now and where, one or two sentences each, English, nothing of how it was built. A repair that people met says that it works again. The most useful first, and seldom more than four.
 - `page` gives the sign and the way there. `right` keeps a note from whoever may not use the thing: they would look for it in vain.
 - **Nobody would notice it:** `notes: []` and `quiet` with the reason. Nobody is shown that.
-- **The check `release` refuses a branch that changes Nexus and has no new entry** (`scripts/says-news.py`, which also says what does not count: papers, tests, scripts). A release that goes back a version takes its entry with it and passes.
+- **The check `release` refuses a branch that changes Nexus and has no new entry,** one whose new entry is not on top and the latest, and one that lost the entry of another release, such as in a merge that both sides wrote in (`scripts/says-news.py`, which also says what does not count: papers, tests, scripts).
+- **Going back a version** takes the newest entry away with it and passes. When something else goes out with it, or an older release is taken back while a newer one stays, the entry of the one that was taken back stays, with `notes: []` and `quiet: "Taken back on …"`, and the release has an entry of its own.
 
 ## A page that is open while a release goes out
 

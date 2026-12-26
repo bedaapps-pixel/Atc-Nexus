@@ -64,7 +64,8 @@ describe("the window", () => {
     expect(it_.queryByText(RELEASES[1]!.notes[0]!.title)).toBeNull();
     await userEvent.click(it_.getByRole("button", { name: "Got it" }));
     await gone();
-    await waitFor(() => expect(kept).toEqual([{ news: NEWEST }]), { timeout: 3000 });
+    // At once, and not when the hand rests: the page may be loaded again right after it.
+    await waitFor(() => expect(kept).toEqual([{ news: NEWEST }]), { timeout: 500 });
   });
 
   it("is kept as seen when Escape closes it, and does not come again on the next page", async () => {
@@ -113,6 +114,29 @@ describe("the window", () => {
     await userEvent.click(screen.getByRole("button", { name: TOUR.skip }));
     await quiet();
     await waitFor(() => expect(kept).toEqual([{ news: NEWEST, tour: 1 }]), { timeout: 3000 });
+  });
+
+  it("a newcomer who comes by a link to another page is told from the next release on", async () => {
+    serve(["first"]);
+    open("/orders");
+    await there(PAGE.orders);
+    await quiet();
+    await waitFor(() => expect(kept).toEqual([{ news: NEWEST }]), { timeout: 3000 });
+  });
+
+  it.each([
+    ["a window", <div key="x" role="dialog" />],
+    ["a list that is open", <div key="x" role="menu" />],
+    ["steps that are carried out", <div key="x" className="nx-macro" />],
+  ])("does not come over %s, and comes on the next page", async (_, what) => {
+    serve(["news"]);
+    const over = render(what);
+    const router = open("/orders");
+    await there(PAGE.orders);
+    await quiet();
+    over.unmount();
+    await router.navigate("/materials");
+    await news();
   });
 
   it("waits until a newer tour is over", async () => {

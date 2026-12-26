@@ -83,7 +83,7 @@ export const RELEASES: Release[] = [
   {
     at: "2026-12-25T22:09",
     notes: [
-      { title: "Every page tells its story", text: "Press the open book: it says what is happening on the page now, what that means and what there is to decide." },
+      { title: "The pages tell their story", text: "Press the open book on a page: it says what is happening on the page now, what that means and what there is to decide." },
       { title: "Rest on a figure to understand it", text: "A card says what it counts and where it comes from." },
     ],
   },
@@ -97,7 +97,7 @@ export const RELEASES: Release[] = [
     at: "2026-12-25T19:36",
     notes: [
       { title: RESCUE.open, text: "The panel of an order says step by step what would free it, and by which day.", page: "orders" },
-      { title: REPLY.open, text: "Paste what a supplier wrote, and Nexus finds the days they promise for each delivery.", page: "procurement", right: "assistant" },
+      { title: REPLY.open, text: "In the panel of a supplier, paste what they wrote, and Nexus finds the days they promise for each delivery.", page: "procurement", right: "assistant" },
     ],
   },
   {
@@ -111,7 +111,7 @@ export const RELEASES: Release[] = [
   {
     at: "2026-12-25T15:16",
     notes: [
-      { title: "Eight reports", text: "Each can be filtered, kept as a view of your own and taken as an Excel file.", page: "reports" },
+      { title: "Eight reports", text: "Each can be filtered, and kept as a view of your own.", page: "reports" },
       { title: "Tasks for the team", text: "Give somebody a task about an order, a material or a supplier, and see when it is done.", page: "tasks" },
     ],
   },

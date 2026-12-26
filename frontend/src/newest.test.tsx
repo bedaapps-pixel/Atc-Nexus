@@ -110,6 +110,16 @@ describe("a page that is left open over a release", () => {
     minute(NEW);
     expect(load).not.toHaveBeenCalled();
   });
+  it("is not kept from it by “What’s new”, which was only left open and comes again", () => {
+    render(<div role="dialog" className="hd-dialog"><p className="nx-news">You can</p></div>);
+    minute(NEW);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+  it("but by a form that stands under it", () => {
+    render(<><main id="hd-main"><textarea defaultValue="Why does" /></main><div role="dialog" className="hd-dialog"><p className="nx-news">You can</p></div></>);
+    minute(NEW);
+    expect(load).not.toHaveBeenCalled();
+  });
   it("is not kept from it by what is searched for, which stands in the address", async () => {
     render(<input type="search" defaultValue="PB" />);
     minute(NEW);
