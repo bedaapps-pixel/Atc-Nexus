@@ -115,7 +115,7 @@ export function controlOf({ do: what, page, at, control = "", chosen = "", form,
       return all(why ? `${MAIN} aside form input` : `${MAIN} aside input`)[0];
     // Before it is done: the report itself in the list of them, or nothing.
     case "remove":
-      return report ? [...document.querySelectorAll<HTMLElement>(`${MAIN} a[href=${quoted(to.report(report))}]`)].find(seen)?.closest<HTMLElement>("tr, li") ?? undefined : undefined;
+      return report ? (all(`${MAIN} a[href=${quoted(to.report(report))}]`)[0]?.closest<HTMLElement>("tr, li") ?? undefined) : undefined;
     case "bring_back":
       return says(`${MAIN} .nx-mystrip button, ${MAIN} .nx-off-line button`, "Removed");
     case "look":

@@ -12,7 +12,7 @@ The owner asked for it on 26 December 2026 and agreed to the plan and the pictur
 
 ## How
 - `backend/team/my_reports.py`: what is kept for each person, in one row of a new table (`team/0009`), and the three ways back. The version before does not know the table, and nothing hangs on it.
-- `backend/ai/report_look.py`: the set-up read over the rows that Nexus has. `POST /api/reports/{id}/over` works out the figures and charts of the rows that the search and the filters leave.
+- `backend/ai/report_look.py`: the set-up read over the rows that Nexus has. The figures and charts of all rows come with the report; `POST /api/reports/{id}/over` works out those of the rows that a search or a filter leaves.
 - `backend/ai/report_changes.py`: the tools `report_setup` and `change_report`. The whole request is tried on a copy, becomes steps of the run (T132, `steps.py`), and is carried out one by one by `POST /api/ai/look`. `ai.md`, “Reports, by words”.
 - `backend/ai/report_excel.py`: colours in the cells, bars and charts of Excel's own, and what they mean in the notes.
 - `frontend/src/my-reports.ts`: how the reports of this person stand, as this window knows it. `pages/ReportLook.tsx`: the strip, the figures and charts, the bars.

@@ -187,7 +187,6 @@ export interface DashboardAnswers {
 export interface Stands {
   own: MyReports;
   late: Packed;
-  over: Over;
   few: Over;
 }
 export interface LookAnswers {

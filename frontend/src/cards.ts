@@ -183,17 +183,17 @@ export function pieceOf(card: Pick<Card, "of" | "title">, shown: Shown | undefin
   if (!("chart" in shown)) return said;
   const { chart } = shown;
   const ofStart = chart.labelKind === "month" && shown.table === "readiness";
-  const series = seriesOf(chart, "bar");
+  const plain = chartOf(chart, noun[1], k.format);
   const time = card.of === "starts" ? timeOf(chart.labels) : undefined;
   const drawing = {
-    labels: labelsOf(chart, k.format).map((l) => (!ofStart ? l : l === NOT_KNOWN ? NO_START : l.replace(EARLIER, "$1"))),
-    series: card.of === "late" ? series.map((s) => ({ ...s, look: "unsure" as const })) : series, // as on the first page
+    labels: plain.labels.map((l) => (!ofStart ? l : l === NOT_KNOWN ? NO_START : l.replace(EARLIER, "$1"))),
+    series: card.of === "late" ? plain.series.map((s) => ({ ...s, look: "unsure" as const })) : plain.series, // as on the first page
   };
   const all = ready && ALL[card.of as string]?.(k, drawing);
   return {
     ...said,
     about: cutOf(chart, said.about, k.format),
-    chart: { ...chartOf(chart, noun[1], k.format), ...drawing, time, hrefs: ready && chart.labels.map((l) => (typeof l === "string" ? (WAYS[card.of as string]?.(l, k) ?? null) : null)) },
+    chart: { ...plain, ...drawing, time, hrefs: ready && chart.labels.map((l) => (typeof l === "string" ? (WAYS[card.of as string]?.(l, k) ?? null) : null)) },
     all: all && all.href ? { href: all.href, says: all.says } : undefined,
   };
 }

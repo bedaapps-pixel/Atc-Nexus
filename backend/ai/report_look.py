@@ -20,11 +20,13 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from functools import cached_property
+from itertools import pairwise
 from typing import Any
 
 from django.http import HttpRequest
 
-from planning.excel import UNKNOWN, chosen
+from engine.rules import next_month
+from planning.excel import chosen
 from planning.models import User
 from planning.reports import FLAT, REPORTS, named, source_of
 from planning.reports.frame import Col, Report, Source
@@ -32,9 +34,9 @@ from planning.web import LIST_MOST, body, call, with_steps
 from team import my_reports
 from team.my_reports import Look
 
-from .cards import LABELS_MOST
-from .ledger import plain
+from .cards import LABELS_MOST, said_of, with_months
 from .looks import OF_WORD
+from .papers import shown
 from .query import UNIT, Query, Refused, Without, bare, in_order, in_words, run, test_of
 from .tables import Field, Row, Table, as_field
 from .tools import drawn
@@ -102,13 +104,10 @@ class Seen:
             return [*self.first.values()]
         heads, hidden = self.look.get("heads", {}), self.look.get("hidden", {})
         ids = [*self.first]
-        order = {x: i for i, x in enumerate(self.look.get("order", ()))}
-        # One that came later than the set-up stands behind the one that it follows in the report.
-        places, last = {}, 0.0
-        for i, x in enumerate(ids):
-            last = float(order[x]) if x in order else last + (i + 1) / 10_000
-            places[x] = last
-        rest = sorted(ids[1:], key=places.__getitem__) if order else ids[1:]
+        rest = [x for x in self.look.get("order", ids) if x in ids[1:]]
+        for after, x in pairwise(ids):
+            if x not in rest:  # it came later than the set-up: behind the one that it follows in the report
+                rest.insert(rest.index(after) + 1 if after in rest else 0, x)
         return [
             replace(
                 c,
@@ -137,6 +136,10 @@ class Seen:
     def has(self, where: Iterable[Where], *columns: str) -> bool:
         return {*columns, *(f for f, _, _ in where)} - {""} <= self.table.by_id.keys()
 
+    def heads(self, columns: Iterable[str]) -> str:
+        said = [f"“{self.table.by_id[c].head}”" for c in columns]
+        return " and ".join([*([", ".join(said[:-1])] if said[1:] else []), said[-1]])
+
     # ------------------------------------------------------------- the rows
 
     @cached_property
@@ -149,6 +152,13 @@ class Seen:
         for s in reversed(self.sort):
             rows = in_order(rows, self.table.by_id[s["id"]].of, s["desc"])
         return rows
+
+    @property
+    def many(self) -> int:
+        """How many those are, without putting them in order."""
+        if only := self.only:
+            return sum(map(test_of(self.query(only), self.table), self.r.rows(self.source)))
+        return len([*self.r.rows(self.source)])
 
     @property
     def only(self) -> list[Where]:
@@ -174,10 +184,7 @@ class Seen:
             cells = tuple(c for c in x["cells"] if c in self.first)
             if not self.has(x["where"]) or (x["cells"] and not cells):
                 continue
-            what = f"{TONES[x['tone']]} " + (
-                "row" if not cells else " and ".join(f"“{self.table.by_id[c].head}”" for c in cells)
-            )
-            says = f"{what}: {self.words(x['where'])}"
+            says = f"{TONES[x['tone']]} {self.heads(cells) if cells else 'row'}: {self.words(x['where'])}"
             out.append(Rule(x["id"], x["tone"], cells, test_of(self.query(x["where"]), self.table), says))
         return out
 
@@ -212,18 +219,20 @@ class Seen:
     # ------------------------------------------------------------- over the table
 
     def figures(self, rows: Sequence[Row]) -> list[dict[str, Any]]:
-        return [self._each(x, rows, self._figure) for x in self.look.get("figures", ())]
+        return [self.item("figures", x, rows) for x in self.look.get("figures", ())]
 
     def charts(self, rows: Sequence[Row]) -> list[dict[str, Any]]:
-        return [self._each(x, rows, self._chart) for x in self.look.get("charts", ())]
+        return [self.item("charts", x, rows) for x in self.look.get("charts", ())]
 
-    def _each(self, x: dict[str, Any], rows: Sequence[Row], of: Callable[..., dict[str, Any]]) -> dict[str, Any]:
+    def item(self, key: str, x: Mapping[str, Any], rows: Sequence[Row]) -> dict[str, Any]:
         """One that cannot be worked out says why, and leaves the others as they are."""
         about = {"id": x["id"], "title": x["title"], "about": self.words(x["where"]) if self.has(x["where"]) else ""}
+        if key == "charts":
+            about["kind"] = x["kind"]
         try:
             if not self.has(x["where"], x["column"], x.get("by", ""), x.get("split", "")):
                 raise Refused(GONE)
-            return about | of(x, rows)
+            return about | (self._figure if key == "figures" else self._chart)(x, rows)
         except Refused as e:
             return about | {"refused": str(e)}
 
@@ -231,7 +240,7 @@ class Seen:
         found = run(self.query(x["where"], measures=((x["how"], x["column"]),)), self.source, rows, self.table)
         column = found.columns[-1]
         by_size = sorted(found.rows, key=lambda row: -abs(_float(row[-1])))
-        values = [{"value": _said(row[-1]), "unit": row[0] if len(row) > 1 else column.unit} for row in by_size]
+        values = [{"value": said_of(row[-1]), "unit": row[0] if len(row) > 1 else column.unit} for row in by_size]
         if not values:
             values = [{"value": 0 if x["how"] in COUNTED else None, "unit": ""}]
         without = sum(row[-1].rows for row in found.rows if isinstance(row[-1], Without))
@@ -282,13 +291,13 @@ class Seen:
 def _said_day(value: str) -> str:
     if value == FILES:
         return FILES_SAID
+    whole = len(value) == 7
+    if not whole and len(value) != 10:
+        return value
     try:
-        if len(value) == 7:
-            return f"{date.fromisoformat(f'{value}-01'):%b %Y}"
-        day = date.fromisoformat(value) if len(value) == 10 else None
+        return shown(date.fromisoformat(f"{value}-01" if whole else value), "month" if whole else "date")
     except ValueError:
         return value
-    return f"{day.day} {day:%b %Y}" if day else value
 
 
 def _float(value: Any) -> float:
@@ -296,30 +305,18 @@ def _float(value: Any) -> float:
     return float(value) if isinstance(value, (int, float, Decimal)) else 0.0
 
 
-def _said(value: Any) -> Any:
-    """`null`: nothing is there. What is there and nobody knows is said, and is never 0."""
-    value = bare(value)
-    return {"unknown": True} if value is UNKNOWN else plain(value)
-
-
 def _every_month(chart: dict[str, Any]) -> dict[str, Any]:
     """A month between two others in which nothing is stands there as 0: without it time would seem to jump."""
-    there = {x: i for i, x in enumerate(chart["labels"])}
-    days = sorted(date.fromisoformat(x) for x in there if isinstance(x, str) and x[:4].isdigit())
-    if len(days) < 2 or len(there) != len(chart["labels"]):
+    labels = chart["labels"]
+    days = sorted(date.fromisoformat(x) for x in labels if isinstance(x, str) and x[:4].isdigit())
+    if len(days) < 2:
         return chart
     every, at = [], days[0]
     while at <= days[-1]:
         every.append(at.isoformat())
-        at = date(at.year + at.month // 12, at.month % 12 + 1, 1)
-    first = chart["labels"].index(days[0].isoformat())
-    before = [x for x in chart["labels"][:first]]
-    after = [x for x in chart["labels"][first:] if x not in every]
-    labels = [*before, *every, *after]
-    if len(labels) > LABELS_MOST:
-        return chart
-    series = [x | {"values": [x["values"][there[m]] if m in there else 0 for m in labels]} for x in chart["series"]]
-    return chart | {"labels": labels, "series": series}
+        at = next_month(at)
+    out = with_months(chart, every, labels[: labels.index(every[0])])
+    return out if len(out["labels"]) <= LABELS_MOST else chart
 
 
 # ------------------------------------------------------------------ what the page and the file ask
@@ -330,18 +327,17 @@ def seen(r: Report, source: Source, user: User) -> Seen:
 
 
 def for_page(of: Seen) -> dict[str, Any]:
-    """What the page needs beside the rows: what stands over them comes by an address of its own (`over`)."""
-    only, look = of.only, of.look
+    """What the page needs beside the rows. `over`: the figures and charts of all of them; of those that a search or a
+    filter leaves the page asks for them by an address of its own."""
+    only = of.only
     return {
         "name": of.r.name,
-        "figures": [{k: x[k] for k in ("id", "title")} for x in look.get("figures", ())],
-        "charts": [{k: x[k] for k in ("id", "title", "kind")} for x in look.get("charts", ())],
         "rules": [{"id": x.id, "tone": x.tone, "says": x.says} for x in of.rules],
         "bars": of.bars,
         "only": of.words(only) if only else "",
         "sorted": sorted_in_words(of),
+        "over": _over(of, [] if of.r.long else of.rows),
         "group": of.group,
-        "heads": {x: of.first[x].head for x in look.get("heads", {}) if x in of.first},
     }
 
 
@@ -359,13 +355,16 @@ def sorted_in_words(of: Seen) -> str:
 @call("POST", right="read", reads=True, most=LIST_MOST)
 def over(request: HttpRequest, name: str) -> dict[str, Any]:
     """The figures and charts over the table, of the rows that its search and its filters leave: the page names them by
-    their keys as for a file. Without `rows`: all of them."""
+    their keys as for a file."""
     r, data = named(name), body(request)
     site = with_steps(data.get("revision", -1))
     of = seen(r, source_of(site, data), request.user)
-    if r.long or not (of.look.get("figures") or of.look.get("charts")):
+    return _over(of, [] if r.long else chosen(data, {r.key(x): x for x in of.rows}))
+
+
+def _over(of: Seen, rows: Sequence[Row]) -> dict[str, Any]:
+    if of.r.long:
         return {"figures": [], "charts": []}
-    rows = of.rows if data.get("rows") is None else chosen(data, {r.key(x): x for x in of.rows})
     return {"figures": of.figures(rows), "charts": of.charts(rows)}
 
 
@@ -377,5 +376,5 @@ def mine(request: HttpRequest) -> dict[str, Any]:
     looks = my_reports.of(request.user)["looks"]
     for r in REPORTS:
         if not r.long and looks.get(r.id, {}).get("only"):
-            rows[r.id] = len(Seen(r, source, looks[r.id]).rows)
+            rows[r.id] = Seen(r, source, looks[r.id]).many
     return my_reports.own(request.user) | {"rows": rows}

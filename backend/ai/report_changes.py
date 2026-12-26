@@ -16,7 +16,6 @@ from __future__ import annotations
 import re
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
 from copy import deepcopy
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -24,6 +23,7 @@ from typing import Any
 
 from django.db import transaction
 
+from ahead.said import MONTHS
 from planning.models import User
 from planning.reports import FLAT, REPORTS, named
 from planning.reports.frame import Report
@@ -33,7 +33,7 @@ from team import my_reports
 from team.my_reports import Look
 
 from . import makes
-from .boards import kinds_of
+from .boards import drawn_as, kinds_of
 from .ledger import SYMBOL, bare_symbol
 from .models import Ask
 from .names import in_words as names_in
@@ -122,10 +122,7 @@ _WEEKS = {typed(w): n for n, words in {1: "week weeks اسبوع اسابيع", 
 _BROKEN = str.maketrans({"٫": ".", "٬": ",", "،": " ", "-": " ", "/": " "})
 _TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?|[^\W\d_]+")
 _NUMBER_WORD = re.compile(rf"\b(?:{'|'.join(_WORDS)})\b", re.I)
-_MONTHS = {typed(w): n for n, words in enumerate((
-    "january jan يناير", "february feb فبراير", "march mar مارس", "april apr ابريل", "may مايو", "june jun يونيو يونيه",
-    "july jul يوليو يوليه", "august aug اغسطس", "september sep sept سبتمبر", "october oct اكتوبر",
-    "november nov نوفمبر", "december dec ديسمبر"), 1) for w in words.split()}  # fmt: skip
+_MONTHS = {typed(name): n for name, n in MONTHS.items()}
 
 
 def numbers_in(said: Iterable[str]) -> set[Decimal]:
@@ -308,8 +305,7 @@ class _One:
     def works(self, key: str, item: Mapping[str, Any]) -> dict[str, Any]:
         """What it shows, or why it cannot be shown: as the page will work it out."""
         of = self.seen
-        out = (of.figures if key == "figures" else of.charts)(of.rows)
-        found = next(x for x in out if x["id"] == item["id"])
+        found = of.item(key, item, of.rows)
         if "refused" in found:
             raise Refused(found["refused"])
         self.fits(item["where"], of)
@@ -326,11 +322,6 @@ class _One:
 # ------------------------------------------------------------------ the changes, each a step
 
 type Laid = tuple[dict[str, Any], str, str]  # what is kept, what the person reads, and what the page points at
-
-
-def _heads(of: Seen, columns: Iterable[str]) -> str:
-    said = [f"“{of.table.by_id[c].head}”" for c in columns]
-    return ", ".join(said[:-1]) + f" and {said[-1]}" if len(said) > 1 else said[0]
 
 
 def _name(one: _One, x: Change) -> Laid:
@@ -360,7 +351,7 @@ def _columns(one: _One, x: Change) -> Laid:
     if hide and some and next(iter(of.first)) in some:
         raise Refused(f"“{some[0]}” names the row and opens it, so it stays.")
     hidden = {c: None if of.first[c].hidden == hide else hide for c in some}
-    label = f"{'Hide' if hide else 'Show'} the column{'s' * (len(some) > 1)} {_heads(of, some)}"
+    label = f"{'Hide' if hide else 'Show'} the column{'s' * (len(some) > 1)} {of.heads(some)}"
     return one.then({"do": "each", "key": "hidden", "value": hidden}), label, "" if hide else f"column:{some[0]}"
 
 
@@ -376,7 +367,7 @@ def _move(one: _One, x: Change) -> Laid:
             raise Refused("A column cannot stand before itself.")
     rest = [c for c in ids if c not in some]
     at = rest.index(before) if before else len(rest)
-    label = f"Put {_heads(of, some)} " + (f"before {_heads(of, [before])}" if before else "at the end")
+    label = f"Put {of.heads(some)} " + (f"before {of.heads([before])}" if before else "at the end")
     order = [*rest[:at], *some, *rest[at:]]
     return one.then({"do": "set", "key": "order", "value": order}), label, f"column:{some[0]}"
 
@@ -398,7 +389,7 @@ def _sort(one: _One, x: Change) -> Laid:
     if fixed := [c for c in some if not of.first[c].sorts]:
         raise Refused(f"The rows cannot be sorted by “{fixed[0]}”.")
     op = one.then({"do": "set", "key": "sort", "value": [{"id": c, "desc": x["largest_first"]} for c in some]})
-    return op, f"Sort by {sorted_in_words(one.seen)}" if some else "Sort as Nexus does", "sorted"
+    return op, f"Sort by {sorted_in_words(one.seen)}" if some else "Sort as Nexus does", "sorted" if some else "rows"
 
 
 def _only(one: _One, x: Change) -> Laid:
@@ -406,14 +397,14 @@ def _only(one: _One, x: Change) -> Laid:
     where = one.where(x, of)
     one.fits(where, of)
     op = one.then({"do": "set", "key": "only", "value": where})
-    return op, f"Show only: {of.words(where)}" if where else "Show every row again", "only"
+    return op, f"Show only: {of.words(where)}" if where else "Show every row again", "only" if where else "rows"
 
 
 def _figure(one: _One, x: Change) -> Laid:
     of = one.seen
     item = {"id": one.item(x, "figures"), "title": _title(one, x), "how": _how(x), **_measured(one, x, of)}
-    op = one.then({"do": "item", "key": "figures", "value": item}, item["title"])
     one.works("figures", item)
+    op = one.then({"do": "item", "key": "figures", "value": item}, item["title"])
     return op, _put(x, "figure", item), f"item:{item['id']}"
 
 
@@ -429,15 +420,9 @@ def _chart(one: _One, x: Change) -> Laid:
     most = min(max(x["most"], SHOWN_LEAST), SHOWN_MOST) if x["most"] else 0
     item = {"id": one.item(x, "charts"), "title": _title(one, x), "kind": x["kind"], "by": by, "split": split,
             "how": _how(x), "most": most, **_measured(one, x, of)}  # fmt: skip
+    if chart := one.works("charts", item).get("chart"):
+        item["kind"] = drawn_as(item["kind"], kinds_of(chart))
     op = one.then({"do": "item", "key": "charts", "value": item}, item["title"])
-    found = one.works("charts", item)
-    if chart := found.get("chart"):
-        there = kinds_of(chart)
-        if item["kind"] == "bars" and "stacked" in there:
-            item["kind"] = "stacked"  # the parts of a bar stand on each other
-        if item["kind"] not in there:
-            raise Refused(f"What is in it cannot be drawn as {item['kind']}. It can be: {', '.join(there)}.")
-        one.look = became(one.look, op)
     return op, _put(x, "chart", item), f"item:{item['id']}"
 
 
@@ -476,7 +461,7 @@ def _colour(one: _One, x: Change) -> Laid:
     cells = one.some(x, of) if x["columns"] else []
     item = {"id": one.item(x, "rules"), "tone": x["tone"], "cells": cells, "where": where}
     op = one.then({"do": "item", "key": "rules", "value": item})
-    what = f"in {_heads(of, cells)}" if cells else "the whole row"
+    what = f"in {of.heads(cells)}" if cells else "the whole row"
     return op, f"{TONES[x['tone']]}, {what}: {of.words(where)}", f"item:{item['id']}"
 
 
@@ -488,7 +473,7 @@ def _bars(one: _One, x: Change) -> Laid:
     bars = [*there, *(c for c in some if c not in there)] if on else [c for c in there if c not in some]
     if len(bars) > BARS_MOST:
         raise Refused(f"{BARS_MOST} columns have bars at most, or none of them is read.")
-    label = f"{'Bars' if on else 'No bars'} in {_heads(of, some)}"
+    label = f"{'Bars' if on else 'No bars'} in {of.heads(some)}"
     return one.then({"do": "set", "key": "bars", "value": bars}), label, f"column:{some[0]}"
 
 
@@ -519,7 +504,7 @@ def _back(one: _One, _: Change) -> Laid:
     if not one.off:
         raise Refused("It stands in their list.")
     one.off = False
-    return {"do": "back"}, f"Bring “{one.seen.name}” back", ""
+    return {"do": "bring_back"}, f"Bring “{one.seen.name}” back", ""
 
 
 DOES: dict[str, Callable[[_One, Change], Laid]] = {
@@ -656,7 +641,7 @@ def _conditions(desk: Desk, of: Seen, where: Iterable[Sequence[Any]]) -> str:
 def carry_out(user: User, ask: Ask, symbol: str, step: int) -> None:
     """What was laid down for this step, and only while the page carries the run out. One request is one Undo; asked for
     once more by the person it is another one."""
-    with transaction.atomic(), _in_words():
+    with transaction.atomic():
         ask, put = makes.held(ask, symbol, "run", "These steps are not there any more.")
         at = ask.did.get(symbol, {})
         if at.get("ran") != "begun":
@@ -668,19 +653,13 @@ def carry_out(user: User, ask: Ask, symbol: str, step: int) -> None:
         request = f"{ask.key} {symbol} {at['at']}"  # the page finds its answer by the first two
         if op["do"] == "remove":
             my_reports.remove(user, report, request, put["title"])
-        elif op["do"] == "back":
+        elif op["do"] == "bring_back":
             my_reports.bring_back(user, report, request, put["title"])
         else:
-            my_reports.change(user, report, lambda look: became(look, op), request, put["title"])
-
-
-@contextmanager
-def _in_words() -> Iterator[None]:
-    """Between the answer and this step the report can have been changed in another window."""
-    try:
-        yield
-    except Refused as e:
-        raise Stop(409, "full", str(e)) from None
+            try:
+                my_reports.change(user, report, lambda look: became(look, op), request, put["title"])
+            except Refused as e:  # since the answer it was changed in another window
+                raise Stop(409, "full", str(e)) from None
 
 
 # ------------------------------------------------------------------ how it is offered

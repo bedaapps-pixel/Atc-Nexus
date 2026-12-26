@@ -33,7 +33,7 @@ export class MyReportsMade {
     }
     if (path === "/api/my-reports") return [200, { ...this.own(), rows: {} }];
     if (path === "/api/reports/late" && this.version) return [200, this.now.late];
-    if (path === "/api/reports/late/over") return [200, body.rows ? this.now.few : this.now.over];
+    if (path === "/api/reports/late/over") return [200, this.now.few];
     const [, does] = /^\/api\/my-reports\/(\w+)$/.exec(path) ?? [];
     if (!does) return null;
     if (does !== "back" && body.version !== this.version) return [409, { ...changed.body, mine: this.own() }];

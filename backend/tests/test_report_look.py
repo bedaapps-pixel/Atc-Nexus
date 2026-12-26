@@ -58,7 +58,7 @@ def chart(id: str, by: str, how: str = "count", column: str = "", where=(), **mo
 
 
 def page(c, report: str, **asked):
-    """The page, and its rows by the names of the columns; what stands over them comes by an address of its own."""
+    """The page, and its rows by the names of the columns; what stands over some of them comes by an address of its own."""
     r = get(c, f"reports/{report}", **asked)
     ids = [x["id"] for x in r["columns"]]
     rows = [dict(zip(ids, x["cells"], strict=True)) | {"_": x} for x in r["rows"]]
@@ -66,9 +66,13 @@ def page(c, report: str, **asked):
 
 
 def over(c, report: str, r, rows=None, status=200, **asked):
-    keys = {} if rows is None else {"rows": [x["_"]["key"] for x in rows]}
-    got = post(c, f"/api/reports/{report}/over", revision=r["revision"], **keys, **asked)
+    if rows is None:
+        return r["look"]["over"]
+    keys = [x["_"]["key"] for x in rows]
+    got = post(c, f"/api/reports/{report}/over", revision=r["revision"], rows=keys, **asked)
     assert got.status_code == status, got.content[:300]
+    if len(rows) == len(r["rows"]):
+        assert got.json() == r["look"]["over"]
     return got.json()
 
 
@@ -99,7 +103,7 @@ def test_t152_c1_figures_and_charts_are_those_of_the_rows_counted_another_way(c)
         many_late(seed)
         asked = period(seed)
         r, every = page(c, "late", **asked)
-        assert [x["title"] for x in r["look"]["figures"]] == ["Lines", "Open", "Suppliers", "Very late"]
+        assert [x["title"] for x in r["look"]["over"]["figures"]] == ["Lines", "Open", "Suppliers", "Very late"]
         for rows in (every, every[::2]):  # all of them, and what a filter leaves
             got = over(c, "late", r, rows, **asked)
             f1, f2, f3, f4 = got["figures"]
@@ -114,7 +118,10 @@ def test_t152_c1_figures_and_charts_are_those_of_the_rows_counted_another_way(c)
             assert f4["about"] == "Days late above 30"
             c1, c2, c3, c4 = got["charts"]
             if not rows:
-                assert all(x == {"id": x["id"], "title": x["title"], "about": "", "empty": True} for x in got["charts"])
+                assert all(
+                    x == {"id": x["id"], "title": x["title"], "about": "", "kind": x["kind"], "empty": True}
+                    for x in got["charts"]
+                )
                 continue
             by = Counter(x["supplier"] for x in rows)
             drawn = c1["chart"]

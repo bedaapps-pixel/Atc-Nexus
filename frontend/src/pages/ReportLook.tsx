@@ -4,13 +4,13 @@
  * the page (backend/ai/report_look.py). `data-shows` is where Ask AI points once a step is done (run/page.ts).
  */
 import { ArchiveRestore, RotateCcw, Sparkles, Undo2 } from "lucide-react";
-import { Button, Empty, Failed, Loading, Notice, useHadi } from "hadi-ui";
+import { Button, Empty, Failed, Notice, useHadi } from "hadi-ui";
 import { useRef, useState, type ReactNode } from "react";
 import type { ApiError } from "../api/call";
 import { over, type Look, type MyReports, type OverChart, type OverFigure, type Report, type ReportRow, type Tone } from "../api/reports";
 import { chartOf, cutOf, kindsOf, said } from "../cards";
 import { Charted, hasLegend, Legend } from "../Charted";
-import { dims, useAct, useLoad } from "../hooks";
+import { useAct, useLoad } from "../hooks";
 import { asNexusHasIt, backOnList, undoIt } from "../my-reports";
 import type { Months } from "../range";
 import { CARD, MINE } from "../words/dashboard";
@@ -70,32 +70,29 @@ export interface TopsProps {
   look: Look;
   months: Months;
   end?: string;
-  /** Those that the search and the filters leave. Left out: all of them. */
-  rows?: ReportRow["key"][];
+  /** Those that the search and the filters leave. Left out: all of them, whose figures came with the report. */
+  rows?: ReportRow[];
   /** What says that they are other rows, or that the report is set up in another way. */
   asks: string;
   onStop: (e: ApiError) => void;
 }
 /** Over the table, of the very rows that are in it. What was there stays, dimmed, until those of other choices are here. */
 export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
-  const key = `${of.id} ${of.revision} ${months} ${end ?? ""} ${asks}`;
-  const answer = useLoad(key, (signal) => over(of, months, end, rows, signal), onStop);
-  const { data, error, busy, again } = answer;
-  const failed = !!error && !busy;
-  const figures = look.figures.map((f) => data?.figures.find((x) => x.id === f.id) ?? f);
-  const charts = look.charts.map((c) => ({ ...c, shown: data?.charts.find((x) => x.id === c.id) }));
-  const old = dims(answer) || undefined;
+  const answer = useLoad(rows ? `${of.id} ${of.revision} ${months} ${end ?? ""} ${asks}` : null, (signal) => over(of, months, end, rows!, signal), onStop);
+  const { busy, old } = rows ? { busy: answer.busy, old: answer.old || !answer.data } : { busy: false, old: false };
+  const failed = !!rows && old && !busy && answer.error;
+  const { figures, charts } = (rows && answer.data) || look.over;
   return (
-    <section className="nx-tops" aria-label={MY.over} aria-busy={busy} tabIndex={charts.length > 1 ? 0 : undefined} data-old={old} data-alone={!charts.length || undefined}>
+    <section className="nx-tops" aria-label={MY.over} aria-busy={busy} tabIndex={charts.length > 1 ? 0 : undefined} data-old={(old && !failed) || undefined} data-alone={!charts.length || undefined}>
       {figures.length > 0 && (
         <dl className="nx-tops-figures nx-over-box" data-many={figures.length} aria-busy={busy}>
-          {figures.map((f) => <div key={f.id} data-shows={`item:${f.id}`}><dt>{f.title}</dt><dd>{"about" in f && !(failed && old) ? <FigureOf of={f as OverFigure} /> : failed ? "—" : <span className="hd-loading" aria-hidden>…</span>}</dd></div>)}
-          {failed && !charts.length && <p role="alert">{MY.overFailed}. <Button variant="quiet" onClick={again}>{MINE.again}</Button></p>}
+          {figures.map((f) => <div key={f.id} data-shows={`item:${f.id}`}><dt>{f.title}</dt><dd>{failed ? "—" : <FigureOf of={f} />}</dd></div>)}
+          {failed && !charts.length && <p role="alert">{MY.overFailed}. <Button variant="quiet" onClick={answer.again}>{MINE.again}</Button></p>}
         </dl>
       )}
       {charts.map((c) => (
         <section key={c.id} className="nx-over-box nx-card" data-shows={`item:${c.id}`} aria-label={c.title} aria-busy={busy}>
-          {failed && (old || !c.shown) ? <><Titled title={c.title} /><Failed title={MY.overFailed} onRetry={again}>{error.message}</Failed></> : <ChartOf title={c.title} kind={c.kind} shown={c.shown} noun={of.noun.other} late={of.id === "late"} />}
+          {failed ? <><Titled title={c.title} /><Failed title={MY.overFailed} onRetry={answer.again}>{failed.message}</Failed></> : <ChartOf of={c} noun={of.noun.other} late={of.id === "late"} />}
         </section>
       ))}
     </section>
@@ -105,9 +102,9 @@ export function Tops({ of, look, months, end, rows, asks, onStop }: TopsProps) {
 const Titled = ({ title, about }: { title: string; about?: string }) => <header><div><h2 title={title}><span dir="auto">{title}</span></h2>{about && <span className="hd-note" title={about}>{about}</span>}</div></header>;
 
 /** `late`: what is counted is late, so it has the colour of that as on the first page. */
-function ChartOf({ title, kind, shown, noun, late }: { title: string; kind: Look["charts"][number]["kind"]; shown: OverChart | undefined; noun: string; late: boolean }) {
+function ChartOf({ of: shown, noun, late }: { of: OverChart; noun: string; late: boolean }) {
   const { format } = useHadi();
-  if (!shown) return <><Titled title={title} /><div className="nx-card-body"><Loading rows={3} /></div></>;
+  const { title, kind } = shown;
   if ("refused" in shown) return <><Titled title={title} about={shown.about} /><Empty title={shown.refused} /></>;
   if ("empty" in shown) return <><Titled title={title} about={shown.about} /><Empty title={MY.empty} /></>;
   const whole = chartOf(shown.chart, noun, format);
@@ -127,7 +124,7 @@ function ChartOf({ title, kind, shown, noun, late }: { title: string; kind: Look
 /** Quantities of several units stand each by itself. */
 function FigureOf({ of }: { of: OverFigure }) {
   const { format } = useHadi();
-  if ("refused" in of) return <span className="nx-tops-refused" title={of.refused}>— <small>{of.refused}</small></span>;
+  if ("refused" in of) return <span title={of.refused}>— <small>{of.refused}</small></span>;
   const long = of.values.length > 1 || said(of.values[0]!.value, of.kind, format).length > 7;
   return (
     <span title={of.about || undefined} data-long={long || undefined}>

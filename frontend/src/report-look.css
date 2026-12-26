@@ -126,13 +126,17 @@
   align-items: center;
   gap: 6px;
 }
-[data-tint="danger"] {
+/* A colour that the person asked for: the mark in a cell gives it to the cell, or to its row. */
+[data-tint="danger"],
+.nx-list :is(tr:has([data-row-tint="danger"]), tr > :has([data-tint="danger"])) {
   --nx-tint: var(--hd-danger-fill);
 }
-[data-tint="warning"] {
+[data-tint="warning"],
+.nx-list :is(tr:has([data-row-tint="warning"]), tr > :has([data-tint="warning"])) {
   --nx-tint: var(--hd-warning-fill);
 }
-[data-tint="success"] {
+[data-tint="success"],
+.nx-list :is(tr:has([data-row-tint="success"]), tr > :has([data-tint="success"])) {
   --nx-tint: var(--hd-success-fill);
 }
 .nx-look-says i {
@@ -144,45 +148,19 @@
   background: color-mix(in srgb, var(--nx-tint) 30%, var(--hd-surface));
 }
 
-/* A row or a cell in its colour. The marks stand in the cells, since the table of the library takes no colour for them. */
-.nx-list tr:has([data-row-tint="danger"]) > :is(td, th) {
-  background: color-mix(in srgb, var(--hd-danger-fill) 9%, var(--hd-surface));
+/* The marks stand in the cells, since the table of the library takes no colour for them. */
+.nx-list tr:has([data-row-tint]) > :is(td, th) {
+  background: color-mix(in srgb, var(--nx-tint) 10%, var(--hd-surface));
 }
-.nx-list tr:has([data-row-tint="warning"]) > :is(td, th) {
-  background: color-mix(in srgb, var(--hd-warning-fill) 12%, var(--hd-surface));
-}
-.nx-list tr:has([data-row-tint="success"]) > :is(td, th) {
-  background: color-mix(in srgb, var(--hd-success-fill) 10%, var(--hd-surface));
-}
-.nx-list tr > :is(td, th):has([data-tint="danger"]) {
-  background: color-mix(in srgb, var(--hd-danger-fill) 20%, var(--hd-surface));
-}
-.nx-list tr > :is(td, th):has([data-tint="warning"]) {
-  background: color-mix(in srgb, var(--hd-warning-fill) 24%, var(--hd-surface));
-}
-.nx-list tr > :is(td, th):has([data-tint="success"]) {
-  background: color-mix(in srgb, var(--hd-success-fill) 22%, var(--hd-surface));
+.nx-list tr > :is(td, th):has([data-tint]) {
+  background: color-mix(in srgb, var(--nx-tint) 22%, var(--hd-surface));
 }
 
 .nx-barred {
-  --nx-bar: var(--hd-warning-fill);
   display: flex;
   align-items: center;
   gap: 8px;
   inline-size: 100%;
-}
-/* Beside a rule that is amber, a bar that says nothing has no colour of its own. */
-[data-amber] .nx-barred {
-  --nx-bar: var(--hd-edge);
-}
-.nx-list :is(tr:has([data-row-tint="danger"]) .nx-barred, .nx-barred[data-tint="danger"]) {
-  --nx-bar: var(--hd-danger-fill);
-}
-.nx-list :is(tr:has([data-row-tint="warning"]) .nx-barred, .nx-barred[data-tint="warning"]) {
-  --nx-bar: var(--hd-warning-fill);
-}
-.nx-list :is(tr:has([data-row-tint="success"]) .nx-barred, .nx-barred[data-tint="success"]) {
-  --nx-bar: var(--hd-success-fill);
 }
 .nx-barred-track {
   flex: 1;
@@ -195,7 +173,11 @@
   display: block;
   block-size: 100%;
   border-radius: 4px;
-  background: var(--nx-bar);
+  background: var(--nx-tint, var(--hd-warning-fill));
+}
+/* Beside a rule that is amber, a bar that says nothing has no colour of its own. */
+[data-amber] .nx-barred-track > i {
+  background: var(--nx-tint, var(--hd-edge));
 }
 .nx-barred > :last-child {
   min-inline-size: 24px;

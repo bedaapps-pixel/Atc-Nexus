@@ -70,8 +70,8 @@ export type Tone = "red" | "amber" | "green";
 export interface Look {
   /** What Nexus calls the report. */
   name: string;
-  figures: { id: string; title: string }[];
-  charts: { id: string; title: string; kind: Kind }[];
+  /** Of all its rows. */
+  over: Over;
   /** What each colour means, in words. */
   rules: { id: string; tone: Tone; says: string }[];
   /** By the column and the unit what a full bar is. An empty unit: it has none. */
@@ -82,12 +82,11 @@ export interface Look {
   sorted: string;
   /** The column under whose words they stand, or a dash for none. Empty: as Nexus has them. */
   group: string;
-  /** What Nexus calls the columns that have another head here. */
-  heads: Record<string, string>;
 }
 /** One figure over the table: each unit by itself. `refused`: why this plan has none. */
 export type OverFigure = { id: string; title: string; about: string } & ({ refused: string } | { kind: "text" | "number" | "date" | "month"; values: { value: Value; unit: string }[]; /** Units that are not among them. */ more: number; without?: number });
-export type OverChart = { id: string; title: string; about: string } & ({ refused: string } | { empty: true } | { chart: Omit<Extract<OnCard, { chart: unknown }>["chart"], "title" | "about"> });
+/** `kind`: how it was asked for. */
+export type OverChart = { id: string; title: string; about: string; kind: Kind } & ({ refused: string } | { empty: true } | { chart: Omit<Extract<OnCard, { chart: unknown }>["chart"], "title" | "about"> });
 export interface Over {
   figures: OverFigure[];
   charts: OverChart[];
@@ -162,9 +161,9 @@ export function unpacked({ texts, ...of }: Packed): Report {
 }
 
 export const reports = (revision: number, months: Months) => once<Reports>(`/api/reports?${query({ revision, ...period(months) })}`, revision);
-/** The figures and charts over a report, of these rows: those that its search and its filters leave. Without `rows`: of all. */
-export const over = async (of: Report, months: Months, end: string | undefined, rows: ReportRow["key"][] | undefined, signal: AbortSignal) =>
-  read<Over>(await send(`/api/reports/${encodeURIComponent(of.id)}/over`, { revision: of.revision, ...period(months), ...(end && { end }), ...(rows && { rows }) }, { signal }));
+/** The figures and charts over a report, of these rows: those that its search and its filters leave. Those of all came with the report. */
+export const over = async (of: Report, months: Months, end: string | undefined, rows: ReportRow[], signal: AbortSignal) =>
+  read<Over>(await send(`/api/reports/${encodeURIComponent(of.id)}/over`, { revision: of.revision, ...period(months), ...(end && { end }), rows: rows.map((r) => r.key) }, { signal }));
 
 /** How this person had Ask AI change their reports (backend/team/my_reports.py). By the id of the report. */
 export interface MyReports {

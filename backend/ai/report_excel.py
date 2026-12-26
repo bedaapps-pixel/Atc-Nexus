@@ -13,8 +13,9 @@ from planning.reports.frame import Row
 from .ledger import plain
 from .looks import DEEP, INK, MUTED
 from .paper_excel import FONT, PART, WHOLE, draw_beside
-from .papers import label_of, shown
+from .papers import label_of, left_out, shown
 from .report_look import Seen
+from .tools import not_drawn
 
 SHEET = "Figures and Charts"
 RUNS_MOST = 500  # stretches of rows in one unit that have a bar of their own; more make a file slow to open
@@ -28,7 +29,7 @@ class Dressed:
     def __init__(self, of: Seen, columns: Sequence[str], rows: Sequence[Row] | None):
         self.of, self.columns = of, columns
         self.sheets: list[Sheet] = []
-        self._bars = self._stretches(rows) if rows and of.bars else []
+        self.bars: Sequence[Bar] = self._stretches(rows) if rows and of.bars else []
         look = of.look
         if rows is not None and (look.get("figures") or look.get("charts")):
             figures, charts = of.figures(rows), of.charts(rows)
@@ -37,9 +38,6 @@ class Dressed:
     def tones(self, x: Row) -> Sequence[str]:
         there = self.of.tones(x) if self.of.rules else {}
         return [there.get(c) or there.get("", "") for c in self.columns] if there else ()
-
-    def bars(self, rows: Sequence[Row]) -> Sequence[Bar]:
-        return self._bars
 
     def _stretches(self, rows: Sequence[Row]) -> list[Bar]:
         """A full bar is the largest of its unit, as on the page: rows of one unit that follow each other share it."""
@@ -64,10 +62,9 @@ class Dressed:
         if only := of.only:
             told.append(("Shows only", of.words(only)))
         told += [("Colour", x.says) for x in of.rules]
-        heads = [of.table.by_id[x].head for x in of.bars if x in self.columns]
-        if heads:
-            words = "A full bar is the largest in the report in the same unit." if self._bars else NO_BARS
-            told.append((f"Bar in {' and '.join(f'“{x}”' for x in heads)}", words))
+        if there := [x for x in of.bars if x in self.columns]:
+            words = "A full bar is the largest in the report in the same unit." if self.bars else NO_BARS
+            told.append((f"Bar in {of.heads(there)}", words))
         said = of.look.get("heads", {})
         told += [(f"Column “{c.head}”", c.means) for c in of.columns if c.id in said and c.id in self.columns]
         return told
@@ -108,11 +105,10 @@ def _draw(book: Any, sheet: Any, figures: Sequence[dict[str, Any]], charts: Sequ
             sheet.write_string(r, 0, x.get("refused") or "Nothing fits.", words)
             r += 2
             continue
-        sheet.write_string(r, 0, "", head)
         for i, s in enumerate(chart["series"], start=1):
             sheet.write_string(r, i, s["name"] + (f", {chart['unit']}" if chart["unit"] else ""), small)
         if chart.get("without"):
-            sheet.write_string(r - 1, 3, f"Without {chart['without']:,} that are not known", small)
+            sheet.write_string(r - 1, 3, not_drawn(chart["without"]), small)
         first = r + 1
         for i, label in enumerate(chart["labels"]):
             sheet.write_string(first + i, 0, label_of(label, chart["labelKind"]), words)
@@ -141,9 +137,7 @@ def figure_said(x: dict[str, Any]) -> str:
     said = [f"{_value(v['value'], x['kind'])} {v['unit']}".strip() for v in x["values"]]
     if x["more"]:
         said.append(f"and {x['more']} more units")
-    if x.get("without"):
-        said.append(f"without {x['without']:,} not known")
-    return ", ".join(said)
+    return ", ".join(said) + left_out(x.get("without", 0))
 
 
 def _value(value: Any, kind: str) -> str:

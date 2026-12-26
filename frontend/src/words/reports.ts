@@ -78,7 +78,6 @@ export const MY = {
   empty: "Nothing here with these choices",
   overFailed: "They could not be worked out",
   more: (n: string) => `and ${n} more units`,
-  called: (name: string) => `Nexus calls it ${name}`,
 };
 
 /** Where the quantity of a row comes from (T111). */

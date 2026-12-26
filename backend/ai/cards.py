@@ -351,7 +351,7 @@ class Look:
                 {"id": c.id, "head": c.head, "kind": c.kind, "names": c.field.hides if c.field else "", "unit": c.unit}
                 for c in found.columns
             ],
-            "rows": [[_said(v) for v in row] for row in (found.rows[:BRIEF] if self.brief else found.rows)],
+            "rows": [[said_of(v) for v in row] for row in (found.rows[:BRIEF] if self.brief else found.rows)],
             "total": found.total,
             "about": in_words(found.query),
         }
@@ -364,7 +364,7 @@ class Look:
         if not values or not set(values) <= at.keys() or found.query.by or len(found.rows) != 1:
             raise Refused("A figure is one number. Show this as a table or a chart.")
         row, first = found.rows[0], found.columns[at[values[0]]]
-        said = lambda v: {"value": _said(row[at[v]]), "kind": found.columns[at[v]].kind}  # noqa: E731
+        said = lambda v: {"value": said_of(row[at[v]]), "kind": found.columns[at[v]].kind}  # noqa: E731
         out = {
             **said(values[0]),
             "unit": first.unit or next((row[i] for c, i in at.items() if c == "uom"), ""),
@@ -428,19 +428,23 @@ class Look:
         }
         if some & {"is", "is_not", "not_known"}:
             return chart
-        there = {x: i for i, x in enumerate(chart["labels"])}
-        if len(there) != len(chart["labels"]):  # one stands twice
-            return chart
+        there = chart["labels"]
         cutoff = self.desk.site.active.cutoff
         every = [m.isoformat() for m in firsts_of(cutoff, *range_of(_period(found.query.months, self.start), cutoff))]
         if some:
             at = [i for i, m in enumerate(every) if m in there]
             every = every[at[0] : at[-1] + 1] if at else []
-        words = [x for x in there if x not in every]
-        before = [x for x in words if str(x).startswith("Before")]
-        labels = [*before, *every, *(x for x in words if x not in before)]
-        series = [x | {"values": [x["values"][there[m]] if m in there else 0 for m in labels]} for x in chart["series"]]
-        return chart | {"labels": labels, "series": series}
+        return with_months(chart, every, [x for x in there if str(x).startswith("Before") and x not in every])
+
+
+def with_months(chart: dict[str, Any], every: Sequence[str], before: Sequence[str]) -> dict[str, Any]:
+    """These months along the axis, 0 where nothing is. What is no month of them stays `before` them, or else behind."""
+    there = {x: i for i, x in enumerate(chart["labels"])}
+    if len(there) != len(chart["labels"]):  # one stands twice
+        return chart
+    labels = [*before, *every, *(x for x in there if x not in every and x not in before)]
+    series = [x | {"values": [x["values"][there[m]] if m in there else 0 for m in labels]} for x in chart["series"]]
+    return chart | {"labels": labels, "series": series}
 
 
 def _work_of(query: Query) -> int:
@@ -449,7 +453,7 @@ def _work_of(query: Query) -> int:
     return 1 + asked + len(query.by) + len(query.measures or query.show or range(SHOWN))
 
 
-def _said(value: Any) -> Any:
+def said_of(value: Any) -> Any:
     """`null`: nothing is there. What is there and nobody knows is said, and is never 0."""
     value = bare(value)
     return {"unknown": True} if value is UNKNOWN else plain(value)

@@ -221,8 +221,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             </Notice>
           )}
           {whole && <MyStrip id={id} mine={mine} onStop={onStop} />}
-          {data && look && !old && (look.figures.length > 0 || look.charts.length > 0) && !instead && (
-            <Tops of={data} look={look} months={months} end={end || undefined} rows={rows.length < data.rows.length ? rows.map((r) => r.key) : undefined} asks={JSON.stringify([answer.data?.version, text.trim(), chosen.map(({ f, value }) => [f.id, value])])} onStop={onStop} />
+          {data && look && !old && (look.over.figures.length > 0 || look.over.charts.length > 0) && !instead && (
+            <Tops of={data} look={look} months={months} end={end || undefined} rows={rows.length < data.rows.length ? rows : undefined} asks={JSON.stringify([answer.data?.version, text.trim(), chosen.map(({ f, value }) => [f.id, value])])} onStop={onStop} />
           )}
           {look && !old && <Said look={look} grouped={!!group} />}
         </>

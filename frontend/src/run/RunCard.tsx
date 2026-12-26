@@ -4,9 +4,9 @@ import { Check, Circle, CircleStop, CornerUpLeft, Hand, Pause, Play, RotateCcw, 
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { Asked, RunOf } from "../api/ai";
-import type { ApiError } from "../api/call";
 import { MOST } from "../api/ring";
 import { leaveFull } from "../full";
+import { useAct } from "../hooks";
 import { undoneBy, undoIt, useMine } from "../my-reports";
 import { offered } from "../ring/offers";
 import { SHOWS } from "../words/ai";
@@ -30,15 +30,11 @@ function shortened(title: string): string {
 /** Takes back what these steps changed of the reports, wherever the person is by then. Nothing of it is left once it is taken back, or changed again since. */
 function UndoReports({ of, symbol, revision }: { of: string; symbol: string; revision: number }) {
   const { mine } = useMine(revision, () => undefined);
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState("");
+  const { busy, fault, act } = useAct();
+  const [taken, setTaken] = useState(false);
   const report = undoneBy(mine, of, symbol);
-  if (!report) return said && <span role="status">{said}</span>;
-  const undo = () => {
-    setBusy(true);
-    void undoIt(report).then(() => setSaid(RUN.taken), (e: ApiError) => setSaid(e.message)).finally(() => setBusy(false));
-  };
-  return <><Button icon={<Undo2 />} busy={busy} onClick={undo}>{RUN.undo}</Button>{said && <span role="alert">{said}</span>}</>;
+  if (!report) return (fault || taken) && <span role="status">{fault || RUN.taken}</span>;
+  return <><Button icon={<Undo2 />} busy={busy} onClick={() => void act(() => undoIt(report), () => setTaken(true))}>{RUN.undo}</Button>{fault && <span role="alert">{fault}</span>}</>;
 }
 
 /** `revision`: of the plan in use. */

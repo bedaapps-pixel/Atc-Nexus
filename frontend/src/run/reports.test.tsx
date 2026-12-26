@@ -167,11 +167,13 @@ describe("a report that Ask AI changes", () => {
     let down = true;
     instead = (url) => (url.endsWith("/over") && down ? [500, { code: "fault", message: "It broke." }] : undefined);
     await userEvent.click(screen.getByRole("link", { name: "Overdue incoming" }));
-    await screen.findByText(MY.overFailed);
+    await table();
+    await userEvent.type(screen.getByRole("searchbox"), "Norrvik");
+    await screen.findByText(MY.overFailed, {}, long);
     expect(screen.getByRole("definition").textContent).toBe("—");
     down = false;
     await userEvent.click(within(screen.getByRole("region", { name: "Late deliveries by supplier" })).getByRole("button"));
-    await waitFor(() => expect(screen.getByRole("definition").textContent).toBe("7"));
+    await waitFor(() => expect(screen.getByRole("definition").textContent).toBe("3"));
   }, 40_000);
 });
 

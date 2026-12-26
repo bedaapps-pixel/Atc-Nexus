@@ -46,7 +46,8 @@ def of(user: User) -> State:
 
 def look_of(user: User, report: str) -> Look:
     """Empty: the report as Nexus has it."""
-    return of(user)["looks"].get(report, {})
+    looks = MyReports.objects.filter(user=user).values_list("looks", flat=True).first() or {}
+    return looks.get(report, {})
 
 
 def _stands(now: Mapping[str, Any], report: str) -> dict[str, Any]:

@@ -381,11 +381,10 @@ class Dress(Protocol):
     """What a list has beside its cells, as its page shows it (`ai/report_excel.py`)."""
 
     sheets: Sequence[Sheet]
+    bars: Sequence[Bar]
 
     def tones(self, x: Any) -> Sequence[str]:
         """A colour for each cell of this row, or nothing at all."""
-
-    def bars(self, rows: Sequence[Any]) -> Sequence[Bar]: ...
 
 
 def _row(cells: Sequence[Cell], x: Any, dress: Dress | None) -> list[Any]:
@@ -418,7 +417,7 @@ def written(
     told = [*about(report, site, months, shown, count, request.user, view), *notes]
     columns, said = [column for column, _ in cells], (_row(cells, x, dress) for x in rows)
     if beside is None:
-        more = {"bars": dress.bars(rows), "beside": dress.sheets} if dress else {}
+        more = {"bars": dress.bars, "beside": dress.sheets} if dress else {}
         file = workbook(report, site, columns, list(said), told, **more)
     else:
         data = Sheet("Data", columns, said, count, painted=dress is not None)

@@ -277,7 +277,9 @@ def everything(c, before):
         assert max(r.status_code for r in answers) < 500, route
         out[route] = " ".join(r.content.decode() for r in answers).lower()
     out["api/dashboard"] += str(looked(c)).lower()
-    over = post(c, "/api/reports/buy/over", revision=Site.objects.get().revision, months=6)
+    revision = Site.objects.get().revision
+    keys = [x["key"] for x in c.get(f"/api/reports/buy?revision={revision}&months=6").json()["rows"]]
+    over = post(c, "/api/reports/buy/over", revision=revision, months=6, rows=keys)
     assert over.status_code == 200, over.json()
     out["api/my-reports"] += str(over.json()).lower()
     for route, path, data in taken(c):

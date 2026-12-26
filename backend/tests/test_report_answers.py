@@ -73,11 +73,10 @@ def test_the_answers_the_reports_are_changed_on_are_those_of_the_server(c):
 
     def stands(own=None) -> dict:
         own = own or get(c, "my-reports")
-        rows = post(c, "/api/reports/late/over", revision=1, months=6)
         some = [r["key"] for r in get(c, "reports/late")["rows"]][:3]
         few = post(c, "/api/reports/late/over", revision=1, months=6, rows=some)
         return {"own": own, "late": said(c.get("/api/reports/late?revision=1&months=6&packed=1")),
-                "over": said(rows), "few": said(few)}  # fmt: skip
+                "few": said(few)}  # fmt: skip
 
     out = {"ask": x, "first": stands(), "after": {}}
     assert post(c, "/api/ai/ran", key=x["key"], symbol="g1", how="begun").status_code == 200
