@@ -286,6 +286,15 @@ What it costs in presses: a kept report to Excel 3 from the menu; a task from an
 
 The drawing leaves out: choosing the month end in QC hold impact (R052), the photo itself, and the views Materials left out and How Nexus counts, which were drawn with piece 3.
 
+## A report that was changed
+
+Drawn and agreed on 26 December 2026 (T152). From top to bottom: the strip, the figures and charts, what the colours and the choice of rows are, the bar, the table.
+
+- **The strip** has the green of what Ask AI did, says that only this person sees it so, and holds Undo and “Original”. On the list of all reports the same strip says what came off, with “Removed” at its end.
+- **Colours** are those of the application: danger, warning, success, as a wash over the row or the cell. What each means is written over the table, and the word of the colour stands in the row for whoever hears the page.
+- **A bar** lies before its number, never under it. The column takes its room from the widest column of words, so the table stays as wide as the page.
+- **On a phone and in a low window** the page itself is moved, and the table keeps most of a screen.
+
 ## Marks, stars and notes
 
 One slim column, Marks, beside what names the row on MO Readiness, Material Explorer, Material Plan and Shortage Analysis: an arrow, or a plus for what is new, the star, and a sign for notes. Each has its own place in it, so that the eye finds it down the list, and no other column and no height of a row changed. The star of a row that is not followed shows when the mouse or the keyboard is on the row. On a phone the card of an order says the same in words, the lists of materials have the signs small under the code, and the star is pressed in the panel, where a finger has room. Only on Following it is pressed in the row, since what is gone from the plan has little of a panel.

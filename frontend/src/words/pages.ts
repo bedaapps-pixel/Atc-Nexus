@@ -34,7 +34,7 @@ import { BY, CARRIED, NEAR, NO_DATE, NO_DATE_MEANS } from "./periods";
 import { DELIVERY, MONTH, SUM, TURN, VIEWS as PLAN } from "./plan";
 import { MOVE, STRIP, VIEW as PLANS } from "./plans";
 import { REPLY } from "./reply";
-import { REPORTS } from "./reports";
+import { MY, REPORTS } from "./reports";
 import { RESCUE } from "./rescue";
 import { CHOOSE, MACROS, RING } from "./ring";
 import { TITLE as RULES } from "./rules";
@@ -226,6 +226,9 @@ export const PAGES: Record<Route, About> = {
       part(REPORTS.rows, "How many rows the report has with the plan in use."),
       part(REPORTS.views, "Ready-made choices of the same report."),
       part(REPORTS.taken, `${REPORTS.takenMeans}.`),
+      part(MY.mark, `Beside a report that you had ${AI.name} change. ${MY.only}`),
+      part("Take a report off the list", `Say to ${AI.name} which one you do not need. Only you do not see it any more: its rows stay on their page, and your colleagues still have it.`, "assistant"),
+      part("Removed", `Over the list, once a report is off it: which ones, and “${MY.back}” beside each. ${MY.removedMeans}`),
     ],
   },
   "/reports/": {
@@ -236,6 +239,10 @@ export const PAGES: Record<Route, About> = {
       part(REPORTS.search, "Leaves only the rows that hold the word."),
       part(REPORTS.end, "Of the shortages: at the end of which month the report looks."),
       part(REPORTS.views, "Ready-made choices of this report, and those that you kept."),
+      part("Change how it looks", `Say it to ${AI.name}, and it does it step by step before your eyes: columns and what they are called, the order, headings, which rows, figures and charts over the table, red, amber or green rows, bars in a column. You say the limits, such as “red above 30 days”. Every figure is worked out by Nexus from the rows of the report.`, "assistant"),
+      part(MY.changed, `Over a report that was changed. ${MY.only} The Excel file looks the same.`),
+      part(MY.undo, "Takes back all that the last request changed, also in another report. The last five requests can be taken back, one after the other."),
+      part(MY.original, MY.originalMeans),
     ],
   },
   "/reports/mine": {

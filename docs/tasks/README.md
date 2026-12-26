@@ -187,6 +187,7 @@ Planned on 24 December 2026; the owner said yes to the plan and its four points 
 | [T132](T132-my-dashboard.md) | My dashboard: cards that each person puts and arranges, slicers over all of them, shown to colleagues | T129 | joint, fourth batch of 25 December | A061; P061 | done |
 | [T150](T150-marks-stars-notes.md) | What changed since the plan before, stars with a page of their own, and notes of the team | T127 | joint, fifth batch | A095, A096, A097 | done |
 | [T151](T151-whats-new.md) | A window that says what each release brought, and a check that none goes out without it | T126 | joint, with the first release of reports changed by the assistant | A171; P065 | done |
+| [T152](T152-reports-changed-by-words.md) | The reports changed by the assistant before the eyes of the person: columns, order, rows, figures, charts, colours, bars; one off the list and back; Undo, Original, and Excel as it is seen | T114, T132, T151 | joint, with T151 | A172; P066 | done |
 
 ## What can be built side by side
 

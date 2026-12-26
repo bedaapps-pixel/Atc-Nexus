@@ -50,8 +50,8 @@ export const RELEASES: Release[] = [
   {
     at: "2026-12-26T22:00",
     notes: [
-      { title: `${AI.name} changes a report while you watch`, text: "Say which columns, order, colours or charts you want, and see each one come. Undo takes it back.", page: "reports", right: "assistant" },
-      { title: "Take a report off your list", text: `Tell ${AI.name} which one you do not need. You can bring it back at any time.`, page: "reports", right: "assistant" },
+      { title: `${AI.name} changes a report while you watch`, text: "Open a report and say which columns, order, colours, bars or charts you want: each comes before your eyes. Only you see it so, and Undo takes it back.", page: "reports", right: "assistant" },
+      { title: "Take a report off your list", text: `Tell ${AI.name} which one you do not need. “Removed” over the list has it, and brings it back at any time.`, page: "reports", right: "assistant" },
       { title: "Nexus tells you what is new", text: "After an update this window opens once and says what you can do now. All of it stays in the menu of your account, under “What’s new”." },
     ],
   },
