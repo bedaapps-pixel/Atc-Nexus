@@ -195,6 +195,24 @@ test("beside the assistant the page keeps to the room that is left, and no words
   }
 });
 
+test("the page ends under its last box, also with the longest list beside its drawing", async ({ page }) => {
+  // How far the page can be moved under the lowest of its boxes. It keeps its own margin there, and no more.
+  const under = () => page.locator(".nx-over").evaluate((e) => Math.round(e.scrollHeight + e.getBoundingClientRect().top - e.scrollTop - Math.max(...[...e.querySelectorAll(".nx-over-box")].map((b) => b.getBoundingClientRect().bottom))));
+  for (const size of [{ width: 1920, height: 945 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/overview?made=");
+    await there(page);
+    const margin = await under();
+    expect(margin).toBeLessThan(40);
+    for (const at of ["/overview?made=&open=when:passed", "/overview?made=&open=state:ready", "/overview?made=&view=weeks"]) {
+      await page.goto(at);
+      await there(page);
+      if (at.includes("open")) expect(await page.locator(".nx-over-side .nx-over-rows").evaluate((e) => e.scrollHeight - e.clientHeight), "a list longer than its frame").toBeGreaterThan(400);
+      expect(Math.abs((await under()) - margin), at).toBeLessThanOrEqual(1); // a part of a pixel is rounded
+    }
+  }
+});
+
 test("a name in hand leaves only its own orders in colour, and what is ticked turns green", async ({ page }) => {
   await page.goto("/overview?made=");
   await there(page);

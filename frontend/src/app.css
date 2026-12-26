@@ -1350,7 +1350,10 @@ a.nx-band-n:hover strong {
   max-block-size: 0;
   min-block-size: 100%;
 }
+/* It holds the words that only a screen reader says too: they are placed, and without this they stand outside the frame
+   and make the page as long as the whole list. */
 .nx-over-rows {
+  position: relative;
   flex: 1;
   min-block-size: 0;
   overflow: auto;
