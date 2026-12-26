@@ -10,7 +10,8 @@ import { Chooser } from "../Chooser";
 import { useAnswer, useList, useLoad, useView, type Begins } from "../hooks";
 import { REPORT_NAMES, REPORT_PAGE } from "../kept";
 import { useKept } from "../KeptViews";
-import { hears, rowsIn, useMine } from "../my-reports";
+import { may } from "../api/session";
+import { hears, isBuilt, rowsIn, useMine } from "../my-reports";
 import { Bar, List, outside, Period, Top, Up, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { asked as period, firstsOf, inAddress, isMonth, keptIn, monthsAfter, monthsIn, rangeOf, REACH, type Months } from "../range";
@@ -21,9 +22,9 @@ import { shown } from "../table";
 import { ofReport, ofReportHead } from "../tells/reports";
 import { GROUP, NONE, NO_FILTERS, NO_SEC } from "../words";
 import { KEPT } from "../words/kept";
-import { FROM, REPORTS, SHARE } from "../words/reports";
+import { FROM, MY, REPORTS, SHARE } from "../words/reports";
 import { plantWide } from "../words/shortages";
-import { Barred, MyStrip, Said, TINT, Tops } from "./ReportLook";
+import { Barred, builtOf, MyStrip, Said, TINT, Tops, waitsIn } from "./ReportLook";
 import { TasksOfReport } from "./TasksAbout";
 
 /** The rows as they are, in place of `by`: under no headings. */
@@ -34,7 +35,8 @@ const ASIDE = ["months", "from", "end"];
 /**
  * One report (p19, T090, T114): one page for all of them. Which there are, their ready-made views, their columns,
  * filters and groups the server says, so that a further one stands here by itself. No figure is worked out: each is the
- * one of its page (R048). Of a long one (T111) the server searches, filters, sorts and groups the rows too.
+ * one of its page (R048). Of a long one (T111) the server searches, filters, sorts and groups the rows too. One that a
+ * person had Ask AI build (T153) comes the same way, and only to those who have it.
  */
 export function ReportView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
@@ -53,7 +55,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
 
   const { mine, look: version } = useMine(plan.revision, onStop, months);
   const every = useAnswer(`${plan.revision} ${months}`, () => reports(plan.revision, months), onStop);
-  const heads = every.data?.reports;
+  const reads = every.data?.reports;
+  const heads = useMemo(() => reads && [...builtOf(mine), ...reads], [reads, mine]);
   /** The report that is open, or the one whose ready-made view is. */
   const whole = heads?.find((r) => r.id === id || r.views.some((v) => v.id === id));
   const head = whole && [whole, ...whole.views].find((r) => r.id === id);
@@ -69,7 +72,7 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const asks = by === "[]" && !ask.sort && page === 1 ? "" : JSON.stringify(ask);
   const about = `${plan.revision} ${months} ${id} ${end}`;
   // Whether its rows come in parts the list of all reports says. Without a choice in the address it is the same question.
-  const known = head ?? (every.error ? { long: false } : undefined);
+  const known = head ?? (every.error || isBuilt(id) ? { long: false } : undefined);
   const long = !!known?.long;
   const answer = useAnswer(!known && asks ? null : `${about} ${version ?? ""} ${long ? asks : ""}`, async () => ({ about, version, by: ask.by, of: await report(id, plan.revision, months, end, long && asks ? ask : undefined, version) }), onStop);
   const data = answer.data?.of ?? null;
@@ -84,12 +87,14 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const group = headed === FLAT ? undefined : (data?.groups.find((g) => g.id === headed) ?? data?.groups.find((g) => g.id === usual));
   const chosen = (data?.filters ?? []).flatMap((f) => (get(f.id) ? [{ f, value: get(f.id) }] : []));
   const opens = data?.opens;
-  const leads = useMemo(() => opens && ((r: ReportRow) => leadsTo({ opens }, r.opens)), [opens]);
+  const leads = useMemo(() => (opens ? (r: ReportRow) => leadsTo({ opens }, r.opens) : undefined), [opens]);
   const columns = useMemo(() => (data ? columnsOf(data, format, phone) : []), [data, format, phone]);
   // `chosen` is made anew each time from what stands in the address: `by` says whether it is another.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rows = useMemo(() => (!data ? [] : data.long ? data.rows : rowsOf(data, text, chosen, group?.id)), [data, text, group?.id, by]);
   useLaidOut(id, answer.old ? null : data, answer.data?.version, list, () => { if (get("by")) set({ by: null }); });
+  /** As the server takes what is chosen here. */
+  const picks = { q: text.trim(), chosen: Object.fromEntries(chosen.map(({ f, value }) => [f.id, value])) };
   const at = (of: string) => data!.columns.findIndex((c) => c.id === of);
 
   const filters_ = data?.filters ?? [];
@@ -187,13 +192,18 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
     const now = shown(rows, columns, list.state);
     const both = { months, ...(data.ends && end && { end }), columns: now.columns.map((c) => c.id), shown: shows };
     if (data.long) excel.write(data.long.total, data.noun, () => longExcel(data, ask, both));
-    else excel.write(now.rows.length, data.noun, () => hears(reportExcel(data, { ...both, rows: now.rows.map((r) => r.key), group: group?.id ?? null })));
+    else excel.write(now.rows.length, data.noun, () => hears(reportExcel(data, { ...both, ...picks, rows: now.rows.map((r) => r.key), group: group?.id ?? null })));
   };
   const who = (of: string) => chosen.find((c) => c.f.asks && c.f.id === of)?.value ?? "";
   const { size = 0, total = 0 } = data?.long ?? {};
   const first = (page - 1) * size;
-  const instead = outside(months, plan, active, answer, set);
-  if (heads && !whole) return <Navigate to={to.reports()} replace />; // an old link, or a name that never was
+  // One that was built is there for whoever has it. To anybody else the server says so, and it can be shown to them later.
+  const nobodys = isBuilt(id) && answer.error?.code === "gone" && !answer.busy;
+  const instead = outside(months, plan, active, answer, set) ?? (nobodys ? <Empty title={MY.notThere} action={<Button onClick={() => void go(to.reports())}>{MY.toAll}</Button>}>{MY.notThereMeans}</Empty> : null);
+  if (heads && !whole && !isBuilt(id)) return <Navigate to={to.reports()} replace />; // an old link, or a name that never was
+  const over = look && (look.later ?? look.over);
+  /** What is over the table counts the rows that are left, so it is asked for when they are not all of them. One that counts the rows of another report goes by what is chosen, also when that leaves every row here. And one that could not be worked out just now is asked for again. Where only the first rows are here, a choice says nothing of the others, and the server says so. */
+  const which = !data || !over ? undefined : data.long ? { ask } : rows.length < data.rows.length || waitsIn(look.over) || (off.on > 0 && (look.first || [...over.figures, ...over.charts].some((x) => x.from))) ? { rows, ...picks } : undefined;
   return (
     <DataPage
       title={data?.name ?? REPORTS.all}
@@ -220,11 +230,11 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
               <b>Plant-wide quantities.</b> {plantWide(who("group"), who("sec"))}
             </Notice>
           )}
-          {whole && <MyStrip id={id} mine={mine} onStop={onStop} />}
-          {data && look && !old && (look.over.figures.length > 0 || look.over.charts.length > 0) && !instead && (
-            <Tops of={data} look={look} months={months} end={end || undefined} rows={rows.length < data.rows.length ? rows : undefined} asks={JSON.stringify([answer.data?.version, text.trim(), chosen.map(({ f, value }) => [f.id, value])])} onStop={onStop} />
+          {whole && <MyStrip key={id} id={id} name={mine.names[id] ?? head!.name} mine={mine} look={old ? undefined : look} forAll={may(user, "accounts")} onStop={onStop} />}
+          {data && look && over && !old && over.figures.length + over.charts.length > 0 && !instead && (
+            <Tops of={data} look={look} months={months} end={end || undefined} rows={which} asks={JSON.stringify([answer.data?.version, picks])} onStop={onStop} />
           )}
-          {look && !old && <Said look={look} grouped={!!group} />}
+          {data && look && !old && <Said look={look} grouped={!!group} rows={data.rows.length} />}
         </>
       }
       table={
@@ -249,8 +259,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
             expand={data?.long ? (r) => <From of={r} columns={data.columns} format={format} /> : undefined}
             // A name can be as long as its column, so the number stands under it. Of a long one it comes with the rows under it.
             groupBy={group && !(data?.long && answer.data?.by !== ask.by) ? { key: (r) => String(r.cells[at(group.id)]), head: (name, of) => <span className="nx-two"><strong>{name}</strong><small className="hd-note">{format.count(data!.long?.groups[name] ?? of.length, data!.noun)}</small></span> } : undefined}
-            onOpen={data && isOpen(leadsTo(data, "", months)) ? (r) => void go(leadsTo(data, r.opens, months)) : undefined}
-            note={data && (data.long ? `${REPORTS.partMeans(data.one, data.page)} ${data.long.said}` : REPORTS.means(data.one, data.page))}
+            onOpen={data?.opens && isOpen(leadsTo(data, "", months)) ? (r) => void go(leadsTo(data, r.opens, months)) : undefined}
+            note={data && (data.long ? `${REPORTS.partMeans(data.one, data.page)} ${data.long.said}` : REPORTS.means(data.one, data.page, data.figures))}
             empty={data?.rows.length || chosen.length || text ? <Empty title={REPORTS.noneFits} action={<Button onClick={clear}>{NO_FILTERS}</Button>} /> : <Empty title={REPORTS.none} />}
           />
         </div>

@@ -294,6 +294,8 @@ Drawn and agreed on 26 December 2026 (T152). From top to bottom: the strip, the 
 - **Colours** are those of the application: danger, warning, success, as a wash over the row or the cell. What each means is written over the table, and the word of the colour stands in the row for whoever hears the page.
 - **A bar** lies before its number, never under it. The column takes its room from the widest column of words, so the table stays as wide as the page.
 - **On a phone and in a low window** the page itself is moved, and the table keeps most of a screen.
+- **One that was built** (T153) has the same strip, “Your report”, and stands first in the list with a green mark; one that was changed has a blue one, one that is for everyone a grey one. “New report” stands at the beginning of the bar over the list.
+- **For everyone** the strip has the sign of several people in place of the sparkle, and says who set it up and when. The button has an edge, since it does more than the quiet ones beside it, and asks once more in words what everybody will see.
 
 ## Marks, stars and notes
 

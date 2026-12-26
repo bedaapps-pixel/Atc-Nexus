@@ -57,7 +57,7 @@ const fromMenu = async () => {
 
 describe("the window", () => {
   it("comes by itself after a release, tells only what is new, and is kept as seen", async () => {
-    serve(["news"]);
+    serve([], { tour: 1, news: RELEASES[1]!.at });
     open("/orders");
     const it_ = within(await news());
     expect(it_.getByText(RELEASES[0]!.notes[0]!.title)).toBeTruthy();

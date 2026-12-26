@@ -364,6 +364,18 @@ export const EVERYONE: Topic[] = [
     ],
   },
   {
+    id: "build",
+    title: "Have a new report built",
+    right: "assistant",
+    steps: [
+      step`Open ${at.reports} and press ${w(MY.build)}. Go on with the sentence: what one row is, what it says, and what it is called. For example: Suppliers to call, a row for each supplier, how many deliveries are late and the longest.`,
+      step`Say what stands over the table: the number of suppliers, a chart of the late deliveries by month. It can count another report than the rows do, and the name of that one stands under it.`,
+      step`It is built before your eyes. A figure that Nexus does not have, such as a price, is not made up: you are told what there is instead.`,
+      step`To have it in the place of another one, say so in the same sentence. The old one leaves your list last, and ${w(MY.undo)} takes both back.`,
+      step`Only you have it. It opens on the plan in use, and is changed by words like the others.`,
+    ],
+  },
+  {
     id: "task",
     title: "Give a task",
     right: "tasks",
@@ -434,6 +446,18 @@ export const EVERYONE: Topic[] = [
 ];
 
 export const ADMIN: Topic[] = [
+  {
+    id: "for-all",
+    title: "Set a report up for everyone",
+    right: "accounts",
+    steps: [
+      step`Have it changed or built for yourself first, and open it under ${at.reports}.`,
+      step`Press ${w(MY.forAll)}. You are told what everybody will see. ${w(MY.sure.show.yes)} does it.`,
+      step`No figure changes. Whoever changed the report for themselves keeps their own, and takes that of everyone with ${w(MY.asAll)}.`,
+      step`${w(MY.onlyMe)} takes it back: you keep it, and the others see what was there before. It stands over the report while you see that of everyone yourself.`,
+      step`To take a report off the list of everybody, have it taken off yours first and open it from there. ${w(MY.offAll)} is over it, and ${w(MY.backAll)} brings it back. Nothing is deleted.`,
+    ],
+  },
   {
     id: "account",
     title: "Make an account",

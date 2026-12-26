@@ -143,13 +143,13 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
     change it, it comes as they have it (`look`)."""
     from ai import report_look  # it asks the reports here
 
-    r = named(name)
     site = with_steps(request.GET.get("revision"))
     source = source_of(site, request.GET)
-    mine = report_look.seen(r, source, request.user)
+    mine = report_look.seen(name, source, request.user)
+    r = mine.r
     long = r.long(source, _ask(r, request.GET, mine)) if r.long else None
     first = (whole(request.GET.get("page", 1), "page", 1, 10**6) - 1) * PART
-    rows = long.part(first, PART) if long else mine.rows
+    rows = long.part(first, PART) if long else mine.shown
     # A page of the release before does not ask for the texts apart, and would show their numbers.
     packed = request.GET.get("packed") == "1"
     columns, texts = mine.columns, _Texts(packed)
@@ -162,6 +162,7 @@ def report(request: HttpRequest, name: str) -> dict[str, Any]:
         "name": mine.name,
         "one": mine.line,
         "page": r.page,
+        "figures": r.figures,
         "noun": dict(zip(("one", "other"), r.noun, strict=True)),
         "opens": r.opens,
         "ends": r.ends,
@@ -226,10 +227,10 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
     the rows by their keys; of a long report it says what it asks them by (`ask`)."""
     from ai import report_excel, report_look  # they ask the reports here
 
-    r = named(name)
     data, site, _ = asked(request)
     source = source_of(site, data)
-    mine = report_look.seen(r, source, request.user)
+    mine = report_look.seen(name, source, request.user)
+    r = mine.r
     columns = data.get("columns")
     if not isinstance(columns, list) or not columns or not all(isinstance(c, str) for c in columns):
         raise Stop(400, "bad_request", "The columns could not be read.")
@@ -238,7 +239,12 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
     there = mine.columns
     shown = [_column(there, c) for c in columns]
     notes = r.later if source.skip and r.later else r.notes
-    told = [("Figures", SAME.format(f"“{r.page}”")), ("One row", f"{r.one}."), *_end(r, source), *notes]
+    told = [
+        ("Figures", f"{r.figures}." if r.figures else SAME.format(f"“{r.page}”")),
+        ("One row", f"{r.one}."),
+        *_end(r, source),
+        *notes,
+    ]
     told += [("Adding up", UNITS), UNKNOWN_IS]
     if r.long:
         given = data.get("ask")
@@ -249,9 +255,11 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
         told = [*_under_headings(r, there, long.ask.group, long.groups), *told]
         if long.said:
             told.append(("Not here", long.said))
-        rows, count, beside, has = long.all(), long.count, long.beside(), lambda _: True
+        over = report_look.long_rows(mine, long)
+        rows, count, beside, has = over or long.all(), long.count, long.beside(), lambda _: True
     else:
         rows = mine.chosen(data, request.user)
+        over = mine.counted(rows)
         if group := _group(r, data.get("group") or ""):
             under: dict[str, list[Row]] = {}
             for x in rows:
@@ -270,7 +278,7 @@ def excel(request: HttpRequest, name: str) -> HttpResponse:
             ids.append("")
             told.append((f"Column “{c.under.head}”", c.under.means))
     said = words_of(data) or "All rows"
-    dress = report_excel.Dressed(mine, ids, None if r.long else rows) if mine.look else None
+    dress = report_excel.Dressed(mine, ids, None if r.long else rows, over) if mine.look else None
     if dress:
         told = [*dress.notes(), *told]
     return written(request, site, source.months, r.name, f"report-{r.id}", said, cells, rows, told, source.skip,

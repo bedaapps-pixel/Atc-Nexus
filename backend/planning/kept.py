@@ -6,11 +6,12 @@ else it is not there. Whether its columns and suppliers are still there is seen 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.http import HttpRequest
 from django.utils import timezone
 
@@ -24,6 +25,10 @@ VIEWS_MOST = 30  # of one person on one page
 STATE_MOST = 40_000  # letters: a year by week has some fifty columns
 SAID_MOST = 300  # of a search, of a filter of the table and of the name of a column
 _ID_MOST = 40  # of the name of a column
+# A report that somebody had built (`ai/report_new.py`): its id, and the page of it.
+OWN_ID = "own-"
+OWN = re.compile(rf"{OWN_ID}[0-9a-f]{{8}}")
+_OWN_PAGE = f"report-{OWN_ID}"
 
 # What a view may hold of the address of each page: its filters, groups and periods. Neither the row that is open nor
 # the plan. The page has the same list (`PAGES` in frontend/src/kept.ts); a test holds the two together.
@@ -57,12 +62,14 @@ PAGES: dict[str, tuple[str, ...]] = {
 # ------------------------------------------------------------------ reading
 
 
-def _views(user: User, pages: Iterable[str]) -> dict[str, list[dict[str, Any]]]:
-    """By page, also those that have none: a page that opens knows then that it opens as it is."""
+def _views(user: User, pages: Iterable[str], *, own: bool = False) -> dict[str, list[dict[str, Any]]]:
+    """By page, also those that have none: a page that opens knows then that it opens as it is. `own`: those of the
+    reports that they had built, too, where they keep any."""
     out: dict[str, list[dict[str, Any]]] = {page: [] for page in pages}
-    rows = KeptView.objects.filter(user=user, page__in=out)
+    these = Q(page__in=out) | Q(page__startswith=_OWN_PAGE) if own else Q(page__in=out)
+    rows = KeptView.objects.filter(these, user=user)
     for x in rows.values("page", "id", "name", "state", "opens", "version", "at"):
-        out[x.pop("page")].append(x)
+        out.setdefault(x.pop("page"), []).append(x)
     return {page: sorted(some, key=lambda x: (fold(x["name"]), x["id"])) for page, some in out.items()}
 
 
@@ -71,7 +78,7 @@ def views_of(user: User, page: str) -> list[dict[str, Any]]:
 
 
 def of_every_page(user: User) -> dict[str, list[dict[str, Any]]]:
-    return _views(user, PAGES)
+    return _views(user, PAGES, own=True)
 
 
 # ------------------------------------------------------------------ writing
@@ -203,15 +210,20 @@ def _is_state(page: str, state: Any) -> bool:
         if kind is dict and not all(map(_is_id, part)):
             return False
     return (
-        at.keys() <= set(PAGES[page])
+        # The filters of a report that was built are its own columns.
+        (at.keys() <= set(PAGES[page]) if page in PAGES else all(map(_is_id, at)))
         and all(_is_said(x, SAID_MOST if name == "q" else CHOSEN_MOST) and x for name, x in at.items())
         and all(_is_id(k) and _is_said(x) for k, x in heads.items())
         and len(json.dumps(state, ensure_ascii=False)) <= STATE_MOST
     )
 
 
+def _is_own(page: str) -> bool:
+    return page.startswith(_OWN_PAGE) and bool(OWN.fullmatch(page.removeprefix("report-")))
+
+
 def _page(given: Any) -> str:
-    if not isinstance(given, str) or given not in PAGES:
+    if not isinstance(given, str) or not (given in PAGES or _is_own(given)):
         raise Stop(400, "bad_request", "There is no such page.")
     return given
 
@@ -239,8 +251,12 @@ def _list(request: HttpRequest) -> dict[str, Any]:
 
 @call("POST", right="read")
 def _keep(request: HttpRequest) -> dict[str, Any]:
+    from team.my_reports import look_of  # they ask here whose turn it is
+
     data = body(request)
     page, name = _page(data.get("page")), _name(data.get("name"))
+    if _is_own(page) and not look_of(request.user, page.removeprefix("report-")):  # or there would be pages without end
+        raise Stop(404, "gone", "This report is not there any more.")
     if not _is_state(page, data.get("state")):
         raise Stop(400, "bad_request", "This view could not be read, so it was not kept.")
     keep(request.user, page, name, data["state"], _number(data, "version", 0))
@@ -269,8 +285,9 @@ def call_it(request: HttpRequest) -> dict[str, Any]:
 @call("GET", right="read")
 def of_reports(request: HttpRequest) -> dict[str, Any]:
     """For the list of the reports: the kept views of each of them, and when this person took its file last (T114)."""
-    mine = _views(request.user, [f"report-{r.id}" for r in REPORTS])
-    files = Event.objects.filter(who=request.user.username, what="exported", target__in=mine)
+    mine = _views(request.user, [f"report-{r.id}" for r in REPORTS], own=True)
+    files = Event.objects.filter(who=request.user.username, what="exported")
+    files = files.filter(Q(target__in=mine) | Q(target__startswith=_OWN_PAGE))
     taken = dict(files.values_list("target").annotate(at=Max("at")))
     return {"views": mine, "taken": taken}
 

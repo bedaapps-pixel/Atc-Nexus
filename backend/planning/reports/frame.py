@@ -33,6 +33,13 @@ class Source:
     def __init__(self, batch: Batch, months: int, skip: int = 0, end: date | None = None):
         self.batch, self.months, self.skip, self.end = batch, months, skip, end
         self.firsts = firsts_of(batch.cutoff, months, skip)
+        self._once: dict[Any, Any] = {}
+
+    def once[T](self, key: Any, make: Callable[[], T]) -> T:
+        """What was worked out of these answers, for whoever asks for the same again. A failure is not kept."""
+        if key not in self._once:
+            self._once[key] = make()
+        return self._once[key]
 
     @cached_property
     def lines(self) -> tuple[Line, ...]:
@@ -192,7 +199,7 @@ class Report:
     noun: tuple[str, str]
     rows: Callable[[Source], Sequence[Row]] | None  # None: it is a `long` one
     key: Callable[[Row], int | str]
-    opens: Literal["material", "supplier", "order", "action"]  # what a row leads to
+    opens: Literal["material", "supplier", "order", "action", ""]  # what a row leads to, if to anything
     target: Callable[[Row], str]  # the key of that, as the addresses of the pages have it
     columns: tuple[Col, ...]  # the first names what the row is about, and opens it
     filters: tuple[Filter, ...]
@@ -207,6 +214,7 @@ class Report:
     detail: Callable[[Row], Any] | None = None  # what is opened under a row of a long one
     whom: str = ""  # who has a use for it, in the list of the reports
     many: Callable[[Source], int] | None = None  # how many rows it has, where that is known without making them
+    figures: str = ""  # where they come from, in place of the usual sentence
 
     def shown(self, source: Source) -> tuple[Col, ...]:
         return self.by_month(source) if self.by_month else self.columns

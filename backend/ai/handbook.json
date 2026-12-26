@@ -590,8 +590,17 @@
      "means": "When you took its Excel file last."
     },
     {
+     "name": "New report",
+     "means": "Opens Ask AI with the beginning of a sentence. Say in your own words what a row is and what stands over it. Ask AI builds it in front of you. A row can be one of the plan, such as a late delivery, or several put together, such as all those of a supplier. The report stands first in your list, with filters, views and an Excel file like the others.",
+     "right": "assistant"
+    },
+    {
      "name": "Changed by you",
-     "means": "Beside a report that you had Ask AI change. Only you see it like this. The figures are those of Nexus."
+     "means": "Beside a report that you had Ask AI change, and “Yours” beside one that you had built. Only you see it like this. The figures are those of Nexus."
+    },
+    {
+     "name": "Set up for everyone",
+     "means": "Beside a report that a Super Admin set up for everyone. You can have it otherwise for yourself."
     },
     {
      "name": "Take a report off the list",
@@ -640,6 +649,24 @@
     {
      "name": "Original",
      "means": "The report as Nexus has it. Undo brings your changes back."
+    },
+    {
+     "name": "Your report",
+     "means": "Over a report that you had built. Built with Ask AI. Every figure is worked out by Nexus. A figure or a chart over it can count the rows of another report, whose name stands under it."
+    },
+    {
+     "name": "As everyone has it",
+     "means": "Of a report that is set up for everyone and that you have otherwise: takes it as everybody else sees it. Undo brings yours back."
+    },
+    {
+     "name": "For everyone",
+     "means": "Shows the report to everybody as you have it, after you are asked once more. Whoever changed it for themselves keeps their own. “Only me” takes it back.",
+     "right": "accounts"
+    },
+    {
+     "name": "Off for everyone",
+     "means": "Takes a report off the list of everybody. Nothing is deleted, links still open it, and “Back for everyone” undoes it.",
+     "right": "accounts"
     }
    ]
   },
@@ -2825,6 +2852,28 @@
    ]
   },
   {
+   "id": "build",
+   "title": "Have a new report built",
+   "right": "assistant",
+   "steps": [
+    {
+     "says": "Open “Reports” and press “New report”. Go on with the sentence: what one row is, what it says, and what it is called. For example: Suppliers to call, a row for each supplier, how many deliveries are late and the longest."
+    },
+    {
+     "says": "Say what stands over the table: the number of suppliers, a chart of the late deliveries by month. It can count another report than the rows do, and the name of that one stands under it."
+    },
+    {
+     "says": "It is built before your eyes. A figure that Nexus does not have, such as a price, is not made up: you are told what there is instead."
+    },
+    {
+     "says": "To have it in the place of another one, say so in the same sentence. The old one leaves your list last, and “Undo” takes both back."
+    },
+    {
+     "says": "Only you have it. It opens on the plan in use, and is changed by words like the others."
+    }
+   ]
+  },
+  {
    "id": "task",
    "title": "Give a task",
    "right": "tasks",
@@ -2949,6 +2998,28 @@
     },
     {
      "says": "Press “Sign out” on a computer that others use too. After eight hours Nexus asks for the password again by itself."
+    }
+   ]
+  },
+  {
+   "id": "for-all",
+   "title": "Set a report up for everyone",
+   "right": "accounts",
+   "steps": [
+    {
+     "says": "Have it changed or built for yourself first, and open it under “Reports”."
+    },
+    {
+     "says": "Press “For everyone”. You are told what everybody will see. “Show everyone” does it."
+    },
+    {
+     "says": "No figure changes. Whoever changed the report for themselves keeps their own, and takes that of everyone with “As everyone has it”."
+    },
+    {
+     "says": "“Only me” takes it back: you keep it, and the others see what was there before. It stands over the report while you see that of everyone yourself."
+    },
+    {
+     "says": "To take a report off the list of everybody, have it taken off yours first and open it from there. “Off for everyone” is over it, and “Back for everyone” brings it back. Nothing is deleted."
     }
    ]
   },

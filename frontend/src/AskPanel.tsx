@@ -57,6 +57,16 @@ export function AskPanel({ asking, revision, over, onStop }: { asking: Asking; r
       });
     };
   }, []);
+  const { begun, begins: put } = asking;
+  const begin = useEffectEvent(() => {
+    if (!begun || !box.current) return;
+    if (inside) toChat();
+    if (box.current.value.trim()) box.current.focus();
+    else typeIn(box.current, begun);
+    put("");
+  });
+  // The box is there once it is known that Ask AI is open, and that no shared answer stands in its place.
+  useEffect(() => begin(), [begun, asking.closed, asking.shared]);
   /** What is opened from an answer would lie behind it. The conversation stays for when it is opened again. */
   const makeRoom = () => { if (over) asking.onOpen(false); else if (full) asking.onFull(false); };
   const at = pathname + search + hash;

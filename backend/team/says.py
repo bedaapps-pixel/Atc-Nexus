@@ -17,13 +17,15 @@ from django.utils import timezone
 
 from planning import steps
 from planning.buying import calls
-from planning.models import Batch, Order, Receipt, Site
+from planning.models import Batch, Order, Receipt, Site, User
 from planning.order import order_detail
 from planning.reports import REPORTS
 from planning.store import material_rows, not_requested, number
 from planning.web import DEFAULT_MONTHS
 
+from . import my_reports
 from .models import Task
+from .my_reports import is_own
 
 About = Task.About
 Found = tuple[str, dict[str, Any] | None]  # what it is called, and what the plan says; None: not known at the moment
@@ -91,19 +93,29 @@ def _report(batch: Batch, key: str) -> Found | None:
     return next(((r.name, {}) for r in REPORTS if r.id == key), None)
 
 
+def _built_report(key: str, by: User) -> Found | None:
+    """One that somebody had built: as whoever gives the task has it, and by the name that they gave it."""
+    from ai.unnamed import Unnamed  # an excluded material is nowhere (R042)
+
+    look = my_reports.look_of(by, key)
+    return (Unnamed().of(look.get("name", "")), {}) if look else None
+
+
 ASKED: dict[str, Callable[[Batch, str], Found | None]] = {
     About.ORDER: _order, About.MATERIAL: _material, About.SUPPLIER: _supplier,
     About.DELIVERY: _delivery, About.REPORT: _report,
 }  # fmt: skip
 
 
-def of(kind: str, key: str) -> dict[str, Any] | None:
-    """None: there is no plan at all. `there`: whether the plan in use has it. `facts`: what it says of it; null when it
-    is not there, or when what its orders wait for is still being worked out."""
+def of(kind: str, key: str, by: User) -> dict[str, Any] | None:
+    """`by`: who writes or wrote about it. None: there is no plan at all. `there`: whether the plan in use has it.
+    `facts`: what it says of it; null when it is not there, or when what its orders wait for is still being worked
+    out."""
     site = Site.objects.select_related("active").get(pk=1)
     if site.active is None:
         return None
-    found = ASKED[kind](site.active, key)
+    own = kind == About.REPORT and is_own(key)
+    found = _built_report(key, by) if own else ASKED[kind](site.active, key)
     label, facts = found or ("", None)
     plan = {"revision": site.revision, "cutoff": site.active.cutoff}
     return plan | {"there": found is not None, "label": label, "facts": facts}

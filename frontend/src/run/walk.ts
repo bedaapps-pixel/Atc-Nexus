@@ -153,6 +153,7 @@ async function carry(of: Run, step: RunStep, ground: Asks, alive: () => boolean,
     case "look":
     case "remove":
     case "bring_back":
+    case "build":
       return changes(of, step, at, press, shows, ground, alive);
     case "form":
       return opensForm(of, step, go, press, ground, alive);
@@ -210,7 +211,7 @@ async function changes(of: Run, step: RunStep, at: number, press: () => Promise<
     return (e as Error).message;
   }
   if ((await shows()) !== "" || !step.shows) return "";
-  const there = () => changedAt(step.shows!);
+  const there = () => changedAt(step.shows!, step.report);
   if (await until(() => !!there() && !there()!.closest("[aria-busy=true]"), alive, APPEARS)) await ground().point(there()!);
   return "";
 }

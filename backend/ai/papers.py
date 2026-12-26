@@ -24,7 +24,7 @@ from typing import Any
 
 from django.utils import timezone
 
-from planning.excel import UNKNOWN
+from planning.excel import NOT_IN_A_FILE, UNKNOWN
 from planning.models import Material, Site, User
 
 from .looks import of_figure
@@ -43,7 +43,6 @@ MANY = f"{DAY_MOST} files were made for this person within a day, and more are m
 ALL = "all"  # the column that adds up the others
 DECIDED_MOST = 30  # rows of what to do first that are worked out; a page shows as many as it has room for
 KEY = re.compile(r"\[\[\s*k(\d+)\s*\]\]")
-_NOT_IN_A_FILE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
 
 def left_out(rows: int) -> str:
@@ -443,7 +442,7 @@ def many_today(user: User) -> bool:
 def file_name(paper: Paper) -> str:
     """The name that the person gave it, as it is: only what no computer takes in the name of a file is left out."""
     day = f" {paper.cutoff:%d %b %Y}" if paper.recipe.get("dated") else ""
-    return (" ".join(_NOT_IN_A_FILE.sub(" ", paper.title).split()).strip(". ") or "Report") + day
+    return (" ".join(NOT_IN_A_FILE.sub(" ", paper.title).split()).strip(". ") or "Report") + day
 
 
 # ------------------------------------------------------------------ as a person reads it

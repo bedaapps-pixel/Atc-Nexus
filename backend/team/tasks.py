@@ -128,7 +128,7 @@ def shown(pk: int, me: User) -> dict[str, Any]:
         ],
         "history": [_line(x, names, pictures) for x in lines],
         "then": {k: v for k, v in task.then.items() if k != "names"} or None,
-        "now": says.of(task.about_kind, task.about) if task.about_kind and task.done_at is None else None,
+        "now": says.of(task.about_kind, task.about, task.by) if task.about_kind and task.done_at is None else None,
     }
 
 
@@ -212,7 +212,7 @@ def give(by: User, title: str, words: str, about: tuple[str, str], who: int, due
     kind, of = about
     if kind == Task.About.MATERIAL:
         names = ()  # it goes with its own material alone
-    then = says.of(kind, of) if kind else {}
+    then = says.of(kind, of, by) if kind else {}
     out = left_out.now()  # a plan is judged again after the list
     if (kind and (not (then and then["there"]) or out.has(kind, of))) or (names and out.codes.issuperset(names)):
         raise Stop(404, "gone", NOT_THERE)

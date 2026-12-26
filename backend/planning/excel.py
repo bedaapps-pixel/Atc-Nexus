@@ -17,6 +17,7 @@ from xml.sax.saxutils import escape
 import xlsxwriter
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 
 from engine.advice import Condition
 from engine.model import ZERO
@@ -82,9 +83,14 @@ def handed(
 ) -> HttpResponse:
     """The file, under the name of its page and the day of the files. That it was taken stays written down."""
     told = {"report": report, "revision": site.revision, "rows": rows, "shown": shown}
+    from team.my_reports import is_own, told_as
+
+    if is_own(name := target.removeprefix("report-")):
+        told["report"] = told_as(name)
     note(request.user.username, "exported", target, **told, **more)
     response = HttpResponse(file, content_type=XLSX)
-    response["Content-Disposition"] = f'attachment; filename="Nexus {report} {site.active.cutoff}.xlsx"'
+    called = f"Nexus {NOT_IN_A_FILE.sub('-', report)} {site.active.cutoff}.xlsx"  # a person can have named the report
+    response["Content-Disposition"] = content_disposition_header(True, called)
     return response
 
 
@@ -221,6 +227,7 @@ def _bound(
 
 # ------------------------------------------------------------------ a file with more rows than fit in memory
 
+NOT_IN_A_FILE = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')  # no computer takes them in the name of a file
 _ROW_2 = re.compile(r'<row r="2".*?</row>', re.S)
 _NO_XML = re.compile("[\x00-\x08\x0b\x0c\x0d\x0e-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
 _BEGIN = date(1899, 12, 30)  # from which Excel counts its days
@@ -238,7 +245,7 @@ def long_workbook(report: str, site: Site, sheets: Sequence[Sheet], notes: Itera
         for part in empty.namelist():
             inside = empty.read(part)
             of = next((s for i, s in enumerate(sheets, start=1) if part == f"xl/worksheets/sheet{i}.xml"), None)
-            if of is None:
+            if of is None or of.draw:
                 book.writestr(part, inside)
                 continue
             xml = inside.decode()

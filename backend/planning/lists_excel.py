@@ -421,5 +421,5 @@ def written(
         file = workbook(report, site, columns, list(said), told, **more)
     else:
         data = Sheet("Data", columns, said, count, painted=dress is not None)
-        file = long_workbook(report, site, [data, beside], told)
+        file = long_workbook(report, site, [data, beside, *(dress.sheets if dress else ())], told)
     return handed(request, site, report, target, count, shown, file, period=period)

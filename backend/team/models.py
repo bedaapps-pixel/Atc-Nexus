@@ -232,12 +232,23 @@ class MyReports(OfPerson):
     """How one person changed the reports with Ask AI (T152, `my_reports.py`): for them alone, and never a figure in
     it. A report that they took off their list stands in `removed`, and can come back at any time."""
 
-    looks = models.JSONField(default=dict)  # by the id of a report
+    looks = models.JSONField(default=dict)  # by the id of a report, also of those that they had built (T153)
     removed = models.JSONField(default=list)
+    kept = models.JSONField(default=list, db_default=[])  # brought back, although it is off the list for everyone
     version = models.PositiveIntegerField(default=1)
     at = models.DateTimeField(default=timezone.now)
     # What stood there before each of the last requests, the newest last, by the reports that it touched: for Undo.
     past = models.JSONField(default=list)
+
+
+class SharedReports(models.Model):
+    """One row (T153): how the reports look to everyone who did not change them for themselves, and which are off the
+    list. A Super Admin alone writes it, with a press."""
+
+    looks = models.JSONField(default=dict)  # by the id of a report
+    removed = models.JSONField(default=list)
+    who = models.JSONField(default=dict)  # by the id: whose press it was, and when
+    version = models.PositiveIntegerField(default=0)
 
 
 class Fault(models.Model):

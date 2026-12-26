@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from ahead.first import first_step, of_thing
-from planning.web import readable
+from planning.web import Stop, readable
 
 from . import boards, handbook, report_changes, reports, steps, tools
 from .makes import open_page, propose_alert, propose_count_again, propose_exclude, propose_task, write_message
@@ -119,6 +119,8 @@ def carried_out(desk: Desk, name: str, given: Any) -> tuple[str, bool]:
         return DO[name](desk, given), False
     except Refused as e:
         return str(e), True
+    except Stop as e:  # what a page would answer: another long list is being read, or a report cannot be shown now
+        return desk.known(e.body["message"]), True
     except (
         KeyError,
         TypeError,

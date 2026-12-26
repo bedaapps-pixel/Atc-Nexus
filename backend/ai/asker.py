@@ -17,7 +17,8 @@ from django.utils import timezone
 from planning.models import Batch, Site
 from planning.steps import standing
 from planning.web import DEFAULT_MONTHS
-from team import faults
+from team import faults, my_reports
+from team.my_reports import is_own
 from team.rights import may
 
 from . import money, talks
@@ -222,7 +223,7 @@ def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
     batch: Batch = desk.batch
     # A conversation can go on after midnight. What was said before is never changed, so the day is said each time.
     around = [f"Today is {desk.today:%A} {desk.today}.", *([f"The files are of {batch.cutoff}."] if first else [])]
-    if page := page_name(ask.place.get("page", "")):
+    if page := page_name(ask.place.get("page", "")) or _own_report(desk, ask.place.get("page", "")):
         around.append(f"The person is on the page {page}.")
     if thing := _thing(desk, ask.place):
         around.append(f"{thing} is open there: “this” means it.")
@@ -234,6 +235,16 @@ def _question(ask: Ask, desk: Desk, *, first: bool) -> str:
     said = desk.known(ask.question)
     desk.ledger.typed.append(said)
     return f"{' '.join(around)}\n\n{said}".strip()
+
+
+def _own_report(desk: Desk, page: str) -> str:
+    """The page of a report that somebody had built: by its id, and its name as it may go out."""
+    name = page.removeprefix("reports/")
+    look = my_reports.look_of(desk.user, name) if is_own(name) else {}
+    if not look:
+        return ""
+    desk.learns(look.get("names", ()))
+    return f"Reports, on the report {name} that was built with you, “{desk.known(look['name'])}”"
 
 
 def _thing(desk: Desk, place: Mapping[str, Any]) -> str:

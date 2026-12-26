@@ -96,6 +96,7 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 | R090 | A slicer over a dashboard leaves rows out before anything is counted. One slicer takes every row that has one of its choices, and several slicers hold together. An order has each supplier it waits for, and the month of its Start, or none. A card whose rows know nothing of a slicer shows all of them and names it | Supplier A: the orders that wait for A, also those that wait for B too; materials below zero: all of them, “Not by supplier” | agreed, 25 December 2026 |
 | R091 | A dashboard keeps what its cards ask, never a figure. It is worked out of the plan in use when somebody looks, with the rights of whoever looks. Nobody but its owner changes it, and nobody but the owner says who may look | Shown by A to B, then taken back: B is told that it is not shown any more | agreed, 25 December 2026 |
 | R092 | How a report looks to a person is theirs alone and holds no figure: the assistant changes it when they ask, and every figure, chart, colour and bar is worked out of the rows of the report in the plan in use. A number in a rule is one that the person said, 0, or the day of the files. Nothing is deleted for good: Undo takes back a whole request, “Original” is the report as Nexus has it, and what is off the list comes back | “Red above 30 days”: 30 was said, and which rows are red is read from the plan of today | agreed, 26 December 2026 |
+| R093 | A person can have the assistant build reports of their own. Such a report holds a question to one table of Nexus and no figure: its rows are those of that page, and what is put together is counted from them, on every plan anew. How a report looks counts for everyone by the press of a Super Admin alone; whoever has it otherwise for themselves keeps that, and it is taken back by a press | “Suppliers to call”: a row for each supplier with late deliveries, counted from the rows of Overdue incoming in the plan of today | agreed, 26 December 2026 |
 
 **What each role may do** (R053). “If given”: to one person by name. The lines marked * are not in the table of p21 and were added because Nexus has something there that the book does not name.
 
@@ -111,7 +112,7 @@ Planned on 24 December 2026 (T110 to T127), agreed by the owner on 25 December 2
 | Take off what is written twice * | `deduct` | yes | if given | no | Deciding on a pair, taking off, undoing |
 | Manage every task * | `tasks_all` | yes | if given | no | Handing over, completing or changing the task of somebody else (p22: the manager) |
 | Go back to an earlier plan | `restore` | yes | no | no | Using a kept plan again |
-| Accounts and settings | `accounts` | yes | no | no | Every address of accounts |
+| Accounts and settings | `accounts` | yes | no | no | Every address of accounts, and how a report looks to everyone (R093) |
 | See the activity | `activity` | yes | no | no | Activity, its file, errors |
 | Change how Nexus counts | `rules` | no | no | no | There is no such address (R049) |
 

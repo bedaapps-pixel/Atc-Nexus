@@ -48,6 +48,15 @@ export const BEGAN = "2026-12-26T17:23";
 /** The newest first. */
 export const RELEASES: Release[] = [
   {
+    at: "2026-12-27T01:50",
+    notes: [
+      { title: `${AI.name} builds you a report of your own`, text: "Press “New report” over the list and say what a row is and what stands over it. It is built before your eyes, and Nexus works out every figure.", page: "reports", right: "assistant" },
+      { title: "A new one in the place of an old one", text: "Say in one sentence which report goes and what comes instead. The new one is there before the old one leaves your list, and Undo takes both back.", page: "reports", right: "assistant" },
+      { title: "Show a report to everyone", text: "“For everyone” over a report that you changed or had built gives it to all your colleagues like this. “Only me” takes it back.", page: "reports", right: "accounts" },
+      { title: "Figures and charts over Requirements", text: "The longest report has them now, too. They go along with the search and the filters.", page: "reports", href: to.report("requirements"), right: "assistant" },
+    ],
+  },
+  {
     at: "2026-12-26T23:30",
     notes: [
       { title: `${AI.name} changes a report while you watch`, text: "Open a report and say which columns, order, colours, bars or charts you want: each comes before your eyes. Only you see it so, and Undo takes it back.", page: "reports", right: "assistant" },

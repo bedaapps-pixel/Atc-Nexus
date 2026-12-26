@@ -30,7 +30,7 @@ from tests.test_server import post, publish
 pytestmark = pytest.mark.django_db
 CHANGE = {
     "do": "", "report": "late", "text": "", "columns": [], "before": "", "item": "", "how": "", "kind": "", "by": "",
-    "split": "", "most": 0, "tone": "", "largest_first": False, "where": [],
+    "split": "", "most": 0, "tone": "", "largest_first": False, "where": [], "set": "", "of": "",
 }  # fmt: skip
 
 
@@ -227,14 +227,14 @@ def test_t152_what_cannot_be_is_refused_in_words_and_nothing_of_it_begins(plan):
         (change("bars_on", "supplier"), "no quantity"), (change("bars_on", "row"), "no quantity"),
         (change("take_off", item="c9"), "There is no “c9”"),
         *((change(do, "qty", report="requirements", text="It", how="sum"), "very long report")
-          for do in ("figure", "chart", "bars_on", "only")),
+          for do in ("bars_on", "only")),
     ):  # fmt: skip
         assert why in (told := no(d, change("sort", "due"), x)), (x, told)
         assert told.startswith("Nothing is done yet")
     assert "as Nexus has it" in no(d, change("original"))
-    assert "One to 9" in no(d, *[change("sort", "due")] * 10) and "One to 9" in no(d)
+    assert "One to 12" in no(d, *[change("sort", "due")] * 13) and "One to 12" in no(d)
     six = [change("hide", "po", report=r.id) for r in REPORTS if "po" in {c.id for c in r.columns}]
-    many = [*six, *(change("line", text="Mine", report=r.id) for r in REPORTS)][:9]
+    many = [*six, *(change("line", text="Mine", report=r.id) for r in REPORTS)][:12]
     assert "are carried out at once" in no(said("Mine"), *many)
     assert not MyReports.objects.exists()
 

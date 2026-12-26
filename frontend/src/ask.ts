@@ -15,6 +15,8 @@ const CLOSES: Closed[] = ["off", "month", "day", "no_plan"];
 export interface FromPage {
   /** Opens the panel, and asks the question that comes along. */
   ask: (question?: string) => void;
+  /** Opens the panel with these words in its box, to be gone on with. What the person has typed there stays. */
+  begin: (words: string) => void;
   /** Opens the panel with this conversation, or with an answer that somebody shared. */
   show: (what: { talk: string } | { answer: string }) => void;
   /** It answers. What it changes on a page is read when it is done. */
@@ -51,6 +53,9 @@ export interface Asking {
   pointed: Pointed | null;
   /** Opens the panel, about this one. Null: about the page. */
   about: (of: Thing | null, at: string) => void;
+  /** Words that a page put in the box. Empty: none, or they are there. */
+  begun: string;
+  begins: (words: string) => void;
   talk: Talked | null;
   /** Another conversation, or an answer that somebody shared, is on its way. */
   coming: boolean;
@@ -92,6 +97,7 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [pointed, setPointed] = useState<Pointed | null>(null);
+  const [begun, setBegun] = useState("");
   const [talk, setTalk] = useState<Talked | null>(null);
   const [shared, setShared] = useState<SharedAnswer | null>(null);
   const [coming, setComing] = useState(false);
@@ -205,6 +211,13 @@ export function useAsk(may: boolean, onStop: (e: ApiError) => void): Asking {
     about: (of, at) => {
       setPointed((before) => of && { of, at, press: (before?.press ?? 0) + 1 });
       setOpen(true);
+    },
+    begun,
+    begins: (words) => {
+      setBegun(words);
+      if (!words) return;
+      setOpen(true);
+      if (shared) { turns(); setTalk(null); } // an answer that a colleague shared has no box under it
     },
     talk,
     coming,

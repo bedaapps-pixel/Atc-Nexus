@@ -71,10 +71,10 @@ def several(said: str) -> list[str]:
     return [x for x in said.split(BETWEEN) if x]
 
 
-def needs(user: User, right: str) -> None:
+def needs(user: User, right: str, refused: str = "") -> None:
     """Asked at every request, and never remembered (R054)."""
     if not may(user, right):
-        raise Stop(403, "not_allowed", REFUSED[right])
+        raise Stop(403, "not_allowed", refused or REFUSED[right])
 
 
 def call(
@@ -87,11 +87,13 @@ def call(
     most: int = BODY_MOST,
     act: str = "",
     too_much: str = "",
+    refused: str = "",
 ):
     """Every address of the API goes through here, and names the `right` it asks for (`team/rights.py`), or says that it
     is open. One that does neither stops the start (`every_one_asks`). `reads`: the answer is read from a plan although
     it is asked for with a POST, as a file is. `act`: what somebody does who asks for this (`team/acts.py`). When it is
     done the view writes it down (`note`); when it is refused that is written here, once nothing of it is left (R062).
+    `refused`: said to whoever has not got the right, where the words of the right speak of something else.
 
     Who asks and how much they send comes first. Then the form token is looked for, and that reads the whole request.
     """
@@ -121,7 +123,7 @@ def call(
                         raise Stop(401, "sign_in", "Sign in to go on.")
                     if user.must_change and not new_password:
                         raise Stop(403, "new_password", "Choose your own password first.")
-                    needs(user, inner.asks[method])
+                    needs(user, inner.asks[method], refused)
                 if int(request.META.get("CONTENT_LENGTH") or 0) > most:
                     raise Stop(413, "too_large", too_much or (TOO_LARGE if most > LIST_MOST else TOO_LONG))
                 if not all(map(readable, request.GET.values())):

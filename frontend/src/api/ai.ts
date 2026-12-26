@@ -37,7 +37,7 @@ export interface RunOf {
 /** A form that is filled in and left to the person. */
 export type FormKind = "exclude" | "count_again" | "task" | "reason";
 export interface RunStep {
-  do: "open" | "panel" | "filter" | "sort" | "excel" | "full" | "form" | "fill" | "wait" | "look" | "remove" | "bring_back";
+  do: "open" | "panel" | "filter" | "sort" | "excel" | "full" | "form" | "fill" | "wait" | "look" | "remove" | "bring_back" | "build";
   /** As the person reads it. */
   label: string;
   /** The page it is on by then, and what is chosen there, as its address has it. */
