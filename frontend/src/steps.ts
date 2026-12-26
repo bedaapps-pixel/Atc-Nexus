@@ -30,6 +30,12 @@ export function arrived(key: string): void {
   else if (!isReached(key)) reached = null;
 }
 
+/** The panel that closed was reached by a step: the focus goes to its row, and Back does not take it to the one that was pressed at first (hooks.ts, `useBack`). */
+let led = false;
+export const isLed = () => led;
+/** Another place in the history: what was before is none of it. */
+export const forgetLed = () => void (led = false);
+
 /** So often is looked where a row stands that is not drawn yet. Each look is nearer: ten are enough for some ten thousand rows, each with a few frames. */
 const LOOKS = 60;
 /** The row of a place in the list, for a list that says nothing of it itself: in a long one the drawn rows know their number, in Procurement each heading is one. */
@@ -62,6 +68,7 @@ export function useFollow(within: RefObject<HTMLElement | null>, open: string | 
       const row = last.current;
       last.current = reached = null;
       if (!closes) return;
+      led = true;
       if (row?.isConnected) return idle() ? row.focus({ preventScroll: true }) : undefined;
     } else if (goal?.key !== open) return;
     if (!list || !goal) return;
@@ -110,6 +117,7 @@ export function useStepped(open: string | null | undefined, go: (at: number, foc
     if (!open) reached = null;
     if (!goal || goal.key !== (open ?? before)) return;
     // On a phone the panel stood in place of the rows, and they have their height again a moment later.
+    if (!open) led = true;
     // Asked now: until then the panel gives the focus back to the row that was pressed at first, where that one is still there.
     const free = !open && idle();
     const frame = requestAnimationFrame(() => bring(goal.at, free));
