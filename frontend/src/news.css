@@ -1,0 +1,59 @@
+/* “What’s new” (News.tsx), in the window of the library: a sign before each line, and the button stands while a long list moves. */
+.hd-root .hd-dialog:has(.nx-news) {
+  overflow: hidden;
+}
+/* On a phone it is as wide as the window, as every other one. */
+@media (min-width: 641px) {
+  .hd-root .hd-dialog:has(.nx-news) {
+    inline-size: min(560px, 100% - 32px);
+  }
+}
+.hd-dialog-body:has(.nx-news) + .hd-actions {
+  border-block-start: 1px solid var(--hd-border);
+  padding-block-start: var(--hd-space-4);
+}
+.hd-dialog-body:has(.nx-news) {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.hd-lines > li:has(.nx-news) {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: var(--hd-space-4);
+  row-gap: 2px;
+  padding-block: var(--hd-space-4);
+}
+.hd-lines > li:has(.nx-news) > * {
+  grid-column: 2;
+}
+/* The sign is written in the words and stands before them. */
+.hd-lines > li > div:has(> .nx-news) {
+  display: contents;
+}
+.nx-news-sign {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--hd-radius-control);
+  background: var(--hd-quiet);
+  color: var(--hd-brand);
+}
+.nx-news-sign > .nx-model {
+  inline-size: 30px;
+  block-size: 30px;
+}
+.nx-news {
+  grid-column: 2;
+  margin: 0;
+}
+/* The window begins there, so that it is read from its first line. */
+.nx-news:focus {
+  outline: 0;
+}
+.hd-lines > li:has(.nx-news) .hd-link {
+  margin-inline-start: var(--hd-space-2);
+}

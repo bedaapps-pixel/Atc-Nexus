@@ -39,6 +39,7 @@ Faults looked at: H004. None stands here: a star and a note add a row and change
 | 25 December, 15:30 UTC | The earlier plans as a second view of Shortage Analysis, and a large screen of six pages that turn, both by the pictures that were shown. The large screen is Nexus' own, on the density `board` of `hadi-ui` | The owner, by a button |
 | 25 December, 15:31 UTC | The top line, by the pictures that were shown: a corner with Ask AI and the bell on every page, and Export in the foot of the lists. `AppShell` has no such place at a desk but in a bar of its own, and `DataTable` none in its foot, so both are Nexus’ own (`strip.css`) | The owner, by a button |
 | 25 December, 15:31 UTC | The story of a page, by the pictures of MO Readiness, for the eight others too. It is Nexus' own: the library has neither a tour nor a story | The owner, by a button |
+| 26 December, 17:47 UTC | A window that says what a release brought opens for each person, once. It is `WhatsNew` of `hadi-ui`; the sign before each line and the button that stands still are Nexus’ own (`news.css`). A release without its words is refused (`release.md`) | The owner |
 
 ## Piece 2
 

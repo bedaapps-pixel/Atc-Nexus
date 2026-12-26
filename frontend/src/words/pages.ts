@@ -24,6 +24,7 @@ import { IDLE, PRESS } from "./materials";
 import { ACCOUNT, EXPORT, PAGE } from "./menu";
 import { FOLLOWING, MARKS, NOTES, STAR } from "./marks";
 import { MORNING } from "./morning";
+import { NEWS } from "./news";
 import { BELL, NOTICES } from "./notices";
 import { ODD } from "./odd";
 import { ALONE, ASK_WHY, UNCONFIRMED_SHORT, VIEWS as ORDERS, WAITS_FOR_DATE, WHAT_TO_DO } from "./orders";
@@ -415,6 +416,7 @@ export const EVERYWHERE: About = {
     part(SIZE.title, `In the menu of your account: how large the letters are and how much room the rows have. ${SIZE.means}`),
     part("Light, Dark, As the computer", "In the menu of your account: the colours of the whole program."),
     part(TOUR.menu, "In the menu of your account: goes through five things on the pages, as at the first sign-in."),
+    part(NEWS.title, "In the menu of your account: what each release of Nexus brought, the newest first, as far as your account may use it. After a release it opens once by itself."),
     part(ACCOUNT.guide, "In the menu of your account: the common tasks step by step."),
     part("Print", "Ctrl and P prints the list, with the page, the day of the files and the filters in the head of the sheet. Of a long report, and of the tasks, it prints what is loaded: scroll to the end first, or take the Excel file."),
   ],

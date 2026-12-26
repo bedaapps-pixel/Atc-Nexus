@@ -70,6 +70,7 @@ export const SCENES = {
   alone: "The plan in use is the first one: there is none before it",
   long: "A plant with thousands of orders and long names",
   first: "Whoever is signed in was never here: the tour begins",
+  news: "Whoever is signed in was here before the last release",
 } as const;
 export type Scene = keyof typeof SCENES;
 
@@ -116,7 +117,7 @@ export function pretend(...scenes: Scene[]): typeof fetch {
   const shelf = new Shelf();
   const large = <T,>(said: T): T =>
     is("long") ? (JSON.parse(JSON.stringify(said), (k, v: unknown) => (k === "name" && typeof v === "string" ? `${v}, galvanised, with washer and spring ring to the drawing of the customer` : k === "orders" && typeof v === "number" ? v * 137 : v)) as T) : said;
-  const own: Own = is("first") ? {} : { tour: 1 };
+  const own: Own = is("first") ? {} : is("news") ? { tour: 1 } : { tour: 1, news: "9999" }; // later than every release
   const boards = new Boards(is("board"), is("calm"));
   let ring: Ring = { places: [], macros: [], version: 0 };
   let signedIn = true;

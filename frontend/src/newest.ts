@@ -15,7 +15,10 @@ const typed = () => [...document.querySelectorAll<HTMLInputElement | HTMLTextAre
  * that are carried out, and what is on its way. What cannot be seen in one of these says so itself by `data-unsaved`; a
  * password that is shown once has `data-private`. Only a press brings the full screen of a television back.
  */
-const holds = () => typed() || writing() || !!document.fullscreenElement || !!document.querySelector("[data-unsaved], [data-private], [role=dialog], [role=alertdialog], [role=menu], .nx-macro, .nx-tour-head, [aria-busy=true]");
+const HOLDS = "[data-unsaved], [data-private], [role=dialog]:not(:has(.nx-news)), [role=alertdialog], [role=menu], .nx-macro, .nx-tour-head"; // what is new is told again
+/** Something is being filled in or carried out here. */
+export const held = () => typed() || writing() || !!document.fullscreenElement || !!document.querySelector(HOLDS);
+const holds = () => held() || !!document.querySelector("[aria-busy=true]");
 
 /**
  * `held`: files were chosen and not sent, which nothing on the page shows. `asked` is called before the server is asked,

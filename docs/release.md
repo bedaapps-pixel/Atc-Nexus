@@ -23,6 +23,16 @@ A release may be cut off anywhere, by a restart or a full disk. A note stands in
 
 Nothing reaches into the server: it asks, with a key that can only read this one repository. The plan spoke of a key that starts the release from outside; this does the same without a door.
 
+## What each release tells
+
+Whoever opens Nexus after a release finds one window, “What’s new”, with what they can do now (P065, T151). It is written with the work, in `frontend/src/words/news.ts`:
+
+- **One entry for each release, on top of `RELEASES`,** with the moment it was made ready by the clock of the plant. Whoever carries a joint release writes one entry, and each piece adds its notes to it. The moment is later than that of the entry below: what a person has seen is kept by it. So it is never used twice, also not after a release was taken back.
+- **In the words of the people who work with it:** what they can do now and where, one or two sentences each, English, nothing of how it was built. A repair that people met says that it works again. The most useful first, and seldom more than four.
+- `page` gives the sign and the way there. `right` keeps a note from whoever may not use the thing: they would look for it in vain.
+- **Nobody would notice it:** `notes: []` and `quiet` with the reason. Nobody is shown that.
+- **The check `release` refuses a branch that changes Nexus and has no new entry** (`scripts/says-news.py`, which also says what does not count: papers, tests, scripts). A release that goes back a version takes its entry with it and passes.
+
 ## A page that is open while a release goes out
 
 It is of the version it was opened with, and from then on the server that answers it is of the next one (A168).
