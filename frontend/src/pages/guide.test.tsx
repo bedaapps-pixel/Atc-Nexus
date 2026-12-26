@@ -7,6 +7,7 @@ import { App } from "../App";
 import { to } from "../addresses";
 import { forget } from "../api/call";
 import type { Batch, Data } from "../api/data";
+import type { MyReports } from "../api/reports";
 import type { Right, User } from "../api/session";
 import { Plant } from "../made/plant";
 import { pretend, type Scene } from "../made/server";
@@ -100,6 +101,13 @@ const reshaped = async () => {
   await press(like(ASK.open));
   await userEvent.type(await screen.findByRole("textbox", { name: /question/i }), "Make Overdue incoming clearer{Enter}");
   await waitFor(() => expect(runNow()?.mode).toBe("done"), { timeout: 15_000 });
+};
+/** A report as it stands to a Super Admin: like the server says it, with these reports for everyone, or off for everyone. */
+const forAll = async (own: Partial<MyReports>, says: string) => {
+  open("/reports/late");
+  const answer = fetch;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => (url.startsWith("/api/my-reports?") ? Response.json({ ...(await (await answer(url, init)).json()), version: 1, ...own }) : answer(url, init))));
+  await screen.findByRole("group", { name: says }, { timeout: 5000 });
 };
 const macros = async () => { await press(like(RING.title)); await inRing(MACROS.label); };
 const stands = async (name: string) => expect((await screen.findAllByText(like(name))).length).toBeGreaterThan(0);
@@ -224,6 +232,11 @@ const WHERE: { it: string; go: () => unknown; press?: string[]; stands?: string[
   { it: "a report", go: () => open("/reports/late"), press: [EXPORT] },
   { it: "a report that Ask AI changed", go: async () => { await reshaped(); await userEvent.click(screen.getByRole("link", { name: "Overdue incoming" })); await screen.findByRole("group", { name: MY.changed }); }, press: [MY.undo, MY.original] },
   { it: "a report that Ask AI took off the list", go: async () => { await reshaped(); await press(like("Removed")); }, press: ["Removed"], stands: [MY.back] },
+  { it: "the list of the reports, for a new one", go: () => open("/reports"), press: [MY.build] },
+  { it: "a report that a Super Admin has changed", go: () => forAll({ changed: ["late"] }, MY.changed), press: [MY.forAll] },
+  { it: "what is asked before it counts for everyone", go: async () => { await forAll({ changed: ["late"] }, MY.changed); await press(MY.forAll); }, press: [MY.sure.show.yes] },
+  { it: "a report that is set up for everyone", go: () => forAll({ everyone: { late: { who: "Pat", at: "2026-12-21T06:00:00+00:00", own: false } } }, MY.setUp("Pat", "21 Dec 2026")), press: [MY.onlyMe, MY.offAll] },
+  { it: "a report that is off for everyone", go: () => forAll({ offAll: ["late"] }, MY.offForAll), press: [MY.backAll] },
   { it: "Data", go: () => { data = (d) => ({ published: [...d.published, batch(d.published[0]!, {})] }); open("/data"); }, stands: [UPLOAD.files, UPLOAD.day, UPLOAD.others], press: [UPLOAD.check, UPLOAD.use] },
   {
     it: "files that wait to be published",

@@ -1,6 +1,6 @@
 # T152 · The reports changed by words
 State: done. After: T114, T132, T151. Feature: P066. Rules: R092, R048.
-Release: joint, with T151. A second one brings what is under “Left for the next release”.
+Release: joint, with T151. What was left for a second one is T153.
 
 ## What
 - Ask AI changes a report on the page, step by step, before the eyes of the person: its name, columns, heads, order, headings, rows, up to four figures and four charts over the table, colours of rows and cells, bars in a column.
@@ -17,7 +17,7 @@ The owner asked for it on 26 December 2026 and agreed to the plan and the pictur
 - `backend/ai/report_excel.py`: colours in the cells, bars and charts of Excel's own, and what they mean in the notes.
 - `frontend/src/my-reports.ts`: how the reports of this person stand, as this window knows it. `pages/ReportLook.tsx`: the strip, the figures and charts, the bars.
 - A step says what it does and not what stands there by then (`became`), so an older request that is run again leaves alone what came after it. Undo puts back only what its request had touched: how the report looks, its place in the list, or both.
-- Requirements is given out in parts, so it gets columns, colours and an order, and neither figures nor bars.
+- Requirements is given out in parts, so it gets columns, colours and an order, and no bars. Its figures and charts came with T153.
 
 ## Done when
 - Every figure, colour and bar is the one of the rows that are seen, on the page and in the file.
@@ -28,6 +28,3 @@ The owner asked for it on 26 December 2026 and agreed to the plan and the pictur
 
 ## Test
 `backend/tests/test_report_look.py`, `test_ai_report_changes.py`, `test_report_answers.py`; `frontend/src/run/reports.test.tsx`; `frontend/e2e/my-reports.spec.ts`.
-
-## Left for the next release
-A report built from nothing, one deleted and built again in one request, “For everyone” by a press of a Super Admin, and figures and charts over Requirements.
