@@ -117,5 +117,3 @@ export function controlOf({ do: what, page, at, control = "", chosen = "", form,
       return form === "exclude" ? all(`${MAIN} aside form button[type=submit]`)[0] : undefined;
   }
 }
-/** Something is written there and not saved: no step may take the page away from under it. */
-export const writing = () => !!document.querySelector(`.hd-dialog, ${MAIN} :is(aside, tbody) input[type=checkbox]:checked, ${MAIN} .hd-bulk`) || [...document.querySelectorAll<HTMLInputElement>(`${MAIN} :is(textarea, form input:not([type=checkbox], [type=radio]))`)].some((e) => e.value.trim() !== "");

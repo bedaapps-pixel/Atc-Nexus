@@ -102,7 +102,7 @@ function Limits({ data, busy, onSave }: { data: AiSettings; busy: boolean; onSav
         <p className="hd-note">{SAYS.asked(format.count(asks, QUESTIONS))}. {SAYS.rated(format.number(data.rated.good), format.number(data.rated.wrong))}.</p>
       </Section>
       <Section title={SAYS.limits}>
-        <form className="nx-ai-form" onSubmit={(e) => { e.preventDefault(); if (!same && !missing && !busy) onSave(next.month, next.day); }}>
+        <form className="nx-ai-form" data-unsaved={!same || undefined} onSubmit={(e) => { e.preventDefault(); if (!same && !missing && !busy) onSave(next.month, next.day); }}>
           <div>
             <Field label={SAYS.month} hint={SAYS.monthHint}><NumberInput unit="$" min={0} value={bare.month ? null : month} disabled={bare.month} onChange={setMonth} /></Field>
             <Checkbox label={SAYS.none} checked={bare.month} onChange={(e) => setBare({ ...bare, month: e.target.checked })} />

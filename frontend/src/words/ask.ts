@@ -14,6 +14,9 @@ export const AI = {
   older: (cutoff: string) => `Files of ${cutoff}, no longer the plan in use`,
   /** Its panel did not arrive. */
   away: "Ask AI did not open",
+  /** Its panel broke, and the page beside it did not. */
+  broke: "Ask AI cannot be shown",
+  stands: "The page beside it stays as it is. Before you load Nexus again, send or save what you have begun there.",
   notKnown: "not known",
   /** Behind a total, as in the files that are made. */
   without: (rows: number, format: Format) => `(without ${format.number(rows)} ${rows === 1 ? "row that is" : "rows that are"} not known)`,

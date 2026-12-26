@@ -374,6 +374,8 @@ function Grouped({ shows, list, answer, instead, mayPublish, by, groups, open, o
     <div ref={box} className="nx-list">
       <div className="hd-table-wrap" data-fill>
         <div className="hd-toolbar nx-actions-bar">{toolbar}{full}{!phone && <div className="hd-end hd-row"><ColumnsButton state={list.state} onState={list.onState} heads={CELLS} stays={`${COLUMNS.action}, ${by === "supplier" ? COLUMNS.material : COLUMNS.supplier}`} /></div>}</div>
+        {/* A row that a filter hides stays ticked (newest.ts). */}
+        <i hidden data-unsaved={!!ticks?.size || undefined} />
         <span className="hd-sr" aria-live="polite">{chosen > 0 && TICKS.chosen(format.number(chosen))}</span>
         {chosen > 0 && (
           <div className="hd-bulk" role="region" aria-label={TICKS.chosen(format.number(chosen))}>
