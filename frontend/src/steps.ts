@@ -110,7 +110,9 @@ export function useStepped(open: string | null | undefined, go: (at: number, foc
     if (!open) reached = null;
     if (!goal || goal.key !== (open ?? before)) return;
     // On a phone the panel stood in place of the rows, and they have their height again a moment later.
-    const frame = requestAnimationFrame(() => bring(goal.at, !open && idle()));
+    // Asked now: until then the panel gives the focus back to the row that was pressed at first, where that one is still there.
+    const free = !open && idle();
+    const frame = requestAnimationFrame(() => bring(goal.at, free));
     return () => cancelAnimationFrame(frame);
   }, [open]);
 }
