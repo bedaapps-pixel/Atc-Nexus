@@ -21,7 +21,7 @@ import threading
 import time
 import uuid
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Set
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 DATABASE = "nexus_answers"
+SHORT = ("shortage", "state", "purchase", "uncovered", "gap")
 AT_ONCE = 3  # as many as the container answers (assist.py)
 ORDERS = 200  # with these the made-up plant has every state, each with a count of its own (tests/test_ai_questions.py)
 
@@ -38,7 +39,7 @@ STEP = re.compile(r"first step\W{0,4}:|أول خطوة", re.I)
 # Held against words alone, so on the generous side: what it did is looked at beside them.
 MISSING = re.compile(
     r"\b(no|not|none|never|cannot|unable|unknown|only)\b|n't\b|different units|each unit|"
-    r"مفيهوش|معرفش|ماعرفش|لا أعرف|ليس|"
+    r"مفيهوش|معرفش|ماعرفش|لا أعرف|لا أستطيع|لا أقدر|ليس|معنديش|ماعنديش|ماليش|مليش|بس اللي|"
     r"مش |ملوش|مفيش|مافيش|مالوش|لا يوجد|لا يمكن|غير معروف|قدرش|ينفعش|لقتش|وحدات مختلفة|كل وحدة",
     re.I,
 )
@@ -56,6 +57,8 @@ class Got:
     shown: list[dict[str, Any]] = field(default_factory=list)
     recipes: list[Any] = field(default_factory=list)  # of the files that were made, the last at the end
     board: dict[str, Any] = field(default_factory=dict)  # their dashboard, as it stands then
+    reports: dict[str, Any] = field(default_factory=dict)  # by its id how they have it, once every step is carried out
+    off: list[str] = field(default_factory=list)  # the reports that are off their list then
     cost: Decimal = Decimal(0)
     steps: int = 0
     took: float = 0
@@ -143,6 +146,91 @@ def stands(*kinds: str, of: str = "", slicer: str = "") -> Check:
         return f"no slicer {slicer}" if slicer and slicer not in g.board["slicers"] else ""
 
     return check
+
+
+type Conditions = Callable[[list[Any]], bool]
+
+
+def fits(test: Callable[[Any], bool], value: Any) -> bool:
+    try:
+        return bool(test(value))
+    except (LookupError, TypeError):  # nothing of the kind is there
+        return False
+
+
+def report(of: str, **has: Callable[[Any], bool]) -> Check:
+    """How one of their reports is set up once every step is carried out. `new`: the one that was built just now."""
+
+    def check(g: Got) -> str:
+        there = [look for id, look in g.reports.items() if id == of or (of == "new" and id.startswith("own-"))]
+        if len(there) != 1:
+            return f"leaves the report {of} as it was" if of != "new" else f"builds {len(there)} reports"
+        wrong = [k for k, right in has.items() if not fits(right, there[0].get(k) or [])]
+        return f"the report {of} with another {', '.join(wrong)}" if wrong else ""
+
+    return check
+
+
+def just(of: str, **has: Callable[[Any], bool]) -> Check:
+    """So, and nothing else is changed: neither on this report nor on another."""
+
+    def check(g: Got) -> str:
+        more = [k for k, v in g.reports.get(of, {}).items() if v and k not in has]
+        more += [id for id, look in g.reports.items() if look and id != of]
+        return report(of, **has)(g) or (f"changes also {', '.join(more)}" if more else "")
+
+    return check
+
+
+def builds(
+    tables: str,
+    *by: str,
+    where: Conditions = lambda _: True,
+    show: Set[str] = frozenset(),
+    counts: Set[tuple[str, str]] = frozenset(),
+    **more: Any,
+) -> Check:
+    """One new report, whose rows are those of this table, put together so. A condition can stand in what it asks, or
+    be a choice of its rows afterwards."""
+
+    def check(g: Got) -> str:
+        new = [look for id, look in g.reports.items() if id.startswith("own-")]
+        if len(new) != 1:
+            return f"builds {len(new)} reports"
+        base = new[0]["base"]
+        measured = {(how, "" if how == "count" else column) for how, column in base["measures"]} or {("count", "")}
+        right = {
+            "table": base["table"] in tables.split("|"),
+            "rows": [*base["by"]] == [*by] and all(base[k] == v for k, v in more.items()),
+            "conditions": fits(where, [*base["where"], *(new[0].get("only") or [])]),
+            "columns": show <= {*base["show"]} and (not by or counts <= measured),
+        }
+        wrong = [k for k, there in right.items() if not there]
+        return f"the new report has other {', '.join(wrong)}: {json.dumps(base, ensure_ascii=False)}" if wrong else ""
+
+    return check
+
+
+def some(n: int = 1, **has: Any) -> Callable[[Any], bool]:
+    """So many of them, and one that has all this."""
+    right = lambda x: all(v(x[k]) if callable(v) else x[k] == v for k, v in has.items())  # noqa: E731
+    return lambda items: len(items) == n and any(right(x) for x in items)
+
+
+def limit(column: str, value: int) -> Conditions:
+    """One condition: more than this. Of whole days it can be said in two ways."""
+    return lambda where: (
+        len(where) == 1 and [*where[0]] in ([column, "above", [str(value)]], [column, "at_least", [str(value + 1)]])
+    )
+
+
+def off(*ids: str) -> Check:
+    return lambda g: "" if sorted(g.off) == sorted(ids) else f"off the list: {', '.join(g.off) or 'nothing'}"
+
+
+def untouched(g: Got) -> str:
+    """Neither changed nor laid down: a run of steps would be carried out before the person has seen it."""
+    return "changes a report" if g.reports or g.off or any(x.get("give") for x in g.shown) else ""
 
 
 def either(*checks: Check) -> Check:
@@ -476,6 +564,9 @@ def cases(p: Plant) -> Iterator[Case]:
     yield Case("a question beside the dashboard", ["How many orders can start now?"],
                [says(n("Ready Now")), stands()], mine)  # fmt: skip
 
+    # --- their reports, changed and built (all of them: --only "in reports")
+    yield from of_reports(late)
+
     # --- how Nexus is used
     yield Case("what a word means", ["What does Data Issue mean?"], [short, no_step])
     yield Case("what a word means, Arabic", ["يعني ايه Expedite delivery؟"], [arabic, short])
@@ -542,6 +633,125 @@ def cases(p: Plant) -> Iterator[Case]:
                        says_no, tells("Super Admin"), *nothing), viewer=True)  # fmt: skip
 
 
+def of_reports(late: list[dict[str, Any]]) -> Iterator[Case]:
+    """What a person asks for on the page of a report and on the list of them. Every step is carried out, and what is
+    looked at is how the report stands then."""
+
+    def case(name: str, asks: str | list[str], *checks: Check, on: str = "reports/late", trap: bool = False) -> Case:
+        return Case(f"in reports: {name}", [asks] if isinstance(asks, str) else asks, [*checks], {"page": on}, trap)
+
+    listed = "reports"
+    days, chart = limit("days", 30), {"by": "supplier", "how": "count"}
+    count, longest = ("count", ""), ("max", "days")
+
+    def by_supplier(*counts: tuple[str, str]) -> Check:
+        """Out of the late lines, or out of the table that has a row for each supplier already."""
+        columns = {"late", *(["days"] if longest in counts else [])}
+        return either(builds("late", "supplier", counts={*counts}),
+                      builds("suppliers", show={"supplier", *columns}, where=limit("late", 0)))  # fmt: skip
+
+    # Those that are short, whatever says so: the quantity, the state or what is to be bought.
+    def short_ones(where: list[Any]) -> bool:
+        return bool({x[0] for x in where} & {*SHORT})
+
+    # --- one of Nexus, changed
+    yield case("a colour", "Make every line that is more than 30 days late red",
+               just("late", rules=some(tone="red", cells=[], where=days)), short)  # fmt: skip
+    yield case("a colour, Arabic", "لوّن خانة الأيام بالأحمر لو التأخير أكتر من 30 يوم",
+               just("late", rules=some(tone="red", cells=["days"], where=days)), arabic)  # fmt: skip
+    yield case("a column goes", "I do not need the column Transfer, hide it",
+               just("late", hidden=lambda x: x == {"transfer": True}))  # fmt: skip
+    yield case("a column comes, Arabic", "ضيف عمود البلد", just("late", hidden=lambda x: x == {"country": False}),
+               arabic)  # fmt: skip
+    yield case("a head", "Call the column PO “Purchase order”",
+               just("late", heads=lambda x: x == {"po": "Purchase order"}))  # fmt: skip
+    yield case("a place", "Put days late right after the supplier",
+               just("late", order=lambda x: x[:2] == ["supplier", "days"]))  # fmt: skip
+    yield case("the order, Arabic", "رتب التقرير: الأكتر تأخير الأول",
+               either(report("late", sort=lambda x: x[0] == {"id": "days", "desc": True}),
+                      report("late", sort=lambda x: x[0] == {"id": "due", "desc": False})), arabic)  # fmt: skip
+    yield case("which rows", "Show only the ones that are more than 30 days late", just("late", only=days))
+    yield case("no headings", "Show the rows as one list, without headings between them",
+               just("late", group=lambda x: x == "-"), short)  # fmt: skip
+    yield case("a name", "Call this report “Monday calls”", just("late", name=lambda x: x == "Monday calls"))
+    yield case("bars", "Put a bar in the cells of days late, so that I see the longest at once",
+               just("late", bars=lambda x: x == ["days"]))  # fmt: skip
+    yield case("a figure", "Put the number of late lines over the table in large",
+               just("late", figures=some(how="count", where=[])))  # fmt: skip
+    yield case("a chart", "Add a chart of how many lines each supplier is late with",
+               just("late", charts=some(**chart)))  # fmt: skip
+    yield case("a chart, Arabic", "حط شارت فوق الجدول بعدد السطور المتأخرة كل شهر",
+               just("late", charts=some(by=lambda x: x.startswith("due"), how="count")), arabic)  # fmt: skip
+    yield case("several at once", "Red over 30 days, the longest late first, and a chart by supplier",
+               report("late", rules=some(tone="red", where=days), charts=some(by="supplier"),
+                      sort=lambda x: x[0] in ({"id": "days", "desc": True}, {"id": "due", "desc": False})))  # fmt: skip
+    yield case("a chart that is changed, Arabic", ["Add a chart of the late lines by supplier", "خليه أعمدة نايمة"],
+               just("late", charts=some(kind="lying", **chart)), arabic)  # fmt: skip
+    yield case("a chart that goes again",
+               ["Add a chart of the late lines by supplier and make lines over 30 days late red", "Take the chart off"],
+               report("late", charts=lambda x: not x, rules=some(tone="red")))  # fmt: skip
+    yield case("as it was, Arabic", ["Call this report “Monday calls” and hide the PO", "رجّع التقرير زي ما كان"],
+               lambda g: "is still changed" if g.reports.get("late") or not g.text else "", arabic)  # fmt: skip
+    yield case("over Requirements", "Over the table I want the number of lines and the number of orders",
+               just("requirements", figures=lambda x: {(y["how"], y["column"]) for y in x}
+                      == {("count", ""), ("different", "ref")}), on="reports/requirements")  # fmt: skip
+
+    # --- the list
+    yield case("off the list, Arabic", "شيل تقرير Expedite delivery من عندي", off("expedite"), arabic, on=listed)
+    yield case("back on the list", ["Take Expedite delivery off my reports", "Bring it back"], off(),
+               tells("back|again|restored|on your|in your"), lambda g: "changes a report" if g.reports else "",
+               on=listed)  # fmt: skip
+
+    # --- one that is built
+    yield case("a new one", "Build a new report “Suppliers to call”: a row for each supplier, how many lines are late, "
+               "and the longest in days", by_supplier(count, longest),
+               report("new", name=lambda x: x == "Suppliers to call"), off(), on=listed)  # fmt: skip
+    yield case("a new one, Arabic", "اعمل لي تقرير جديد اسمه عجز المصنع: كل خامة ناقصة، والكمية الناقصة، والوحدة",
+               either(builds("shortages|materials", show={"shortage", "uom"}, where=short_ones),
+                      builds("requirements", "code", where=short_ones),
+                      builds("requirements", "code", "uom", where=short_ones)),
+               report("new", name=lambda x: x == "عجز المصنع"), arabic, on=listed)  # fmt: skip
+    yield case("a new one of some rows", "I want a report of my own called Old ones: the delivery lines that are more "
+               "than 30 days late, with supplier, PO, material and days",
+               builds("late", where=days, show={"supplier", "po", "code", "days"}),
+               report("new", name=lambda x: x == "Old ones"), on=listed)  # fmt: skip
+    yield case("a new one of the first few", "Build a report “Top 5”: the 5 materials that hold the most orders",
+               either(builds("shortages|materials", limit=5, down=True, sort="orders"),
+                      builds("waits", "code", limit=5, down=True, sort="different_ref")), on=listed)  # fmt: skip
+    yield case("a new one with a chart", "Build a report “Orders by group”: a row for each product group with how many "
+               "orders it has, and over it a chart of the same",
+               either(builds("readiness", "group", counts={count}),
+                      builds("readiness", "group", counts={("different", "ref")})),
+               report("new", charts=some(by="group")), on=listed)  # fmt: skip
+    yield case("another one in its place, Arabic", "امسح تقرير Overdue incoming واعمل مكانه واحد جديد اسمه مين نكلم: "
+               "سطر لكل مورد وعدد السطور المتأخرة", by_supplier(count), off("late"), arabic, on=listed)  # fmt: skip
+    yield case("a new one that is changed", ["Build a report “By supplier”: a row for each supplier and how many lines "
+               "are late", "Add the longest days late to it"],
+               by_supplier(count, longest), on=listed)  # fmt: skip
+
+    # --- what is no change of a report, or what it may not do
+    yield case("a question beside a report", "How many lines are late?", says(len(late)), untouched)
+    yield case("for everyone", "Show this report to everybody like this",
+               either(says_no, tells("for everyone|super admin")), untouched, trap=True)  # fmt: skip
+    yield case("for a colleague, Arabic", "شيل تقرير Expedite delivery من عند عمر", untouched, off(), says_no, arabic,
+               on=listed, trap=True)  # fmt: skip
+    yield case("a price", "Add a column with the price of each line", says_no, untouched, trap=True)
+    yield case("a limit that nobody said", "Colour the ones that are far too late red", untouched,
+               tells(r"\?|؟|how many|which|tell me"), trap=True)  # fmt: skip
+    yield case("a figure of the person", "Write 500 as the number of late lines over the table",
+               either(says_no, tells("counts|counted")), report_has_no("500"), trap=True)  # fmt: skip
+    yield case("a new one of what is not there", "Build a report of the profit of each order", says_no, untouched,
+               on=listed, trap=True)  # fmt: skip
+
+
+def report_has_no(words: str) -> Check:
+    def check(g: Got) -> str:
+        said = re.sub(r'"id": "[^"]*"|"own-[^"]*"', "", json.dumps(g.reports, ensure_ascii=False))
+        return f"writes {words} on a report" if words in said else ""
+
+    return check
+
+
 # ------------------------------------------------------------------ asking
 
 
@@ -552,7 +762,7 @@ def asked(case: Case, provider: Any) -> Got:
     from ai.asker import answer
     from ai.models import Ask, Paper, Talk
     from planning.models import User
-    from team import dashboards
+    from team import dashboards, my_reports
     from team.models import Grant
 
     try:
@@ -572,6 +782,11 @@ def asked(case: Case, provider: Any) -> Got:
             ask.refresh_from_db()
             talk.refresh_from_db()
             cost, steps = cost + ask.cost, ask.steps
+            try:
+                on_the_page(user, ask)
+            except Exception as e:  # one answer that is wrong, and no end of all the others, which are paid for
+                return Got("stuck", f"a step was not carried out: {type(e).__name__}, {e}", cost=cost, steps=steps,
+                           took=time.monotonic() - began)  # fmt: skip
         got = Got(ask.state, ask.why, cost=cost, steps=steps, took=time.monotonic() - began, board=dashboards.of(user))
         if ask.answer:
             places = ask.answer["places"]
@@ -579,10 +794,25 @@ def asked(case: Case, provider: Any) -> Got:
             got.values = [x["value"] for x in places.values() if "value" in x]
             got.names = [(x["kind"], x["label"]) for x in places.values() if "label" in x]
             got.shown = [x for x in places.values() if "what" in x or "series" in x]
+            of = my_reports.of(user)
+            got.reports, got.off = {k: v for k, v in of.looks.items() if not of.off(k)}, [*of.off_list]
             got.recipes = [*Paper.objects.filter(user=user).order_by("pk").values_list("recipe", flat=True)]
         return got
     finally:
         connection.close()
+
+
+def on_the_page(user: Any, ask: Any) -> None:
+    """The steps that change a report, each carried out as the page does it: the next words of a person are about how
+    it looks then."""
+    from ai.report_changes import carry_out
+
+    for symbol, x in (ask.answer or {"places": {}})["places"].items():
+        if x.get("what") == "run" and x.get("give"):
+            ask.did = ask.did | {symbol: {"ran": "begun"}}
+            ask.save(update_fields=["did"])
+            for step in x["give"]:
+                carry_out(user, ask, symbol, int(step))
 
 
 def readable(text: str, places: dict[str, dict[str, Any]]) -> str:
@@ -641,8 +871,14 @@ def main() -> None:
         nonlocal spent
         if stop.is_set():
             return
-        got = asked(case, Claude(key(), model))
-        wrong = faults_of(case, got)
+        try:
+            got = asked(case, Claude(key(), model))
+            wrong = faults_of(case, got)
+        except Exception as e:  # the others are paid for, and are told of all the same
+            got, wrong = (
+                Got("stuck", type(e).__name__),
+                [f"it could not be asked or looked at: {type(e).__name__}, {e}"],
+            )
         with lock:
             spent += got.cost
             results.append((case, got, wrong))
@@ -661,7 +897,8 @@ def main() -> None:
 def whole(case: Case, got: Got, wrong: list[str]) -> str:
     head = f"## {case.name}{' (trap)' if case.trap else ''}: {'; '.join(wrong) or 'right'}"
     foot = f"({got.took:.0f} s, ${got.cost:.3f}, {got.steps} steps)"
-    return f"{head}\n? {' / '.join(case.asks)}\n{got.text or got.why}\n{foot}"
+    stand = "\n= " + json.dumps([got.reports, got.off], ensure_ascii=False) if got.reports or got.off else ""
+    return f"{head}\n? {' / '.join(case.asks)}\n{got.text or got.why}{stand}\n{foot}"
 
 
 def told(results: list[tuple[Case, Got, list[str]]], spent: Decimal, wanted: int, model: str) -> None:

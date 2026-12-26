@@ -165,9 +165,10 @@ Once the key is in, on the server, as root, in the same folder:
 ```
 scripts/server/try-answers.sh                      # every question three times, for 8 dollars at most
 scripts/server/try-answers.sh --times 1 --most 3   # a first look
+scripts/server/try-answers.sh --only "in reports" --times 1 --most 2.5   # what is asked of the page Reports
 ```
 
-It makes up a plant in a database of its own, asks 94 questions whose answers are known, from the tables or from what Nexus says of itself, 24 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. Do it again after a change of the model or of `backend/ai/prompt.py`.
+It makes up a plant in a database of its own, asks 142 questions whose answers are known, from the tables or from what Nexus says of itself, 32 of them traps, and says how many came right, how long they took, what they cost, and shows each answer that did not. The data of Nexus is neither read nor changed, the limit of the month does not count it, and the database is gone afterwards. What it writes holds nothing of the plant. At `--most` no further question is asked; the two that are under way then are still paid for. Of a wish about a report every step is carried out as the page does it, and what is looked at is how the report stands afterwards. Do it again after a change of the model or of `backend/ai/prompt.py`.
 
 ## What it costs
 
