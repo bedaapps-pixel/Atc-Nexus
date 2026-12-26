@@ -1,0 +1,935 @@
+/* My dashboard (T132): rows of cards that share the whole width, the slicers over them, and the choice of ready cards. */
+.nx-scroll:has(> .nx-mine) {
+  display: flex;
+  flex-direction: column;
+  container: mine / inline-size;
+}
+.nx-mine {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+.nx-mine-top {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  min-block-size: 38px;
+}
+.nx-mine-top > p {
+  flex: 1;
+}
+.nx-mine-top > .nx-pick {
+  flex: none;
+  max-inline-size: 300px;
+}
+.nx-mine-acts {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.nx-slicers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+}
+.nx-slicer {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+}
+.nx-mine:not([data-small]) .nx-slicer .nx-pick {
+  inline-size: calc(160px * var(--nx-wider, 1));
+  max-inline-size: none;
+}
+.nx-slicer > span {
+  display: flex;
+  align-items: center;
+}
+
+/* The rows. Each is as high as it was pulled, and the last one takes what the window leaves. */
+.nx-rows,
+.nx-row {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+.nx-rows:not([data-small]) > .nx-row,
+.nx-rows[data-small] .nx-cell {
+  block-size: var(--high);
+}
+.nx-cell {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+@media screen {
+  /* What is left of the window goes to the last row, unless it holds figures alone. */
+  .nx-mine:not([data-small], [data-arrange], .nx-mine-empty) {
+    display: flex;
+    flex-direction: column;
+  }
+  .nx-mine:not([data-small], [data-arrange], .nx-mine-empty) > .nx-rows {
+    flex: 1;
+    grid-template-rows: repeat(var(--rows), max-content) minmax(max-content, 1fr);
+  }
+  .nx-mine:not([data-small], [data-arrange]) .nx-row:last-child:not([data-low]) {
+    block-size: auto;
+    min-block-size: var(--high);
+    contain: size; /* or a table in it would be as high as all its lines */
+  }
+}
+
+/* A card. */
+.nx-card {
+  position: relative;
+  min-block-size: 0;
+  transition: box-shadow 0.2s, opacity 0.2s;
+}
+.nx-card[data-old] > .nx-card-body {
+  opacity: 0.55;
+}
+.nx-card > header {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  min-block-size: 0;
+  padding: 10px 16px 6px;
+}
+.nx-card > header > div {
+  flex: 1;
+  min-inline-size: 0;
+}
+.nx-card > header h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+}
+.nx-card > header h2 > i {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 3px;
+  background: var(--part);
+}
+.nx-card > header :is(h2 > span, div > .hd-note) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nx-card > header .hd-end {
+  flex: none;
+  margin-block: -5px;
+  margin-inline-end: -8px;
+}
+.nx-card-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.nx-card-body > .hd-empty {
+  margin: auto;
+  padding: 0 16px 12px;
+}
+.nx-card-body > .hd-loading {
+  padding: 4px 16px;
+}
+.nx-card > footer {
+  flex-wrap: nowrap;
+  min-block-size: 38px;
+  padding-block: 6px;
+  font-size: 12px;
+}
+.nx-card > footer > .hd-link {
+  flex: none;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+:where(.nx-card-legend, .nx-lying, .nx-ring-of > ul, .nx-gallery, .nx-share ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nx-card-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  max-block-size: 60px;
+  overflow: auto;
+  color: var(--hd-muted);
+}
+.nx-card-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+:is(.nx-card-legend, .nx-ring-of) i[data-look] {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 3px;
+  background: var(--fill);
+}
+.nx-card-missed {
+  display: inline-block;
+  max-inline-size: 100%;
+  margin-block-start: 3px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--hd-quiet);
+  color: var(--hd-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.nx-card[data-fresh] {
+  box-shadow: 0 0 0 2px var(--hd-brand);
+  animation: nx-card-in 0.5s ease-out;
+}
+@keyframes nx-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* One figure. */
+.nx-figure {
+  display: flex;
+  flex: 1;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  min-block-size: 0;
+  padding: 0 16px 12px;
+}
+.nx-figure > p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-inline-size: 0;
+}
+/* Beside a trend, it is the trend that gives way. */
+.nx-figure > p:not(:only-child) {
+  flex: none;
+}
+.nx-figure strong {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.nx-figure a {
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.nx-figure a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.nx-figure .nx-trend {
+  flex: 0 1 200px;
+  min-inline-size: 0;
+}
+.nx-figure .nx-trend svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 50px;
+}
+.nx-figure .nx-trend circle {
+  stroke: var(--hd-surface);
+}
+
+/* A drawing of Plot in a card: as high as the card leaves, with its figures over the bars. */
+.nx-plot[data-bare] {
+  flex: 1;
+  min-block-size: 0;
+  padding: 0 16px 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.nx-plot[data-bare] .nx-plot-body {
+  min-block-size: 0;
+  margin: 0;
+}
+.nx-plot[data-bare] .nx-plot-tip {
+  inset-block: 0 auto;
+}
+
+/* Where one stands in the time, under the drawing. In a low row the drawing has the room alone: the wheel and the keys go on. */
+@media screen {
+  .nx-plot[data-bare]:has(> .nx-where) {
+    container: plot / size;
+  }
+  .nx-rows[data-small] .nx-cell:has(.nx-where) {
+    block-size: calc(var(--high) + 64px); /* on a phone it has two lines, and the drawing keeps its height */
+  }
+}
+@container plot (block-size < 140px) {
+  .nx-plot[data-bare] > .nx-where {
+    display: none;
+  }
+}
+/* On one line whatever the card is wide: first the steps in between go, then the words, then the way to the side. */
+.nx-plot[data-bare] .nx-where {
+  margin-block-start: 2px;
+}
+.nx-plot[data-bare] .nx-where-ways > b {
+  white-space: nowrap;
+}
+@container plot (inline-size < 640px) {
+  .nx-mine:not([data-small]) .nx-where {
+    flex-wrap: nowrap;
+  }
+  .nx-mine:not([data-small]) .nx-where ol {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .nx-mine:not([data-small]) .nx-where li:not(:first-child, :last-child) {
+    display: none;
+  }
+  .nx-mine:not([data-small]) .nx-where-ways {
+    flex: none;
+  }
+}
+@container plot (inline-size < 500px) {
+  .nx-mine:not([data-small]) .nx-where-ways > b {
+    display: none;
+  }
+}
+@container plot (inline-size < 360px) {
+  .nx-mine:not([data-small]) :is(.nx-where li + li, .nx-where-ways > button:has(~ b), .nx-where-ways > b + button) {
+    display: none;
+  }
+}
+
+/* Bars that lie, and the parts of a ring. */
+.nx-shape-way {
+  color: inherit;
+  text-decoration: none;
+}
+.nx-lying,
+.nx-ring-of > ul {
+  overflow: auto;
+}
+.nx-lying {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(26px, 1fr);
+  min-block-size: 0;
+  padding: 2px 8px 8px;
+}
+.nx-lying .nx-shape-way {
+  display: grid;
+  grid-template-columns: minmax(0, 34%) minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 10px;
+  block-size: 100%;
+  padding-inline: 8px;
+  border-radius: 6px;
+}
+.nx-lying .nx-shape-way > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nx-lying-track > i {
+  display: block;
+  min-inline-size: 3px;
+  block-size: 15px;
+  border-radius: 3px;
+  background: var(--fill);
+}
+:is(.nx-lying, .nx-ring-of) b {
+  font-variant-numeric: tabular-nums;
+}
+:is(.nx-lying, .nx-ring-of) a.nx-shape-way:hover {
+  background: var(--hd-quiet);
+}
+.nx-ring-of {
+  container: ring / size;
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-block-size: 0;
+  padding: 0 16px 10px;
+}
+.nx-ring-of > svg {
+  block-size: min(100cqh - 10px, 42cqw, 260px);
+  aspect-ratio: 1;
+}
+.nx-ring-of path {
+  fill: var(--fill);
+  stroke: var(--hd-surface);
+  stroke-width: 1;
+}
+.nx-ring-all {
+  fill: none;
+  stroke: var(--fill);
+}
+.nx-ring-of text {
+  fill: var(--hd-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.nx-ring-of .nx-ring-noun {
+  fill: var(--hd-muted);
+  font-size: 7px;
+  font-weight: 400;
+}
+.nx-ring-of > ul {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  max-block-size: 100%;
+}
+.nx-ring-of .nx-shape-way {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) max-content 38px;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 28px;
+  padding-inline: 6px;
+  border-radius: 6px;
+}
+.nx-ring-of .nx-shape-way > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nx-ring-of small {
+  text-align: end;
+}
+.nx-card-table {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+.nx-card-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+}
+.nx-mine-list {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-block-size: 0;
+}
+/* The flow of the first view: its card says the name. */
+.nx-card-body > .nx-over-box {
+  flex: 1;
+  min-block-size: 0;
+  border: 0;
+  border-radius: 0;
+}
+.nx-card-body > .nx-flow > header {
+  padding-block: 0;
+}
+.nx-card-body > .nx-flow > header:not(:has(.hd-end)) {
+  min-block-size: 0;
+  border: 0;
+}
+.nx-card-body > .nx-flow > header h2 {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.nx-card-body .nx-flow-room {
+  min-block-size: 0;
+  overflow: hidden auto;
+}
+/* Beside the figures of a small card the names keep a width that can be read. */
+.nx-card-body .nx-flow .hd-table :is(tbody th, thead th:first-child) {
+  min-inline-size: 136px;
+}
+
+/* Arranging. */
+[data-arrange] .nx-card {
+  border-color: var(--hd-edge);
+  border-style: dashed;
+}
+[data-arrange]:not([data-small]) .nx-card > header {
+  cursor: grab;
+  touch-action: none;
+}
+.nx-card-grip {
+  flex: none;
+  inline-size: 18px;
+  margin-inline: -6px -4px;
+  color: var(--hd-muted);
+}
+.nx-card[data-pulled] {
+  opacity: 0.35;
+}
+.nx-rows[data-pulling] {
+  cursor: grabbing;
+  user-select: none;
+}
+.nx-pull-x,
+.nx-pull-y {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+.nx-pull-x {
+  inset-block: 0;
+  inset-inline-end: -19px;
+  inline-size: 24px;
+  cursor: col-resize;
+}
+.nx-pull-y {
+  inset-block-end: -17px;
+  inset-inline: 0;
+  block-size: 20px;
+  cursor: row-resize;
+}
+:is(.nx-pull-x, .nx-pull-y)::after {
+  content: "";
+  position: absolute;
+  border-radius: 2px;
+  background: var(--hd-edge);
+}
+.nx-pull-x::after {
+  inset-block: calc(50% - 26px);
+  inset-inline-start: 10px;
+  inline-size: 4px;
+}
+.nx-pull-y::after {
+  inset-block-start: 8px;
+  inset-inline: calc(50% - 26px);
+  block-size: 4px;
+}
+:is(.nx-pull-x, .nx-pull-y):hover::after {
+  background: var(--hd-brand);
+}
+/* Where the card in the hand would stand. */
+.nx-card[data-line] {
+  overflow: visible;
+}
+:is(.nx-card, .nx-row)[data-line]::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  border-radius: 3px;
+  background: var(--hd-brand);
+}
+.nx-card[data-line]::before {
+  inset-block: 0;
+  inline-size: 5px;
+}
+.nx-card[data-line="before"]::before {
+  inset-inline-start: -11px;
+}
+.nx-card[data-line="after"]::before {
+  inset-inline-end: -11px;
+}
+.nx-row[data-line]::before {
+  inset-inline: 0;
+  block-size: 5px;
+}
+.nx-row[data-line="over"]::before {
+  inset-block-start: -10px;
+}
+.nx-row[data-line="under"]::before {
+  inset-block-end: -10px;
+}
+.nx-ghost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 1px solid var(--hd-brand);
+  border-radius: var(--hd-radius-control);
+  background: var(--hd-surface);
+  font-weight: 600;
+  pointer-events: none;
+}
+.nx-ghost svg {
+  inline-size: 16px;
+}
+
+/* Nothing on it yet: what one asks for, and the ready cards. */
+.nx-mine > h2 {
+  font-size: 15px;
+}
+.nx-mine-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 32px;
+  padding: 30px 32px;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-block);
+  background: var(--hd-surface);
+}
+.nx-mine-ask h1 {
+  margin-block-end: 8px;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.nx-mine-ask p {
+  max-inline-size: 60ch;
+  line-height: 1.55;
+}
+.nx-mine-box {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--hd-edge);
+  border-radius: 14px;
+}
+.nx-mine-box textarea {
+  inline-size: 100%;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  resize: none;
+}
+.nx-mine-box > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.nx-mine-box > div > button:not(.hd-btn, .hd-icon-btn) {
+  max-inline-size: 100%;
+  min-block-size: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--hd-border);
+  border-radius: 99px;
+  background: none;
+  color: var(--hd-muted);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: start;
+  cursor: pointer;
+}
+.nx-mine-box > div > button:hover {
+  border-color: var(--hd-brand);
+  color: var(--hd-text);
+}
+.nx-mine-box > div > :last-child {
+  margin-inline-start: auto;
+}
+/* However many there are, each line is full. */
+.nx-gallery {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.nx-gallery[data-figures] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.nx-gallery[data-low] {
+  display: flex;
+  flex-wrap: wrap;
+}
+.nx-gallery[data-low] > li {
+  min-inline-size: 0;
+  flex: 1 1 max(170px, 100% / var(--beside) - 14px);
+}
+@container mine (inline-size < 1050px) {
+  .nx-gallery:not([data-low], [data-figures]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.nx-gallery button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 204px;
+  padding: 0;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-block);
+  background: var(--hd-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  cursor: pointer;
+}
+.nx-gallery[data-low] button {
+  block-size: 192px;
+}
+.nx-gallery[data-figures] button {
+  flex-direction: row;
+  align-items: center;
+  block-size: 84px;
+}
+.nx-gallery[data-figures] .nx-thumb {
+  flex: none;
+  inline-size: auto;
+  margin: 0 0 0 18px;
+}
+.nx-gallery[data-figures] button > span:not(.nx-thumb, .hd-sr) {
+  flex: 1;
+  border: 0;
+}
+.nx-gallery[data-figures] button > svg:last-child {
+  inset-block-end: calc(50% - 9px);
+}
+.nx-gallery button:hover {
+  border-color: var(--hd-brand);
+}
+.nx-gallery button > span:not(.nx-thumb, .hd-sr) {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  line-height: 1.35;
+  padding: 9px 44px 11px 16px;
+  border-block-start: 1px solid var(--hd-rule);
+}
+/* Their names stand whole: those of a row have the height of the longest. */
+.nx-gallery:not([data-low], [data-figures]) {
+  row-gap: 0;
+}
+.nx-gallery:not([data-low], [data-figures]) > li {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  margin-block-end: 14px;
+}
+.nx-gallery:not([data-low], [data-figures]) button {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  block-size: auto;
+}
+.nx-gallery:not([data-low], [data-figures]) .nx-thumb {
+  block-size: 116px;
+}
+.nx-gallery b {
+  font-weight: 600;
+}
+.nx-gallery button > svg:last-child {
+  position: absolute;
+  inset-block-end: 19px;
+  inset-inline-end: 14px;
+  inline-size: 18px;
+  color: var(--hd-muted);
+}
+.nx-gallery button:hover > svg:last-child {
+  color: var(--hd-brand);
+}
+.nx-thumb {
+  flex: 1;
+  overflow: hidden;
+  inline-size: calc(100% - 36px);
+  min-block-size: 0;
+  margin: 18px 18px 10px;
+}
+.nx-thumb [data-look]:not(g),
+.nx-thumb g[data-look] > :not([data-line]) {
+  fill: var(--fill);
+}
+.nx-thumb [data-line] {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.nx-thumb-n {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.nx-thumb-n > i {
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 3px;
+  background: var(--part);
+}
+.nx-thumb-lines {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  align-content: space-evenly;
+  font-size: 12px;
+}
+.nx-thumb-lines > span {
+  display: flex;
+  min-inline-size: 0;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block-end: 4px;
+  border-block-end: 1px solid var(--hd-rule);
+}
+.nx-gallery[data-low] .nx-thumb-lines > :nth-child(n + 4) {
+  display: none;
+}
+.nx-thumb-lines i {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hd-muted);
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Who may look at it. */
+.nx-share {
+  display: grid;
+  gap: 6px;
+  inline-size: min(330px, 86vw);
+  padding: 6px;
+}
+.nx-share h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.nx-share ul {
+  max-block-size: 320px;
+  overflow: auto;
+}
+.nx-share label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 40px;
+  cursor: pointer;
+}
+.nx-share input {
+  flex: none;
+  inline-size: 17px;
+  block-size: 17px;
+  accent-color: var(--hd-brand);
+}
+.nx-share small {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* A phone, or the page beside Ask AI. */
+.nx-mine[data-small] .nx-mine-top,
+.nx-mine[data-small] .nx-mine-ask {
+  display: grid;
+  gap: 10px;
+}
+.nx-mine[data-small] .nx-mine-top > .nx-pick {
+  max-inline-size: none;
+}
+.nx-mine[data-small] .nx-mine-acts {
+  flex-wrap: wrap;
+}
+.nx-mine[data-small] .nx-mine-acts > .hd-btn {
+  flex: 1 1 auto;
+}
+.nx-mine[data-small] .nx-mine-ask {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 18px 16px;
+}
+.nx-mine[data-small] .nx-mine-ask h1 {
+  font-size: 21px;
+}
+.nx-mine[data-small] .nx-slicers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.nx-mine[data-small] .nx-slicer .nx-pick {
+  flex: 1;
+}
+.nx-mine[data-small] .nx-gallery {
+  gap: 10px;
+}
+.nx-mine[data-small] .nx-gallery[data-low] > li {
+  flex-basis: 36%;
+}
+.nx-mine[data-small] .nx-gallery[data-figures] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.nx-mine[data-small] .nx-gallery:not([data-figures]) button {
+  block-size: 172px;
+}
+.nx-mine[data-small] .nx-gallery:not([data-figures]) button > span:not(.nx-thumb, .hd-sr) {
+  padding: 7px 10px 9px;
+}
+.nx-mine[data-small] .nx-gallery:not([data-figures]) b {
+  font-size: 12.5px;
+  line-height: 1.3;
+  white-space: normal;
+}
+.nx-mine[data-small] .nx-gallery:not([data-figures]) :is(small, button > svg:last-child) {
+  display: none;
+}
+.nx-mine[data-small] .nx-card > footer {
+  flex-wrap: wrap;
+}
+.nx-mine[data-small] .nx-card > header .hd-end {
+  margin-block: -11px;
+}
+.nx-mine[data-small] .nx-card > header :is(h2 > span, div > .hd-note) {
+  white-space: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-card,
+  .nx-card[data-fresh] {
+    transition: none;
+    animation: none;
+  }
+}
+/* On paper the cards stand as on the page, and none is cut in two. */
+@media print {
+  .nx-mine-acts,
+  .nx-card > header .hd-end {
+    display: none;
+  }
+  .nx-row:not(:has(.nx-mine-list)),
+  .nx-mine-list tr {
+    break-inside: avoid;
+  }
+  /* A sheet has no height to share: a row is as high as what stands in it. */
+  .nx-rows:not([data-small]) > .nx-row,
+  .nx-rows[data-small] .nx-cell {
+    block-size: auto;
+  }
+  .nx-cell {
+    grid-template-rows: auto;
+  }
+  .nx-card-body,
+  .nx-mine-list,
+  .nx-rows,
+  .nx-row:has(.nx-mine-list) {
+    display: block;
+  }
+  .nx-row + .nx-row {
+    margin-block-start: 14px;
+  }
+  .nx-plot[data-bare] {
+    display: block;
+  }
+  .nx-ring-of {
+    block-size: 200px;
+  }
+  :is(.nx-lying-track, .nx-card-legend, .nx-ring-of) i {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

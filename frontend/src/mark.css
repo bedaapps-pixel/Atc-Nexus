@@ -1,0 +1,211 @@
+/* The mark (Mark.tsx): its own colours, and how it moves. */
+.nx-mark {
+  --low: #0f5f39; /* hadi-ok: a colour of the mark */
+  --band: #1a8150; /* hadi-ok: a colour of the mark */
+  --high: #35c486; /* hadi-ok: a colour of the mark */
+  --rest: 0.24;
+  flex: none;
+  overflow: visible;
+}
+.hd-root[data-theme="dark"] .nx-mark {
+  --low: #1f9b61; /* hadi-ok: a colour of the mark */
+  --band: #38c182; /* hadi-ok: a colour of the mark */
+  --high: #8bf0c0; /* hadi-ok: a colour of the mark */
+  --rest: 0.2;
+}
+.nx-mark path {
+  fill: var(--band);
+  stroke: var(--band);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nx-mark [data-of="low"] {
+  fill: var(--low);
+  stroke: var(--low);
+}
+.nx-mark [data-of="high"] {
+  fill: var(--high);
+  stroke: var(--high);
+}
+.nx-mark [data-of="rest"] {
+  opacity: var(--rest);
+}
+.nx-opens {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--hd-space-5);
+  min-block-size: 100dvh;
+  font-size: 26px;
+  font-weight: 700;
+}
+.nx-opens::after {
+  content: "Nexus" / "";
+}
+.nx-curtain {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--hd-z-menu);
+  background: var(--hd-bg);
+  pointer-events: none;
+}
+/* ---------- The page before the menu (Entrance.tsx) ---------- */
+.nx-entrance {
+  --floor: #dcefe4; /* hadi-ok: a colour of the picture at the door */
+  --line: #c6e0d1; /* hadi-ok: a colour of the picture at the door */
+  --steel: #b9cdc3; /* hadi-ok: a colour of the picture at the door */
+  --copper: #d9834a; /* hadi-ok: a colour of the picture at the door */
+  --green: #1f8f5a; /* hadi-ok: a colour of the picture at the door */
+  --deep: #0f4a2e; /* hadi-ok: a colour of the picture at the door */
+  --white: #f4faf6; /* hadi-ok: a colour of the picture at the door */
+  --belt: #5d7468; /* hadi-ok: a colour of the picture at the door */
+  --night: 0;
+  position: relative;
+  min-block-size: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(460px, 42%);
+  background: var(--floor);
+}
+.hd-root[data-theme="dark"] .nx-entrance {
+  --floor: #0b1f16; /* hadi-ok: a colour of the picture at the door */
+  --line: #16382a; /* hadi-ok: a colour of the picture at the door */
+  --steel: #8ea69a; /* hadi-ok: a colour of the picture at the door */
+  --copper: #d9834a; /* hadi-ok: a colour of the picture at the door */
+  --green: #23a266; /* hadi-ok: a colour of the picture at the door */
+  --deep: #0c3a25; /* hadi-ok: a colour of the picture at the door */
+  --white: #cfe3d8; /* hadi-ok: a colour of the picture at the door */
+  --belt: #22372d; /* hadi-ok: a colour of the picture at the door */
+  --night: 1;
+}
+.nx-entrance > canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.nx-entrance[data-picture="drawn"] > canvas {
+  opacity: 1;
+}
+.nx-entrance-mark {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+.nx-entrance-mark > svg {
+  inline-size: min(240px, 30vw, 24dvh);
+  block-size: auto;
+}
+.nx-entrance > .hd-signin {
+  grid-area: 1 / 2;
+  position: relative;
+  min-block-size: 0;
+  padding: var(--hd-space-5);
+  padding-inline-start: 0;
+  background: none;
+  place-items: stretch;
+}
+.nx-entrance .hd-signin-box {
+  inline-size: auto;
+  align-content: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--hd-space-6) var(--hd-space-4);
+  padding: clamp(24px, 3.4vw, 52px);
+  border: 0;
+}
+.nx-entrance .hd-signin-box > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+.nx-entrance .hd-signin-box > :nth-child(2) {
+  align-self: center;
+  text-wrap: balance;
+}
+.nx-entrance h1 {
+  font-size: 30px;
+  line-height: 1.15;
+}
+@media (max-width: 760px) {
+  .nx-entrance {
+    grid-template: 40dvh auto / minmax(0, 1fr);
+  }
+  .nx-entrance > canvas {
+    inset-block-end: auto;
+    block-size: calc(40dvh + 24px);
+  }
+  .nx-entrance > .hd-signin {
+    grid-area: 2 / 1;
+    padding: 0;
+  }
+  .nx-entrance .hd-signin-box {
+    align-content: start;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+@media (max-width: 760px) and (max-height: 620px) {
+  .nx-entrance {
+    grid-template-rows: 20dvh auto;
+  }
+  .nx-entrance > canvas {
+    block-size: calc(20dvh + 24px);
+  }
+  .nx-entrance-mark > svg {
+    inline-size: 14dvh;
+  }
+}
+@media print {
+  .nx-entrance {
+    background: none;
+  }
+  .nx-entrance > canvas,
+  .nx-entrance-mark {
+    display: none;
+  }
+  .nx-curtain {
+    visibility: hidden !important; /* not gone: when it comes back it would begin again */
+  }
+}
+/* The owner wants the mark alive all the time: calm, and stronger under the pointer. Where the computer asks for less movement, nothing moves. */
+@media (prefers-reduced-motion: no-preference) {
+  .nx-mark[data-moves="lives"] path {
+    animation: nx-part 5.6s calc(var(--n) * 0.32s) ease-in-out infinite;
+  }
+  .nx-mark[data-moves="works"] path,
+  :is(.nx-mark:hover, .hd-side-top:hover .nx-mark)[data-moves="lives"] path {
+    animation: nx-apart 1.25s calc(var(--n) * 0.05s) cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  }
+  .nx-curtain {
+    display: grid;
+    animation: nx-curtain 1.15s ease-in forwards;
+  }
+}
+@keyframes nx-part {
+  18%,
+  26% {
+    transform: translate(calc(var(--x) * 2.7px), calc(var(--y) * 2.7px));
+  }
+  46% {
+    transform: none;
+  }
+}
+@keyframes nx-apart {
+  32% {
+    transform: translate(calc(var(--x) * 7px), calc(var(--y) * 7px)) rotate(calc(var(--x) * 14deg)) scale(0.82);
+  }
+  72% {
+    transform: none;
+  }
+}
+@keyframes nx-curtain {
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

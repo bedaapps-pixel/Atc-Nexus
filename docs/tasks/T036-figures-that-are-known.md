@@ -15,6 +15,6 @@ The specification has four measures of a shortage, and the application gave two.
 `test_acceptance.py`, `test_server.py`
 
 ## Built
-Before: 3 of the new tests failed on wrong figures and the fourth on a wrong edge that an old test held in place. After: all pass, and `compare.py` was widened to everything the old results hold: 41 kinds of figures, 111,153 lines, 9,231 orders.
+Before: 3 of the new tests failed on wrong figures and the fourth on a wrong edge that an old test held in place. After: all pass, and `compare.py` was widened to everything the old results hold: 41 kinds of figures.
 
 Two things came out of the wider comparison and were put right here. An order that is short and also waits for an overdue delivery says both (page 12). Every overdue delivery is asked about, also one that no order needs yet (page 14): 271 materials, as before, and not 204.

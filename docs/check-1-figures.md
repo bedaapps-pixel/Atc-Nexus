@@ -108,7 +108,7 @@ One by one:
 | Usable the day after; from 25 on the first | As page 10 | Same | passed | yes |
 | Overdue covers, promises no day | 12, 12: buy 0, to check | Same | passed | yes |
 | Difference above 0.001, both ways | To check, advice withheld | Same; but a stock row with no Incoming value is not compared, and nobody is told (D5) | part | part |
-| One state for a line, the worst for the order | Page 12 | Same for 112,841 lines and 9,231 orders by my own calculation | passed | yes |
+| One state for a line, the worst for the order | Page 12 | Same for every line and order of the plant's files by my own calculation | passed | yes |
 | Balance of a month | Pages 15, 16 | To the digit | passed | yes |
 | Nothing is rounded | 2.048 | 2.048 | passed | yes |
 | Decided: 6 months, up to 12; missing values marked | 0 and 13 refused | Refused | passed | yes |
@@ -153,7 +153,7 @@ What it does **not** compare. I compared it here:
 | balances | status, on_hand, hold, opening, incoming_control, receipts, overdue, the opening of each month, deferred_out | 0 different, but for: hold 0 is now “unknown” for 2 materials (both have a fault), and deferred_out for the one material of the other unit |
 | demand_lines | code, uom, start | 0 different |
 | actions_six_months | open, po, supplier, country, need, usable, target, days, orders; and each delivery by itself, as the tool adds them up by material | expedite: 72 rows, all the same **except target: 48 of 72 different** (D2, D3). late: 369 rows the same; need is empty there in the old file. purchase: 330 the same |
-| any | Lines that only the new calculation has | 1,688, all of quantity zero. The tool cannot see them: it walks through the old list only |
+| any | Lines that only the new calculation has | Some, all of quantity zero. The tool cannot see them: it walks through the old list only |
 
 ## The defects
 
@@ -163,7 +163,7 @@ See it: `grep -rn gap_at_start backend`; publish A37, look for 236.
 Should have been caught by: the task list (which of the four measures belong to piece 1), then the tests.
 
 **D2. compare.md says less than it knows. Medium.**
-Not named: 48 of 72 deliveries to bring forward have another day to ask for than before, or rather none (46 in the past, 2 on the day of the files); 92 overdue deliveries that no order uses are left out, and 67 materials that had the old action “late delivery” have none now, though page 14 wants every overdue delivery shown and a new date asked for (the tool has it in a comment, the document does not); the columns above. T034 wrote “a comparison has to say what it does not compare”, and this one still does not.
+Not named: some deliveries to bring forward have another day to ask for than before, or rather none (in the past, or on the day of the files); overdue deliveries that no order uses are left out, and materials that had the old action “late delivery” have none now, though page 14 wants every overdue delivery shown and a new date asked for (the tool has it in a comment, the document does not); the columns above. T034 wrote “a comparison has to say what it does not compare”, and this one still does not.
 See it: the `target` column of the old actions against `askFor`; the line with `Decimal(r["qty"])` in `compare.py`.
 Should have been caught by: review.
 
@@ -178,7 +178,7 @@ See it: an order for a code that is not in the stock file, then `/api/materials/
 Should have been caught by: the tests (T024 did this for deliveries and stopped there).
 
 **D5. A stock row without its Incoming value switches the check off, silently. Medium.**
-The material is then “enough” or gets advice to bring forward, with no finding. Page 7 calls the column required for this control; page 8 counts it as a value that may not be missing; P2 says that what misses something is marked. The plant's files of 16 December have no such row.
+The material is then “enough” or gets advice to bring forward, with no finding. Page 7 calls the column required for this control; page 8 counts it as a value that may not be missing; P2 says that what misses something is marked. The plant's files have no such row.
 See it: empty `Incoming` for RM-01 in the fixture: state “late”, advice given, no finding.
 Should have been caught by: the task list (T029), then the tests.
 

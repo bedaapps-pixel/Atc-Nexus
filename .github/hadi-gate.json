@@ -4,10 +4,5 @@
   ],
   "goOn": true,
   "mergeReleases": true,
-  "public": false,
-  "checks": [
-    "calculation-and-server",
-    "pages",
-    "whole"
-  ]
+  "public": false
 }

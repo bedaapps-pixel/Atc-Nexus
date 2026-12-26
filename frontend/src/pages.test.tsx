@@ -3,23 +3,26 @@ import userEvent from "@testing-library/user-event";
 import { lookFaults } from "hadi-ui";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { forget } from "./api";
+import { forget } from "./api/call";
 import { App } from "./App";
 import { look } from "./look";
 import { inList, quantity } from "./quantity";
+import { nearest } from "./search";
+import { choose } from "./test-choose";
+
 
 const user = { fullName: "Ann Planner", mustChange: false, mayPublish: true };
 const summary = { orders: 3, materials: 2, conditions: { short: 1, risk: 0, wait: 0, check: 0, enough: 1 }, findings: { incoming_differs: 2 }, against: null };
 const batch = { id: 1, state: "published", cutoff: "2030-01-10", uploadedBy: "Ann Planner", uploadedAt: "2030-01-10T08:00:00Z", publishedBy: "Ann", publishedAt: "2030-01-10T08:05:00Z", inUse: true, problems: [], summary, files: [] };
-const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, opening: 10, balances: [10, -40, -40, -40, -40, -40], hangs: [false, false, false, false, false, false] };
+const row = { n: 1, code: "RM-1", uom: "KG", name: "Plate", category: "RAW", conditions: ["short"], actions: [{ kind: "buy", qty: 40 }], shortFrom: "2030-02-01", waiting: 2, onHand: 10, held: 0, opening: 10, older: 0, first: "2030-02-03", disputed: false, credit: 0, demand: [10, 10, 10, 10, 10, 10], incoming: [0, 0, 0, 0, 0, 0], dated: [0, 0, 0, 0, 0, 0], fromStock: [10, 0, 0, 0, 0, 0], gaps: [0, 40, 0, 0, 0, 0], balances: [10, -40, -40, -40, -40, -40], hangs: [false, false, false, false, false, false] };
 const months = ["2030-01-01", "2030-02-01", "2030-03-01", "2030-04-01", "2030-05-01", "2030-06-01"];
 
-const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, uom: "KG", spare: 0, serves: 1, used: 4, late: 0, lateFor: null, askFor: null };
+const delivery = { n: 9, ref: "IN/9", po: "PO-9", supplier: "Supplier A", scheduled: "2030-01-20", usable: "2030-01-21", overdue: false, daysOverdue: null, counted: true, whyNot: "", qty: 4, uom: "KG", spare: 0, serves: 1, orders: [{ n: 5, ref: "P/MO/00005", sec: "", start: "2030-02-03", qty: 4, waits: false }], used: 4, later: 0, late: 0, lateFor: null, askFor: null };
 const detail = {
   ...row, fault: "", onHand: 10, held: 0, unread: 0, control: 4, received: 4, disputed: false, lowest: -40,
   months: months.map((first, i) => ({ first, opening: 10, demand: 10, backlog: 0, incoming: 0, dated: 0, credit: 0, nextMonth: 0, closing: row.balances[i], hangs: false })),
   needs: [{ n: 5, order: "P/MO/00005", start: "2030-02-03", sec: "", product: "Type 1", qty: 50, fromStock: 6, fromOverdue: 0, fromDated: 4, uncovered: 40, status: "short", reason: "uncovered", lastUsable: null }],
-  laterNeeds: 0, receipts: [delivery],
+  olderDemand: [], laterNeeds: 0, receipts: [delivery],
 };
 
 let answers: Record<string, [number, unknown]>;
@@ -41,6 +44,8 @@ const pickDay = async (day: string) => {
   await userEvent.click(screen.getByText("Choose a date"));
   await userEvent.click(within(await screen.findByRole("grid")).getAllByRole("button").find((b) => b.getAttribute("aria-label")!.startsWith(`${day} `))!);
 };
+/** Columns that wait in “Columns” until somebody wants them. */
+const wants = (...ids: string[]) => localStorage.setItem("hadi.table.materials", JSON.stringify({ hidden: Object.fromEntries(ids.map((id) => [id, false])), order: [], widths: {} }));
 const open = (at: string) => render(<MemoryRouter initialEntries={[at]}><App /></MemoryRouter>);
 
 describe("quantity", () => {
@@ -55,6 +60,11 @@ describe("quantity", () => {
 });
 
 it("keeps to a look that can be read", () => expect(lookFaults(look)).toEqual([]));
+it("stands in the letters of the computer, as page 18 of the book asks", async () => {
+  open("/materials");
+  await screen.findByRole("navigation");
+  expect(document.querySelector<HTMLElement>(".hd-root")!.style.getPropertyValue("--hd-font-latin")).toMatch(/^system-ui/);
+});
 
 it("asks who it is first", async () => {
   answers["/api/me"] = [200, { csrf: "t", user: null }];
@@ -69,10 +79,9 @@ it("lets nobody go on with the temporary password", async () => {
 });
 
 it("opens on what runs short, and shows all when asked", async () => {
-  open("/");
+  open("/materials");
   expect(await screen.findByText("RM-1")).toBeTruthy();
   expect(screen.queryByText("RM-2")).toBeNull();
-  expect(screen.getByText("Buy 40")).toBeTruthy();
   await userEvent.click(screen.getByRole("tab", { name: /All/ }));
   expect(await screen.findByText("RM-2")).toBeTruthy();
 });
@@ -98,10 +107,11 @@ it("has nothing to publish while the files are worked out", async () => {
 });
 
 it("publishes what the preview shows, against the plan that was on the screen", async () => {
-  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0 } } }, published: [batch], working: true }];
+  answers["/api/data"] = [200, { revision: 1, today: "2030-01-12", staleAfter: 4, defaultMonths: 6, upload: { ...batch, id: 2, state: "ready", inUse: false, summary: { ...summary, against: { cutoff: "2030-01-10", conditions: summary.conditions, newlyShort: 1, noLongerShort: 0, upTo: "2030-06-01" } } }, published: [batch], working: true }];
   answers["/api/uploads/2/publish"] = [200, {}];
   open("/data");
-  await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
+  expect((await screen.findByText(/^Short now and not before/)).textContent).toMatch(/No longer short: 0 materials\. Both plans are read up to .*2030 for this\.$/);
+  await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
   await waitFor(() => {
     const sent = vi.mocked(fetch).mock.calls.find(([u]) => u === "/api/uploads/2/publish");
     expect(sent?.[1]?.body).toBe('{"revision":1}');
@@ -179,25 +189,26 @@ it("T027: shows no old rows under a new period that could not be read", async ()
   open("/materials");
   await screen.findByText("RM-1");
   answers["/api/materials"] = [500, { code: "fault", message: "Nexus could not do that. Try again." }];
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Period" }), "12");
+  await choose(screen.getByRole("combobox", { name: "Period" }), "12");
   expect(await screen.findByText("The materials could not be read")).toBeTruthy();
   expect(screen.queryByText("RM-1")).toBeNull();
 });
 
 it("T016: writes to Excel exactly the rows that are on the screen, in their order", async () => {
   answers["/api/materials.xlsx"] = [200, {}];
+  wants("waiting");
   open("/materials?view=all");
   const asked = () => JSON.parse(String(vi.mocked(fetch).mock.calls.filter(([u]) => u === "/api/materials.xlsx").at(-1)?.[1]?.body));
   await screen.findByText("RM-2");
-  await userEvent.click(screen.getByTitle("Waiting")); // the fewest first, as the person sorts it
+  await userEvent.click(screen.getByTitle("Affected orders")); // the fewest first, as the person sorts it
   await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
   await waitFor(() => expect(asked()).toEqual({ revision: 1, months: 6, rows: [2, 1], shown: "All" }));
-  await userEvent.click(screen.getByRole("button", { name: "Filter: Waiting" }));
+  await userEvent.click(screen.getByRole("button", { name: "Filter: Affected orders" }));
   await userEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox", { name: /^2/ }));
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
   await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
-  await waitFor(() => expect(asked()).toMatchObject({ rows: [1], shown: "All, Waiting: 2" }));
+  await waitFor(() => expect(asked()).toMatchObject({ rows: [1], shown: "All, Affected orders: 2" }));
 });
 
 it("T017: finds the same with Ctrl and K as on the page", async () => {
@@ -207,6 +218,38 @@ it("T017: finds the same with Ctrl and K as on the page", async () => {
   await userEvent.keyboard("{Control>}k{/Control}");
   await userEvent.type(await screen.findByRole("combobox", { name: /search/i }), "plate 2");
   expect(await screen.findByRole("option", { name: /RM-2/ })).toBeTruthy();
+});
+
+it("T097: a part of the path of a category finds its materials, in the list, in its Excel file and with Ctrl and K", async () => {
+  const of = (n: number, category: string, name = "Plate") => ({ ...row, n, code: `RM-${n}`, name, category });
+  answers["/api/materials"] = [200, { revision: 1, months, rows: [of(1, "Raw Material / Insulation / Paper"), of(2, "Raw Material / Wire"), of(3, "Consumables", "Insulation tape"), of(4, "Raw Material / Insulation")] }];
+  answers["/api/materials.xlsx"] = [200, {}];
+  const none = { total: 0, rows: [] };
+  answers["/api/find"] = [200, { revision: 1, orders: none, salesLines: none, secs: none, purchaseOrders: none, suppliers: none, idle: none }];
+  open("/materials?view=all");
+  await screen.findByText("RM-2");
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search the materials" }), "material/insul");
+  await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
+  for (const code of ["RM-1", "RM-4"]) expect(screen.getByText(code)).toBeTruthy();
+  expect(screen.queryByText("RM-3")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /Excel|Export/ }));
+  const asked = () => JSON.parse(String(vi.mocked(fetch).mock.calls.filter(([u]) => u === "/api/materials.xlsx").at(-1)?.[1]?.body));
+  await waitFor(() => expect(asked()).toMatchObject({ rows: [1, 4], shown: "All, “material/insul”" }));
+  // With Ctrl and K those whose own name has the word come first: a category can hold hundreds.
+  await userEvent.keyboard("{Control>}k{/Control}");
+  await userEvent.type(await screen.findByRole("combobox", { name: /search/i }), "insul");
+  await screen.findByRole("option", { name: /RM-1/ });
+  expect(screen.getAllByRole("option").map((o) => /RM-\d/.exec(o.textContent)?.[0])).toEqual(["RM-3", "RM-1", "RM-4"]);
+});
+
+it("T097: a slash in a code or a size is searched as it stands, and one in the path with or without its spaces", () => {
+  const of = (code: string, name: string, category = "Raw Material / Wire") => ({ code, name, category });
+  const rows = [of("BOLT-12-5", "Bolt 2, 1 of 12"), of("RM/12/5", "Plate"), of("RM-41", "Elbow 1/2 in"), of("RM-42", "Paper", "Raw Material / Insulation")];
+  const finds = (text: string) => nearest(text, rows).map((r) => r.code);
+  expect(finds("12/5")).toEqual(["RM/12/5"]);
+  expect(finds("elbow 1/2")).toEqual(["RM-41"]);
+  expect(finds("1/2")).toEqual(["RM-41"]);
+  for (const text of ["material/ins", "raw material / ins", "ins raw"]) expect(finds(text)).toEqual(["RM-42"]);
 });
 
 it("T017: opens the search on a phone with a press", async () => {
@@ -291,27 +334,28 @@ it("T029: keeps the chosen day and files when the files were refused", async () 
 });
 
 describe("T030: the table shows what the person came for", () => {
-  const two = [{ kind: "confirm", qty: 40 }, { kind: "buy", qty: 5 }];
-  it("counts the actions that do not fit, and puts the one that was asked for first", async () => {
-    answers["/api/materials"] = [200, { revision: 1, months: ["2030-01-01"], rows: [{ ...row, actions: two }] }];
-    open("/materials");
-    expect((await screen.findByText("+1")).previousElementSibling?.textContent).toMatch(/ 40$/);
-    cleanup();
-    open("/materials?do=buy");
-    expect((await screen.findByText("+1")).previousElementSibling?.textContent).toBe("Buy 5");
+  it("T072: names what is to be done in the panel and in the filter, and has no column for it", async () => {
+    const two = { ...row, actions: [{ kind: "confirm", qty: 40 }, { kind: "buy", qty: 5 }] };
+    answers["/api/materials"] = [200, { revision: 1, months, rows: [two, { ...row, n: 2, code: "RM-2", actions: [{ kind: "hold", qty: 1 }] }] }];
+    answers["/api/materials/1"] = [200, { ...detail, ...two, months: detail.months }];
+    open("/materials?do=buy&open=RM-1|KG");
+    const done = (await screen.findByRole("heading", { name: "What to do" })).closest("section")!;
+    expect(within(done).getAllByRole("listitem").map((l) => l.querySelector(".hd-row")!.textContent)).toEqual(["Purchase required5 KG", "Late delivery40 KG"]);
+    expect(screen.queryByRole("columnheader", { name: /What to do/ })).toBeNull();
+    expect(screen.queryByText("RM-2")).toBeNull();
   });
-  it("has six months in sight on a screen of 1440", async () => {
+  it("T072: has the ticks, both columns that stand still, the marks and three whole months in sight on 1440, beside the menu and a scroll bar", async () => {
     open("/materials");
     await screen.findByText("RM-1");
     const widths = [...document.querySelectorAll("col")].map((c) => parseFloat(c.style.width || c.style.inlineSize));
-    expect(widths.length).toBeGreaterThan(12);
-    expect(widths.reduce((a, b) => a + (b || 0), 0)).toBeLessThanOrEqual(1440 - 88);
+    expect(widths).toHaveLength(1 + 5 + 6 * 3);
+    expect(widths.slice(0, 1 + 5 + 3 * 3).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1440 - 88 - 17); // the menu is narrow on a computer (the owner, 25 December 2026)
   });
-  it("puts the month and what to do beside the code on a phone", async () => {
+  it("puts the month it runs short beside the code on a phone", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("640px"), media: q, addEventListener() {}, removeEventListener() {} }));
     open("/materials");
     await screen.findByText("RM-1");
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).filter(Boolean).slice(-15).join("|")).toMatch(/Material.*Short.*What to do.*Description/);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).slice(0, 5)).toEqual(["Code", "Short", "Description", "On Hand", "QC Hold"]);
     vi.unstubAllGlobals();
   });
   it("forgets the sorting of last time, and keeps the widths", async () => {
@@ -341,7 +385,7 @@ describe("T031: the pages keep up with the person", () => {
     });
     expect(box.value).toBe("plate 77");
     expect(await screen.findByText("No material fits")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Show all materials" }));
+    await userEvent.click(screen.getByRole("button", { name: "Take the filters off" }));
     await waitFor(() => expect(box.value).toBe(""));
   });
   it("tells wherever the person is that an upload is ready, and until when it waits", async () => {
@@ -356,7 +400,7 @@ describe("T031: the pages keep up with the person", () => {
   it("says why an upload is gone", async () => {
     at({ ...mine, state: "ready", until: "2020-01-12T09:40:00Z" });
     open("/data");
-    await screen.findByRole("button", { name: "Publish the new plan" });
+    await screen.findByRole("button", { name: /^Publish the plan of/ });
     at(null);
     fireEvent.focus(window);
     expect(await screen.findByText(/waited an hour/)).toBeTruthy();
@@ -373,7 +417,7 @@ describe("T031: the pages keep up with the person", () => {
       return quick(url);
     }));
     open("/data");
-    expect(await screen.findByRole("button", { name: "Publish the new plan" }, { timeout: 5500 })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Publish the plan of/ }, { timeout: 5500 })).toBeTruthy();
   }, 8000);
   it("shows that it tries again", async () => {
     answers["/api/materials/1"] = [500, { code: "fault", message: "It broke." }];
@@ -392,7 +436,7 @@ describe("T031: the pages keep up with the person", () => {
     answers["/api/materials"] = [500, { code: "fault", message: "It broke." }];
     await userEvent.keyboard("{Control>}k{/Control}");
     await userEvent.keyboard("plate");
-    expect(await screen.findByText(/could not be searched/)).toBeTruthy();
+    expect(await screen.findByText(/The materials could not be searched/)).toBeTruthy();
   });
   it("keeps the newest of two files with one name, and says when there are too many", async () => {
     open("/data");
@@ -462,7 +506,37 @@ describe("T038: every page in every state", () => {
     answers["/api/uploads/2/withdraw"] = [200, {}];
     open("/data");
     await userEvent.click(await screen.findByRole("button", { name: "Drop the upload" }));
+    const asked = await screen.findByRole("alertdialog");
+    expect(within(asked).queryByText(/The plan in use/)).toBeNull();
+    await userEvent.click(within(asked).getByRole("button", { name: "Drop the upload" }));
     expect(await screen.findByText("The upload is dropped.")).toBeTruthy();
+  });
+  it.each([
+    ["ready", { summary }, true],
+    ["refused", { problems: ["Row 7: there is no quantity."] }, true],
+    ["failed", { problems: ["The calculation stopped twice. Upload the files again."] }, true],
+    ["waiting", {}, false], // the worker is silent
+  ])("asks before an upload that is %s is deleted, and deletes nothing without a yes", async (state, more, working) => {
+    at({ working, upload: { ...mine, state, ...more } });
+    answers["/api/uploads/2/withdraw"] = [200, {}];
+    const sent = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith("/withdraw")).length;
+    open("/data");
+    const drop = await screen.findByRole("button", { name: "Drop the upload" });
+    await userEvent.click(drop);
+    const asked = await screen.findByRole("alertdialog", { name: "Drop the upload?" });
+    expect(within(asked).getByText(/are deleted and not published\..*upload them again\. The plan in use stays as it is\./)).toBeTruthy();
+    expect(!!within(asked).queryByText(/put right/)).toBe(state === "refused");
+    await userEvent.click(within(asked).getByRole("button", { name: "Keep it" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await userEvent.click(drop);
+    await screen.findByRole("alertdialog");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(sent()).toBe(0);
+    await userEvent.click(drop);
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Drop the upload" }));
+    expect(await screen.findByText("The upload is dropped. The plan in use did not change.")).toBeTruthy();
+    expect(sent()).toBe(1);
   });
   it("does not send somebody who only reads to the upload, and leaves no page empty", async () => {
     answers["/api/me"] = [200, { csrf: "t", user: { ...user, mayPublish: false } }];
@@ -483,7 +557,7 @@ describe("T038: every page in every state", () => {
     at({ upload: { ...mine, state: "ready" } });
     answers["/api/uploads/2/publish"] = [200, { revision: 2 }];
     open("/data");
-    const button = await screen.findByRole("button", { name: "Publish the new plan" });
+    const button = await screen.findByRole("button", { name: /^Publish the plan of/ });
     at({ revision: 2 });
     await userEvent.click(button);
     expect(await screen.findByText("The new plan is in use.")).toBeTruthy();
@@ -491,7 +565,7 @@ describe("T038: every page in every state", () => {
     cleanup();
     at({ upload: { ...mine, state: "ready" } });
     open("/data");
-    await screen.findByRole("button", { name: "Publish the new plan" });
+    await screen.findByRole("button", { name: /^Publish the plan of/ });
     at({ revision: 2 });
     fireEvent.focus(window);
     expect(await screen.findByText(/Somebody changed the plan in use/)).toBeTruthy();
@@ -514,7 +588,7 @@ describe("T038: every page in every state", () => {
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, ["a.xlsx", "b.xlsx", "c.xlsx"].map((n) => new File(["x"], n)));
     expect(screen.getByText("One more file is needed.")).toBeTruthy();
     await pickDay("5");
-    await userEvent.click(screen.getByRole("link", { name: /Materials/ }));
+    await userEvent.click(screen.getByRole("link", { name: "Explorer" }));
     await screen.findByText("RM-1");
     at({ today: "2030-01-13" });
     answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
@@ -548,14 +622,14 @@ describe("T038: every page in every state", () => {
     for (const [view, says] of [["short", "Nothing runs short in 6 months"], ["wait", "Nothing waits for a delivery in 6 months"], ["check", "Nothing has to be checked"], ["all", "No open order asks for a material"]] as const) {
       open(`/materials?view=${view}`);
       expect(await screen.findByText(says)).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Show all materials" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Take the filters off" })).toBeNull();
       cleanup();
     }
   });
   it("shows a filter that is on, also when no material has it any more", async () => {
     open("/materials?view=all&category=OLD");
     expect(await screen.findByText("No material fits")).toBeTruthy();
-    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Category" }).value).toBe("OLD");
+    expect(screen.getByRole<HTMLButtonElement>("combobox", { name: "Category" }).value).toBe("OLD");
   });
   it("tells one code in two units apart in the search, and keeps the period", async () => {
     answers["/api/materials"] = [200, { revision: 1, months, rows: [row, { ...row, n: 2, uom: "M" }] }];
@@ -589,6 +663,19 @@ describe("T038: every page in every state", () => {
     expect(await screen.findByText(/Nexus does not answer/)).toBeTruthy();
     expect(screen.queryByText(/JSON|Unexpected/)).toBeNull();
   });
+  it("says it when the proxy holds a whole network back, and what Nexus itself says when it is Nexus", async () => {
+    answers["/api/me"] = [200, { csrf: "t", user: null }];
+    open("/");
+    await userEvent.type(await screen.findByLabelText(/name/i), "ann");
+    await userEvent.type(document.querySelector('input[type="password"]')!, "x");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Too Many Requests", { status: 429 })));
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(await screen.findByText(/Too many requests came from your network/)).toBeTruthy();
+    const own = JSON.stringify({ code: "wait", message: "Too many tries for this name." });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(own, { status: 429, headers: { "Content-Type": "application/json" } })));
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(await screen.findByText(/Too many tries for this name/)).toBeTruthy();
+  });
   it("says how much of a late delivery the orders use, and asks about one that nobody needs yet", async () => {
     const late = { ...delivery, scheduled: "2029-12-20", usable: null, overdue: true, daysOverdue: 21, qty: 20 };
     answers["/api/materials/1"] = [200, { ...detail, actions: [{ kind: "confirm", qty: 12 }], receipts: [{ ...late, used: 12 }, { ...late, n: 10, po: "PO-10", used: 0, serves: 0 }] }];
@@ -606,8 +693,9 @@ describe("T038: every page in every state", () => {
   it.each([[4, false], [5, true]])("P11: files of %i days ago are called old: %s", async (days, old) => {
     at({ today: `2030-01-${10 + days}` });
     open("/materials");
-    const age = await screen.findByText(new RegExp(`${days} days`));
-expect(age.getAttribute("data-tone")).toBe(old ? "warning" : null);
+    await screen.findByText("RM-1");
+    const line = document.querySelector(".nx-plan")!;
+    expect([line.getAttribute("data-tone"), / days old/.test(line.textContent)]).toEqual([old ? "warning" : null, old]);
   });
 });
 
@@ -659,11 +747,43 @@ describe("Review 1", () => {
     expect(await screen.findByText(/^Omar uploaded other files/)).toBeTruthy();
     expect(await screen.findByText(/Omar uploaded them/)).toBeTruthy();
   });
+  const his = { ...mine, state: "ready", mine: false, uploadedBy: "Omar", cutoff: "2030-01-11", summary: {}, files: undefined, until: "2030-01-12T09:30:00Z" };
+  it("p5: a preview of somebody else says whose it is and until when, offers neither to publish nor to drop it, and leaves the way to upload", async () => {
+    at({ upload: his });
+    answers["/api/uploads"] = [409, { code: "theirs", message: "Omar uploaded files in the meantime." }];
+    open("/data");
+    const said = await screen.findByText(/^Omar uploaded the files of 11 Jan 2030/);
+    expect(said.textContent).toMatch(/Only Omar sees what they change, and can publish or drop them\. They wait until .*Files that you upload take their place\./);
+    for (const name of [/^Publish the plan of/, "Drop the upload"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What was found in the new files" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Data/ }).textContent).not.toContain("1"); // there is nothing for this person to do
+    // The files go with the upload that this page showed, so that they never take the place of one it did not.
+    await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, ["a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"].map((n) => new File(["x"], n)));
+    await pickDay("5");
+    await userEvent.click(screen.getByRole("button", { name: "Check the files" }));
+    expect(await screen.findByText("Omar uploaded files in the meantime.")).toBeTruthy();
+    const [, sent] = vi.mocked(fetch).mock.calls.find(([u]) => String(u) === "/api/uploads")!;
+    expect((sent!.body as FormData).get("instead")).toBe("2");
+    expect(screen.getByText("a.xlsx")).toBeTruthy(); // nothing has to be chosen again
+  });
+  it("p5: nobody is called to publish the files of somebody else, wherever they are", async () => {
+    at({ upload: { ...his, state: "working" } });
+    open("/materials");
+    await screen.findByText("RM-1");
+    at({ upload: his });
+    await new Promise((r) => setTimeout(r, 1800));
+    expect(vi.mocked(fetch).mock.calls.filter(([u]) => String(u) === "/api/data").length).toBeGreaterThan(1);
+    expect(screen.queryByText(/The new files are worked out/)).toBeNull();
+    at({ upload: { ...his, state: "working" } });
+    cleanup();
+    open("/data");
+    expect(await screen.findByText("Nexus works out the files of Omar")).toBeTruthy();
+  });
   it("T045: a refusal has the focus, and goes when the plan it speaks of has gone", async () => {
     at({ upload: { ...mine, state: "ready", until: "2030-01-12T09:00:00Z" } });
     answers["/api/uploads/2/publish"] = [409, { code: "gone", message: "This upload no longer waits." }];
     open("/data");
-    await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
     const said = await screen.findByText("This upload no longer waits.");
     expect(document.activeElement?.contains(said)).toBe(true);
     at({ revision: 2 });
@@ -672,9 +792,10 @@ describe("Review 1", () => {
     await waitFor(() => expect(screen.queryByText("This upload no longer waits.")).toBeNull());
   });
   it("T046: no tick of the plan before hides what is new in this one", async () => {
+    wants("waiting");
     open("/materials?view=all");
     await screen.findByText("RM-2");
-    await userEvent.click(screen.getByRole("button", { name: "Filter: Waiting" }));
+    await userEvent.click(screen.getByRole("button", { name: "Filter: Affected orders" }));
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox", { name: /^2/ }));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByText("RM-2")).toBeNull());
@@ -688,7 +809,7 @@ describe("Review 1", () => {
     answers["/api/sign-out"] = [200, { csrf: "t", user: null }];
     open("/materials");
     await screen.findByText("Choose your own password");
-    expect(screen.getByAltText("Nexus")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Nexus" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
   });
@@ -696,6 +817,7 @@ describe("Review 1", () => {
   it("T049: the empty value of a column goes into the notes of the Excel file as a dash", async () => {
     answers["/api/materials.xlsx"] = [200, {}];
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    wants("short");
     open("/materials?view=all");
     await screen.findByText("RM-2");
     await userEvent.click(screen.getByRole("button", { name: "Filter: Short from" }));
@@ -710,7 +832,7 @@ describe("Review 1", () => {
     at({ upload: { ...mine, state: "ready", until } });
     answers["/api/uploads/2/publish"] = [409, { code: "compare", message: "Another plan came into use." }];
     open("/data");
-    await userEvent.click(await screen.findByRole("button", { name: "Publish the new plan" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Publish the plan of/ }));
     await screen.findByText("Another plan came into use.");
     at({ upload: { ...mine, state: "waiting" } });
     answers["/api/revision"] = [200, { revision: 1, today: "2030-01-13" }];
@@ -718,7 +840,7 @@ describe("Review 1", () => {
     await screen.findByText("Nexus works the files out");
     at({ upload: { ...mine, state: "ready", until } });
     fireEvent.focus(window);
-    await screen.findByRole("button", { name: "Publish the new plan" });
+    await screen.findByRole("button", { name: /^Publish the plan of/ });
     expect(screen.getByText("Another plan came into use.")).toBeTruthy();
     expect(screen.queryByText(/new files are worked out/)).toBeNull();
   });

@@ -1,0 +1,155 @@
+{
+  "piece": "L004",
+  "name": "No figure is cut, and a made-up sample in the plant's sizes",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T14:03:59.900Z",
+  "log": [
+    {
+      "at": "2026-12-24T14:04:00.021Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T14:05:48.760Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A made-up sample with the plant's sizes for every change; wider months in the list; the two tables of an opened material hold seven digits and two decimals; the browser test measures every figure that is drawn"
+    },
+    {
+      "at": "2026-12-24T14:05:48.980Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:05:49.027Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S06, and the book p18: Need 212,531.31 was cut by 5.9 px in the panel on 1280, 1440, 1920 and 390, measured on the trial copy; after: none cut in list, panel, opened sum or data page on the four widths, also with −9,999,999.99 put into every figure of the panel (77 px in 80); the panel's tables no longer move sideways on a phone (358 in 358, was 360 in 350). 203 of 203 server, 77 of 77 pages, 10 of 10 browser with the new sample, none skipped"
+    },
+    {
+      "at": "2026-12-24T14:05:49.454Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T14:17:53.286Z",
+      "do": "start",
+      "station": 6,
+      "why": "The reviewer: with a material open the edge of the list cut its figures, more than before; the test did not see it; a phone of 360 cut the balance"
+    },
+    {
+      "at": "2026-12-24T14:17:53.356Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The list comes to rest between two columns (whole.ts); the panel's tables fit a phone of 360; the test looks at every box that clips, broken figures and the first column"
+    },
+    {
+      "at": "2026-12-24T14:17:53.646Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:17:53.713Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S04, S06: on the trial copy with the plant's sizes, list alone and beside an open material on 1280, 1440 and 1920, moved by wheel and arrow keys, larger letters: every figure whole at rest, the cell in focus always whole; panel whole on 360 and 390. 203 of 203 server, 80 of 80 pages, 10 of 10 browser, none skipped"
+    },
+    {
+      "at": "2026-12-24T14:17:54.220Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T14:30:00.018Z",
+      "do": "start",
+      "station": 6,
+      "why": "The second reviewer: the strip left empty beside the list could not be scrolled over, a small drift moved a whole column, and Fit the width needed two presses"
+    },
+    {
+      "at": "2026-12-24T14:30:00.084Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The browser itself rests the list at the start of a column (scroll-snap); whole.ts only covers a column cut at the far edge and moves nothing; the list keeps its whole width"
+    },
+    {
+      "at": "2026-12-24T14:30:00.340Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:30:00.393Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S04, S06: list and list beside a material at 1280, 1440, 1920, 390 and 360: moved by notches, a drift of 3 px, a thumb, down from the far edge, Fit the width in one press; every figure whole at rest. 81 of 81 pages, 10 of 10 browser, none skipped; server unchanged, 203 of 203 before"
+    },
+    {
+      "at": "2026-12-24T14:30:00.859Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T14:40:28.370Z",
+      "do": "start",
+      "station": 6,
+      "why": "The third reviewer: a list of few rows did not rest at a column once it was moved down, a widened column took the wheel back, and a cell in focus could stand under the cover"
+    },
+    {
+      "at": "2026-12-24T14:40:28.447Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The rows count for the rest too; a wheel that was taken back goes on to the next column; the browser keeps a cell in focus clear of the cover; the test measures the cover that is drawn"
+    },
+    {
+      "at": "2026-12-24T14:40:28.689Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:40:28.747Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S04, S06: 40 rows moved down and sideways at 1280 and 390, a column of 338 px by notches of 100 at 600, 300, 150 and 60 ms, every cell by arrow keys and Tab at 1280 and 390, the list of 1,669 as before: every figure whole at rest, none in focus hidden. 81 of 81 pages, 10 of 10 browser on fresh data, none skipped; server unchanged"
+    },
+    {
+      "at": "2026-12-24T14:40:29.236Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T14:56:39.063Z",
+      "do": "start",
+      "station": 6,
+      "why": "The fourth reviewer: with scroll bars that take room, as on Windows, the balance of an opened material lost 3 px; turning back to the left often went to the first column; a drift while reading down moved a column"
+    },
+    {
+      "at": "2026-12-24T14:56:39.133Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The panel is 16 px wider; the first column that stays in place is no place to rest at; the wheel is helped only when it was turned sideways more than down; a test in a browser with scroll bars"
+    },
+    {
+      "at": "2026-12-24T14:56:39.355Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:56:39.414Z",
+      "do": "pass",
+      "station": 7,
+      "note": "S04, S06: 156 turns to the left from every column at 1280 and 1440, none off a column and none thrown to the start; bars of 10 and 17 px at 1280, 1440, 1920, no figure cut; a drift of 45 px on the way down moves nothing. 81 of 81 pages, 11 of 11 browser on fresh data, none skipped; server unchanged"
+    },
+    {
+      "at": "2026-12-24T14:56:39.855Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T15:11:44.905Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Five rounds by separate Claude review agents that did not build it; four stopped it and each finding was repaired. The fifth, on the build of a18bf41: nothing stops the release. Left for the next piece: after a very dense stream of diagonal wheel events, sent by a script, the list can rest between two columns until the next scroll",
+      "mark": "5b7397a96e1d"
+    }
+  ]
+}

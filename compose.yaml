@@ -1,4 +1,5 @@
-# Nexus: the database, the application, and the worker that works files out. Only the application can be reached.
+# Nexus: the database, the application, the worker that works files out, and the assistant. Only the application can be
+# reached.
 name: nexus
 
 x-app: &app
@@ -13,7 +14,7 @@ x-app: &app
   logging: &logs
     driver: json-file
     options: { max-size: "20m", max-file: "5" }
-  environment:
+  environment: &settings
     NEXUS_VERSION: ${NEXUS_VERSION:-local}
     NEXUS_DOMAIN: ${NEXUS_DOMAIN:?set NEXUS_DOMAIN in .env}
     NEXUS_SECRET_KEY: ${NEXUS_SECRET_KEY:?set NEXUS_SECRET_KEY in .env}
@@ -55,12 +56,14 @@ services:
     depends_on:
       prepare: { condition: service_completed_successfully }
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen(r.Request('http://127.0.0.1:8000/api/health', headers={'X-Forwarded-Proto': 'https'}), timeout=4)"]
-      interval: 10s
+      # /tmp/leaving: a newer one stands beside it, and this one shall get no more visitors (in_turn in scripts/release.sh).
+      test: ["CMD-SHELL", "test ! -e /tmp/leaving && python -c \"import urllib.request as r; r.urlopen(r.Request('http://127.0.0.1:8000/api/health', headers={'X-Forwarded-Proto': 'https'}), timeout=4)\""]
+      interval: 5s
       timeout: 5s
       start_period: 20s
       retries: 6
     mem_limit: 768m
+    cpus: 2 # whatever is asked of it, the rest of the server goes on
 
   worker:
     <<: *app
@@ -76,6 +79,28 @@ services:
       prepare: { condition: service_completed_successfully }
     mem_limit: 1536m
     cpus: 1.5
+
+  # Answers questions, and makes the reports that somebody wants at an hour (docs/ai.md). Behind a profile, so that no release
+  # waits for it or fails with it: scripts/assistant.sh brings it to the version that runs. It alone is told the key.
+  assistant:
+    <<: *app
+    profiles: [assistant]
+    command: ["python", "manage.py", "assist"]
+    environment:
+      <<: *settings
+      NEXUS_AI_KEY: ${NEXUS_AI_KEY:-}
+      NEXUS_AI_MODEL: ${NEXUS_AI_MODEL:-}
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/alive -mmin -2)\""]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    stop_grace_period: 55s # an answer that is on its way still comes
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    mem_limit: 1g
+    cpus: 1
 
 volumes:
   data:

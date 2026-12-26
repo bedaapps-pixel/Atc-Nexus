@@ -18,6 +18,10 @@ CUTOFF = date(2026, 12, 1)
 _row = count(2)
 
 
+def day(n, month=12, year=2026):
+    return date(year, month, n)
+
+
 def d(v) -> Decimal | None:
     return None if v is None else Decimal(str(v))
 

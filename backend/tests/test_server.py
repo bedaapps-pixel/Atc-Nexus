@@ -10,11 +10,14 @@ import openpyxl
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
+from django.db import DatabaseError, connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from planning import jobs, store
-from planning.models import Batch, Event, Need, SignInTry, Site, User
+from planning.models import BATCH_TABLES, STEP_TABLES, Batch, Event, Need, Order, SignInTry, Site, User
+from team.models import Grant
 from tests.make import fixture, order_row, receipt_row, stock_row
 
 pytestmark = pytest.mark.django_db
@@ -28,7 +31,12 @@ def fresh():
 
 
 def person(name="planner", *, publish=True, must_change=False) -> Client:
-    User.objects.create_user(name, password=PASSWORD, is_superuser=publish, must_change=must_change, first_name="Pat")
+    """An account as they were before there were rights: who does not publish reads, and takes the Excel files (R057)."""
+    user = User.objects.create_user(
+        name, password=PASSWORD, is_superuser=publish, must_change=must_change, first_name="Pat"
+    )
+    if not publish:
+        Grant.objects.create(user=user, right="export")
     c = Client(headers={"host": "localhost"})
     assert post(c, "/api/sign-in", name=name, password=PASSWORD).status_code == 200
     return c
@@ -38,11 +46,9 @@ def post(c, url, **data):
     return c.post(url, json.dumps(data), content_type="application/json")
 
 
-def send(c, files=None, cutoff=DAY):
-    files = files or fixture()
-    return c.post(
-        "/api/uploads", {"cutoff": cutoff, "files": [SimpleUploadedFile(f"{k}.xlsx", v) for k, v in files.items()]}
-    )
+def send(c, files=None, cutoff=DAY, **said):
+    files = [SimpleUploadedFile(f"{k}.xlsx", v) for k, v in (files or fixture()).items()]
+    return c.post("/api/uploads", {"cutoff": cutoff, "files": files} | said)
 
 
 def work():
@@ -99,20 +105,20 @@ def test_page_41_from_the_upload_to_the_page_and_the_excel_file(monkeypatch):
 
     x = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="Everything")
     book = openpyxl.load_workbook(io.BytesIO(x.content))
-    sheet = book["Materials"]
+    sheet = book["Data"]
     head = [h.value for h in sheet[1]]
     assert head[:7] == [
-        "Material code",
-        "Material description",
-        "On hand",
-        "QC hold qty",
-        "Dec 2026 demand + backlog",
-        "Dec 2026 incoming",
-        "Dec 2026 balance",
+        "Material Code",
+        "Material Description",
+        "On Hand",
+        "QC Hold Qty",
+        "Dec 2026 Demand + Backlog",
+        "Dec 2026 Incoming",
+        "Dec 2026 Balance",
     ]
     values = [v.value for v in sheet[2]]
     assert values[:7] == ["RM-01", "Test wire", 12, 2, 15, 6, 1] and values[6] == values[9] == 1
-    notes = {r[0].value: r[1].value for r in book["Report notes"].iter_rows()}
+    notes = {r[0].value: r[1].value for r in book["Report Notes"].iter_rows()}
     assert notes["Snapshot date"] == "01 Dec 2026" and notes["Shown"] == "Everything" and notes["Plan revision"] == "1"
     assert Event.objects.filter(what="exported").count() == 1
 
@@ -136,7 +142,7 @@ def test_text_that_looks_like_a_formula_stays_text():
         ),
     )
     x = post(c, "/api/materials.xlsx", revision=1, months=1, rows=[1], shown="=1+1")
-    cell = openpyxl.load_workbook(io.BytesIO(x.content))["Materials"]["A2"]
+    cell = openpyxl.load_workbook(io.BytesIO(x.content))["Data"]["A2"]
     assert (cell.value, cell.data_type) == (bad, "s")
 
 
@@ -212,7 +218,7 @@ def test_what_an_upload_may_not_be():
     assert send(c, {"orders": b"x"}).json()["code"] == "files"
     publish(c)
     assert send(c).json()["code"] == "same"
-    assert send(c, more(9), cutoff="2026-11-30").json()["message"].startswith("The plan in use is of 01 Dec 2026")
+    assert send(c, more(9), cutoff="2026-11-30").json()["message"].startswith("The plan in use is of 1 Dec 2026")
     assert send(c, more(9)).status_code == 200
     assert send(c, more(8)).json()["code"] == "busy"
     first = work()
@@ -303,13 +309,15 @@ def test_t036_the_day_to_ask_for_is_measured_from_today(monkeypatch):
 
 def test_t036_what_is_not_known_is_not_zero():
     c = person()
-    files = fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), None)])
+    files = fixture(orders=[order_row("P/MO/00001", None, 8)])
     row, d = one(c, files)
     assert row["waiting"] is None and row["balances"][0] is None and row["conditions"] == ["check"]
     assert d["months"][0]["demand"] is None and d["lowest"] is None
     r = post(c, "/api/materials.xlsx", revision=1, months=6, rows=[row["n"]], shown="")
-    cells = [x.value for x in openpyxl.load_workbook(io.BytesIO(r.content))["Materials"][2]]
-    assert cells.count("unknown") == 13  # need and balance of six months, and who waits
+    cells = [x.value for x in openpyxl.load_workbook(io.BytesIO(r.content))["Data"][2]]
+    # Need and balance of six months; need, shortage and closing balance of the period; who waits, and what is older;
+    # and how much of it is to be bought, brought forward, taken from late deliveries or from a hold.
+    assert cells.count("unknown") == 21
 
     row, d = one(c, fixture(orders=[order_row("P/MO/00001", date(2026, 12, 3), 9, uom="PC")]))
     assert [d["needs"][0][k] for k in ("qty", "fromStock", "fromOverdue", "fromDated", "uncovered", "gapAtStart")] == [
@@ -521,6 +529,49 @@ def test_t018_the_excel_file_and_the_page_use_the_same_words():
         assert f'"{said}"' in words, said
 
 
+def asked_to_count(do) -> list[str]:
+    """The questions for new statistics while this is done. None of them inside a transaction of `jobs`, where the
+    tables would stay taken for as long as it lasts."""
+    with CaptureQueriesContext(connection) as q:
+        do()
+    asked, deep = [], 0
+    for text in (str(x["sql"]) for x in q):
+        deep += text.startswith("SAVEPOINT") - text.startswith("RELEASE SAVEPOINT")
+        if text.startswith("ANALYZE"):
+            assert deep == 0, text
+            asked.append(text)
+    return asked
+
+
+def test_the_database_looks_at_a_plan_as_soon_as_it_is_written(monkeypatch):
+    """Until it does, a page of a large plan takes a minute and a half in place of half a second."""
+    c = person()
+    send(c)
+    (asked,) = asked_to_count(work)
+    assert all(f'"{t._meta.db_table}"' in asked for t in BATCH_TABLES)
+    batch = Batch.objects.get()
+    post(c, f"/api/uploads/{batch.pk}/publish", revision=0)
+    Batch.objects.update(rules=0)
+    (asked,) = asked_to_count(jobs.fill_steps)
+    assert all(f'"{t._meta.db_table}"' in asked for t in (*STEP_TABLES, Order))
+    assert asked_to_count(jobs.fill_steps) == []
+    send(c, fixture() | {"stock": b"no file"})
+    assert asked_to_count(work) == [] and Batch.objects.latest("pk").state == "refused"
+
+
+def test_a_plan_stays_ready_when_the_database_goes_away_before_it_has_looked(monkeypatch):
+    c = person()
+    send(c)
+
+    def away(_):
+        raise DatabaseError("gone")
+
+    monkeypatch.setattr(jobs.bulk, "count", away)
+    with pytest.raises(DatabaseError):  # the worker tries its connection again
+        work()
+    assert Batch.objects.get().state == "ready"
+
+
 def test_t023_the_worker_takes_an_upload_up_again_after_an_outage(monkeypatch):
     from django.db import OperationalError
 
@@ -622,7 +673,7 @@ def test_a9_a_filtered_list_gives_the_figures_of_the_whole_plan():
 
     def sheet(chosen):
         x = post(c, "/api/materials.xlsx", revision=1, months=6, rows=chosen, shown="")
-        return [[v.value for v in r] for r in openpyxl.load_workbook(io.BytesIO(x.content))["Materials"].iter_rows()]
+        return [[v.value for v in r] for r in openpyxl.load_workbook(io.BytesIO(x.content))["Data"].iter_rows()]
 
     all_of_them, one = sheet([r["n"] for r in rows]), sheet([n])
     assert len(all_of_them) == 3 and len(one) == 2 and one[1] in all_of_them
@@ -642,10 +693,11 @@ def account(name, *options, password="A-First-Word-2030"):
 
 
 def test_t020_an_account_reads_unless_it_is_given_the_right_to_publish():
+    account("keeper", "--super-admin")  # the last Super Admin cannot be lowered (R055)
     reader, said = account("sara", "--full-name", "Sara")
     assert not reader.may_publish and "reads" in said
-    owner, said = account("beth", "--may-publish")
-    assert owner.may_publish and "publishes" in said
+    beth, said = account("beth", "--may-publish")
+    assert beth.may_publish and beth.engineer and not beth.is_superuser and "publishes" in said
     again, _ = account("beth", password="Another-Word-2031")
     assert again.may_publish  # a new password alone changes no right
     lower, _ = account("beth", "--may-not-publish", password="Another-Word-2032")
@@ -653,6 +705,7 @@ def test_t020_an_account_reads_unless_it_is_given_the_right_to_publish():
 
 
 def test_t020_an_account_can_be_closed_and_is_out_at_once():
+    account("keeper", "--super-admin")  # the last Super Admin cannot be closed (R055)
     account("beth", "--may-publish")
     c = Client()
     assert post(c, "/api/sign-in", name="beth", password="A-First-Word-2030").status_code == 200
@@ -677,7 +730,8 @@ def test_t021_the_password_of_the_nexus_before_goes_on_working():
 
     account("beth", "--hashed", "--may-publish", password=make_password("The-Word-Of-Before"))
     r = post(Client(), "/api/sign-in", name="beth", password="The-Word-Of-Before")
-    assert r.status_code == 200 and r.json()["user"] == {"fullName": "beth", "mustChange": False, "mayPublish": True}
+    said = {"id": User.objects.get(username="beth").pk, "fullName": "beth", "mustChange": False, "mayPublish": True}
+    assert r.status_code == 200 and r.json()["user"] == said
     with pytest.raises(CommandError):
         account("beth", "--hashed", password="not a hash")
 
@@ -695,8 +749,8 @@ def sheets(c, months=6, **more):
     rows = [r["n"] for r in data["rows"]]
     r = post(c, "/api/materials.xlsx", revision=data["revision"], months=months, rows=rows, shown="Runs short", **more)
     book = openpyxl.load_workbook(io.BytesIO(r.content))
-    heads, *lines = [[x.value for x in row] for row in book["Materials"].iter_rows()]
-    return data, [dict(zip(heads, x, strict=True)) for x in lines], dict(book["Report notes"].values), heads
+    heads, *lines = [[x.value for x in row] for row in book["Data"].iter_rows()]
+    return data, [dict(zip(heads, x, strict=True)) for x in lines], dict(book["Report Notes"].values), heads
 
 
 def everything():
@@ -724,30 +778,38 @@ def test_t037_each_column_of_the_excel_file_holds_its_own_figure():
     c = person()
     publish(c, everything())
     data, lines, notes, heads = sheets(c)
-    by_code = {x["Material code"]: x for x in lines}
-    assert [x["Material code"] for x in lines] == [r["code"] for r in data["rows"]]
+    by_code = {x["Material Code"]: x for x in lines}
+    assert [x["Material Code"] for x in lines] == [r["code"] for r in data["rows"]]
     assert heads[:7] == [
-        "Material code", "Material description", "On hand", "QC hold qty",
-        "Dec 2026 demand + backlog", "Dec 2026 incoming", "Dec 2026 balance",
+        "Material Code", "Material Description", "On Hand", "QC Hold Qty",
+        "Dec 2026 Demand + Backlog", "Dec 2026 Incoming", "Dec 2026 Balance",
     ]  # fmt: skip
-    assert heads[7:10] == ["Jan 2027 demand", "Jan 2027 incoming", "Jan 2027 balance"]
+    assert heads[7:10] == ["Jan 2027 Demand", "Jan 2027 Incoming", "Jan 2027 Balance"]
     x = by_code["RM-01"]
     # 13 can be used. 43 are asked for in December and 17 are overdue; 50 in January, and 21 and 60 come; 200 in February.
     assert [x[h] for h in heads[2:13]] == [20, 7, 43, 17, -13, 50, 81, 18, 200, 0, -182]
     # The order of 10 December gets 10 of the stock, the 17 and 13 that come on 1 January. The one of January gets 8 in
     # time and 42 on the 21st. The one of February gets 18 and misses 182.
     assert heads[22:] == [
-        "UoM", "Category", "Usable", "State", "Short from", "Orders waiting",
-        "To confirm", "To bring forward", "To buy", "Overdue, no new date", "Hold that would cover it",
+        "UoM", "Category", "Usable Opening", "Demand of the Period", "Incoming of the Period", "Shortage of the Period",
+        "Closing Balance", "State", "Short From", "Orders Affected", "First Affected Start",
+        "Overdue Demand in Dec 2026", "Purchase Required", "Expedite Delivery", "Late Delivery",
+        "Overdue Incoming — Delivery Date Unconfirmed", "Oldest Was Due", "Days Overdue", "QC Hold Review", "Exceptions",
     ]  # fmt: skip
     assert [x[h] for h in heads[22:]] == [
-        "KG", "Raw Material / Wire", 13, "Runs short", datetime(2026, 12, 1), 3, 17, 13 + 42, 182, 17, 7,
+        "KG", "Raw Material / Wire", 13, 293, 98, 13 + 182, -182, "Runs short", datetime(2026, 12, 1), 3, datetime(2026, 12, 10),
+        3, 182, 13 + 42, 17, 17, datetime(2026, 11, 2), 29, 7, None,
     ]  # fmt: skip
     y = by_code["RM-09"]
-    assert [y[h] for h in ("On hand", "QC hold qty", "Dec 2026 balance", "Usable")] == ["unknown"] * 4
-    assert y["Feb 2027 demand"] == 9 and y["State"] == "To check" and y["Short from"] is None
+    assert [y[h] for h in ("On Hand", "QC Hold Qty", "Dec 2026 Balance", "Usable Opening")] == ["unknown"] * 4
+    assert (
+        y["Feb 2027 Demand"] == 9
+        and y["State"] == "To check"
+        and y["Short From"] is None
+        and y["Exceptions"] == "Data Issue"
+    )
     z = by_code["RM-02"]
-    assert (z["State"], z["Orders waiting"], z["To buy"], z["Overdue, no new date"]) == ("Enough", 0, None, None)
+    assert (z["State"], z["Orders Affected"], z["Purchase Required"], z["Oldest Was Due"]) == ("Enough", 0, 0, None)
     assert notes["Shown"] == "Runs short" and notes["Snapshot date"] == "01 Dec 2026" and notes["Rows"] == "3"
     assert notes["Period"] == "Dec 2026 to May 2027" and notes["Plan revision"] == "1"
 
@@ -847,5 +909,16 @@ def test_t038_what_was_found_in_the_new_files_is_open_before_they_are_published(
     assert c.get(f"/api/findings?kind=incoming_differs&upload={old}").status_code == 404
 
 
-def test_t038_a_page_left_open_hears_of_the_new_day_too():
-    assert person().get("/api/revision").json() == {"revision": 0, "today": timezone.localdate().isoformat()}
+def test_t038_a_page_left_open_hears_of_the_new_day_too(settings, tmp_path):
+    settings.SITE = tmp_path  # without pages, also where they are built
+    said = person().get("/api/revision").json()
+    assert said == {"revision": 0, "today": timezone.localdate().isoformat()}
+
+
+def test_a_page_left_open_over_a_release_hears_which_program_the_pages_have_now(settings, tmp_path):
+    settings.SITE = tmp_path / "none"
+    assert "site" not in person().get("/api/revision").json()
+    settings.SITE = tmp_path
+    script = '<script type="module" crossorigin src="/assets/index-4f2a.js"></script>'
+    (tmp_path / "index.html").write_text(f'<head><script src="/other.js"></script>{script}</head>')
+    assert person("reader", publish=False).get("/api/revision").json()["site"] == "/assets/index-4f2a.js"

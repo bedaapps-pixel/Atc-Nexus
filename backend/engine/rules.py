@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 from decimal import Decimal
+from enum import StrEnum
 
 OPEN_STATES = frozenset({"Confirmed", "In Progress", "To Close"})  # C10
 CLOSED_STATES = frozenset({"Draft", "Done", "Cancelled"})
@@ -21,6 +22,9 @@ DEFERRAL_DAY = 25  # C21
 MAX_MONTHS = 12  # agreed 19 December 2026
 DEFAULT_MONTHS = 6
 STALE_AFTER = 4  # days: files are loaded twice a week (the owner, 23 December 2026)
+
+OLD_START = 30  # days since a Start: is the order still needed? (R028, the owner, 23 December 2026)
+STILL_COMING = 60  # days a delivery is late: is it still coming? (R029, the owner, 23 December 2026)
 
 _RANK = re.compile(r"(\d+)(?:-(\d+))?")
 
@@ -68,6 +72,27 @@ def months_from(cutoff: date, count: int) -> list[date]:
 
 def month_end(first: date) -> date:
     return next_month(first) - timedelta(days=1)
+
+
+class By(StrEnum):
+    """How the months of a view are cut."""
+
+    MONTH = "month"
+    HALF = "half"
+    WEEK = "week"
+    DAY = "day"
+
+
+# The days on which a period begins (R040). In every month the same, so the last week has seven to ten days. By day each
+# does.
+_BEGINS = {By.MONTH: (1,), By.HALF: (1, 16), By.WEEK: (1, 8, 15, 22)}
+
+
+def days_of(month: date, by: By) -> list[tuple[date, date]]:
+    """The periods of a month: the first and the last day of each."""
+    begins = range(1, month_end(month).day + 1) if by == By.DAY else _BEGINS[by]
+    firsts = [month.replace(day=n) for n in begins]
+    return list(zip(firsts, [d - timedelta(days=1) for d in firsts[1:]] + [month_end(month)], strict=True))
 
 
 def rank(ref: str) -> tuple[int, int] | None:

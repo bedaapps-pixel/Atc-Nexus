@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Proves, on the stack of try.sh, that nobody fills or stops Nexus from outside: requests that are too large, that are cut
-# off, that stop in the middle. And that an upload of the largest files that are allowed goes through.
+# off, that stop in the middle; and that strangers who sign in all the time keep nobody out. And that an upload of the
+# largest files that are allowed goes through.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/try.env
 trap 'docker compose exec -T app python manage.py account limits --close >/dev/null' EXIT
-echo 'Try-Limits-2030' | docker compose exec -T app python manage.py account limits --may-publish >/dev/null
+echo 'Try-Limits-2030' | docker compose exec -T app python manage.py account limits --super-admin >/dev/null
 started() { docker compose logs --no-color app | grep -c "Booting worker"; } # one more for each that was killed
 BEFORE=$(started)
 
 python3 - "$NEXUS_PORT" <<'PY'
-import datetime, http.client, itertools, json, os, re, socket, subprocess, sys, time
+import datetime, http.client, itertools, json, os, re, socket, subprocess, sys, threading, time
 
 PORT, MB, PASSWORD = int(sys.argv[1]), 1024 * 1024, "Try-Limits-2030"
 EDGE = "limits-of-the-trial"
@@ -136,5 +137,44 @@ for what, start in (("that send nothing", ""), ("that stop in the head", head), 
     for s in held:
         s.close()
     wants(f"forty requests {what} keep nobody waiting", max(waits) < 5, (waits, "s"))
+
+# Sixty strangers who sign in without a pause, and somebody who has used this browser before.
+own, on, said = dict(cookies), True, []
+new = {k: v for k, v in cookies.items() if k in ("nexus_csrf", "token")}
+
+
+def stranger(n):
+    head = {"Cookie": f"nexus_csrf={new['nexus_csrf']}", "X-CSRFToken": new["token"], "Content-Type": "application/json"}
+    for i in itertools.count():
+        if not on:
+            return
+        try:
+            c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=60)
+            c.request("POST", "/api/sign-in", json.dumps({"name": f"stranger-{n}-{i}", "password": "no"}), head)
+            said.append(json.loads(c.getresponse().read())["code"])
+        except OSError:
+            said.append("nothing")
+        time.sleep(0.2)
+
+
+crowd = [threading.Thread(target=stranger, args=(n,)) for n in range(60)]
+for one in crowd:
+    one.start()
+time.sleep(3)
+waits, came = [], []
+for _ in range(5):
+    t = time.time()
+    ask("GET", "/api/health")
+    waits.append(round(time.time() - t, 1))
+    cookies.pop("nexus_session", None)
+    t = time.time()
+    came.append((say("/api/sign-in", name="limits", password=PASSWORD + "-own")[0], round(time.time() - t, 1)))
+on = False
+for one in crowd:
+    one.join()
+seen = {code: said.count(code) for code in set(said)}
+wants("sixty strangers who sign in all the time keep nobody waiting", max(waits) < 2, (waits, "s", seen))
+wants("and who is known comes in", all(status == 200 and took < 15 for status, took in came), came)
+wants("they are told so, one by one or at once", set(seen) == {"wrong", "busy"}, seen)
 PY
 [ "$(started)" = "$BEFORE" ] || { echo "FAILED: the application was killed and started again" >&2; exit 1; }

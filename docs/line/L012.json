@@ -1,0 +1,43 @@
+{
+  "piece": "L012",
+  "name": "The sign-in under many tries",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-25T04:01:49.399Z",
+  "log": [
+    {
+      "at": "2026-12-25T04:02:12.684Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-25T04:20:45.734Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A limit for one name from everywhere together that does not hold a browser known from before, one password looked at after the other, a ceiling of two processors, and a limit of requests from one address."
+    },
+    {
+      "at": "2026-12-25T04:20:45.982Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-25T04:21:04.179Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A028: thirteen strangers at thirteen addresses tried one name behind a Traefik, ten were looked at and three were told to wait; a new browser with the right password was told so on the page, light, dark and on a phone; the browser used before came in. Sixty who signed in without a pause kept nobody waiting. Here: server 355, pages 96, browser 12, try-limits with its new scene, try-worker, try-release. try-backup, try-back and gap run on GitHub with the push."
+    },
+    {
+      "at": "2026-12-25T04:21:04.607Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-25T05:12:53.685Z",
+      "do": "pass",
+      "station": 8,
+      "note": "A028: done. Three separate agents that did not build it, one after the other. The first stopped it: of two people at one computer only the last was known. Repaired with its nine smaller points. The second and the third: may be released; what they listed is repaired, and the tests they missed were each seen to fail without their line. For a browser that is new the wait lasts as long as somebody goes on guessing, with a way in from the server.",
+      "mark": "7f23a5f9bd83"
+    }
+  ]
+}

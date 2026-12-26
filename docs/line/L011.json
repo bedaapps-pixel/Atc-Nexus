@@ -1,0 +1,43 @@
+{
+  "piece": "L011",
+  "name": "The checks run side by side",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T21:35:23.296Z",
+  "log": [
+    {
+      "at": "2026-12-24T21:54:42.878Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T21:58:34.349Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The long job is three: whole, release and gap. gap runs when the change can touch the server or a release, on the owner's yes; on main it is held against live."
+    },
+    {
+      "at": "2026-12-24T21:58:34.521Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T21:58:34.565Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Played here: try-release.sh with its new scene as an ordinary user, try-back.sh, the browser tests 12 of 12, try-worker, try-backup and try-limits in the new order. The jobs themselves run on GitHub with the push."
+    },
+    {
+      "at": "2026-12-24T21:58:34.876Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T21:58:35.071Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Two separate agents that did not build it. The first read all and found small things, repaired since; the second read the repairs. Both: may be released.",
+      "mark": "6681efcf7719"
+    }
+  ]
+}

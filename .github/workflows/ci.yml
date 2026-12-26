@@ -12,7 +12,41 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Which of the checks below this push needs, and on main whether this very code has passed them all already
+  # (scripts/which-checks.py). Only a clear `no` leaves one out: when this job says nothing, all of them are played.
+  which:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      passed: ${{ steps.which.outputs.passed }}
+      waits: ${{ steps.which.outputs.waits }}
+      server: ${{ steps.which.outputs.server }}
+      pages: ${{ steps.which.outputs.pages }}
+      heavy: ${{ steps.which.outputs.heavy }}
+      gap: ${{ steps.which.outputs.gap }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: which
+        run: python3 scripts/which-checks.py >>"$GITHUB_OUTPUT"
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+
+  # Whether the merge would start the checks on main at all: red keeps the merge tool from merging. It stands alone, so
+  # that it can be started again without the others.
+  starts:
+    needs: which
+    if: "!cancelled() && needs.which.outputs.waits == '' && github.ref != 'refs/heads/main'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - run: python3 scripts/which-checks.py merge
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+
   calculation-and-server:
+    needs: which
+    if: "!cancelled() && needs.which.outputs.server != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -32,10 +66,12 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py check --deploy --fail-level WARNING
         env: { NEXUS_DEBUG: "0", NEXUS_SECRET_KEY: only-for-the-checks-0123456789-0123456789-0123456789, NEXUS_DOMAIN: nexus.example.com, POSTGRES_PASSWORD: nexus }
-      - run: python -m pytest -q
+      - run: python -m pytest -q -n auto # side by side, each process with a database of its own
       - run: pip-audit -r requirements.txt
 
   pages:
+    needs: which
+    if: "!cancelled() && needs.which.outputs.pages != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults: { run: { working-directory: frontend } }
@@ -47,27 +83,33 @@ jobs:
       - run: npm run check
       - run: npm audit --omit=dev
 
+  # From here on the heavy checks. While work goes on they wait for a commit with [ready] in its message, and must not have
+  # their own names: GitHub takes a check that was left out for passed, and the rule for main asks for `whole`, `release`
+  # and `gap`. (It does not work out the name of a job that it leaves out and shows the line itself. A merge waits all the
+  # same.)
   # The real image with its database and worker, used the way a person uses it.
   whole:
+    name: "${{ format('{0}whole', needs.which.outputs.waits) }}"
+    needs: which
+    if: "!cancelled() && needs.which.outputs.heavy != 'no'"
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env: { TZ: Asia/Riyadh } # the day of the plant, as in scripts/try.env
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - uses: actions/setup-node@v5
         with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
-      - run: ./scripts/try-release.sh
-      - run: ./scripts/try.sh
+      # The runner has the libraries of the browser, and its mirror once took ten minutes.
       - run: |
-          pip install -r backend/requirements-dev.txt
-          cd backend && python -m tools.sample "$RUNNER_TEMP/samples" && python -m tools.sample "$RUNNER_TEMP/many" "$(date +%F)" 1200
+          ./scripts/together.sh ./scripts/try.sh \
+            'pip install -r backend/requirements-dev.txt; cd backend; python -m tools.sample "$RUNNER_TEMP/samples"; python -m tools.sample "$RUNNER_TEMP/many" "$(date +%F)" plant' \
+            'cd frontend; npm ci --no-audit --no-fund; timeout 4m npx playwright install --only-shell chromium'
       - working-directory: frontend
-        run: |
-          npm ci --no-audit --no-fund
-          timeout 4m npx playwright install --only-shell chromium # the runner has the libraries, and its mirror once took ten minutes
-          NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test
+        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 6m npx playwright test --project nexus # the others: every-page
       - run: ./scripts/try-worker.sh
+      - run: ./scripts/try-assistant.sh
       - run: ./scripts/try-backup.sh
       - run: ./scripts/try-limits.sh
       - if: always()
@@ -80,10 +122,88 @@ jobs:
         uses: actions/upload-artifact@v5
         with: { name: pictures, path: "frontend/pictures/\nfrontend/test-results/", retention-days: 3 }
 
-  # Every check of main has passed: the server follows the branch `live` (docs/release.md) and takes it within a minute or two.
+  # The specs of every page, also of one that is not released yet, beside `whole`, which walks through the image as it is released.
+  # In six parts side by side, for one machine of GitHub is half as fast again as another; each brings up a Nexus of its own.
+  every-page:
+    name: "${{ format('{0}every-page-{1}', needs.which.outputs.waits, matrix.part) }}"
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4, 5, 6] } }
+    needs: which
+    if: "!cancelled() && needs.which.outputs.heavy != 'no'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_DB: nexus, POSTGRES_USER: nexus, POSTGRES_PASSWORD: nexus }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U nexus" --health-interval 5s --health-retries 20
+    env: { NEXUS_DOMAIN: localhost, NEXUS_HTTPS: "0", NEXUS_PROXIES: "0", NEXUS_SECRET_KEY: only-for-trying-things-out-0123456789-0123456789-0123456789, POSTGRES_PASSWORD: nexus }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "backend/requirements*.txt" }
+      - uses: actions/setup-node@v5
+        with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: |
+          ./scripts/together.sh \
+            'cd frontend; npm ci --no-audit --no-fund; VITE_ON=all npx vite build; timeout 4m npx playwright install --only-shell chromium' \
+            'cd backend; pip install -r requirements-dev.txt; python -m tools.sample "$RUNNER_TEMP/samples"; python -m tools.sample "$RUNNER_TEMP/many" "$(date +%F)" plant'
+      - working-directory: backend
+        run: |
+          python manage.py migrate --noinput
+          echo 'Try-Nexus-2030' | python manage.py account ann --full-name "Ann Planner" --super-admin
+          NEXUS_SITE="$GITHUB_WORKSPACE/frontend/dist" nohup gunicorn nexus.wsgi --bind 127.0.0.1:8010 --workers 2 --threads 42 --timeout 60 --no-control-socket > "$RUNNER_TEMP/nexus.log" 2>&1 &
+          nohup python manage.py work > "$RUNNER_TEMP/work.log" 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8010/api/health
+      # The specs of the pages run side by side against made-up answers, and nexus.spec.ts on the running Nexus (playwright.config.ts).
+      - working-directory: frontend
+        run: NEXUS_SAMPLES="$RUNNER_TEMP/samples" NEXUS_MANY="$RUNNER_TEMP/many" timeout 15m npx playwright test --shard ${{ matrix.part }}/6
+      - if: always()
+        run: tail -n 100 "$RUNNER_TEMP/nexus.log" "$RUNNER_TEMP/work.log"
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with: { name: "every-page-${{ matrix.part }}", path: frontend/test-results/, retention-days: 3 }
+
+  # Releases that go wrong, played with a stand-in for docker, and the version before on the tables of this one.
+  release:
+    name: "${{ format('{0}release', needs.which.outputs.waits) }}"
+    needs: which
+    if: "!cancelled() && needs.which.outputs.heavy != 'no'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: ./scripts/together.sh ./scripts/try-release.sh 'pip install -r backend/requirements-dev.txt; ./scripts/try-back.sh'
+
+  # Releases with real containers behind a Traefik, about eleven minutes. Only when the change can touch the server or a
+  # release (scripts/touches-release.sh); the owner said yes to that on 24 December 2026. Otherwise the step is left out and
+  # not the job, whose name would be lost with it; `which` looks at the step by its name.
+  gap:
+    name: "${{ format('{0}gap', needs.which.outputs.waits) }}"
+    needs: which
+    if: "!cancelled() && needs.which.outputs.heavy != 'no'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Releases with real containers
+        if: needs.which.outputs.gap != 'no'
+        run: ./scripts/try-gap.sh
+
+  # Every check has passed on this code, now or in the run that `which` names: the server follows the branch `live`
+  # (docs/release.md) and takes it within a minute or two.
+  # Each is named with its result: without that one that was skipped, or ran out of time, would pass or stop everything.
   live:
-    if: github.ref == 'refs/heads/main'
-    needs: [calculation-and-server, pages, whole]
+    needs: [which, calculation-and-server, pages, whole, every-page, release, gap]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      ((needs.which.result == 'success' && needs.which.outputs.passed == 'yes') ||
+      (needs.calculation-and-server.result == 'success' && needs.pages.result == 'success' &&
+      needs.whole.result == 'success' && needs.every-page.result == 'success' && needs.release.result == 'success' &&
+      needs.gap.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions: { contents: write }
@@ -95,9 +215,17 @@ jobs:
       - if: vars.NEXUS_DOMAIN != ''
         env: { WHERE: "https://${{ vars.NEXUS_DOMAIN }}/api/health" }
         run: |
-          for _ in $(seq 1 80); do
-            if curl -fsS --max-time 10 "$WHERE" | grep -q "\"version\": *\"${GITHUB_SHA:0:12}\""; then echo "It runs."; exit 0; fi
+          # The releases of the next ones stand behind this, so it does not wait for ever: a release takes two to five minutes.
+          END=$((SECONDS + 420)) CODE=000 ANSWERED=
+          while [ $SECONDS -lt $END ]; do
+            CODE=$(curl -sS --connect-timeout 5 --max-time 10 -o said -w '%{http_code}' "$WHERE") || CODE=000
+            if [ "$CODE" = 200 ] && grep -q "\"version\": *\"${GITHUB_SHA:0:12}\"" said; then echo "It runs."; exit 0; fi
+            [ "$CODE" = 000 ] || ANSWERED=$CODE
             sleep 15
           done
-          echo "The server did not take ${GITHUB_SHA:0:12}. What it said stands there in .git/nexus-release.log." >&2
+          if [ -n "$ANSWERED" ]; then
+            echo "After seven minutes the site does not answer with ${GITHUB_SHA:0:12} yet; its last answer was $ANSWERED. The release may still be under way, or it failed: the server says it in .git/nexus-release.log, and $WHERE says which version runs." >&2
+          else
+            echo "This machine of GitHub never reached the site, not even for an error. The release may be well all the same: ask $WHERE from elsewhere which version runs." >&2
+          fi
           exit 1

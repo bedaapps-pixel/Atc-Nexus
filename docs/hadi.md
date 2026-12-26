@@ -1,5 +1,9 @@
 # What was decided, when and by whom
 
+Newest seen: 0.17.7. It is a change of its own, after the second release.
+
+Faults looked at: H004. None stands here: a star and a note add a row and change none, no path is made of what somebody typed, every text goes into a file as text, and what is merged is tested whole.
+
 | Day | Decision | By |
 |---|---|---|
 | 19 December 2026 | The difference of deliveries and stock report counts in both directions, 0.001 | The owner |
@@ -12,7 +16,37 @@
 | 23 December | An account only reads unless given the right to publish | Found by the look at safety |
 | 24 December | The gates of Hadi 0.16.0 (`hadi-gate`) stand before every merge: `release.md`. The owner has the standing rule to go on, and a merge is the release, so both are set in `.github/hadi-gate.json` | The owner: “ركّبه في الكل” |
 | 24 December, 09:09 UTC | A finished piece is published without waiting for his yes, when it was opened and tried in a temporary copy, every test passed, someone who did not build it reviewed it, there is a version to go back to, and the site is looked at afterwards. He looks at the live site himself. Deleting, permissions, a cost and a changed rule or figure still wait for him | The owner: “نشر تلقائي في الخمسة” |
-| 24 December | Hadi 0.17.1 of the gates in the place of 0.16.0, with our three checks named: `merge` refuses while one of them never ran. What is loosened by it: the check asks for no review and no yes when the code goes back to an earlier commit of `main`, also where that takes back a permission, a rule or a deletion, and records of the work with it. The owner is asked for those all the same: `release.md`. Such a going back may also be merged while checks did not run or did not end, when it is said why (`--unchecked`). In any merge a cancelled run no longer counts when a newer one of the same name passed. A rule that is not agreed may be changed with no yes, and a plan may pass over a feature that is only proposed. It waits for the owner's own yes on its pull request (`docs/line/L002.json`) | Proposed by the Hadi project |
+| 24 December, 12:41 UTC | Every check comes before the release and none after it. This takes the place of “the site is looked at afterwards” in the line above: only the release itself is followed, that it ended and the site answers | The owner, for all applications |
+| 24 December, 13:34 UTC | Finish Nexus to the end, by the logic of the specification and held against it, without faults and as fast as possible. No yes to a changed calculation | The owner |
+| 24 December, 13:53 and 13:59 UTC | Go as the specification says: in six open points to the letter, and in general without asking where it gives an answer. What was decided before stays | The owner |
+| 24 December, 17:19 in Riyadh | Yes to the whole plan of piece 2, with the steps of an order in the order of 23 December (1,674 orders stand under “to buy”) and the question “still needed?”. Two points are not counted yet: they are counted on the trial copy, and when they move many orders the number is said before that page goes out | The owner, by the button “الخطة كلها” |
+| 24 December, 18:52 in Riyadh | The team with tasks and rights (p21, p22) and all eight reports (p19) come back into the plan, after piece 3. A plan and a drawing come first. A new account and a right for a named person each wait for a yes of their own | The owner: “رجّع الاتنين” |
+| 24 December, 19:56 in Riyadh | Follow the specification in everything, and take back what he had changed. So the states of page 12 take the place of the steps on every page, and the pages, their names and their order are those of pages 17 and 18. This ends what the line of 13:59 says of earlier decisions, and the steps of the line of 17:19 | The owner |
+| 24 December | What cannot be taken back asks first, “Drop the upload” too, in each state where it stands | The review by S01 to S24 (S22) |
+| 24 December | `hadi-ui` 0.17.5 in place of 0.10.2. It puts right what was told to Hadi: a press on a message no longer goes through to the answer under it, a menu out of a drawer stands above it, the focus comes back when a question closes, and the page no longer scrolls into empty space beside an open material. A second quick press no longer falls on what lies under a window that the first one closed (0.17.4). Our own lines for the first two are out of `app.css` | The coordinator, with the answer of the Hadi project |
+| 24 December, 16:56 UTC | The letters of the computer itself (Segoe UI on Windows) in place of Hadi's Archivo, by one line in `look.ts`: page 18 of the book asks for “system typography”. The library is as it was. The browser tests read the pages in Selawik, which is as wide as Segoe UI (`frontend/e2e/windows.ts`) | The owner: everything goes back to the book |
+| 25 December, 04:00 UTC | The repair of the sign-in (L012) goes out by itself, before the one release that holds all the rest. A second step at the sign-in is not part of it | The owner |
+| 25 December, 10:32 UTC | The far edge of a list stands still while it is moved: no column is covered and the list is not pulled to one; a fade of one width says that there is more. Each list can fill the window and come back | The owner |
+| 25 December, 10:39 UTC | `hadi-gate` no longer holds a merge; its files stay. The five other checks of `main`, a trial in a browser and a second reader do | The owner |
+| 25 December, 10:54 UTC | What a page holds fills its whole width, on every page, from now on | The owner |
+| 25 December, 11:22 UTC | The lists to choose from are Nexus' own, by the pictures that were shown; several choices in one filter follow by themselves. `Chooser` stands on the `Popover` of `hadi-ui` until the library has a sheet for the phone, a button that takes a choice off and a short list without a search box | The owner, by a button |
+| 25 December, 11:48 UTC | The menu: small models of what stands in the factory, in the angle of the mark, chosen from three pictures (the others: flat shapes in two colours, words alone). Copper comes beside green, in these signs alone | The owner |
+| 25 December, 11:45 UTC | Small finished pieces go out together: one branch, one reader who built none of it, one full round. What fails is taken out and the rest goes; a wrong figure goes out alone at once, and large work alone | The owner |
+| 25 December, 12:34 UTC | An excluded material is on no page, in no report, file or search, and in no count; an order says how many it leaves out and not which. R042 and R043 say so now; stock and the states of orders are worked out as before | The owner |
+| 25 December, 14:22 UTC | At a desk the menu is always narrow: no button, no key and no pointer opens it, and a menu left wide before is narrow too. On a phone it opens as a drawer. `AppShell` has no such choice, so `menu.css` hides its button: proposed to Hadi | The owner |
+| 25 December, 14:33 UTC | The tour of five steps at the first sign-in, by the pictures that were shown. It is Nexus' own: the library has no tour | The owner, by a button |
+| 25 December, 14:50 UTC | Text in three sizes and rows in two spacings, by the pictures that were shown. The spacing is the `density` of `hadi-ui`; the sizes set its `--hd-fs-*` in `size.css`, until the library has them | The owner, by a button |
+| 25 December, 15:30 UTC | The earlier plans as a second view of Shortage Analysis, and a large screen of six pages that turn, both by the pictures that were shown. The large screen is Nexus' own, on the density `board` of `hadi-ui` | The owner, by a button |
+| 25 December, 15:31 UTC | The top line, by the pictures that were shown: a corner with Ask AI and the bell on every page, and Export in the foot of the lists. `AppShell` has no such place at a desk but in a bar of its own, and `DataTable` none in its foot, so both are Nexus’ own (`strip.css`) | The owner, by a button |
+| 25 December, 15:31 UTC | The story of a page, by the pictures of MO Readiness, for the eight others too. It is Nexus' own: the library has neither a tour nor a story | The owner, by a button |
+
+## Piece 2
+
+Planned on 24 December 2026 by the way for something that exists (`--way existing`), as batch 2; its number is the next free one when it is opened, and `renumber` before the first merge (the repairs to Materials and Data take numbers too). Papers first: `product.md` P021 to P037, `design.md`, `system.md` R020 to R033 and D011 to D016, `tasks/README.md` T050 to T073, `old-functions.md`. Read by three readers who wrote none of it; their repairs were read by a fourth, whose seven findings are repaired. The owner's yes: 24 December, 17:19 in Riyadh.
+
+## Piece 3
+
+Planned on 24 December 2026, the same way as piece 2: `product.md` P040 to P050, `system.md` R040 to R049 and D017 to D021, `design.md`, `tasks/README.md` T080 to T096. The owner, 24 December, 17:24 in Riyadh, after the question was shown: do anything as the specification has it. So it is built by its plan after piece 2, and a deduction is never made by itself: written proof, its effect shown first, and the yes of whoever may publish, which today is the owner alone. No new right is made. Asked of Hadi: rows under a heading for each group in `DataTable`; nothing waits for it.
 
 ## The gates of piece 1, as they really went
 
@@ -32,9 +66,7 @@
 Seen on copies, 24 December 2026, with these records as they are, by who put the gates in and by a reader who did not. A short change can go through as it is. A repair needs `docs/asks.md` and its checklist. A piece with pages and tasks is refused until:
 
 - **The features have three digits and their “Done when” in the fifth column:** `P1` in `product.md` and wherever it is named becomes `P001`, and the table takes the shape in `record.md` of Hadi's skill (No., A person can, For whom, Rules, Done when, State). With three columns the merge is refused for each feature when station 2 was passed.
-- **`docs/asks.md` stands,** with what the owner asked for and is still open. Since 0.17.0 the proof of an ask is a picture, or its row in `tests.md` in quotes; a line of code is none.
-- **The remarks S01 to S24** are answered where a page changes, with a picture or a measure. The first walk over all pages, on 24 December, found 14 of the 24 not met: `release/nexus-readiness.md` in the project's file library, not in this repository.
-- **The plan of a batch, a page or a repair has the owner's own yes** (`yes 6 --by owner`). The standing rule to go on does not stand for it.
+- **`docs/asks.md` stands,** with what the owner asked for and is still open.
 - **Each new task says its feature and its batch** in its second line, such as `Feature: P021. Rules: R008. Batch: 2.`, and has “Checked by” beginning with “ok”. The yes is then said with `--batch 2`, and with `--later` for the features that are not in the batch, those of piece 1 too.
 - **`After:` does not name a task of piece 1:** T010 to T049 have no line `State: done`, so they count as not done. Or that line is added to the one that is named.
 - **Piece 1 has no log.** The plan of the next one is opened with `--way existing`, and a station that was done before the gates is left out with `skip`, which says so.
@@ -45,10 +77,12 @@ Seen on copies, 24 December 2026, with these records as they are, by who put the
 
 ## Left over, on purpose
 
-- **A fault of the library:** what opens out of a drawer or a dialog (menu, list, calendar) is drawn behind it, since `--hd-z-menu` is 40 and `--hd-z-dialog` 50. On a phone nobody could sign out. Put right here with the token in `app.css`; to be put right in Hadi, also in 0.12.0.
 - The filter of “Short from” says “1 Feb 2030” where the cell says “Feb”: a column gives one value for sorting and for its filter. Proposed to Hadi.
 - The sentences of the pages in one place, so that Arabic can be added: before the first Arabic page.
 - A temporary password that ends by itself: with the accounts, piece 4.
 - For Hadi from review 1: the count on a tab has no comma of the thousands; the foot of a small table says “6 rows”; a table head takes three stops of Tab; the heading of a group of columns leaves when the table is moved; Ctrl C on a cell copies its plain value and not what it shows.
 - The table's own bar and the filters in one row: proposed to Hadi, not built here.
 - A word to the owner when the backup of the night fails: with the notices, piece 4. Until then `journalctl -u nexus-backup`.
+- The action ring (`frontend/src/ring`) is Nexus' own, agreed with Hadi on 25 December: it goes into the library only when a second application asks for it. Its list for the keyboard and the phone wears the clothes of `Menu` and is not it: `Menu` opens off its own button alone, and holds no list in a list. When the library has both, this one goes.
+- The edge of the side panel, next and previous in it, and the thin line between two heads are Nexus' own until the library has them (agreed with Hadi on 25 December). They have the shape that the library will take: the width in pixels under `panel.<page>`, `steps` with the keys, the one that is open and what goes there. The full-screen table of the library holds 400 free for the panel: it is not switched on together with our edge.
+- For Hadi, seen on 25 December: `fill` guesses each row at 34 high. With higher rows the end of a long list is not reached, or the list trembles there for ever. The height should be measured, or given.
