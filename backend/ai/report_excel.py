@@ -64,7 +64,10 @@ class Dressed:
             told.append(("Holds only", of.asks))
         if of.cut:
             told.append(
-                ("Not here", f"The first {len(of.shown):,} of {of.cut:,} rows are on the page, and so in this file")
+                (
+                    "Not here",
+                    f"The first {len(of.shown):,} of {of.cut:,} rows are on the page, and no other can be in this file",
+                )
             )
         if only := of.only:
             told.append(("Shows only", of.words(only)))

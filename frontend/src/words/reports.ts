@@ -68,7 +68,7 @@ export const MY = {
   removedTitle: "Off your list",
   removedMeans: "Nothing of them is deleted. Each comes back as you had it, with your views.",
   gone: (names: string) => `${names} off your reports`,
-  goneMeans: (built: boolean) => (built ? "It is under “Removed”, as it was built." : "Its rows stay on their page, and your colleagues still have the report."),
+  goneMeans: { built: "It is under “Removed”, as it was built.", nexus: "Its rows stay on their page, and your colleagues still have the report.", both: "Each is under “Removed”, as you had it." },
   said: "What the colours, the order and the choice of rows are",
   shows: (only: string) => `Shows only: ${only}`,
   /** Of a report that was built: what it was asked for, which nobody else would know. */

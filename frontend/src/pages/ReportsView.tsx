@@ -84,6 +84,7 @@ function OffList({ all, gone, undo, onStop }: { all: { id: string; name: string 
   const { format } = useHadi();
   const last = all.filter((r) => gone.includes(r.id));
   const before = last.find((r) => undo[r.id]);
+  const built = last.filter((r) => isBuilt(r.id)).length;
   const list = (
     <Popover label={MY.removedTitle} trigger={<Button variant="quiet" icon={<ArchiveRestore />}>{MY.removed(format.number(all.length))}</Button>}>
       <div className="nx-off-list">
@@ -94,7 +95,7 @@ function OffList({ all, gone, undo, onStop }: { all: { id: string; name: string 
   );
   if (!last.length) return <div className="nx-off-line">{list}{fault && <span role="alert">{fault}</span>}</div>;
   return (
-    <Strip sign={<ArchiveRestore aria-hidden />} says={MY.gone(last.map((r) => r.name).join(", "))} means={MY.goneMeans(last.every((r) => isBuilt(r.id)))} fault={fault}>
+    <Strip sign={<ArchiveRestore aria-hidden />} says={MY.gone(last.map((r) => r.name).join(", "))} means={MY.goneMeans[!built ? "nexus" : built < last.length ? "both" : "built"]} fault={fault}>
       {before && <Button variant="quiet" icon={<Undo2 />} title={MY.undoes(undo[before.id]!)} busy={busy} onClick={() => void act(() => undoIt(before.id))}>{MY.undo}</Button>}
       {list}
     </Strip>

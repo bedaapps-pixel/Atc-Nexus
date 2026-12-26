@@ -83,14 +83,14 @@ def handed(
 ) -> HttpResponse:
     """The file, under the name of its page and the day of the files. That it was taken stays written down."""
     told = {"report": report, "revision": site.revision, "rows": rows, "shown": shown}
-    from team.my_reports import is_private  # nobody else is told what somebody calls a report of their own
+    from team.my_reports import is_own, told_as
 
-    if is_private(target.removeprefix("report-")):
-        told["report"] = "A report of their own"
+    if is_own(name := target.removeprefix("report-")):
+        told["report"] = told_as(name)
     note(request.user.username, "exported", target, **told, **more)
     response = HttpResponse(file, content_type=XLSX)
-    name = f"Nexus {NOT_IN_A_FILE.sub('-', report)} {site.active.cutoff}.xlsx"  # a person can have named the report
-    response["Content-Disposition"] = content_disposition_header(True, name)
+    called = f"Nexus {NOT_IN_A_FILE.sub('-', report)} {site.active.cutoff}.xlsx"  # a person can have named the report
+    response["Content-Disposition"] = content_disposition_header(True, called)
     return response
 
 

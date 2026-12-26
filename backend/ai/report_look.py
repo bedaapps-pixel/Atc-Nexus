@@ -286,7 +286,10 @@ class Seen:
     def counted(self, rows: Sequence[Row]) -> Sequence[Row] | None:
         """What the figures and charts over these rows count. Where the page has the first ones alone, all of the
         report, or nothing: of a choice among them nobody could say what of the others it would leave."""
-        return rows if not self.cut else self.rows if len(rows) == ROWS_MOST else None
+        if not self.cut:
+            return rows
+        chosen = self.picked.text or self.picked.chosen or len(rows) < ROWS_MOST
+        return None if chosen else self.rows
 
     @cached_property
     def asks(self) -> str:
@@ -449,7 +452,7 @@ class Seen:
         measure = "count" if how == "count" else f"{how}_{x['column']}"
         query = self.query(x["where"], table, by=(by, *([split] if split else [])), measures=((how, x["column"]),))
         words = table.by_id[by].kind == "text"
-        found = run(query, self.source, rows, table)
+        found = run(query, self.source, rows, table, len(rows) + 1)  # the largest are chosen among all
         many = len({row[0] for row in found.rows})
         unit = found.at(UNIT)  # a number of rows has none, also where each unit has a bar
         if unit is not None and found.columns[-1].quantity and len({row[unit] for row in found.rows}) > 1:

@@ -156,6 +156,19 @@ describe("what stands over one that was built", () => {
     await new Promise((r) => setTimeout(r, 2000));
     expect(posted(`/api${at}/over`)).toHaveLength(length); // it is there, and nothing goes on asking
   }, 40_000);
+  it("is not that of all rows under a choice, where only the first of them are here", async () => {
+    has();
+    const mine = instead!;
+    const [figure, cut] = [{ ...head, kind: "number", values: [{ value: 9999, unit: "" }], more: 0 }, "Only the first 5,000 rows are on this page."];
+    instead = (url, body) => {
+      if (url.startsWith(`/api${at}?`)) return [200, { ...late, id: real.id, name: NAME, look: { ...look, over: { figures: [figure], charts: [] }, first: 9999 } }];
+      return url === `/api${at}/over` ? [200, { figures: [{ ...head, refused: cut }], charts: [] }] : mine(url, body);
+    };
+    opens(`${at}?q=a`); // every row that is here fits
+    await screen.findByText(cut, {}, long);
+    expect(posted(`/api${at}/over`).at(-1)!.body).toMatchObject({ q: "a" });
+    expect(screen.queryByText("9,999")).toBeNull();
+  }, 40_000);
 });
 
 describe("for everyone", () => {

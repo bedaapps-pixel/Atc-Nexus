@@ -187,7 +187,17 @@ _BROKEN = str.maketrans({"٫": ".", "٬": ",", "،": " ", "-": " ", "/": " "})
 _DOTTED = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b")  # a day
 _SPACED = re.compile(r"(?<![\d.,])\d{1,3}(?: \d{3})+(?![\d.,])")  # “12 500”
 _TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?|[^\W\d_]+")
-_IN_SIGNS = re.compile(r"(?<!\d)(?:\d{4}[-/.])?(\d{1,2})[-/.](\d{1,2})(?!\d)")  # a day and its month, either first
+# A day and its month in signs, either first. “2-12 days” and “12.2 kg” are none: those signs need the year, or a word
+# before them that a day follows.
+_IN_SIGNS = (
+    re.compile(r"(?<![\d.,/-])(?P<year>\d{4})[-/.](?P<a>\d{1,2})[-/.](?P<b>\d{1,2})(?!\d)"),
+    re.compile(r"(?<![\d.,/-])(?P<a>\d{1,2})[-/.](?P<b>\d{1,2})[-/.](?P<year>\d{4}|\d{2})(?!\d)"),
+    re.compile(r"(?<![\d.,/-])(?P<year>)(?P<a>\d{1,2})/(?P<b>\d{1,2})(?![\d/])"),
+    re.compile(
+        r"\b(?:before|since|until|till|on|قبل|يوم|لحد|لغايه) (?P<year>)(?P<a>\d{1,2})[-.](?P<b>\d{1,2})"
+        r"(?![\d.-])(?! *(?:day|week|month|kg|pc|يوم|ايام|اسب|شه))"
+    ),
+)
 _BESIDE_A_DAY = {"st", "nd", "rd", "th", "of", "the"}
 _NUMBER_WORD = re.compile(rf"\b(?:{'|'.join((*_HOW_MANY, *_WORDS))})+\b", re.I)
 _MONTHS = {typed(name): n for name, n in MONTHS.items()}
@@ -456,12 +466,17 @@ class _One:
         """The person wrote this very day, as “2 December”, “December 2nd”, “2/12” or “2026-12-02”."""
         for said in map(typed, self.desk.ledger.typed):
             at = [w for w in _TOKEN.findall(said) if w not in _BESIDE_A_DAY]
-            for one, other in pairwise(at):
+            for i, (one, other) in enumerate(pairwise(at)):
+                beside = [x.strip(",") for x in (*at[max(i - 1, 0) : i], *at[i + 2 : i + 3])]
+                years = [x for x in beside if re.fullmatch(r"(?:19|20)\d\d", x)]
                 if any(_digits(x) == day.day and _MONTHS.get(y) == day.month for x, y in ((one, other), (other, one))
-                       if x[0].isdigit()):  # fmt: skip
+                       if x[0].isdigit()) and (not years or str(day.year) in years):  # fmt: skip
                     return True
-            for x, y in _IN_SIGNS.findall(said):
-                if (int(x), int(y)) in ((day.day, day.month), (day.month, day.day)):
+            for m in (m for signs in _IN_SIGNS for m in signs.finditer(said)):
+                if str(day.year).endswith(m["year"]) and (int(m["a"]), int(m["b"])) in (
+                    (day.day, day.month),
+                    (day.month, day.day),
+                ):
                     return True
         return False
 

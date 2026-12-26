@@ -198,6 +198,10 @@ def test_t153_the_first_of_many_are_said_to_be_the_first(c, monkeypatch):
     notes = {k: v for k, v in book["Report Notes"].iter_rows(values_only=True, max_col=2)}
     assert notes["Not here"].startswith(f"The first 4 of {len(late)} rows")
     assert get(c, "my-reports", revision=r["revision"], months=6, built=1)["rows"] == {ID: len(late)}
+    # A choice that every one of the first rows fits says nothing of the others either.
+    asked = {"revision": r["revision"], "rows": keys, "q": "", "chosen": {"supplier": got[0]["supplier"]}}
+    one, _ = post(c, f"/api/reports/{ID}/over", **asked).json()["figures"]
+    assert "Only the first" in one["refused"]
     # “Show only” chooses among all of them.
     last = late[-1]["code"]
     built(base(), only=[["code", "is", [last]]], step="only")
@@ -585,6 +589,19 @@ def test_t153_a_question_that_nexus_cannot_ask_any_more_takes_nothing_down(c, pl
 # ------------------------------------------------------------ what three readings found before it went out
 
 
+def test_t153_the_largest_are_chosen_among_all_the_names(c, plan, monkeypatch):
+    """Also where they stand behind as many names as a file takes."""
+    n = 12
+    use([order("MO/1", day(20), line(5, "A"))], [stock(2, code="A")],
+        [receipt(10 + i, date(2026, 11, 1), "A", ref=f"IN/{i:02}") for i in range(n)])  # fmt: skip
+    monkeypatch.setattr("ai.query.ROWS_MOST", 5)
+    chart = {"id": "c1", "title": "Largest", "kind": "bars", "by": "transfer", "split": "", "how": "sum", "column": "open",
+             "where": [], "most": 3}  # fmt: skip
+    built(base(), charts=[chart, chart | {"id": "c2", "table": "late"}])
+    for of in get(c, f"reports/{ID}")["look"]["over"]["charts"]:
+        assert of["chart"]["labels"] == ["IN/11", "IN/10", "IN/09"] and of["chart"]["cut"] == n
+
+
 def test_t153_what_it_holds_is_said_wherever_it_is_seen(c, plan):
     built(base(**BY_SUPPLIER, where=(("days", "above", ("30",)), ("due", "below", ("files",)))))
     r = get(c, f"reports/{ID}")
@@ -656,6 +673,26 @@ def test_t153_another_super_admin_who_shows_theirs_gives_the_first_one_back(c, p
     assert get(c, f"reports/{ID}")["name"] == "Pat's" and get(eve, f"reports/{ID}")["name"] == "Eve's"
 
 
+def test_t153_whoever_showed_it_keeps_that_one_and_not_an_older_one(c, plan):
+    built(base(), name="First")
+    press(c, "everyone/show", ID)
+    my_reports.change(planner(), ID, lambda x: x | {"name": "Second"}, "two", "x")
+    press(c, "as-everyone", ID)
+    eve = signed_in("eve", is_superuser=True)
+    press(eve, "everyone/only-me", ID)
+    own = get(c, "my-reports")
+    assert own["removed"] == [] and get(c, f"reports/{ID}")["name"] == "First"
+    # They had put the one of Nexus in its place, and another Super Admin shows another one: Undo has theirs.
+    my_reports.change(planner(), "late", lambda _: {"name": "Pat's"}, "three", "x")
+    press(c, "everyone/show", "late")
+    press(c, "original", "late")
+    my_reports.change(User.objects.get(username="eve"), "late", lambda _: {"name": "Eve's"}, "e", "x")
+    press(eve, "everyone/show", "late")
+    assert "look" not in get(c, "reports/late")
+    press(c, "undo", "late")
+    assert get(c, "reports/late")["name"] == "Pat's"
+
+
 def test_t153_undo_and_as_everyone_has_it_lose_nothing_once_it_was_taken_back(c, plan):
     built(base(), name="Pat's")
     press(c, "everyone/show", ID)
@@ -702,6 +739,21 @@ def test_t153_what_somebody_calls_their_report_is_told_to_nobody(c, plan):
     assert post(ann, "/api/views", **view).status_code == 404  # or there would be pages without end
 
 
+def test_t153_activity_has_the_name_that_everyone_has_it_by(c, plan):
+    built(base(), name="Public")
+    press(c, "everyone/show", ID)
+    ann = signed_in("ann", "export")
+    my_reports.change(User.objects.get(username="ann"), ID, lambda x: x | {"name": "My own words"}, "a", "x")
+    r = get(ann, f"reports/{ID}")
+    asked = {"months": 6, "revision": r["revision"], "columns": ["code"], "shown": "", "rows": [r["rows"][0]["key"]]}
+    assert post(ann, f"/api/reports/{ID}.xlsx", **asked).status_code == 200
+    press(ann, "everyone/show", ID, 403)
+    built(base(), name="Secret", id="own-0a1b2c3e", user=User.objects.get(username="ann"), step="s")
+    press(ann, "everyone/show", "own-0a1b2c3e", 403)
+    told = json.dumps([*Event.objects.values("target", "detail", "ref")], default=str)
+    assert "My own words" not in told and "Secret" not in told and "Public" in told
+
+
 def test_t153_a_refused_step_says_no_name_that_stands_in_the_one_of_the_report(plan):
     """`refuses` looks through all that goes to the provider for the names of the files."""
     built(base(**BY_SUPPLIER), name="Call Test Vendor")
@@ -726,7 +778,11 @@ def test_t153_a_day_that_they_said_stays_that_day(plan):
     assert before("a report of what was due before the files") == [["due", "below", ["files"]]]
     for words in ("before 2 December 2026", "before December 2nd", "before 2/12/2026", "before 2026-12-02"):
         assert before(f"a report of what was due {words}") == [["due", "below", ["2026-12-02"]]], words
-    assert before("12 suppliers, 2 rows each, due before the files") == [["due", "below", ["files"]]]
+    for words in ("before 2/12", "before 2-12", "before 2.12.2026", "before Dec 2, 2026, please"):
+        assert before(f"a report of what was due {words}") == [["due", "below", ["2026-12-02"]]], words
+    for words in ("12 suppliers, 2 rows each, due before the files", "late since 2 December 2025 till today",
+                  "lines of 12.2 kg due before today", "2-12 days late, due before today", "since 2/12/2025"):  # fmt: skip
+        assert before(words) == [["due", "below", ["files"]]], words
 
 
 def test_t153_an_average_of_averages_is_refused(plan):

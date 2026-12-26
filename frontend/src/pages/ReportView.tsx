@@ -202,8 +202,8 @@ export function ReportView({ plan, active, user, onStop }: PageProps) {
   const instead = outside(months, plan, active, answer, set) ?? (nobodys ? <Empty title={MY.notThere} action={<Button onClick={() => void go(to.reports())}>{MY.toAll}</Button>}>{MY.notThereMeans}</Empty> : null);
   if (heads && !whole && !isBuilt(id)) return <Navigate to={to.reports()} replace />; // an old link, or a name that never was
   const over = look && (look.later ?? look.over);
-  /** What is over the table counts the rows that are left, so it is asked for when they are not all of them. One that counts the rows of another report goes by what is chosen, also when that leaves every row here. And one that could not be worked out just now is asked for again. */
-  const which = !data || !over ? undefined : data.long ? { ask } : rows.length < data.rows.length || waitsIn(look.over) || (off.on > 0 && [...over.figures, ...over.charts].some((x) => x.from)) ? { rows, ...picks } : undefined;
+  /** What is over the table counts the rows that are left, so it is asked for when they are not all of them. One that counts the rows of another report goes by what is chosen, also when that leaves every row here. And one that could not be worked out just now is asked for again. Where only the first rows are here, a choice says nothing of the others, and the server says so. */
+  const which = !data || !over ? undefined : data.long ? { ask } : rows.length < data.rows.length || waitsIn(look.over) || (off.on > 0 && (look.first || [...over.figures, ...over.charts].some((x) => x.from))) ? { rows, ...picks } : undefined;
   return (
     <DataPage
       title={data?.name ?? REPORTS.all}

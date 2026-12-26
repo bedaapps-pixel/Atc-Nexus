@@ -138,9 +138,14 @@ def look_of(user: User, report: str) -> Look:
     return {} if not look or look == PLAIN else look
 
 
-def is_private(report: str) -> bool:
-    """One that somebody had built and that is not for everyone: what it is called is theirs alone, too."""
-    return is_own(report) and not SharedReports.objects.filter(looks__has_key=report).exists()
+def told_as(report: str, for_all: SharedReports | None = None) -> str:
+    """What a report is called where others read it, such as in Activity: as everyone has it. What somebody calls it for
+    themselves is theirs alone."""
+    from planning.reports import REPORTS
+
+    for_all = for_all or SharedReports.objects.first() or SharedReports()
+    nexus = next((r.name for r in REPORTS if r.id == report), "A report of their own")
+    return for_all.looks.get(report, {}).get("name") or nexus
 
 
 def _stands(now: State, report: str) -> dict[str, Any]:
@@ -355,7 +360,8 @@ def _for_everyone(user: User, report: str, act: str, version: int) -> Iterator[S
         now.for_all = SharedReports.objects.select_for_update(no_key=True).get(pk=1)
         if version != now.seen:  # another Super Admin was quicker
             raise meanwhile(user)
-        name = name_of(now, report)
+        shows = act == "report_shown"  # under the name that it has from now on
+        name = (shows and now.look(report).get("name")) or told_as(report, now.for_all)
         if act not in ENDS:  # to take it back stays open
             not_too_often(user.username, act)
         _forgets(now, report)
@@ -363,12 +369,6 @@ def _for_everyone(user: User, report: str, act: str, version: int) -> Iterator[S
         now.for_all.version += 1
         now.for_all.save()
         note(user.username, act, name, ref=report)
-
-
-def name_of(now: State, report: str) -> str:
-    from planning.reports import REPORTS
-
-    return now.look(report).get("name") or next((r.name for r in REPORTS if r.id == report), "Report")
 
 
 @contextmanager
@@ -390,6 +390,8 @@ def show_everyone(user: User, report: str, version: int) -> None:
             raise Stop(409, "nothing", "Everyone sees it like this already.")
         if author and (before := now.for_all.looks.get(report)):
             theirs = of(author)
+            if theirs.looks.get(report) == PLAIN:  # they chose that, and Undo has what they had shown
+                _remember(theirs, {report: {"look": before}}, uuid.uuid4().hex, "For everyone")
             theirs.looks.setdefault(report, before)
             _write(author, _theirs(theirs), theirs.version)
         now.for_all.looks[report] = look
@@ -402,6 +404,7 @@ def show_everyone(user: User, report: str, version: int) -> None:
 def only_me(user: User, report: str, version: int) -> None:
     """Taken back from everyone. Whoever pressed keeps it as their own, and so does whoever showed it."""
     with _and_author(user, report) as author:
+        theirs = author and of(author)  # while it is there: afterwards one that they had before would come back
         with _for_everyone(user, report, "report_own", version) as now:
             look = now.for_all.looks.pop(report, None)
             if look is None:
@@ -410,8 +413,7 @@ def only_me(user: User, report: str, version: int) -> None:
             _has_again(now, report, look)
             if is_own(report):  # nobody else has it, so there is no list left that it could be off
                 now.for_all.removed = [x for x in now.for_all.removed if x != report]
-        if author:
-            theirs = of(author)
+        if author and theirs:
             _has_again(theirs, report, look)
             _write(author, _theirs(theirs), theirs.version)
 
@@ -466,7 +468,7 @@ def _presses(does: Callable[[User, str, int], None], act: str = "") -> Callable[
     def pressed(request: HttpRequest) -> dict[str, Any]:
         report = _named(request)
         if act:
-            speaks_of(request, name_of(of(request.user), report), ref=report)
+            speaks_of(request, told_as(report), ref=report)
         does(request.user, report, version_of(body(request)))
         return own(request.user)
 
