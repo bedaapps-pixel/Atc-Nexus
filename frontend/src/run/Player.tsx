@@ -220,7 +220,7 @@ export function Player({ asking, revision, months, title, small, over, onTask, o
               : mode === "waits" ? <><b>{RUN.mark.waits}</b> · {RUN.waits(step!.label)}</>
               : <><b>{RUN.head[run.mode]}</b> · {run.said || standsNow(run)}</>}
           </span>
-          <span className="nx-macro-ways" data-two={mode === "paused" || ended || undefined}>
+          <span className="nx-macro-ways">
             {(mode === "begins" || mode === "runs") && <Button icon={<CircleStop />} onClick={() => stop(true)}>{RUN.stop}{!small && <kbd className="nx-run-key">Esc</kbd>}</Button>}
             {mode === "paused" && <><Button variant="main" onClick={() => change(run, { mode: "runs" })}>{RUN.on}</Button><Button variant="quiet" onClick={() => stop(true)}>{RUN.stop}</Button></>}
             {mode === "waits" && <Button variant="quiet" onClick={leave}>{RUN.leave}</Button>}

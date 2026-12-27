@@ -26,6 +26,6 @@ describe("the list of the orders", () => {
     expect(first).toEqual(whole);
     expect(await orders(7, 6)).toBe(first);
     expect(await orderRow("A", 7, 6)).toBe(first.rows[0]);
-    expect(asked).toEqual([expect.stringContaining("short=1")]);
+    expect(asked).toEqual([expect.stringContaining("packed=1")]);
   });
 });

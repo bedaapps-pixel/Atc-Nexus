@@ -11,6 +11,8 @@ import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } fro
 import { copy, larger, TakesFiles, useAct, useAfterBar, useSpot, useWider, Wider, type Answered, type ListState, type Begins } from "./hooks";
 import { Chooser } from "./Chooser";
 import { useEdge } from "./edge";
+import { useCalm } from "./calm";
+import { lazily } from "./lazily";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { Files } from "./Models";
@@ -320,22 +322,7 @@ export function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"], keyOf
  * and what is the very same as before costs React nothing: it is only the rows that come which are work. A cell says
  * the same for the same row as long as the columns are the same, so a page that makes them anew has new ones.
  */
-export function cellsOnce<T>(columns: Column<T>[]): Column<T>[] {
-  return columns.map((c) => {
-    const { cell } = c;
-    if (!cell) return c;
-    const made = new WeakMap<object, { is: ReactNode }>();
-    return {
-      ...c,
-      cell: (r) => {
-        if (typeof r !== "object" || r === null) return cell(r);
-        let it = made.get(r);
-        if (!it) made.set(r, (it = { is: cell(r) }));
-        return it.is;
-      },
-    };
-  });
-}
+export const cellsOnce = <T,>(columns: Column<T>[]): Column<T>[] => columns.map((c) => (c.cell ? { ...c, cell: lazily(c.cell, new WeakMap<T & object, { is: ReactNode }>() as never) } : c));
 /** Lends the list of the page, and says how far it is: rows that are still read again are not yet those that were asked for. `first`: nothing of what the address asks for can be shown yet. */
 export function useListOffer({ data, error, busy, old, waits }: Answered<unknown>, instead: ReactNode, list: Omit<Offers["list"], "at" | "state">) {
   // The plan is another one by now: the frame reads it, and the list follows.
@@ -358,6 +345,7 @@ export function List<T>({ list, answer, failed, mayPublish, total, plain, instea
   const box = useRef<HTMLDivElement>(null);
   useTells(box, (tells || means) && ((key, column) => (key === null ? means?.(column) : byRow(rows, rowKey, tells)(key, column))));
   useEdge(box);
+  useCalm(box);
   useSpot(box, list.spot);
   useAfterBar(box);
   useFollow(box, table.openKey);

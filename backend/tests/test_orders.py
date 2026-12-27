@@ -366,7 +366,7 @@ def test_the_short_list_says_the_same_and_each_thing_once(files):
     c = person()
     publish(c, fixture(**files()))
     for asked in ("months=6", "months=6&material=RM"):
-        full, short = ask(c, asked), ask(c, f"{asked}&short=1")
+        full, short = ask(c, asked), ask(c, f"{asked}&packed=1")
         # Only the row in the file is left out, which no list shows.
         rows = [r | {"held": [{k: v for k, v in h.items() if k != "row"} for h in r["held"]]} for r in full.pop("rows")]
         assert whole(short) == rows and ("material" in asked or any(r["held"] for r in rows))

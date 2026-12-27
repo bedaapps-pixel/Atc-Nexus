@@ -17,7 +17,7 @@ import { Elsewhere, FollowThese, MarkFilter, MarksFoot, MarksLine, awaiting, awa
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Two, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
-import { wordsOf } from "../search";
+import { rowsBy } from "../search";
 import { among, either, joined, partsOf } from "../several";
 import { isOn } from "../switches";
 import { shown, unticked } from "../table";
@@ -63,10 +63,7 @@ const wantsReason = (r: OrderRow) => r.status === "ready" && !!r.passed;
 const leads = (r: OrderRow) => to.order(r.ref);
 
 /** Whether what was typed stands in the row itself. What it asks for is looked for by the server. */
-const saysOf = (text: string) => {
-  const fits = wordsOf(text);
-  return (r: OrderRow) => fits(r.ref, r.product, r.soLine, r.sec);
-};
+const saysOf = rowsBy((r: OrderRow) => [r.ref, r.product, r.soLine, r.sec].join(" "));
 
 export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
@@ -119,7 +116,7 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone, marked]);
   const found = useMemo(() => but(), [but]);
   /** What each choice of a filter would leave on this view. */
-  const near = useMemo(() => lazily((out: "start" | "group" | "odoo" | "held" | "mark") => but(out).filter((r) => tab.id === "all" || r.status === tab.id)), [but, tab]);
+  const near = useMemo(() => lazily((out: "start" | "group" | "odoo" | "held" | "mark") => (out === "held" && !held && !alone ? found : but(out)).filter((r) => tab.id === "all" || r.status === tab.id)), [but, tab, found, held, alone]);
   const holding = useMemo(() => heldChoices(alone, near("held"), all, held, kind), [alone, near, all, held, kind]);
   const begins = useMemo(() => startChoices(all, start, format), [all, start, format]);
   const inGroups = useMemo(() => choices(all.map((r) => r.group || NONE), group), [all, group]);

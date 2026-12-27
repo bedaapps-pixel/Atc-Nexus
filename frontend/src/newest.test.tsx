@@ -76,6 +76,7 @@ describe("a page that is left open over a release", () => {
   };
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
+    fireEvent.pointerDown(document.body); // the test before went minutes ahead, and touched it there
     load.mockClear();
     sessionStorage.clear();
     document.head.innerHTML = `<script type="module" src="${MINE}"></script>`;
@@ -133,6 +134,7 @@ describe("what waits in the window alone keeps the page from being loaded again"
   const NEW = "/assets/index-new.js";
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
+    fireEvent.pointerDown(document.body); // the test before went minutes ahead, and touched it there
     sessionStorage.clear();
     document.head.innerHTML = '<script type="module" src="/assets/index-old.js"></script>';
   });

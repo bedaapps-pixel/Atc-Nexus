@@ -235,21 +235,22 @@ export interface OrderMap extends OrderDetail {
 /** Others write reasons too, so it is asked for again after two minutes. */
 const FRESH = 120_000;
 
-/** The list on the line (`shortened` in backend/planning/orders.py): `held` has in turn a place in `things` and the quantity of it. */
-interface Short extends Omit<Orders, "rows"> {
+/** The list on the line (`packed` in backend/planning/orders.py): `held` has in turn a place in `things` and the quantity of it. */
+interface Packed extends Omit<Orders, "rows"> {
   things: Omit<Held, "qty">[];
   rows: (Omit<OrderRow, "held"> & { held: (number | null)[] })[];
 }
 /** A server from before, during a release, sends the rows as they are. */
-export const wholeOrders = (said: Short | Orders): Orders => {
+export const wholeOrders = (said: Packed | Orders): Orders => {
   if (!("things" in said)) return said;
   const { things, ...rest } = said;
   return { ...rest, rows: said.rows.map((r) => ({ ...r, held: r.held.flatMap((at, i) => (i % 2 ? [] : [{ ...things[at!]!, qty: r.held[i + 1]! }])) })) };
 };
-const urlOf = (of: Parameters<typeof query>[0]) => `/api/orders?${query({ ...of, short: 1 })}`;
-const ask = (of: Parameters<typeof query>[0], revision: number, fresh = FRESH) => once(urlOf(of), revision, fresh, wholeOrders);
+type Asks = Parameters<typeof query>[0] & { revision: number };
+const urlOf = (of: Asks) => `/api/orders?${query({ ...of, packed: 1 })}`;
+const ask = (of: Asks, fresh = FRESH) => once(urlOf(of), of.revision, fresh, wholeOrders);
 const listOf = (revision: number, months: Months) => urlOf({ revision, ...asked(months) });
-export const orders = (revision: number, months: Months, fresh = FRESH) => ask({ revision, ...asked(months) }, revision, fresh);
+export const orders = (revision: number, months: Months, fresh = FRESH) => ask({ revision, ...asked(months) }, fresh);
 /**
  * One order as the list has it, for a press on its number: from a list that this window has read, else by itself, since
  * the list of a whole plant takes many seconds on a slow line. Null: it is not open, or starts after all the months.
@@ -261,11 +262,11 @@ export async function orderRow(ref: string, revision: number, months: Months): P
     const row = there(await list);
     if (row) return row;
   }
-  return there(await ask({ revision, months: REACH, ref }, revision)) ?? null;
+  return there(await ask({ revision, months: REACH, ref })) ?? null;
 }
 /** The orders that ask for one code, also through a part. Only this filter asks the server: an order has many components. */
 export const ordersWith = (material: string, revision: number, months: Months) =>
-  ask({ revision, ...asked(months), material }, revision);
+  ask({ revision, ...asked(months), material });
 export const order = (n: number, revision: number) => get<OrderDetail>(`/api/orders/${n}?revision=${revision}`);
 export const orderMap = (n: number, revision: number) => get<OrderMap>(`/api/orders/${n}/map?revision=${revision}`);
 

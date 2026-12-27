@@ -605,19 +605,19 @@ export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
       }
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const moved = () => {
-      if (put.current !== room || !room.clientHeight || turns.current) return;
+    const moved = (e: Event) => {
+      if (e.target !== room || put.current !== room || !room.clientHeight || turns.current) return;
       spot.put({ top: room.scrollTop, line: -1, over: 0 }, room.scrollLeft);
       clearTimeout(timer);
-      timer = setTimeout(() => room.isConnected && room.clientHeight && spot.put(movedOf(room), room.scrollLeft), 100);
+      timer = setTimeout(() => room.isConnected && room.clientHeight && spot.put(movedOf(room), room.scrollLeft), 250); // not between two turns of a wheel
     };
     settle();
     const watch = new ResizeObserver(settle);
     watch.observe(room);
-    room.addEventListener("scroll", moved, { passive: true });
+    document.addEventListener("scroll", moved, { capture: true, passive: true }); // each step: the room itself is not told of all (calm.ts)
     return () => {
       watch.disconnect();
-      room.removeEventListener("scroll", moved);
+      document.removeEventListener("scroll", moved, { capture: true });
     };
   });
 }
@@ -665,8 +665,7 @@ export function useBack(): void {
     last.current = key;
     forgetLed();
     write(left, key, now);
-    // Asked at each turn of the wheel: by its class alone the browser remembers what it found.
-    const note = () => WHOLE.forEach((one) => { const box = document.getElementsByClassName(one.slice(1))[0]; if (box) now[one] = movedOf(box); });
+    const note = () => WHOLE.forEach((one) => { const box = document.querySelector(one); if (box) now[one] = movedOf(box); });
     /** They stand there when nothing came any more for a moment: a panel that begins at a part of it moves itself there first. */
     let waits = before ? WHOLE.filter((one) => (now[one] as Moved | undefined)?.top) : [];
     let goal = before?.pressed as Pressed | undefined;
@@ -707,9 +706,9 @@ export function useBack(): void {
       timer = setTimeout(note, 100);
     };
     // Whoever moves it goes on from where it stands, and what is pressed may lead away.
-    const byHand = () => {
+    const byHand = ({ type }: Event) => {
       if (waits.length || goal || unfolded.length) stop();
-      note();
+      if (type !== "wheel") note(); // it leads nowhere, and the scroll that it makes is heard
     };
     const press = ({ target }: Event) => {
       now.pressed = pressedAt(target) ?? now.pressed;

@@ -44,13 +44,13 @@ def orders(request):
         "states": {state.value: count[state] for state in Status},
         "unconfirmed": sum(r["unconfirmed"] for r in rows),
         "notSearched": _not_searched(site.active, rows) if material else 0,
-    } | (shortened(rows) if request.GET.get("short") else {"rows": rows})
+    } | (packed(rows) if request.GET.get("packed") == "1" else {"rows": rows})
 
 
-def shortened(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+def packed(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     """The same rows on the line: what holds hundreds of orders is said once, in `things`, and each order has the
     places there with its own quantity after each. Half as much is sent. Pages that were opened before a release go on
-    asking without `short` and get the rows whole."""
+    asking without `packed` and get the rows whole."""
     things: dict[tuple, int] = {}
     out = []
     for row in rows:

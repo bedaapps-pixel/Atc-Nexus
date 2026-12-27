@@ -15,7 +15,7 @@ import { Bar, Code, Excel, outside, Period, Taken, Top, Views, Waits, useExcel, 
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
 import { useOffer } from "../ring/offers";
-import { wordsOf } from "../search";
+import { rowsBy } from "../search";
 import { useFollow } from "../steps";
 import { Ticks, useOneTask, type Sum } from "../Ticks";
 import { among, either, joined, known, partsOf } from "../several";
@@ -87,12 +87,12 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
 
   /** All that the filters leave but the one by action, so that each action says how many rows it would show. */
   const fits = useMemo(() => {
-    const words = wordsOf(text);
+    const says = saysOf(text);
     const [from, land, by, of] = [among(origin), among(joined(partsOf(country).map(fold))), among(who), among(material)];
     return (data?.actions ?? []).filter(
       (r) =>
         from(r.origin ?? "") && land(fold(r.country ?? "")) && by(r.supplierKey ?? "") && of(keyOf(r)) &&
-        words(r.supplier ?? NO_SUPPLIER.label, r.country ?? "", r.po ?? "", r.transfer ?? "", r.code, r.name),
+        says(r),
     );
   }, [data, text, origin, country, who, material]);
   const rows = useMemo(() => (action ? fits.filter((r) => r.action === action) : fits), [fits, action]);
@@ -274,6 +274,7 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
   );
 }
 
+const saysOf = rowsBy((r: ActionRow) => [r.supplier ?? NO_SUPPLIER.label, r.country ?? "", r.po ?? "", r.transfer ?? "", r.code, r.name].join(" "));
 const NO_TICKS: ReadonlySet<string> = new Set();
 /** What is to be done is counted each by itself: what is to be bought and what is late are two different quantities. */
 const sumsOf = (rows: ActionRow[]): Sum[] => FIRST.flatMap((a) => { const parts = rows.filter((r) => r.action === a); return a !== "data" && parts.length ? [{ ...ACTIONS[a], parts }] : []; });
@@ -463,8 +464,8 @@ const Box = ({ label, keys, on, of, onTick }: { label: string; keys: () => strin
   <input type="checkbox" className="hd-box" aria-label={label} checked={on === of} ref={(el) => { if (el) el.indeterminate = on > 0 && on < of; }} onChange={() => onTick(keys(), on < of)} />
 );
 
-/** A letter in the search makes every group anew, and most of them hold what they held: those are not drawn again. */
-const sameGroup = (a: Group, b: Group) => a === b || (a.key === b.key && a.call === b.call && a.material === b.material && a.rows.length === b.rows.length && a.rows.every((r, i) => r === b.rows[i]));
+/** A letter in the search makes every group anew, and most of them hold what they held: those are not drawn again. Its heading comes with the same answer as its rows. */
+const sameRows = (a: ActionRow[], b: ActionRow[]) => a === b || (a.length === b.length && a.every((r, i) => r === b[i]));
 const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick }: { ticks: GroupedProps["ticks"]; onTick: GroupedProps["onTick"]; group: Group; cells: Cell[]; by: By; /** Its own panel is open. */ opened: boolean; /** The panel of one of its rows is. */ open: string | null }) {
   const { format } = useHadi();
   const id = `g-${group.key || "none"}`;
@@ -472,7 +473,7 @@ const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick 
   const after = cells.findIndex((c, i) => i > from && !(c.id in DAYS_OF));
   const span = { from, of: (after < 0 ? cells.length : after) - from };
   return (
-    <tbody role="rowgroup" aria-labelledby={id}>
+    <tbody role="rowgroup" aria-labelledby={id} style={{ "--rows": group.rows.length } as CSSProperties}>
       <tr role="row" className="nx-group" data-open={opened || undefined}>
         <td role="cell" colSpan={cells.length + 1}>
           <div className="nx-head">
@@ -510,7 +511,7 @@ const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick 
       })}
     </tbody>
   );
-}, ({ group: was, ...before }, { group, ...now }) => sameGroup(was, group) && (Object.keys(now) as (keyof typeof now)[]).every((k) => Object.is(before[k], now[k])));
+}, ({ group: was, ...before }, { group, ...now }) => sameRows(was.rows, group.rows) && (Object.keys(now) as (keyof typeof now)[]).every((k) => Object.is(before[k], now[k])));
 /** One material can be late twice, also in one PO: the day tells them apart. */
 const nameOfRow = (r: ActionRow, by: By, format: Format) => [ACTIONS[r.action].label, r.code, by === "material" && r.supplierKey && r.supplier, r.po || r.transfer || r.uom, r.due && format.date(r.due)].filter(Boolean).join(", ");
 /** What a heading says, in words. */

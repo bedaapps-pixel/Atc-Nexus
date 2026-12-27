@@ -338,6 +338,28 @@ body {
   display: block;
   block-size: 72px;
 }
+/* Over a list while it is moved, for the mouse alone (calm.ts): at the foot of what is in sight, and as high and as wide as that. */
+.nx-glass {
+  position: sticky;
+  z-index: calc(var(--hd-z-sticky) + 1);
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  display: block;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+.nx-glass::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inline-size: var(--edge-wide);
+  block-size: var(--edge-high);
+}
+.nx-glass[data-over] {
+  pointer-events: auto;
+}
 /* A row that the keys reach stands clear of the headings and of the totals. */
 .nx-list .hd-scroll {
   scroll-padding-block: 72px 48px;
@@ -750,6 +772,11 @@ body {
   }
   .nx-groups tr.nx-group {
     contain-intrinsic-block-size: auto 39px;
+  }
+  /* A group out of sight is one thing to leave out, and not each of its rows: of thousands the browser asked at every step whether it has come. */
+  .nx-groups tbody {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(39px + var(--rows) * 47px);
   }
   /* The line between two rows is what is seen of the lower one itself. At the foot of a row it is lost wherever a row that is left out of the work ends between two points of the screen. */
   .nx-groups tbody tr {

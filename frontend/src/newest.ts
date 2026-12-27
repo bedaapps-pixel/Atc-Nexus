@@ -1,6 +1,7 @@
 /** A page that is left open is of the version it was opened with, and Nexus goes on: it is loaded again by itself, when nobody is at it and nothing would be lost. */
 import { useEffect, useRef } from "react";
 import { onPage } from "./run/writing";
+import { touchedAt } from "./touched";
 
 /** The program that this page runs, as the first page of its version names it. */
 const mine = () => document.querySelector("script[type=module][src]")?.getAttribute("src") ?? "";
@@ -25,19 +26,15 @@ const holds = () => held() || !!document.querySelector("[aria-busy=true]");
  * since whoever comes back to the window touches it at once, and `hears` with the program that it names.
  */
 export function useNewest(held: boolean, load = () => location.reload()): { asked: () => void; hears: (newest: string | undefined) => void } {
-  const touched = useRef(0);
+  const began = useRef(0);
   const left = useRef(false);
   const holding = useRef(held);
   useEffect(() => { holding.current = held; });
   useEffect(() => {
-    const now = () => { touched.current = Date.now(); };
-    now();
-    const HANDS = ["pointerdown", "keydown", "wheel", "touchmove"];
-    for (const hand of HANDS) window.addEventListener(hand, now, { capture: true, passive: true });
-    return () => { for (const hand of HANDS) window.removeEventListener(hand, now, { capture: true }); };
+    began.current = Date.now();
   }, []);
   return {
-    asked: () => { left.current = Date.now() - touched.current >= LEFT; },
+    asked: () => { left.current = Date.now() - Math.max(began.current, touchedAt()) >= LEFT; },
     hears: (newest) => {
       if (!newest || !mine() || newest === mine() || !left.current || holding.current || holds()) return;
       try {
