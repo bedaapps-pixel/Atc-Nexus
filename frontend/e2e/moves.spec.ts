@@ -88,21 +88,33 @@ const places = (page: Page) => room(page).evaluate((b) => {
     .filter(([, y]) => y > 60 && y < bottom - top - 60);
 });
 
-for (const at of ["/orders?view=all&months=12", "/materials?view=all&months=12"])
-  test(`once a list stands its rows stay where they are, down and up: ${at.split("?")[0]}`, async ({ page }) => {
+for (const [at, smaller] of [["/orders?view=all&months=12", false], ["/materials?view=all&months=12", false], ["/materials?view=all&months=12", true]] as const)
+  test(`once a list stands its rows stay where they are, down and up: ${at.split("?")[0]}${smaller ? ", made smaller on the open page" : ""}`, async ({ page }) => {
     await opens(page, at);
+    if (smaller) await page.getByRole("button", { name: "Smaller", exact: true }).click();
     // Both ways, among rows that were seen before and among rows that were not.
-    for (const [from, step] of [[0, 30], [0, -30], [900, 21], [1500, -30], [0, 30]] as const) {
+    for (const [from, step] of [[0, 30], [0, -30], [900, 21], [1500, -30], [0, 30], [6000, -30]] as const) {
       const stands = await room(page).evaluate(async (b, [from, step]) => {
         const next = () => new Promise(requestAnimationFrame);
         if (from) b.scrollTop = from;
-        for (let i = 0; i < 14; i++) { b.scrollTop += step; await next(); }
+        // Also on the way a row goes only as far as the list does, or whoever reads it loses it.
+        let [leaps, was] = [0, new Map<Element, number>()];
+        for (let i = 0; i < 30; i++) {
+          const before = b.scrollTop;
+          b.scrollTop += step;
+          const by = b.scrollTop - before;
+          await next();
+          const now = new Map([...b.querySelectorAll("tbody tr[data-row]")].map((r) => [r, r.getBoundingClientRect().top]));
+          for (const [r, y] of now) if (was.has(r)) leaps = Math.max(leaps, Math.abs(was.get(r)! - by - y));
+          was = now;
+        }
         await next();
-        return b.scrollTop;
+        return { at: b.scrollTop, leaps };
       }, [from, step] as const);
       const then = await places(page);
       expect(then.length).toBeGreaterThan(3);
       await page.waitForTimeout(500);
-      expect(await places(page), `from ${stands} by ${step}`).toEqual(then);
+      expect(await places(page), `from ${from} by ${step}`).toEqual(then);
+      expect(stands.leaps, `from ${from} by ${step}`).toBeLessThan(90);
     }
   });

@@ -9,7 +9,7 @@ type Options = Parameters<typeof useTheirs<HTMLElement, Element>>[0];
 type Rows = ReturnType<typeof useTheirs<HTMLElement, Element>>;
 
 /** The rows of a long table that are drawn, each with its number in the list. The first line of `aria-rowindex` is the head's. */
-const drawnIn = (box: HTMLElement | null) => [...(box?.querySelectorAll<HTMLElement>(":scope > table > tbody > tr[aria-rowindex]") ?? [])].map((row) => ({ row, i: Number(row.ariaRowIndex) - 2 }));
+const drawnIn = (box: HTMLElement | null) => [...(box?.querySelectorAll<HTMLElement>(":scope > table > tbody > tr[aria-rowindex]") ?? [])].map((row) => ({ row, i: Number(row.getAttribute("aria-rowindex")) - 2 }));
 /** What is open under a row. */
 const under = (row: HTMLElement) => (row.nextElementSibling?.classList.contains("hd-expanded") ? row.nextElementSibling.getBoundingClientRect().height : 0);
 
@@ -40,6 +40,8 @@ export function useVirtualizer(options: Options): Rows {
   /** `plain` is what the library takes a closed row for; it changes with the size of the rows, and then all is measured anew. */
   const seen = useRef<{ plain: number; usual: number; of: Map<React.Key, number> } | null>(null);
   const key = options.getItemKey ?? ((i: number) => i);
+  /** The library listens to a list once, and a list lives through a zoom, a filter and a sort: it asks for the measuring of today. */
+  const newest = useRef(() => {});
   const rows: Rows = useTheirs({
     ...options,
     estimateSize: (i) => {
@@ -55,7 +57,7 @@ export function useVirtualizer(options: Options): Rows {
     observeElementOffset: (list, heard) => {
       const box = list.scrollElement!;
       const move = (e: Event) => {
-        measure();
+        newest.current();
         const rests = isLate(e);
         const { top, bottom } = box.getBoundingClientRect();
         const held = rests ? drawnIn(box).find(({ row }) => row.getBoundingClientRect().bottom > (top + bottom) / 2)?.row : undefined;
@@ -70,7 +72,7 @@ export function useVirtualizer(options: Options): Rows {
   });
   /** Takes the heights of the rows that are drawn. What is drawn stays right by it, so nothing is drawn again, save the first time. */
   const measure = () => {
-    if (options.enabled === false) return;
+    if (options.enabled === false || rows.scrollElement?.closest("[data-print]")) return; // on paper every row is drawn
     const drawn = drawnIn(rows.scrollElement).filter(({ i }) => i < options.count);
     const closed = drawn.find(({ row }) => !under(row));
     if (!closed) return;
@@ -86,6 +88,9 @@ export function useVirtualizer(options: Options): Rows {
     }
     quietly(rows, () => drawn.forEach(({ row, i }, n) => rows.resizeItem(i, sizes[n]! + under(row))));
   };
-  useLayoutEffect(measure);
+  useLayoutEffect(() => {
+    newest.current = measure;
+    measure();
+  });
   return rows;
 }

@@ -386,7 +386,7 @@ test.describe("on a phone", () => {
     const ref = new URL(page.url()).searchParams.get("open")!;
     await page.getByRole("button", { name: "Back to the list" }).tap();
     const row = page.locator(".nx-list tbody tr").filter({ hasText: ref });
-    await expect(row).toBeInViewport({ ratio: 1 });
+    await expect(row).toBeInViewport({ ratio: 0.99 }); // a row ends between two pixels
     await expect(row.locator(":focus")).toHaveCount(1);
   });
 });
