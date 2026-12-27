@@ -181,7 +181,7 @@ body {
   .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) {
     flex-wrap: wrap;
   }
-  .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) > :is(.hd-segmented, .nx-group-pick, .hd-btn) {
+  .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) > :is(.hd-segmented, .nx-group-pick, .nx-over-own, .hd-btn) {
     flex: none;
     white-space: nowrap;
   }
@@ -338,7 +338,7 @@ body {
   display: block;
   block-size: 72px;
 }
-/* Over a list while it is moved, for the mouse alone (calm.ts): at the foot of what is in sight, and as high and as wide as that. */
+/* Over a list while the wheel moves it fast, for the mouse alone (calm.ts): at the foot of what is in sight, and as high and as wide as that. */
 .nx-glass {
   position: sticky;
   z-index: calc(var(--hd-z-sticky) + 1);

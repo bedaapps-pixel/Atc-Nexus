@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useNavigationType, useSearchParams } from "re
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
 import type { KeptState } from "./api/views";
+import { isLate } from "./calm";
 import { tableOf } from "./kept";
 import { fitting, tidy } from "./several";
 import { forgetLed, isLed } from "./steps";
@@ -605,18 +606,26 @@ export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
       }
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const exactly = () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = undefined;
+      if (room.isConnected && room.clientHeight) spot.put(movedOf(room), room.scrollLeft);
+    };
     const moved = (e: Event) => {
-      if (e.target !== room || put.current !== room || !room.clientHeight || turns.current) return;
+      if (e.target !== room || isLate(e) || put.current !== room || !room.clientHeight || turns.current) return;
       spot.put({ top: room.scrollTop, line: -1, over: 0 }, room.scrollLeft);
       clearTimeout(timer);
-      timer = setTimeout(() => room.isConnected && room.clientHeight && spot.put(movedOf(room), room.scrollLeft), 250); // not between two turns of a wheel
+      timer = setTimeout(exactly, 250); // not between two turns of a wheel, and at once before a press that may lead away
     };
     settle();
     const watch = new ResizeObserver(settle);
     watch.observe(room);
+    for (const hand of ["pointerdown", "keydown"]) document.addEventListener(hand, exactly, { capture: true, passive: true });
     document.addEventListener("scroll", moved, { capture: true, passive: true }); // each step: the room itself is not told of all (calm.ts)
     return () => {
       watch.disconnect();
+      for (const hand of ["pointerdown", "keydown"]) document.removeEventListener(hand, exactly, { capture: true });
       document.removeEventListener("scroll", moved, { capture: true });
     };
   });

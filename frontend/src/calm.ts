@@ -1,23 +1,31 @@
 import { useEffect, useRef, type RefObject } from "react";
 
-/** The library draws this many rows beyond the sight on either side (`overscan` in its DataTable; calm.test.tsx asks whether it still does). */
-export const SPARE = 12;
-/** After so many milliseconds without another move the table is told where it stands. */
-const RESTS = 120;
-/** And after so many the rows are again under the mouse. A turn of the wheel comes sooner after the one before. */
-const STILL = 150;
+/** So much room with rows beyond the sight is kept, in pixels, while the table is not told that it is moved. */
+const KEEPS = 240;
+/** And after so many it is told in any case: a few rows at a time are drawn sooner than many. */
+const FAR = 450;
+/** After so many milliseconds without another move it is told where it stands. A browser says so itself (`scrollend`), but after each single turn of some wheels. */
+const RESTS = 150;
+/** A list that moves so many pixels in one step runs away under the mouse: nobody aims at a row of it. */
+const FAST = 8;
+/** So long after such a step the mouse meets the rows again: later than the next turn of a wheel, and sooner than somebody sees where the rows are now and presses. */
+const MEETS = 160;
+/** So long after a turn of the wheel a move is still its own. */
+const TURNS = 400;
 /** The moves that are told late, so that they are let through. */
 const late = new WeakSet<Event>();
+/** Nothing moved just now: the table was only told of it late. */
+export const isLate = (e: Event) => late.has(e);
 /**
  * A long list draws only the rows near the sight, and at every step of a scroll, sixty times a second, the table of the
- * library goes through all of them again, cell by cell. It has rows in reserve, so it is told of a move only when half of
- * them have come into sight, when it is moved sideways, at both ends, and at the rest. Whoever has to know of each step
- * listens at the document, which hears it before.
+ * library goes through all of them again, cell by cell. It has rows in reserve, so it is told of a move only when they
+ * run short on the side it moves to, after some way, when it is moved sideways, at both ends, and at the rest. Whoever
+ * has to know of each step listens at the document, which hears it before.
  *
- * While any list is moved, its rows run away under a mouse that rests: each lit up for a moment, and the browser looked
- * for it anew at every step. So a pane that nobody sees (`.nx-glass`, app.css) lies over them until the list stands still
- * or the mouse is moved: to switch it is one element, and to take the mouse from the rows would be all of them. A press
- * that comes sooner still goes to what is seen under it.
+ * While the wheel moves any list fast, its rows run away under a mouse that rests: each lit up for a moment, and the
+ * browser looked for it anew at every step. So a pane that nobody sees (`.nx-glass`, app.css) lies over them for as long:
+ * to switch it is one element, and to take the mouse from the rows would be all of them. It is gone when
+ * the list goes slowly, and as soon as the mouse is moved, so whoever aims at a row meets the row.
  */
 export function useCalm(within: RefObject<HTMLElement | null>): void {
   /** Where the table was told that it stands. It outlives a drawing of the page, of which the table hears nothing. */
@@ -28,74 +36,81 @@ export function useCalm(within: RefObject<HTMLElement | null>): void {
     const table = box?.querySelector("table");
     if (!list || !box || !table) return;
     if (knows.current?.box !== box) knows.current = { box, top: box.scrollTop, left: box.scrollLeft };
-    let high = 0;
-    let rest: ReturnType<typeof setTimeout> | undefined;
-    const waits = () => {
-      clearTimeout(rest);
-      rest = setTimeout(() => {
-        const now = new Event("scroll");
-        late.add(now);
-        box.dispatchEvent(now);
-      }, RESTS);
-    };
+
     const pane = box.querySelector(":scope > .nx-glass") ?? document.createElement("i");
     if (!pane.isConnected) {
       pane.className = "nx-glass";
       pane.ariaHidden = "true";
       box.append(pane);
     }
-    let rolls: ReturnType<typeof setTimeout> | undefined;
-    const stands = () => {
-      clearTimeout(rolls);
-      rolls = undefined;
+    let [turned, stood] = [-Infinity, box.scrollTop];
+    let lies: ReturnType<typeof setTimeout> | undefined;
+    const lift = () => {
+      if (!lies) return;
+      clearTimeout(lies);
+      lies = undefined;
       pane.removeAttribute("data-over");
     };
-    /** What a press met that came while the rows were not there. */
-    let met: Element | null = null;
-    const press = (e: PointerEvent) => {
-      met = null;
-      if (e.target !== pane) return;
-      stands();
-      met = document.elementFromPoint(e.clientX, e.clientY);
+    /** Only the wheel, and with no button down: a finger has no row lit, and whoever drags is at work on what it began at. */
+    const turn = (e: WheelEvent) => { turned = e.buttons ? -Infinity : performance.now(); };
+    const pass = () => {
+      const by = Math.abs(box.scrollTop - stood);
+      stood = box.scrollTop;
+      if (by < FAST || performance.now() - turned > TURNS) return;
+      if (!lies) pane.setAttribute("data-over", "");
+      clearTimeout(lies);
+      lies = setTimeout(lift, MEETS);
     };
-    const click = (e: MouseEvent) => {
-      const at = met;
-      met = null;
-      if (!at || !table.contains(at) || !(e.target instanceof Element) || !e.target.contains(at)) return; // it went to what both have around them
-      e.stopPropagation();
-      at.dispatchEvent(new MouseEvent("click", e));
+
+    /** Between which heights rows are drawn: between the room for those above that are not, and for those below. */
+    let drawn: { from: number; to: number } | undefined;
+    const look = (top: number) => {
+      const zero = box.getBoundingClientRect().top - top;
+      const found = { from: -Infinity, to: Infinity };
+      for (const room of table.querySelectorAll(":scope > tbody > tr[aria-hidden]")) {
+        const { top: begins, bottom: ends } = room.getBoundingClientRect();
+        if (begins - zero <= top) found.from = Math.max(found.from, ends - zero);
+        else found.to = Math.min(found.to, begins - zero);
+      }
+      return found;
+    };
+    let rest: ReturnType<typeof setTimeout> | undefined;
+    const tell = () => {
+      if (box.scrollTop === knows.current!.top) return;
+      const now = new Event("scroll");
+      late.add(now);
+      box.dispatchEvent(now);
     };
     const move = (e: Event) => {
-      if (e.target === box && !late.has(e)) {
-        clearTimeout(rolls);
-        if (!rolls) pane.setAttribute("data-over", "");
-        rolls = setTimeout(stands, STILL);
-      }
-      if (e.target !== box || !table.hasAttribute("aria-rowcount")) return; // without a count every row is drawn
+      if (e.target !== box) return;
+      if (!isLate(e)) pass();
+      if (!table.hasAttribute("aria-rowcount")) return; // without a count every row is drawn
       const was = knows.current!;
-      const { scrollTop: top, scrollLeft: left } = box;
-      high ||= table.querySelector("tbody tr[data-row]")?.getBoundingClientRect().height ?? 0;
-      const ends = top <= 0 || top + box.clientHeight >= box.scrollHeight - 1;
-      if (late.has(e) || ends || left !== was.left || Math.abs(top - was.top) >= (SPARE / 2) * high) {
-        clearTimeout(rest);
-        knows.current = { box, top, left };
-      } else {
-        e.stopPropagation();
-        waits();
+      const { scrollTop: top, scrollLeft: left, clientHeight: high } = box;
+      const goes = top - was.top;
+      clearTimeout(rest);
+      const ends = top <= 0 || top + high >= box.scrollHeight - 1;
+      if (!isLate(e) && !ends && left === was.left && Math.abs(goes) < FAR) {
+        drawn ??= look(top);
+        if (goes < 0 ? top - drawn.from >= KEEPS : drawn.to - top - high >= KEEPS) {
+          e.stopPropagation();
+          rest = setTimeout(tell, RESTS);
+          return;
+        }
       }
+      drawn = undefined;
+      knows.current = { box, top, left };
     };
-    if (knows.current.top !== box.scrollTop) waits();
+    if (knows.current.top !== box.scrollTop) rest = setTimeout(tell, RESTS);
     list.addEventListener("scroll", move, { capture: true, passive: true });
-    list.addEventListener("pointermove", stands, { passive: true });
-    list.addEventListener("pointerdown", press, { capture: true, passive: true });
-    list.addEventListener("click", click, { capture: true });
+    list.addEventListener("wheel", turn, { capture: true, passive: true });
+    for (const hand of ["pointermove", "pointerdown"]) list.addEventListener(hand, lift, { capture: true, passive: true });
     return () => {
       clearTimeout(rest);
-      stands();
-      list.removeEventListener("pointermove", stands);
-      list.removeEventListener("pointerdown", press, { capture: true });
-      list.removeEventListener("click", click, { capture: true });
+      lift();
       list.removeEventListener("scroll", move, { capture: true });
+      list.removeEventListener("wheel", turn, { capture: true });
+      for (const hand of ["pointermove", "pointerdown"]) list.removeEventListener(hand, lift, { capture: true });
     };
   });
 }

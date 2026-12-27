@@ -48,6 +48,14 @@ export const BEGAN = "2026-12-26T17:23";
 /** The newest first. */
 export const RELEASES: Release[] = [
   {
+    at: "2026-12-27T13:20",
+    notes: [
+      { title: "Long lists move smoothly", text: "Going down a long list asks a third or less of your computer than before, in Material Explorer, MO Readiness, Shortage Analysis, Procurement and Material Plan.", page: "materials" },
+      { title: "Search and filters answer sooner", text: "The rows follow each letter you type with less than half the wait, and choosing in one filter no longer holds up the others.", page: "materials" },
+      { title: "MO Readiness opens sooner", text: "Its list is half as long on the line, so on a slow connection it is there about a second earlier.", page: "orders" },
+    ],
+  },
+  {
     at: "2026-12-27T11:15",
     notes: [
       { title: "The tick boxes stay in sight", text: "Move a list sideways and the box of each row now stays beside its code or its order, in Material Explorer, MO Readiness and Shortage Analysis.", page: "materials" },

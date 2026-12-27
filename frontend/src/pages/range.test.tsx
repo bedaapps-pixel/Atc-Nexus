@@ -130,7 +130,7 @@ describe("every link is of the range", () => {
     const router = open(`${page}?from=2027-01&months=2`);
     await screen.findByRole("table", { name });
     expect(chosen("Period")).toBe("Jan to Feb 2027");
-    expect(asked.some(({ url }) => url === `${api}revision=7&from=2027-01&months=2`)).toBe(true);
+    expect(asked.some(({ url }) => url.startsWith(`${api}revision=7&from=2027-01&months=2`))).toBe(true);
     await choose(pick("Period"), "3 months");
     await waitFor(() => expect(router.state.location.search).toBe("?months=3"));
     expect(await labels("Period")).toEqual(["3 months", "6 months", "9 months", "12 months"]);

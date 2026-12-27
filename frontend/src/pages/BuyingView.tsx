@@ -296,6 +296,8 @@ const materialsOf = (all: Affecting[]): Choice[] => all.map((m) => ({ value: key
 interface Group {
   key: string;
   rows: ActionRow[];
+  /** How many rows it has in all, also while only its first ones are drawn. */
+  size: number;
   call?: Call;
   material?: Affecting;
 }
@@ -307,7 +309,7 @@ function groupsOf(by: By, rows: ActionRow[], calls: Call[], materials: Affecting
     const there = under.get(key);
     if (there) there.push(r); else under.set(key, [r]);
   }
-  const group = (key: string, more: Partial<Group> = {}): Group[] => (under.has(key) ? [{ key, rows: under.get(key)!, ...more }] : []);
+  const group = (key: string, more: Partial<Group> = {}): Group[] => (under.has(key) ? [{ key, rows: under.get(key)!, size: under.get(key)!.length, ...more }] : []);
   if (by === "supplier") return [...calls.flatMap((call) => group(call.key, { call })), ...group(ALL_TO_BUY), ...group("")];
   return materials.flatMap((material) => group(keyOf(material), { material })).map((g) => ({ ...g, rows: g.rows.toSorted((a, b) => FIRST.indexOf(a.action) - FIRST.indexOf(b.action)) }));
 }
@@ -443,7 +445,8 @@ function Table({ label, box, list, size, into, busy, by, groups, open, onOpen, t
             {cells.map((c) => <th key={c.id} scope="col" role="columnheader" data-kind={c.kind} title={c.means}>{c.header}<Pull state={state} onState={onState} head={c} size={size} /></th>)}
           </tr>
         </thead>
-        {drawn.map((g) => <Rows key={g.key} group={g} cells={cells} by={by} opened={g.key === open} open={open && g.rows.some((r) => opensOf(r, by) === open) ? open : null} ticks={ticks && (onIn(g, ticks) ? ticks : NO_TICKS)} onTick={onTick} />)}
+        {/* Another number of rows is another element: a browser remembers how high one was that is out of sight now. */}
+        {drawn.map((g) => <Rows key={`${g.key} ${g.size}`} group={g} cells={cells} by={by} opened={g.key === open} open={open && g.rows.some((r) => opensOf(r, by) === open) ? open : null} ticks={ticks && (onIn(g, ticks) ? ticks : NO_TICKS)} onTick={onTick} />)}
       </table>
     </div>
   );

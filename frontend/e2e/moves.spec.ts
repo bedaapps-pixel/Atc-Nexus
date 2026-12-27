@@ -27,7 +27,7 @@ test("the rows of a long list are drawn seldom, and always where somebody looks"
     }), true);
   });
   for (let i = 0; i < 25; i++) {
-    await page.mouse.wheel(0, 40);
+    await page.mouse.wheel(0, i < 18 ? 120 : -120); // down, and up again
     await page.waitForTimeout(20);
   }
   const seen = await page.evaluate(() => (window as never as { seen: { steps: number; drawn: number; bare: number; lit: number } }).seen);
@@ -38,17 +38,40 @@ test("the rows of a long list are drawn seldom, and always where somebody looks"
   await expect(room(page).locator("tbody tr:hover")).toHaveCount(1); // once it stands, the row under the mouse is lit again
 });
 
-test("a press while the list still moves opens the row that is seen under it", async ({ page }) => {
+/** A list goes on by itself for a while after a wheel or two fingers: `step` pixels in each picture, also between the press and its end. */
+const goesOn = (page: Page, step: number) => room(page).evaluate((b, step) => {
+  const goes = () => { b.scrollTop += step; if (b.scrollTop < 60) requestAnimationFrame(goes); };
+  goes();
+}, step);
+
+test("a press as a list comes to rest opens the row that is seen under it, once", async ({ page }) => {
   await opens(page, "/materials?view=all&months=12");
-  const open = page.locator(".nx-list tbody .hd-open").nth(4);
-  const at = (await open.boundingBox())!;
-  await page.mouse.move(at.x + 5, at.y + at.height / 2);
-  // As one hand does it: the press comes in the same moment as the last step.
-  await room(page).evaluate((b) => { b.scrollTop = 1; });
-  await expect(page.locator(".nx-glass[data-over]")).toHaveCount(1);
+  const at = (await page.locator(".nx-list tbody .hd-open").nth(4).boundingBox())!;
+  await page.mouse.move(at.x + 5, at.y + 3);
+  await page.mouse.wheel(0, 1);
+  await goesOn(page, 1);
   await page.mouse.down();
+  await page.waitForTimeout(40);
   await page.mouse.up();
   await expect(page.locator("#hd-main aside")).toBeVisible();
+});
+
+test("a tick as a list comes to rest is one tick, with the mouse and with a finger", async ({ browser }) => {
+  for (const hasTouch of [false, true]) {
+    const page = await browser.newPage({ hasTouch, viewport: { width: 1280, height: 800 } });
+    await opens(page, "/orders?view=all&months=12");
+    const box = page.locator(".nx-list tbody .hd-lead input").nth(3);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => room(page).evaluate((b) => b.scrollTop)).toBe(120);
+    await expect(page.locator(".nx-glass[data-over]")).toHaveCount(0);
+    const at = (await box.boundingBox())!;
+    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    await expect(page.locator(".nx-list tbody .hd-lead input:checked")).toHaveCount(1);
+    await page.waitForTimeout(300);
+    await expect(page.locator(".nx-list tbody .hd-lead input:checked")).toHaveCount(1);
+    await page.close();
+  }
 });
 
 test("the mark that covers the page as it opens does not go on moving unseen", async ({ page }) => {
