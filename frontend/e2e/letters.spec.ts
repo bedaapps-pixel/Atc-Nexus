@@ -28,6 +28,8 @@ const over = (within: string) => {
       while (box !== cell && getComputedStyle(box).overflowX === "visible") box = box.parentElement!;
       const [from, to] = box === cell ? [at.left + parseFloat(css.paddingLeft), at.right - parseFloat(css.paddingRight)] : [box.getBoundingClientRect().left, box.getBoundingClientRect().right];
       for (const { left, right, width } of text.getClientRects()) if (width && (left < from - 0.05 || right > to + 0.05)) out.push(`“${t.nodeValue}” is cut by its ${box === cell ? "cell" : "box"}`);
+      // A head may stand on as many lines as it needs. The lines that a box leaves out lie under its edge.
+      if (cell.closest("thead") && box !== cell && text.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom + 2) out.push(`“${t.nodeValue}” has lines that are left out`);
     }
   }
   return [...new Set(out)];

@@ -553,6 +553,7 @@ body {
 :is(.nx-list, .hd-panel) thead .hd-clip {
   white-space: normal;
   line-height: 1.35;
+  -webkit-line-clamp: none; /* some stand on three lines */
 }
 .nx-list thead :not([data-kind="number"]) > .hd-th .hd-clip {
   text-align: start;
