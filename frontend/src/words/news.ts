@@ -50,7 +50,7 @@ export const RELEASES: Release[] = [
   {
     at: "2026-12-27T14:10",
     notes: [
-      { title: "Long lists move smoothly", text: "Going down a long list asks a quarter or less of your computer than before, and its rows stay where you see them when it stops, in Material Explorer, MO Readiness, Shortage Analysis, Procurement and Material Plan.", page: "materials" },
+      { title: "Long lists move smoothly", text: "In Material Explorer, MO Readiness, Shortage Analysis, Procurement and Material Plan, scrolling asks a quarter or less of your computer than before, and the rows stay where you see them.", page: "materials" },
       { title: "Search and filters answer sooner", text: "The rows follow each letter you type with less than half the wait, and choosing in one filter no longer holds up the others.", page: "materials" },
       { title: "MO Readiness opens sooner", text: "Its list is half as long on the line, so on a slow connection it is there about a second earlier.", page: "orders" },
     ],
