@@ -53,6 +53,51 @@ test("nothing at the edge of a list changes while it is moved, and it stays wher
   await expect(page.locator(".nx-list")).not.toHaveAttribute("data-more");
 });
 
+/** The tick of a row, or the arrow that unfolds it, and the name beside it, from the start of the list. */
+const leads = (page: Page) =>
+  box(page).evaluate((b) => {
+    const from = b.getBoundingClientRect().left + b.clientLeft;
+    const rows = [b.querySelector("thead tr:last-child")!, ...[...b.querySelectorAll("tbody tr")].filter((r) => r.querySelector(":scope > .hd-lead")).slice(0, 5)];
+    return rows.map((r) => [r.querySelector(".hd-lead")!, r.querySelector("[data-pin]")!].map((c) => Math.round(c.getBoundingClientRect().left - from)));
+  });
+for (const [name, viewport, zoom] of [["1440", { width: 1440, height: 900 }, 1], ["1024 and drawn larger", { width: 1024, height: 768 }, 2], ["700", { width: 700, height: 900 }, 0]] as const)
+  test(`the tick of a row stays beside its name when the list is moved, ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    for (const at of ["/materials", "/orders", "/shortages", "/reports/requirements"]) {
+      await page.goto(at);
+      await expect(page.locator(".nx-list tbody .hd-lead").first(), at).toBeVisible();
+      for (let i = 0; i < zoom; i++) await page.getByRole("button", { name: "Larger", exact: true }).click();
+      const before = await leads(page);
+      for (const [lead] of before) expect(lead, at).toBe(0);
+      const by = await box(page).evaluate((b) => ((b.scrollLeft = 300), b.scrollLeft));
+      if (!by) continue; // it fits as it is
+      await expect(page.locator(".nx-list"), at).toHaveAttribute("data-moved", "");
+      for (const [lead, pin] of await leads(page)) {
+        expect(lead, at).toBe(0);
+        expect(pin, at).toBeGreaterThan(20);
+      }
+      // Nothing lies over it: it is what the pointer finds there, in the head and in a row, and it can be pressed.
+      const press = page.locator(".nx-list tbody .hd-lead :is(input, button)").first();
+      expect(await page.locator(".nx-list :is(thead tr:last-child, tbody tr) .hd-lead").evaluateAll((all) => all.slice(0, 4).filter((c) => { const r = c.getBoundingClientRect(); return !c.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).length), at).toBe(0);
+      // And the fade of what lies under the columns that stay begins where they end.
+      const fade = await page.locator(".nx-list").evaluate((e) => {
+        const [first] = e.querySelectorAll("tbody tr:has([data-pin])");
+        const stay = [...first!.querySelectorAll("[data-pin]")].slice(0, e.hasAttribute("data-one") ? 1 : undefined);
+        return Math.abs(stay.at(-1)!.getBoundingClientRect().right - e.getBoundingClientRect().left - parseFloat(getComputedStyle(e, "::before").insetInlineStart));
+      });
+      expect(fade, at).toBeLessThanOrEqual(1);
+      await press.click();
+      if (at.startsWith("/reports")) {
+        await expect(press, at).toHaveAttribute("aria-expanded", "true");
+        // What it unfolds is in sight, whole, wherever the list was moved to.
+        const [under, room] = [(await page.locator(".hd-expanded .nx-from").boundingBox())!, (await box(page).boundingBox())!];
+        expect(under.x, at).toBeGreaterThanOrEqual(room.x + (await leads(page))[1]![1]!);
+        expect(under.x + under.width, at).toBeLessThanOrEqual(room.x + room.width + 1);
+      } else await expect(press, at).toBeChecked();
+      expect(await box(page).evaluate((b) => b.scrollLeft), at).toBe(by);
+    }
+  });
+
 for (const screen of SCREENS)
   test.describe(screen.name, () => {
     test.use(screen.of);

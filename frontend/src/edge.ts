@@ -39,18 +39,18 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
       list.toggleAttribute("data-more", goes);
       list.toggleAttribute("data-last", last);
     };
-    /** Where the columns that stay end, from the start of the list. */
+    /** Where the columns that stay end, from the start of the list, with the ticks and the arrows before them. */
     const held = () => {
-      const stay = [...(table.querySelector("tbody tr:has([data-pin])")?.children ?? [])].filter((c) => c.hasAttribute("data-pin") && getComputedStyle(c).position === "sticky");
-      const first = list.hasAttribute("data-one") ? stay.slice(0, 1) : stay;
-      return first.reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+      const stay = [...(table.querySelector("tbody tr:has([data-pin])")?.children ?? [])].filter((c) => c.matches("[data-pin], .hd-lead") && getComputedStyle(c).position === "sticky");
+      const one = list.hasAttribute("data-one") ? stay.findIndex((c) => c.hasAttribute("data-pin")) + 1 : stay.length;
+      return stay.slice(0, one).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
     };
     /** Beside an open panel two columns that stay could leave no room for the figures: then only the first one stays. */
     const enough = () => {
       const wide = (h: HTMLElement) => h.getBoundingClientRect().width;
       const heads = [...table.querySelectorAll<HTMLElement>("thead tr:last-child > *")];
-      const [pins, move] = [heads.filter((h) => h.hasAttribute("data-pin")), heads.filter((h) => !h.hasAttribute("data-pin"))];
-      const left = box.clientWidth - pins.reduce((sum, h) => sum + wide(h), 0);
+      const [pins, move] = [heads.filter((h) => h.hasAttribute("data-pin")), heads.filter((h) => !h.matches("[data-pin], .hd-lead"))];
+      const left = box.clientWidth - heads.filter((h) => !move.includes(h)).reduce((sum, h) => sum + wide(h), 0);
       list.toggleAttribute("data-one", pins.length > 1 && left < 2 * Math.max(0, ...move.map(wide)));
     };
     /** Everything is read before anything is written: a size that is asked for after a change makes the browser lay out the whole list again. */
@@ -63,9 +63,11 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
         "--edge-end": outer.right - seen.left - box.clientLeft - box.clientWidth, // beside a scroll bar that takes room
         "--edge-high": box.clientHeight,
         "--edge-held": seen.left - outer.left + box.clientLeft + held(),
+        "--edge-wide": box.clientWidth,
       };
       more();
       for (const [name, size] of Object.entries(sizes)) list.style.setProperty(name, `${size}px`);
+      list.style.setProperty("--edge-drawn", table.style.zoom || "1"); // these are as they stand on the screen, and what is in the table is drawn so much larger
     };
     measure();
     const watch = new ResizeObserver(measure);

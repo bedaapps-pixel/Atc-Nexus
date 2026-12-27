@@ -48,6 +48,13 @@ export const BEGAN = "2026-12-26T17:23";
 /** The newest first. */
 export const RELEASES: Release[] = [
   {
+    at: "2026-12-27T11:15",
+    notes: [
+      { title: "The tick boxes stay in sight", text: "Move a list sideways and the box of each row now stays beside its code or its order, in Material Explorer, MO Readiness and Shortage Analysis.", page: "materials" },
+      { title: "Unfold a requirement wherever you are", text: "On a computer the arrow before a row of Requirements stays too, and what it unfolds stands beside it in sight.", page: "reports", href: to.report("requirements") },
+    ],
+  },
+  {
     at: "2026-12-27T01:50",
     notes: [
       { title: `${AI.name} builds you a report of your own`, text: "Press “New report” over the list and say what a row is and what stands over it. It is built before your eyes, and Nexus works out every figure.", page: "reports", right: "assistant" },
