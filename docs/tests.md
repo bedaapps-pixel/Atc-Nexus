@@ -14,7 +14,7 @@ cd backend && python -m tools.sample /tmp/samples  five made-up Odoo files of to
 
 Sign in, choose a password, upload the files, publish. `python -m tools.sample FOLDER 2030-01-15` makes the files of another day. `scripts/try.sh stop` takes the copy and its data away.
 
-Without Docker: PostgreSQL 16 with a user, password and database `nexus`, then in `backend` with `NEXUS_DEBUG=1`: `python manage.py migrate`, `… account ann --super-admin`, `… runserver`, `… work` beside it; and in `frontend` `npm ci && npm run dev`.
+Without Docker: `.claude/skills/tryout/SKILL.md`, which also says how to break it and how fast it is. To work on the pages: with `NEXUS_DEBUG=1`, `python manage.py runserver` and `work` in `backend`, and `npm run dev` in `frontend`.
 
 ## What runs by itself
 

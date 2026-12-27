@@ -10,6 +10,8 @@ This is a new application, written from the specification of 17 December 2026. T
 | `docs/design.md` | The pages, the decision each one serves, the words |
 | `docs/system.md` | The rules with their numbers, the parts, the data, what protects it |
 | `docs/tests.md` | How to start a trial copy; every scenario of the specification, passed or waiting |
+| `.claude/skills/tryout/SKILL.md` | A trial copy without Docker, its three main tasks, how to break it, how fast it is |
+| `docs/security.md` | What a mistake costs, and who may see what |
 | `docs/checklist.md` | The one list that builder, reviewer and coordinator sign |
 | `docs/running.md` | What to do on the server, step by step: copies, bringing one back, going back a release, accounts |
 | `docs/release.md` | The server, publishing, backup, the way back: how it works and why |
