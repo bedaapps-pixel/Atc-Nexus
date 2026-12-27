@@ -327,12 +327,12 @@ body {
 .hd-panel .hd-scroll {
   overscroll-behavior-inline: none;
 }
-/* A long list draws only its rows in sight, and takes the others for lower than ours are. At its foot that and the browser's
-   own way of holding a list in place answered each other without an end, and the last rows shook. */
+/* A long list draws only its rows in sight. While it took the others for lower than ours are (rows.ts), that and the browser's
+   own way of holding a list in place answered each other without an end at its foot, and the last rows shook. */
 .nx-list[data-last] .hd-scroll {
   overflow-anchor: none;
 }
-/* And as much room as one of our rows is higher than it takes them for, or the last one could not be reached. */
+/* And room under the last row, so that it is reached whole also where rows were seen for the first time on the way. */
 .nx-list .hd-scroll:has(> [aria-rowcount])::after {
   content: "";
   display: block;
