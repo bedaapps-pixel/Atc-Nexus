@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { useLocation } from "react-router";
 import type { Thing } from "../addresses";
 import type { ApiError } from "../api/call";
-import { isLate } from "../calm";
+import { isLate } from "../late";
 import { monthsIn } from "../range";
 import { NO_DATE } from "../words/periods";
 import { HEAD, PERIOD, SAID, from, type Meant } from "../words/tells";
@@ -247,7 +247,10 @@ export function Tells({ revision, months, cutoff, onStop }: Props) {
       if (!byKeys() || !/^(Arrow|Page|Home|End|Tab)/.test(e.key)) close();
     };
     /** Under the card lies another thing then. Only where the keys moved the list it goes along. */
-    const scrolled = (e: Event) => { if (!isLate(e) && !byKeys() || !placed.current?.()) close(); };
+    const scrolled = (e: Event) => {
+      if (isLate(e) && !open()) return; // one is about to open, and nothing moved
+      if (!isLate(e) && !byKeys() || !placed.current?.()) close();
+    };
     const gone = new AbortController();
     const { signal } = gone;
     const how = { capture: true, signal };

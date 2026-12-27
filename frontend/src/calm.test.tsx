@@ -2,7 +2,8 @@
 import { fireEvent, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isLate, useCalm } from "./calm";
+import { useCalm } from "./calm";
+import { isLate } from "./late";
 
 const [HIGH, SIGHT] = [900 * 40, 400];
 const told = vi.fn();

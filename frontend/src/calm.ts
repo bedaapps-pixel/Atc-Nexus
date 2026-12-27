@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { isLate, tellsLate } from "./late";
 
 /** So much room with rows beyond the sight is kept, in pixels, while the table is not told that it is moved. */
 const KEEPS = 240;
@@ -8,14 +9,10 @@ const FAR = 450;
 const RESTS = 150;
 /** A list that moves so many pixels in one step runs away under the mouse: nobody aims at a row of it. */
 const FAST = 8;
-/** So long after such a step the mouse meets the rows again: later than the next turn of a wheel, and sooner than somebody sees where the rows are now and presses. */
-const MEETS = 160;
+/** So long after such a step the mouse meets the rows again: longer than two pictures of a slow screen, and sooner than somebody sees where the rows are now and presses. */
+const MEETS = 100;
 /** So long after a turn of the wheel a move is still its own. */
 const TURNS = 400;
-/** The moves that are told late, so that they are let through. */
-const late = new WeakSet<Event>();
-/** Nothing moved just now: the table was only told of it late. */
-export const isLate = (e: Event) => late.has(e);
 /**
  * A long list draws only the rows near the sight, and at every step of a scroll, sixty times a second, the table of the
  * library goes through all of them again, cell by cell. It has rows in reserve, so it is told of a move only when they
@@ -53,6 +50,8 @@ export function useCalm(within: RefObject<HTMLElement | null>): void {
     };
     /** Only the wheel, and with no button down: a finger has no row lit, and whoever drags is at work on what it began at. */
     const turn = (e: WheelEvent) => { turned = e.buttons ? -Infinity : performance.now(); };
+    /** Whoever presses is at a row, and a list that still runs out does not take it from them before they let go. */
+    const press = () => { turned = -Infinity; lift(); };
     const pass = () => {
       const by = Math.abs(box.scrollTop - stood);
       stood = box.scrollTop;
@@ -63,7 +62,6 @@ export function useCalm(within: RefObject<HTMLElement | null>): void {
     };
 
     /** Between which heights rows are drawn: between the room for those above that are not, and for those below. */
-    let drawn: { from: number; to: number } | undefined;
     const look = (top: number) => {
       const zero = box.getBoundingClientRect().top - top;
       const found = { from: -Infinity, to: Infinity };
@@ -77,9 +75,9 @@ export function useCalm(within: RefObject<HTMLElement | null>): void {
     let rest: ReturnType<typeof setTimeout> | undefined;
     const tell = () => {
       if (box.scrollTop === knows.current!.top) return;
-      const now = new Event("scroll");
-      late.add(now);
-      box.dispatchEvent(now);
+      box.dispatchEvent(tellsLate());
+      // The rows in sight were held where they are (rows.ts): that is no move.
+      stood = knows.current!.top = box.scrollTop;
     };
     const move = (e: Event) => {
       if (e.target !== box) return;
@@ -91,26 +89,27 @@ export function useCalm(within: RefObject<HTMLElement | null>): void {
       clearTimeout(rest);
       const ends = top <= 0 || top + high >= box.scrollHeight - 1;
       if (!isLate(e) && !ends && left === was.left && Math.abs(goes) < FAR) {
-        drawn ??= look(top);
+        const drawn = look(top);
         if (goes < 0 ? top - drawn.from >= KEEPS : drawn.to - top - high >= KEEPS) {
           e.stopPropagation();
           rest = setTimeout(tell, RESTS);
           return;
         }
       }
-      drawn = undefined;
       knows.current = { box, top, left };
     };
     if (knows.current.top !== box.scrollTop) rest = setTimeout(tell, RESTS);
     list.addEventListener("scroll", move, { capture: true, passive: true });
     list.addEventListener("wheel", turn, { capture: true, passive: true });
-    for (const hand of ["pointermove", "pointerdown"]) list.addEventListener(hand, lift, { capture: true, passive: true });
+    list.addEventListener("pointermove", lift, { capture: true, passive: true });
+    list.addEventListener("pointerdown", press, { capture: true, passive: true });
     return () => {
       clearTimeout(rest);
       lift();
       list.removeEventListener("scroll", move, { capture: true });
       list.removeEventListener("wheel", turn, { capture: true });
-      for (const hand of ["pointermove", "pointerdown"]) list.removeEventListener(hand, lift, { capture: true });
+      list.removeEventListener("pointermove", lift, { capture: true });
+      list.removeEventListener("pointerdown", press, { capture: true });
     };
   });
 }

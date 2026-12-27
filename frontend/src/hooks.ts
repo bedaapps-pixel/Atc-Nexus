@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useNavigationType, useSearchParams } from "re
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
 import type { KeptState } from "./api/views";
-import { isLate } from "./calm";
+import { isLate } from "./late";
 import { tableOf } from "./kept";
 import { fitting, tidy } from "./several";
 import { forgetLed, isLed } from "./steps";
@@ -581,11 +581,15 @@ export function useList(name: string, plan: number, of = ""): ListState {
   }, [key, plan, sort, filters, page, spot]);
   return { ...table, name, spot };
 }
+/** What may lead away from a page. The click too: a list that still runs out moves on between the press and it. */
+const HANDS = ["pointerdown", "keydown", "click"];
 /** Puts the table inside `box` where `spot` says as soon as it is in sight, and writes down where it is moved to. */
 export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
   const put = useRef<HTMLElement | null>(null);
   /** How often it is still put there: until then nobody moved it. */
   const turns = useRef(0);
+  /** The exact place is still owed. It outlives a drawing of the page, or the press after it would owe nothing. */
+  const owes = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     const room = scroller(box.current?.querySelector("table"));
     if (!room) return;
@@ -605,27 +609,26 @@ export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
         again();
       }
     };
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const exactly = () => {
-      if (!timer) return;
-      clearTimeout(timer);
-      timer = undefined;
+      if (!owes.current) return;
+      clearTimeout(owes.current);
+      owes.current = undefined;
       if (room.isConnected && room.clientHeight) spot.put(movedOf(room), room.scrollLeft);
     };
     const moved = (e: Event) => {
       if (e.target !== room || isLate(e) || put.current !== room || !room.clientHeight || turns.current) return;
       spot.put({ top: room.scrollTop, line: -1, over: 0 }, room.scrollLeft);
-      clearTimeout(timer);
-      timer = setTimeout(exactly, 250); // not between two turns of a wheel, and at once before a press that may lead away
+      clearTimeout(owes.current);
+      owes.current = setTimeout(exactly, 250); // not between two turns of a wheel, and at once before a press that may lead away
     };
     settle();
     const watch = new ResizeObserver(settle);
     watch.observe(room);
-    for (const hand of ["pointerdown", "keydown"]) document.addEventListener(hand, exactly, { capture: true, passive: true });
+    for (const hand of HANDS) document.addEventListener(hand, exactly, { capture: true, passive: true });
     document.addEventListener("scroll", moved, { capture: true, passive: true }); // each step: the room itself is not told of all (calm.ts)
     return () => {
       watch.disconnect();
-      for (const hand of ["pointerdown", "keydown"]) document.removeEventListener(hand, exactly, { capture: true });
+      for (const hand of HANDS) document.removeEventListener(hand, exactly, { capture: true });
       document.removeEventListener("scroll", moved, { capture: true });
     };
   });
