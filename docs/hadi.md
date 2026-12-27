@@ -1,6 +1,6 @@
 # What was decided, when and by whom
 
-Newest seen: 0.17.7. It is a change of its own, after the second release.
+Newest seen: 0.19.0, on 27 December 2026; here is 0.17.6. Of its urgent faults one reached Nexus, the double press on “Keep editing” in a form, and is put right by our own `frontend/src/Dialog.tsx` until then (A174). Not reached: comments ask before they are deleted, no form has its sending button among `actions` as `type="submit"`, no side panel uses the library’s own question (`dirty`, which came with 0.18.0), no other record can come in under a form that asks, since it lies over the page and the panels have a key for each record, and `ApprovalPage`, `ImportPage`, `Wizard`, `EditCell`, `NumberPad` and `Papers` are not used. The version itself is a change of its own, after the work on speed that changes the tables now: tried on a copy, the types pass, and the tick boxes of A173 and the edge of the assistant's panel do not.
 
 Faults looked at: H004. None stands here: a star and a note add a row and change none, no path is made of what somebody typed, every text goes into a file as text, and what is merged is tested whole.
 

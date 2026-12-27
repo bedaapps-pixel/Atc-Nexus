@@ -1,7 +1,8 @@
-import { Button, Dialog, Field, Notice, RadioGroup, Textarea, useHadi, useToast } from "hadi-ui";
+import { Button, Field, Notice, RadioGroup, Textarea, useHadi, useToast } from "hadi-ui";
 import { useState } from "react";
 import { helped, type ApiError } from "../api/call";
 import { notesThere, versionOf, writeReason, type Note, type Reason, type There } from "../api/orders";
+import { Dialog } from "../Dialog";
 import { useAct } from "../hooks";
 import { ORDERS } from "../words";
 import { NOT_STARTED, REASON_FORM as SAY } from "../words/orders";

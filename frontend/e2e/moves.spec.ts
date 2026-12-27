@@ -79,3 +79,30 @@ test("the mark that covers the page as it opens does not go on moving unseen", a
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && (a.effect as KeyframeEffect).target?.closest(".nx-curtain")).length)).toBe(0);
   expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && (a.effect as KeyframeEffect).target?.closest(".hd-side .nx-mark")).length)).toBe(5);
 });
+
+/** The rows in sight, and where each stands. */
+const places = (page: Page) => room(page).evaluate((b) => {
+  const { top, bottom } = b.getBoundingClientRect();
+  return [...b.querySelectorAll("tbody tr[data-row]")]
+    .map((r) => [r.ariaRowIndex, Math.round(r.getBoundingClientRect().top - top)] as const)
+    .filter(([, y]) => y > 60 && y < bottom - top - 60);
+});
+
+for (const at of ["/orders?view=all&months=12", "/materials?view=all&months=12"])
+  test(`once a list stands its rows stay where they are, down and up: ${at.split("?")[0]}`, async ({ page }) => {
+    await opens(page, at);
+    // Both ways, among rows that were seen before and among rows that were not.
+    for (const [from, step] of [[0, 30], [0, -30], [900, 21], [1500, -30], [0, 30]] as const) {
+      const stands = await room(page).evaluate(async (b, [from, step]) => {
+        const next = () => new Promise(requestAnimationFrame);
+        if (from) b.scrollTop = from;
+        for (let i = 0; i < 14; i++) { b.scrollTop += step; await next(); }
+        await next();
+        return b.scrollTop;
+      }, [from, step] as const);
+      const then = await places(page);
+      expect(then.length).toBeGreaterThan(3);
+      await page.waitForTimeout(500);
+      expect(await places(page), `from ${stands} by ${step}`).toEqual(then);
+    }
+  });
