@@ -17,6 +17,7 @@ import { finder } from "../search";
 import { either } from "../several";
 import { isOn } from "../switches";
 import { shown, ticked, ticksIn, unticked } from "../table";
+import { useCalm } from "../calm";
 import { useEdge } from "../edge";
 import { ofNeed, ofReceipt } from "../tells/deliveries";
 import { ofMonth, rowOf } from "../tells/figures";
@@ -209,6 +210,7 @@ function Material({ m, marks, category, months, revision, onStop }: { m: Materia
 function Table<T>({ tells, ...props }: Omit<DataTableProps<T>, "columns"> & { columns: Column<T>[]; tells: (row: T, column: string) => Answer }) {
   const box = useRef<HTMLDivElement>(null);
   useEdge(box);
+  useCalm(box);
   useTells(box, byRow(props.rows, props.rowKey, tells));
   return (
     <div ref={box} className="nx-list nx-plain">

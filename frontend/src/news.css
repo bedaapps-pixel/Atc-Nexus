@@ -24,7 +24,7 @@
   row-gap: 2px;
   padding-block: var(--hd-space-4);
 }
-.hd-lines > li:has(.nx-news) > * {
+.hd-lines > li:has(.nx-news) > :is(b, div) {
   grid-column: 2;
 }
 /* The sign is written in the words and stands before them. */

@@ -11,24 +11,39 @@ import { STATE } from "./words/orders";
 
 /** What was typed, or a name that is held against it: with one space between the words and none around them. A lengthening mark of Arabic that stood alone leaves nothing behind, and counts as no letter (`typed` of the server). */
 export const typed = (text: string) => fold(text).split(/\s+/).filter(Boolean).join(" ");
+const wordsIn = (text: string) => fold(text).split(/\s+/).filter(Boolean);
 /** Whether every word that was typed is somewhere in a text, in any order and in small or large letters. The server compares in the same way (backend/planning/search.py). */
 export function wordsOf(text: string): (...within: string[]) => boolean {
-  const words = fold(text).split(/\s+/).filter(Boolean);
+  const words = wordsIn(text);
   return (...within) => {
     const all = fold(within.join(" "));
     return words.every((w) => all.includes(w));
   };
 }
+/**
+ * The same for the rows of a list, by what each says. A text without its accents and capitals takes longer to make than
+ * to search, and a list asks all of its rows at every letter: so it is made once for each row, and goes away with it.
+ */
+export function rowsBy<T extends object>(says: (row: T) => string): (text: string) => (row: T) => boolean {
+  const said = new WeakMap<T, string>();
+  return (text) => {
+    const words = wordsIn(text);
+    if (!words.length) return () => true;
+    return (row) => {
+      let all = said.get(row);
+      if (all === undefined) said.set(row, (all = fold(says(row))));
+      return words.every((w) => all.includes(w));
+    };
+  };
+}
 type Sorted = { code: string; name: string; category: string };
 /** The path of a category stands with spaces around its slashes, and is typed without them as often. */
 const plain = (text: string) => text.replace(/\s*\/\s*/g, "/");
-const every = (text: string, of: (m: Sorted) => string) => {
-  const fits = wordsOf(plain(text));
-  return (m: Sorted) => fits(plain(of(m)));
-};
+const inAll = rowsBy((m: Sorted) => plain(`${m.code} ${m.name} ${m.category}`));
+const inOwn = rowsBy((m: Sorted) => plain(`${m.code} ${m.name}`));
 /** The same for a material, by its code, its name and the path of its category: "bushing 36" finds "Bushing, 36 kV". */
-export const finder = (text: string) => every(text, (m) => `${m.code} ${m.name} ${m.category}`);
-const owner = (text: string) => every(text, (m) => `${m.code} ${m.name}`);
+export const finder = (text: string) => inAll(plain(text));
+const owner = (text: string) => inOwn(plain(text));
 /** The same materials, those first whose own code or name holds every word: a part of a category can be in hundreds. */
 export function nearest<T extends Sorted>(text: string, rows: T[]): T[] {
   const own = owner(text);

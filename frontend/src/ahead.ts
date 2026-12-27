@@ -15,6 +15,7 @@ import { reports } from "./api/reports";
 import { renewViews, viewsKnown } from "./api/views";
 import { PAGES } from "./kept";
 import { fetchPage } from "./pages";
+import { touchedAt } from "./touched";
 
 type Plan = Pick<Data, "revision" | "defaultMonths" | "published">;
 
@@ -46,7 +47,7 @@ export function ahead(href: string, plan?: Plan, all = true): Promise<unknown> {
 
 /** So long the pointer has to rest on a link: whoever only moves over the menu asks for nothing. */
 const RESTS = 60;
-/** After so long without anything on its way the other pages of the menu are fetched, one after the other. */
+/** After so long the other pages of the menu are fetched, one after the other, and each only while nobody has moved or pressed anything for as long: a list of ten thousand orders takes the line, and then the page for a moment, away from what somebody does. */
 const QUIET = 2500;
 /**
  * On a fast line the lists of the menu come in a quiet moment. On a slow one, and where somebody saves, a list comes
@@ -83,8 +84,9 @@ export function useAhead(plan: Plan | null, pages: string[]): void {
   }, []);
 
   const revision = plan?.revision;
-  const others = useEffectEvent(async (gone: () => boolean) => {
+  const others = useEffectEvent(async (still: () => Promise<void>, gone: () => boolean) => {
     for (const page of pages) {
+      await still();
       if (gone() || line() !== "fast" || document.visibilityState !== "visible") return;
       await ahead(page, plan!);
     }
@@ -92,7 +94,18 @@ export function useAhead(plan: Plan | null, pages: string[]): void {
   useEffect(() => {
     if (!revision) return;
     let gone = false;
-    const timer = setTimeout(() => void others(() => gone), QUIET);
+    const began = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    /** When nobody has done anything for a while. */
+    const still = () => new Promise<void>((then) => {
+      const look = () => {
+        const left = Math.max(began, touchedAt()) + QUIET - Date.now();
+        if (left > 0) timer = setTimeout(look, left);
+        else then();
+      };
+      look();
+    });
+    void others(still, () => gone);
     return () => {
       gone = true;
       clearTimeout(timer);

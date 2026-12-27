@@ -1,13 +1,15 @@
 /** The one list to choose from, in place of the one each device draws in its own way. */
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { Button, Popover, fold, useHadi, useMedia, type Option } from "hadi-ui";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { joined, lengthOf, partsOf, ROOM } from "./several";
 import type { Tone } from "./words";
 import { CHOOSER } from "./words/chooser";
 import "./chooser.css";
 
-export interface Choice extends Option {
+export interface Choice extends Omit<Option, "count"> {
+  /** How many rows it leaves. As a question it is asked only when the list opens: a page has hundreds of choices, and is drawn at every letter of a search. */
+  count?: number | (() => number);
   /** The colour this has on the page, as a dot before its name. */
   tone?: Tone;
 }
@@ -35,6 +37,7 @@ export interface ChooserProps {
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
 }
+const countOf = ({ count }: Choice) => (typeof count === "function" ? count() : count);
 /** From here on a choice is found faster by typing than by reading. */
 const MANY = 8;
 
@@ -86,7 +89,7 @@ export function Chooser({ label, value, onChange, options, several, all, says, f
             <span className="nx-pick-says" data-wide={longest}>
               <span className={form && !value ? "hd-muted" : undefined}>{values.length > 1 ? count(values.length) : names[0] || says}</span>
             </span>
-            {all === undefined && chosen?.count !== undefined && <b>{format.number(chosen.count)}</b>}
+            {all === undefined && chosen?.count !== undefined && <b>{format.number(countOf(chosen))}</b>}
             <ChevronDown aria-hidden />
           </button>
         }
@@ -174,7 +177,9 @@ function Choices({ label, choices: given, value, several, first, apart, onPick: 
   const list = useRef<HTMLUListElement>(null);
   const typed = useRef({ word: first, until: 0 });
   const name = useId();
-  const counted = choices.some((o) => o.count !== undefined);
+  /** By their values, once for each drawing of the page: moving through the list counts nothing. */
+  const counts = useMemo(() => new Map(given.map((o) => [o.value, countOf(o)])), [given]);
+  const counted = given.some((o) => o.count !== undefined);
 
   // A finger wants to see the choices first, and not the keyboard over them.
   useLayoutEffect(() => {
@@ -257,7 +262,7 @@ function Choices({ label, choices: given, value, several, first, apart, onPick: 
               {several && o.value && <i className="nx-pick-box" aria-hidden><Check /></i>}
               {o.tone && <i data-tone={o.tone} aria-hidden />}
               <span>{lit(o.label, text.trim())}</span>
-              {counted && <b>{o.count === undefined ? "" : format.number(o.count)}</b>}
+              {counted && <b>{o.count === undefined ? "" : format.number(counts.get(o.value))}</b>}
               {!(several && o.value) && <Check aria-hidden />}
             </li>
           ))}

@@ -134,17 +134,17 @@ body {
 .nx-views[data-late] [role="tab"]:not(:has(b))::after {
   content: "";
 }
-/* Seven views, those of MO Readiness, stand closer where the menu is open. */
+/* Seven views, those of MO Readiness, stand closer where the menu is open. Said by the page (parts.tsx): asked with `:has(> :nth-child(7))` the browser would style every row of a table again for each row that comes. */
 @container (max-width: 1280px) {
-  .nx-views .hd-tabs:has(> :nth-child(7)) {
+  .nx-views[data-many] .hd-tabs {
     gap: 0;
   }
-  .nx-views .hd-tabs:has(> :nth-child(7)) > * {
+  .nx-views[data-many] .hd-tabs > * {
     gap: 4px;
     padding-inline: 6px;
   }
-  .nx-views .hd-tabs:has(> :nth-child(7)) > * > b,
-  .nx-views[data-late] .hd-tabs:has(> :nth-child(7)) > :not(:has(b))::after {
+  .nx-views[data-many] .hd-tabs > * > b,
+  .nx-views[data-many][data-late] .hd-tabs > [role="tab"]:not(:has(b))::after {
     min-inline-size: 3em;
     padding-inline: 2px;
   }
@@ -181,7 +181,7 @@ body {
   .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) {
     flex-wrap: wrap;
   }
-  .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) > * {
+  .hd-pagebar-views:has(> .hd-segmented ~ .hd-segmented) > :is(.hd-segmented, .nx-group-pick, .nx-over-own, .hd-btn) {
     flex: none;
     white-space: nowrap;
   }
@@ -327,16 +327,38 @@ body {
 .hd-panel .hd-scroll {
   overscroll-behavior-inline: none;
 }
-/* A long list draws only its rows in sight, and takes the others for lower than ours are. At its foot that and the browser's
-   own way of holding a list in place answered each other without an end, and the last rows shook. */
+/* A long list draws only its rows in sight. While it took the others for lower than ours are (rows.ts), that and the browser's
+   own way of holding a list in place answered each other without an end at its foot, and the last rows shook. */
 .nx-list[data-last] .hd-scroll {
   overflow-anchor: none;
 }
-/* And as much room as one of our rows is higher than it takes them for, or the last one could not be reached. */
-.nx-list .hd-scroll:has(tr[aria-rowindex])::after {
+/* And room under the last row, so that it is reached whole also where rows were seen for the first time on the way. */
+.nx-list .hd-scroll:has(> [aria-rowcount])::after {
   content: "";
   display: block;
   block-size: 72px;
+}
+/* Over a list while the wheel moves it fast, for the mouse alone (calm.ts): at the foot of what is in sight, and as high and as wide as that. */
+.nx-glass {
+  position: sticky;
+  z-index: calc(var(--hd-z-sticky) + 1);
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  display: block;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+.nx-glass::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inline-size: var(--edge-wide);
+  block-size: var(--edge-high);
+}
+.nx-glass[data-over] {
+  pointer-events: auto;
 }
 /* A row that the keys reach stands clear of the headings and of the totals. */
 .nx-list .hd-scroll {
@@ -750,6 +772,11 @@ body {
   }
   .nx-groups tr.nx-group {
     contain-intrinsic-block-size: auto 39px;
+  }
+  /* A group out of sight is one thing to leave out, and not each of its rows: of thousands the browser asked at every step whether it has come. */
+  .nx-groups tbody {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(39px + var(--rows) * 47px);
   }
   /* The line between two rows is what is seen of the lower one itself. At the foot of a row it is lost wherever a row that is left out of the work ends between two points of the screen. */
   .nx-groups tbody tr {
@@ -2481,7 +2508,7 @@ a.nx-over-bar:hover {
 
 /* ------ Kept views and Reports (T088, T090) ------ */
 /* One button for the views of the person, which the server keeps. It stands where the table has its own, which are of this browser alone. */
-.hd-toolbar:has(> .nx-kept) > .hd-end > :first-child:nth-last-child(2) {
+.hd-toolbar:has(> .nx-kept) > .hd-end > .hd-btn:first-child:nth-last-child(2) {
   display: none;
 }
 .nx-kept {
@@ -4301,7 +4328,7 @@ tr[data-ring] > * {
   display: inline-flex;
   align-items: center;
 }
-.nx-marks > :has(.nx-noted) {
+.nx-marks > .nx-noted {
   grid-column: 3;
 }
 .nx-became {

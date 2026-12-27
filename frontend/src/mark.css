@@ -182,6 +182,10 @@
     display: grid;
     animation: nx-curtain 1.15s ease-in forwards;
   }
+  /* Once is longer than it is seen. Without an end it would move on, unseen, for as long as Nexus is open, and take half of the computer's work with it. */
+  .nx-curtain .nx-mark path {
+    animation-iteration-count: 1 !important;
+  }
 }
 @keyframes nx-part {
   18%,

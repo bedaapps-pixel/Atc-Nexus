@@ -23,7 +23,7 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
     let moved = -SETTLES;
     /** Moved to its end, a long list draws other rows and ends elsewhere by then: it goes on to there, and does not chase it for ever. What somebody unfolds at the end is no such thing. */
     const goesOn = () => {
-      if (performance.now() - moved > SETTLES || !table.querySelector("tr[aria-rowindex]")) return void (end = { high: box.scrollHeight, tries: 0 });
+      if (performance.now() - moved > SETTLES || !table.hasAttribute("aria-rowcount")) return void (end = { high: box.scrollHeight, tries: 0 });
       const [high, most] = [box.scrollHeight, box.scrollHeight - box.clientHeight];
       const there = box.scrollTop > 0 && box.scrollTop >= Math.min(most, end.high - box.clientHeight) - 1;
       const again = there && most - box.scrollTop > 1 && end.tries < TRIES;
@@ -48,7 +48,7 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
     /** Beside an open panel two columns that stay could leave no room for the figures: then only the first one stays. */
     const enough = () => {
       const wide = (h: HTMLElement) => h.getBoundingClientRect().width;
-      const heads = [...table.querySelectorAll<HTMLElement>("thead tr:last-child > *")];
+      const heads = [...(table.tHead?.rows[table.tHead.rows.length - 1]?.children ?? [])] as HTMLElement[];
       const [pins, move] = [heads.filter((h) => h.hasAttribute("data-pin")), heads.filter((h) => !h.matches("[data-pin], .hd-lead"))];
       const left = box.clientWidth - heads.filter((h) => !move.includes(h)).reduce((sum, h) => sum + wide(h), 0);
       list.toggleAttribute("data-one", pins.length > 1 && left < 2 * Math.max(0, ...move.map(wide)));

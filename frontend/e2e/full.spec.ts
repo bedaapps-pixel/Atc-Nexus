@@ -147,7 +147,7 @@ test("keeps the search, the order, the place, the ticks and the panel, and Escap
   await full(page).click();
   await expect(page.getByRole("searchbox")).toHaveValue("ITEM");
   expect(await now()).toEqual(before);
-  await list.locator("tbody th button").nth(12).click();
+  await list.locator("tbody th button").nth(16).click(); // one in sight: twelve are drawn above it
   const panel = page.getByRole("complementary");
   await expect(panel).toBeVisible();
   await expect(back(page)).toBeVisible();

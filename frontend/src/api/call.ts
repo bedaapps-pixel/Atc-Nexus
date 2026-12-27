@@ -122,20 +122,22 @@ interface Read {
 }
 let kept = new Map<string, Read>();
 /** The same answer as `before` is not sent again: the server only says that it still holds. */
-async function fetched(url: string, now: Read, before?: Read): Promise<unknown> {
+async function fetched(url: string, now: Read, before?: Read, whole?: (said: never) => unknown): Promise<unknown> {
   const r = await call(url, before?.mark ? { headers: { "If-None-Match": before.mark } } : {});
   now.mark = r.headers.get("ETag");
-  return r.status === 304 ? before!.answer : read(r);
+  if (r.status === 304) return before!.answer;
+  return whole ? whole(await read<never>(r)) : read(r);
 }
 /**
  * An answer about one plan, fetched once: whoever comes back finds it at once. A new plan takes the place of the old.
- * `fresh`: after how many milliseconds it is asked for again, where other people write into it.
+ * `fresh`: after how many milliseconds it is asked for again, where other people write into it. `whole`: makes of what
+ * was sent, once, what the pages read.
  */
-export function once<T>(url: string, revision: number, fresh = Infinity): Promise<T> {
+export function once<T, Sent = T>(url: string, revision: number, fresh = Infinity, whole?: (said: Sent) => T): Promise<T> {
   const found = kept.get(url);
   if (found && Date.now() - found.at < fresh) return found.answer as Promise<T>;
   const now: Read = { of: revision, at: Date.now(), answer: Promise.resolve(), last: found?.here ? found : found?.last };
-  const answer = (now.answer = fetched(url, now, found)) as Promise<T>;
+  const answer = (now.answer = fetched(url, now, found, whole)) as Promise<T>;
   kept = new Map([...kept].filter(([, k]) => k.of === revision));
   kept.set(url, now);
   answer.then(() => Object.assign(now, { here: true, last: undefined }), () => kept.get(url)?.answer === answer && kept.delete(url));

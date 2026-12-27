@@ -354,6 +354,28 @@ def test_c30_a39_the_material_of_a_part_holds_the_order_above_it_and_the_part_it
     assert {m["code"] for m in c.get("/api/materials").json()["rows"]} == {"RM-01", "STEEL"}
 
 
+def whole(said):
+    """What the page makes of the short list: `wholeOrders` in frontend/src/api/orders.ts."""
+    things = said["things"]
+    held = lambda of: [things[at] | {"qty": qty} for at, qty in zip(of[::2], of[1::2], strict=True)]  # noqa: E731
+    return [r | {"held": held(r["held"])} for r in said["rows"]]
+
+
+@pytest.mark.parametrize("files", [panel, every_state])
+def test_the_short_list_says_the_same_and_each_thing_once(files):
+    c = person()
+    publish(c, fixture(**files()))
+    for asked in ("months=6", "months=6&material=RM"):
+        full, short = ask(c, asked), ask(c, f"{asked}&packed=1")
+        # Only the row in the file is left out, which no list shows.
+        rows = [r | {"held": [{k: v for k, v in h.items() if k != "row"} for h in r["held"]]} for r in full.pop("rows")]
+        assert whole(short) == rows and ("material" in asked or any(r["held"] for r in rows))
+        things = short.pop("things")
+        assert len({tuple(t.values()) for t in things}) == len(things)
+        short.pop("rows")
+        assert short == full
+
+
 def test_p18_the_search_by_component_finds_the_orders_that_ask_for_it_also_through_a_part():
     c = person()
     publish(c, fixture(**panel()))

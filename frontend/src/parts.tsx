@@ -11,6 +11,8 @@ import { asked, countOf, inAddress, isMonth, isWithin, lastOf, type Months } fro
 import { copy, larger, TakesFiles, useAct, useAfterBar, useSpot, useWider, Wider, type Answered, type ListState, type Begins } from "./hooks";
 import { Chooser } from "./Chooser";
 import { useEdge } from "./edge";
+import { useCalm } from "./calm";
+import { lazily } from "./lazily";
 import { FullBeside, useFullList } from "./full";
 import { Mark } from "./Mark";
 import { Files } from "./Models";
@@ -210,7 +212,7 @@ export function Views({ tabs, ref, ...rest }: { ref?: Ref<HTMLDivElement>; label
     return () => watch.disconnect();
   }, [rest.value]);
   return (
-    <div ref={box} className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined}>
+    <div ref={box} className="nx-views" data-late={tabs.some((t) => t.count === null) || undefined} data-many={tabs.length > 6 || undefined}>
       <Tabs {...rest} tabs={tabs.map((t) => ({ ...t, count: t.count ?? undefined }))} />
     </div>
   );
@@ -315,6 +317,12 @@ export function led<T>(columns: Column<T>[], leads: ListProps<T>["leads"], keyOf
   const first = columns.find((c) => c.pinned) ?? columns[0];
   return columns.map((c) => (c === first ? { ...c, cell: (r) => <>{c.cell?.(r) ?? c.value(r) ?? "—"}<i hidden data-leads={leads?.(r)} data-row={keyOf(r)} /></> } : c));
 }
+/**
+ * What stands in a cell is made once for each row. The table draws all that is in sight anew at every step it is moved,
+ * and what is the very same as before costs React nothing: it is only the rows that come which are work. A cell says
+ * the same for the same row as long as the columns are the same, so a page that makes them anew has new ones.
+ */
+export const cellsOnce = <T,>(columns: Column<T>[]): Column<T>[] => columns.map((c) => (c.cell ? { ...c, cell: lazily(c.cell, new WeakMap<T & object, { is: ReactNode }>() as never) } : c));
 /** Lends the list of the page, and says how far it is: rows that are still read again are not yet those that were asked for. `first`: nothing of what the address asks for can be shown yet. */
 export function useListOffer({ data, error, busy, old, waits }: Answered<unknown>, instead: ReactNode, list: Omit<Offers["list"], "at" | "state">) {
   // The plan is another one by now: the frame reads it, and the list follows.
@@ -332,11 +340,12 @@ export function List<T>({ list, answer, failed, mayPublish, total, plain, instea
   const { rowKey, rows } = table;
   // The key of a row is the same however its function was made.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const drawn = useWider(useMemo(() => led(columns, leads, rowKey), [columns, leads]));
+  const drawn = useWider(useMemo(() => cellsOnce(led(columns, leads, rowKey)), [columns, leads]));
   const by = use(Wider);
   const box = useRef<HTMLDivElement>(null);
   useTells(box, (tells || means) && ((key, column) => (key === null ? means?.(column) : byRow(rows, rowKey, tells)(key, column))));
   useEdge(box);
+  useCalm(box);
   useSpot(box, list.spot);
   useAfterBar(box);
   useFollow(box, table.openKey);

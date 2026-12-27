@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useNavigationType, useSearchParams } from "re
 import { ApiError } from "./api/call";
 import { person } from "./api/session";
 import type { KeptState } from "./api/views";
+import { isLate } from "./late";
 import { tableOf } from "./kept";
 import { fitting, tidy } from "./several";
 import { forgetLed, isLed } from "./steps";
@@ -365,7 +366,9 @@ interface Moved {
 }
 /** Of a long table only the rows near the sight are drawn: they have a number, and the room for the others has none. */
 const linesOf = (box: Element) => {
-  const all = [...box.querySelectorAll("li, tbody tr")], numbered = all.filter((l) => l.hasAttribute("aria-rowindex"));
+  const table = box.firstElementChild;
+  // The rows of a table are at hand: to look for them would go through every cell of thousands of them.
+  const all: Element[] = table instanceof HTMLTableElement ? [...table.tBodies].flatMap((part) => [...part.rows]) : [...box.querySelectorAll("li, tbody tr")], numbered = all.filter((l) => l.hasAttribute("aria-rowindex"));
   return numbered.length ? numbered : all;
 };
 /** So a row goes by its number, and not by its turn among those that are drawn. */
@@ -373,7 +376,14 @@ const numberOf = (line: Element, turn: number) => Number(line.getAttribute("aria
 const overOf = (box: Element, line: Element) => box.getBoundingClientRect().top - line.getBoundingClientRect().top;
 const movedOf = (box: Element): Moved => {
   const lines = box.scrollTop ? linesOf(box) : [];
-  const turn = lines.findLastIndex((l) => l.clientHeight && overOf(box, l) >= 0);
+  const from = box.getBoundingClientRect().top;
+  const under = (el: Element) => el.getBoundingClientRect().top > from;
+  // A part that begins further down has no line further up, so its lines are not measured one by one.
+  let part: { of: Element | null; under: boolean } | undefined;
+  const turn = lines.findLastIndex((l) => {
+    if (part?.of !== l.parentElement) part = { of: l.parentElement, under: !!l.parentElement && under(l.parentElement) };
+    return !part.under && l.clientHeight && !under(l);
+  });
   return { top: box.scrollTop, ...(turn < 0 ? { line: -1, over: 0 } : { line: numberOf(lines[turn]!, turn), over: overOf(box, lines[turn]!) }) };
 };
 /** False: what it was moved to is not there yet. Lines out of sight have a height that is guessed (app.css), so the line counts and not the way to it. */
@@ -571,11 +581,15 @@ export function useList(name: string, plan: number, of = ""): ListState {
   }, [key, plan, sort, filters, page, spot]);
   return { ...table, name, spot };
 }
+/** What may lead away from a page. The click too: a list that still runs out moves on between the press and it. */
+const HANDS = ["pointerdown", "keydown", "click"];
 /** Puts the table inside `box` where `spot` says as soon as it is in sight, and writes down where it is moved to. */
 export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
   const put = useRef<HTMLElement | null>(null);
   /** How often it is still put there: until then nobody moved it. */
   const turns = useRef(0);
+  /** The exact place is still owed. It outlives a drawing of the page, or the press after it would owe nothing. */
+  const owes = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     const room = scroller(box.current?.querySelector("table"));
     if (!room) return;
@@ -595,20 +609,27 @@ export function useSpot(box: RefObject<HTMLElement | null>, spot: Spot): void {
         again();
       }
     };
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const moved = () => {
-      if (put.current !== room || !room.clientHeight || turns.current) return;
+    const exactly = () => {
+      if (!owes.current) return;
+      clearTimeout(owes.current);
+      owes.current = undefined;
+      if (room.isConnected && room.clientHeight) spot.put(movedOf(room), room.scrollLeft);
+    };
+    const moved = (e: Event) => {
+      if (e.target !== room || isLate(e) || put.current !== room || !room.clientHeight || turns.current) return;
       spot.put({ top: room.scrollTop, line: -1, over: 0 }, room.scrollLeft);
-      clearTimeout(timer);
-      timer = setTimeout(() => room.isConnected && room.clientHeight && spot.put(movedOf(room), room.scrollLeft), 100);
+      clearTimeout(owes.current);
+      owes.current = setTimeout(exactly, 250); // not between two turns of a wheel, and at once before a press that may lead away
     };
     settle();
     const watch = new ResizeObserver(settle);
     watch.observe(room);
-    room.addEventListener("scroll", moved, { passive: true });
+    for (const hand of HANDS) document.addEventListener(hand, exactly, { capture: true, passive: true });
+    document.addEventListener("scroll", moved, { capture: true, passive: true }); // each step: the room itself is not told of all (calm.ts)
     return () => {
       watch.disconnect();
-      room.removeEventListener("scroll", moved);
+      for (const hand of HANDS) document.removeEventListener(hand, exactly, { capture: true });
+      document.removeEventListener("scroll", moved, { capture: true });
     };
   });
 }
@@ -697,9 +718,9 @@ export function useBack(): void {
       timer = setTimeout(note, 100);
     };
     // Whoever moves it goes on from where it stands, and what is pressed may lead away.
-    const byHand = () => {
+    const byHand = ({ type }: Event) => {
       if (waits.length || goal || unfolded.length) stop();
-      note();
+      if (type !== "wheel") note(); // it leads nowhere, and the scroll that it makes is heard
     };
     const press = ({ target }: Event) => {
       now.pressed = pressedAt(target) ?? now.pressed;

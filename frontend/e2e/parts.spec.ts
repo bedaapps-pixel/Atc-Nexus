@@ -57,7 +57,7 @@ for (const { name, of } of SCREENS) {
         for (const at of ["/orders?view=all&open=P/MO/26013", "/procurement", "/overview", "/plan", "/shortages", "/reports", "/orders?made=never"]) {
           await page.emulateMedia({ colorScheme: theme });
           await page.goto(at);
-          await expect(page.locator(".nx-list tbody tr, .hd-panel h2, .nx-scroll h3, .nx-scroll [role=status]").first()).toBeAttached();
+          await expect(page.locator(".nx-list tbody tr, .hd-panel h2, .nx-scroll h3, .nx-scroll [role=status], .nx-scroll[role=status]").first()).toBeAttached();
           await readable(page);
           await inside(page);
         }

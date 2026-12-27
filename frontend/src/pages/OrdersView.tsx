@@ -9,6 +9,7 @@ import { may } from "../api/session";
 import { Chooser } from "../Chooser";
 import { DateFrame, Shapes } from "../DateRows";
 import { useAnswer, useList, useView } from "../hooks";
+import { lazily } from "../lazily";
 import { SidePanel, withSteps } from "../Panel";
 import { useOffer } from "../ring/offers";
 import { useKept } from "../KeptViews";
@@ -16,7 +17,7 @@ import { Elsewhere, FollowThese, MarkFilter, MarksFoot, MarksLine, awaiting, awa
 import { Bar, Day, Do, List, outside, Paper, Period, Top, Two, Views, useExcel, type PageProps } from "../parts";
 import { inList, quantity } from "../quantity";
 import { inAddress, keptIn, monthsIn } from "../range";
-import { wordsOf } from "../search";
+import { rowsBy } from "../search";
 import { among, either, joined, partsOf } from "../several";
 import { isOn } from "../switches";
 import { shown, unticked } from "../table";
@@ -62,10 +63,7 @@ const wantsReason = (r: OrderRow) => r.status === "ready" && !!r.passed;
 const leads = (r: OrderRow) => to.order(r.ref);
 
 /** Whether what was typed stands in the row itself. What it asks for is looked for by the server. */
-const saysOf = (text: string) => {
-  const fits = wordsOf(text);
-  return (r: OrderRow) => fits(r.ref, r.product, r.soLine, r.sec);
-};
+const saysOf = rowsBy((r: OrderRow) => [r.ref, r.product, r.soLine, r.sec].join(" "));
 
 export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const { format } = useHadi();
@@ -118,10 +116,11 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   }, [all, text, using, start, cutoff, group, odoo, unconfirmed, held, kind, alone, marked]);
   const found = useMemo(() => but(), [but]);
   /** What each choice of a filter would leave on this view. */
-  const near = useMemo(() => {
-    const seen = (out: "start" | "group" | "odoo" | "held" | "mark") => but(out).filter((r) => tab.id === "all" || r.status === tab.id);
-    return { start: seen("start"), group: seen("group"), odoo: seen("odoo"), held: seen("held"), mark: seen("mark") };
-  }, [but, tab]);
+  const near = useMemo(() => lazily((out: "start" | "group" | "odoo" | "held" | "mark") => (out === "held" && !held && !alone ? found : but(out)).filter((r) => tab.id === "all" || r.status === tab.id)), [but, tab, found, held, alone]);
+  const holding = useMemo(() => heldChoices(alone, near("held"), all, held, kind), [alone, near, all, held, kind]);
+  const begins = useMemo(() => startChoices(all, start, format), [all, start, format]);
+  const inGroups = useMemo(() => choices(all.map((r) => r.group || NONE), group), [all, group]);
+  const inStates = useMemo(() => choices(all.map((r) => r.state), odoo), [all, odoo]);
   const rows = useMemo(() => found.filter((r) => tab.id === "all" || r.status === tab.id), [found, tab]);
   /** Rows that say nothing of what was typed: they are here for a component. */
   const through = useMemo(() => {
@@ -141,7 +140,11 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const clear = { on: chosen, onClear: reset };
 
   const ask = (of: OrderRow[], done: () => void = () => undefined) => setAsking({ orders: of.map((r) => ({ ref: r.ref, note: r.note })), done });
-  const columns = columnsOf({ format, cutoff, phone, marks, onAsk: may(user, "reasons") ? (r) => ask([r]) : undefined });
+  const mayAsk = may(user, "reasons");
+  const columns = useMemo(
+    () => columnsOf({ format, cutoff, phone, marks, onAsk: mayAsk ? (r) => ask([r]) : undefined }),
+    [format, cutoff, phone, marks, mayAsk],
+  );
 
   /** What is chosen and not in this plan. With a component that nobody asks for no order is left to look in. */
   const absent = !known ? [] : material && !all.length ? [`the component ${material}`] : [
@@ -155,9 +158,9 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const sets = (name: string) => (value: string) => view.set({ [name]: value });
   const more = (
     <>
-      <Chooser label="Product group" several={GROUP.several} all={GROUP.all} value={group} onChange={sets("group")} options={choices(all.map((r) => r.group || NONE), group).map((g) => ({ value: g, label: g === NONE ? GROUP.none : g, count: near.group.filter((r) => (r.group || NONE) === g).length }))} />
-      <Chooser label="State in Odoo" several="states" all={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={choices(all.map((r) => r.state), odoo).map((s) => ({ value: s, label: s, count: near.odoo.filter((r) => r.state === s).length }))} />
-      <MarkFilter marks={marks} value={mark} onChange={sets("mark")} many={(by) => near.mark.filter((r) => by(r.ref)).length} />
+      <Chooser label="Product group" several={GROUP.several} all={GROUP.all} value={group} onChange={sets("group")} options={inGroups.map((g) => ({ value: g, label: g === NONE ? GROUP.none : g, count: () => near("group").filter((r) => (r.group || NONE) === g).length }))} />
+      <Chooser label="State in Odoo" several="states" all={FILTER.odoo} value={odoo} onChange={sets("odoo")} options={inStates.map((s) => ({ value: s, label: s, count: () => near("odoo").filter((r) => r.state === s).length }))} />
+      <MarkFilter marks={marks} value={mark} onChange={sets("mark")} many={(by) => near("mark").filter((r) => by(r.ref)).length} />
       <Checkbox label={ALONE.label} hint={ALONE.means} checked={alone} onChange={(e) => view.set({ alone: e.target.checked ? "1" : null })} />
     </>
   );
@@ -170,16 +173,14 @@ export function OrdersView({ plan, active, user, onStop }: PageProps) {
   const show = (m: string | null) => view.set(inAddress(m));
   useOffer("months", { at: months, show });
   const timeline = view.get("show") === "timeline";
-  // `columns` are others each time and always say the same of a row.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const drawn = useMemo(() => (timeline ? shown(rows, columns, list.state).rows : []), [timeline, rows, list.state]);
+  const drawn = useMemo(() => (timeline ? shown(rows, columns, list.state).rows : []), [timeline, rows, columns, list.state]);
   const shapes = <Shapes value={timeline ? "timeline" : "list"} other="timeline" onChange={(s) => view.set({ show: s === "list" ? null : s, near: null })} />;
   const filters = (
     <>
       <SearchInput label="Search the orders" placeholder={FILTER.search} value={view.typed} onChange={view.type} />
       <Period months={months} plan={plan} onChange={show} />
-      <Chooser className="nx-start" label="Start" several="starts" all={FILTER.start} value={start} onChange={sets("start")} options={startChoices(all, start, format).map((o) => ({ ...o, count: near.start.filter(startsIn(o.value, cutoff)).length }))} />
-      <Chooser className="nx-held" label="What holds it" several="things" all={FILTER.held} value={joined(heldParts(held, kind).map(valueOf))} onChange={(v) => view.set({ held: v || null, kind: null })} options={heldChoices(alone, near.held, all, held, kind)} />
+      <Chooser className="nx-start" label="Start" several="starts" all={FILTER.start} value={start} onChange={sets("start")} options={begins.map((o) => ({ ...o, count: () => near("start").filter(startsIn(o.value, cutoff)).length }))} />
+      <Chooser className="nx-held" label="What holds it" several="things" all={FILTER.held} value={joined(heldParts(held, kind).map(valueOf))} onChange={(v) => view.set({ held: v || null, kind: null })} options={holding} />
       {small ? more : (
         <Popover label="More filters" trigger={<Button icon={<SlidersHorizontal />}>Filters{inMore > 0 && <b className="hd-pagebar-on">{inMore}</b>}</Button>}>
           <div className="hd-pagebar-sheet">{more}</div>
