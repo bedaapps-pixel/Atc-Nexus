@@ -48,6 +48,10 @@ export const BEGAN = "2026-12-26T17:23";
 /** The newest first. */
 export const RELEASES: Release[] = [
   {
+    at: "2026-12-27T12:40",
+    notes: [{ title: "“Keep editing” keeps what you wrote", text: "When you leave a form and then press “Keep editing” twice, it stays open with your words." }],
+  },
+  {
     at: "2026-12-27T11:15",
     notes: [
       { title: "The tick boxes stay in sight", text: "Move a list sideways and the box of each row now stays beside its code or its order, in Material Explorer, MO Readiness and Shortage Analysis.", page: "materials" },
