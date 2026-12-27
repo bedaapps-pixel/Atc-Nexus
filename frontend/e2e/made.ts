@@ -91,7 +91,10 @@ export const cut = (page: Page) =>
   });
 /** `within`: only that part, where the rest was looked at before. It takes seconds for a list of hundreds of rows. */
 export const readable = async (page: Page, within?: string) => {
+  // What is out of sight has only the room it is guessed to need, and is laid out as it comes near. So all of it is, before one thing is measured against the next.
+  const all = await page.addStyleTag({ content: "* { content-visibility: visible !important; }" });
   const look = new AxeBuilder({ page });
   const { violations } = await (within ? look.include(within) : look).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  await all.evaluate((style) => (style as Element).remove());
   expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
 };

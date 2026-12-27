@@ -18,7 +18,7 @@ const open = async (page: Page, path: string) => {
 };
 /** Figures, days and the words over them that their cell cuts. A name that is too long ends in “…” and is whole in its title. A row out of sight keeps the height it had, so all are drawn for this. */
 const cut = async (page: Page) => {
-  await page.addStyleTag({ content: ".nx-groups tbody tr { content-visibility: visible !important; }" });
+  await page.addStyleTag({ content: ".nx-groups :is(tbody, tr) { content-visibility: visible !important; }" });
   return page.evaluate(() => {
     const out: string[] = [];
     for (const cell of document.querySelectorAll<HTMLElement>(".nx-groups :is(th, td), .hd-panel :is(td, dd)")) {

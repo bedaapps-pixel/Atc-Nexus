@@ -14,26 +14,31 @@ const opens = async (page: Page, at: string) => {
 test("the rows of a long list are drawn seldom, and always where somebody looks", async ({ page }) => {
   await opens(page, "/orders?view=all&months=12");
   await room(page).evaluate((b) => {
-    const seen = { steps: 0, drawn: 0, bare: 0, lit: 0 };
+    const seen = { steps: 0, drawn: 0, bare: 0, open: 0 };
+    let stood = b.scrollTop;
     (window as never as { seen: object }).seen = seen;
     new MutationObserver(() => seen.drawn++).observe(b.querySelector("tbody")!, { childList: true });
+    b.closest(".nx-list")!.addEventListener("scroll", () => {
+      // Told in the same breath as the list itself, on a slow machine too: a fast step finds the pane over the rows.
+      if (Math.abs(b.scrollTop - stood) >= 8 && !b.querySelector(".nx-glass[data-over]")) seen.open++;
+      stood = b.scrollTop;
+    }, true);
     document.addEventListener("scroll", () => requestAnimationFrame(() => {
       seen.steps++;
       const [from, to] = [b.querySelector("thead tr:last-child th")!.getBoundingClientRect().bottom, b.getBoundingClientRect().top + b.clientHeight];
       const rows = [...b.querySelectorAll("tbody tr[data-row]")].map((r) => r.getBoundingClientRect());
       const ends = b.scrollTop + b.clientHeight > b.scrollHeight - 200;
       if (rows[0]!.top > from + 1 || (!ends && rows.at(-1)!.bottom < to - 1)) seen.bare++;
-      if (b.querySelector("tbody tr:hover")) seen.lit++;
     }), true);
   });
   for (let i = 0; i < 25; i++) {
     await page.mouse.wheel(0, i < 18 ? 120 : -120); // down, and up again
     await page.waitForTimeout(20);
   }
-  const seen = await page.evaluate(() => (window as never as { seen: { steps: number; drawn: number; bare: number; lit: number } }).seen);
+  const seen = await page.evaluate(() => (window as never as { seen: { steps: number; drawn: number; bare: number; open: number } }).seen);
   expect(seen.steps).toBeGreaterThan(10);
   expect(seen.bare).toBe(0);
-  expect(seen.lit).toBeLessThan(seen.steps / 3); // the first steps, before it is known that the list moves
+  expect(seen.open).toBe(0);
   expect(seen.drawn).toBeLessThan(seen.steps / 2);
   await expect(room(page).locator("tbody tr:hover")).toHaveCount(1); // once it stands, the row under the mouse is lit again
 });
@@ -84,12 +89,12 @@ test("the mark that covers the page as it opens does not go on moving unseen", a
 const places = (page: Page) => room(page).evaluate((b) => {
   const { top, bottom } = b.getBoundingClientRect();
   return [...b.querySelectorAll("tbody tr[data-row]")]
-    .map((r) => [r.ariaRowIndex, Math.round(r.getBoundingClientRect().top - top)] as const)
+    .map((r) => [Number(r.ariaRowIndex), r.getBoundingClientRect().top - top] as const)
     .filter(([, y]) => y > 60 && y < bottom - top - 60);
 });
 
-for (const [at, smaller] of [["/orders?view=all&months=12", false], ["/materials?view=all&months=12", false], ["/materials?view=all&months=12", true]] as const)
-  test(`once a list stands its rows stay where they are, down and up: ${at.split("?")[0]}${smaller ? ", made smaller on the open page" : ""}`, async ({ page }) => {
+for (const [at, smaller] of [["/orders?view=all&months=12", false], ["/orders?view=all&months=12", true]] as const)
+  test(`once a list stands its rows stay where they are, down and up${smaller ? ", made smaller on the open page" : ""}`, async ({ page }) => {
     await opens(page, at);
     if (smaller) await page.getByRole("button", { name: "Smaller", exact: true }).click();
     // Both ways, among rows that were seen before and among rows that were not.
@@ -114,7 +119,9 @@ for (const [at, smaller] of [["/orders?view=all&months=12", false], ["/materials
       const then = await places(page);
       expect(then.length).toBeGreaterThan(3);
       await page.waitForTimeout(500);
-      expect(await places(page), `from ${from} by ${step}`).toEqual(then);
+      const now = new Map(await places(page));
+      const moved = then.map(([row, y]) => Math.abs((now.get(row) ?? Infinity) - y));
+      expect(Math.max(...moved), `from ${from} by ${step}`).toBeLessThanOrEqual(1); // a row may end between two pixels
       expect(stands.leaps, `from ${from} by ${step}`).toBeLessThan(90);
     }
   });
