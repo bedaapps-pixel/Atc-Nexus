@@ -50,8 +50,8 @@ export const RELEASES: Release[] = [
   {
     at: "2026-12-27T11:15",
     notes: [
-      { title: "The tick boxes stay beside the code again", text: "Move a list sideways and the box of each row stays where it is, beside the code, in Material Explorer, MO Readiness and Shortage Analysis. You tick rows wherever you are in the list.", page: "materials" },
-      { title: "Unfold a row wherever you are in Requirements", text: "Its arrow stays beside the order, and what it unfolds stands in sight.", page: "reports", href: to.report("requirements") },
+      { title: "The tick boxes stay in sight", text: "Move a list sideways and the box of each row now stays beside its code or its order, in Material Explorer, MO Readiness and Shortage Analysis.", page: "materials" },
+      { title: "Unfold a requirement wherever you are", text: "On a computer the arrow before a row of Requirements stays too, and what it unfolds stands beside it in sight.", page: "reports", href: to.report("requirements") },
     ],
   },
   {
