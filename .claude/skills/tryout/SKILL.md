@@ -69,7 +69,7 @@ It wants a new database, since its first test chooses the password of `ann`.
 | Open MO Readiness | 9,300 | 1,381 ms | the same | 1,363 ms |
 | Search Material Explorer | 1,700 | 723 ms | 1,000, assumed | 451 ms |
 | Search MO Readiness | 9,300 | 586 ms | 1,000, assumed | 353 ms |
-| Ten turns of the wheel in Material Explorer: how long no new picture came | 1,700 | 1,643 ms | a third, the owner's | 205 ms; 128 with 0.17.6 on the same day, which was not drawn once more at the rest |
+| Ten turns of the wheel in Material Explorer: how long no new picture came | 1,700 | 1,643 ms | a third, the owner's | 155 ms; 127 with 0.17.6 on the same day |
 | The same in MO Readiness | 9,300 | 445 ms | a third, the owner's | 58 ms |
 
 ## 6. Afterwards

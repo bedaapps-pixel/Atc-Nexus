@@ -536,6 +536,19 @@ body {
 :is(.nx-tight, .nx-plain) .hd-table tr > :last-child {
   padding-inline-end: var(--hd-gutter);
 }
+/* The line that the library draws between any two of ten columns or more takes its pixel from the room beside it, and none from what
+   stands there: the widths in the pages hold as they were. */
+:is(.nx-tight, .nx-plain) .hd-table[data-many] tr > [data-column]:not(:first-child) {
+  padding-inline-start: 5px;
+}
+:is(.nx-tight, .nx-plain) .hd-table[data-many] tr > [data-column][data-kind="number"]:not(:first-child) {
+  padding-inline-start: 3px;
+}
+/* The name of a group stays in the column that stays, on two lines where it has to. The library lets it run on over the cells beside it,
+   and cuts it off as soon as the list is moved sideways. */
+.nx-list .hd-table .hd-group > [data-runs] > .hd-group-name {
+  inline-size: auto;
+}
 /* A head names its figure over its month. Sorting stands on it; its menu has no room, and nothing but the same in it. */
 :is(.nx-list, .hd-panel) thead .hd-clip {
   white-space: normal;
@@ -2118,18 +2131,26 @@ a.nx-over-bar:hover {
 .nx-tight .hd-th-menu {
   inline-size: 24px;
 }
-/* Where a month begins: stronger than the line that the library draws between any two of many columns, and over it. The figure draws
-   it, and not its cell: a cell that is asked what it holds is asked again for each row that comes. */
-.nx-tight tbody td:not([data-pin]) {
-  position: relative;
+/* Where a month begins: stronger than the line that the library draws between any two of many columns, and beside it. On a screen
+   the figure draws it, and not its cell: a cell that is asked what it holds is asked again for each row that comes. On paper every
+   row stands at once and nothing comes, and thousands of such lines, each placed by itself, are what no printing gets through. */
+@media screen {
+  .nx-tight tbody td:not([data-pin]) {
+    position: relative;
+  }
+  .nx-tight tbody [data-starts]::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    background: color-mix(in srgb, var(--hd-border), var(--hd-text) 32%);
+  }
 }
-.nx-tight tbody [data-starts]::before {
-  content: "";
-  position: absolute;
-  inset-block: 0 -1px;
-  inset-inline-start: -1px;
-  inline-size: 1px;
-  background: color-mix(in srgb, var(--hd-border), var(--hd-text) 32%);
+@media print {
+  .nx-tight .hd-table.hd-table tbody tr > td[data-column]:has([data-starts]) {
+    border-inline-start: 1px solid color-mix(in srgb, var(--hd-border), var(--hd-text) 32%);
+  }
 }
 .nx-fig {
   display: inline-grid;

@@ -26,6 +26,8 @@ function madeUp(): Plugin {
 
 export default defineConfig({
   plugins: [react(), madeUp()],
+  // The long table of the library asks for its rows here, and is told of each move once (src/rows.ts).
+  resolve: { alias: [{ find: /^@tanstack\/react-virtual$/, replacement: join(import.meta.dirname, "src/rows.ts") }] },
   build: {
     target: "es2023",
     sourcemap: false,

@@ -41,6 +41,7 @@ const figures = async (page: Page, where: string) =>
       const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let t = texts.nextNode(); t; t = texts.nextNode()) {
         const of = t.parentElement!;
+        if (!of.checkVisibility({ visibilityProperty: true })) continue; // on a phone the list stays unseen under the panel that stands in its place
         if (of.closest(".nx-one, .nx-lines-2, .nx-name[title], .hd-sr, .hd-tabs")) continue; // a description is cut on purpose, and whole in its title; the row of tabs moves under a thumb
         for (const found of t.nodeValue!.matchAll(/−?\d(?:[\d,.]*\d)?/g)) {
           const line = document.createRange();

@@ -14,6 +14,11 @@ const MEETS = 100;
 /** So long after a turn of the wheel a move is still its own. */
 const TURNS = 400;
 /**
+ * The library lights the head of the column under the mouse. The mouse has not left the column when the pane comes in
+ * between, and each head that goes out and on again makes the browser style the whole table.
+ */
+const stays = (e: Event) => e.stopPropagation();
+/**
  * A long list draws only the rows near the sight, and at every step of a scroll, sixty times a second, the table of the
  * library goes through all of them again, cell by cell. It has rows in reserve, so it is told of a move only when they
  * run short on the side it moves to, after some way, when it is moved sideways, at both ends, and at the rest. Whoever
@@ -40,6 +45,7 @@ export function useCalm(within: RefObject<HTMLElement | null>): void {
       pane.ariaHidden = "true";
       box.append(pane);
     }
+    pane.addEventListener("pointerover", stays);
     let [turned, stood] = [-Infinity, box.scrollTop];
     let lies: ReturnType<typeof setTimeout> | undefined;
     const lift = () => {
