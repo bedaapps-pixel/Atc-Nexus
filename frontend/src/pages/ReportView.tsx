@@ -373,7 +373,7 @@ const BARRED = 130;
 const WORDS = 160;
 /** What a letter of a heading takes, and the room beside it for the sign of the order and the line to pull. */
 const LETTER = 8;
-const BESIDE_HEAD = 34;
+const BESIDE_HEAD = 40;
 function widthsOf({ columns, look }: Report): number[] {
   // A heading somebody named is as wide as its longest word, which else breaks in the middle.
   const wide = (head: string): number => Math.max(...head.split(/\s+/).map((word) => word.length)) * LETTER + BESIDE_HEAD;

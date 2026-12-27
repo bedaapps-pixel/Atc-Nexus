@@ -122,3 +122,16 @@ for (const [at, smaller] of [["/orders?view=all&months=12", false], ["/orders?vi
       expect(stands.leaps, `from ${from} by ${step}`).toBeLessThan(90);
     }
   });
+
+test("Home goes to the first row, from wherever the list stands", async ({ page }) => {
+  await opens(page, "/orders?view=all&months=12");
+  const at = () => room(page).evaluate((b) => b.scrollTop);
+  await room(page).focus();
+  for (const from of [0.9, 0.5, 0.3]) {
+    await room(page).evaluate((b, from) => { b.scrollTop = b.scrollHeight * from; }, from);
+    await expect.poll(at).toBeGreaterThan(1000);
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Home");
+    await expect.poll(at, { message: `from ${from} of the list` }).toBe(0);
+  }
+});

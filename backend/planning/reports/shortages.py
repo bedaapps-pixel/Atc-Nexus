@@ -17,7 +17,7 @@ _FIXED = (
     Col("onHand", "On Hand", of("onHand"), "number", 80, means="As in Odoo, with the held quantity in it"),
     Col("held", "QC Hold Qty", of("held"), "number", 80, means="It never counts until it is released"),
     # The months stand here.
-    Col("uom", "UoM", of("uom"), width=60),
+    Col("uom", "UoM", of("uom"), width=66),
     Col("category", "Category", of("category"), width=170),
     Col("carried", "Carried In", of("carried"), "number", 90, means="The balance of the month before the first one"),
     Col("opening", "Usable Opening", of("opening"), "number", 90, means="On hand less the quality hold"),

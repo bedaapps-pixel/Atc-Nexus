@@ -3333,7 +3333,7 @@ export const answers = {
         {"id": "d5", "head": "May 2027 Demand", "kind": "number", "width": 96, "means": "", "hidden": false, "sorts": true},
         {"id": "i5", "head": "May 2027 Incoming", "kind": "number", "width": 96, "means": "", "hidden": false, "sorts": true},
         {"id": "b5", "head": "May 2027 Balance", "kind": "number", "width": 96, "means": "", "hidden": false, "sorts": true},
-        {"id": "uom", "head": "UoM", "kind": "text", "width": 60, "means": "", "hidden": false, "sorts": true},
+        {"id": "uom", "head": "UoM", "kind": "text", "width": 66, "means": "", "hidden": false, "sorts": true},
         {"id": "category", "head": "Category", "kind": "text", "width": 170, "means": "", "hidden": false, "sorts": true},
         {"id": "opening", "head": "Usable Opening", "kind": "number", "width": 90, "means": "On hand less the quality hold", "hidden": false, "sorts": true},
         {"id": "demand", "head": "Demand of the Period", "kind": "number", "width": 100, "means": "", "hidden": false, "sorts": true},

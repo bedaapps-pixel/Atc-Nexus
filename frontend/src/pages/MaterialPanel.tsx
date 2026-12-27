@@ -341,10 +341,10 @@ function Months({ m, as, period }: { m: MaterialDetail; as: Speak; period: Reach
   /** With the card of the same figure in the list. */
   const tells = (what: string, t: MonthLine) => telling(() => ofFigure(rowOf(m), what, m.months.indexOf(t), { periods: m.months, by: as.by, later: as.later }, format));
   const columns: Column<MonthLine>[] = [
-    { id: "month", header: whole ? "Month" : "Period", value: (t) => t.first, cell: (t) => (t.last === null ? <span title={NO_DATE_MEANS}>{NO_DATE}</span> : named(t, as.by, format)), width: narrow ? 42 : whole ? 53 : 65 },
-    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => <span ref={tells("Demand", t)}>{quantity(t.demand)}</span>, width: narrow || !whole ? 89 : 95 },
-    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span ref={tells("Incoming", t)} className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : <span ref={tells("Incoming", t)}>{quantity(t.incoming)}</span>), width: narrow || !whole ? 89 : 95 },
-    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} as={as} first={t === m.months[0]} />, width: narrow ? 108 : 115 },
+    { id: "month", header: whole ? "Month" : "Period", value: (t) => t.first, cell: (t) => (t.last === null ? <span title={NO_DATE_MEANS}>{NO_DATE}</span> : named(t, as.by, format)), width: narrow ? 45 : whole ? 53 : 65 },
+    { id: "need", header: "Demand", kind: "number", value: (t) => t.demand, cell: (t) => <span ref={tells("Demand", t)}>{quantity(t.demand)}</span>, width: narrow ? 88 : whole ? 95 : 89 },
+    { id: "coming", header: "Incoming", kind: "number", value: (t) => t.incoming, cell: (t) => (t.credit ? <span ref={tells("Incoming", t)} className="nx-two" title={`${quantity(t.credit)} ${LATE}`}>{quantity(t.incoming)}<span className="nx-old">{quantity(t.credit)} late</span></span> : <span ref={tells("Incoming", t)}>{quantity(t.incoming)}</span>), width: narrow ? 88 : whole ? 95 : 89 },
+    { id: "balance", header: "Balance", kind: "number", value: (t) => t.closing, cell: (t) => <Balance t={t} as={as} first={t === m.months[0]} />, width: narrow ? 107 : 115 },
   ];
   return (
     <Section title={`${BY[as.by].title}, in ${m.uom}`} level={3} note={as.later ? `${CARRIED}: ${quantity(m.months[0]!.opening)}` : <Opening m={m} />} end={<To href={to.plan(m, period)}>Material Plan</To>}>

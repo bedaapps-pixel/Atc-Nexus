@@ -1,5 +1,7 @@
 import { useEffect, type RefObject } from "react";
 
+/** The columns that stay. The ticks and the arrows before them stay too, and are none. */
+const NAMES = "[data-pin]:not(.hd-lead)";
 /** So near its foot a long list is held still (app.css, `data-last`). */
 const [NEAR, TRIES] = [1200, 8];
 /** So long after it was moved, in milliseconds, the rows it then draws may still take another height. */
@@ -41,15 +43,15 @@ export function useEdge(within: RefObject<HTMLElement | null>): void {
     };
     /** Where the columns that stay end, from the start of the list, with the ticks and the arrows before them. */
     const held = () => {
-      const stay = [...(table.querySelector("tbody tr:has([data-pin])")?.children ?? [])].filter((c) => c.matches("[data-pin], .hd-lead") && getComputedStyle(c).position === "sticky");
-      const one = list.hasAttribute("data-one") ? stay.findIndex((c) => c.hasAttribute("data-pin")) + 1 : stay.length;
+      const stay = [...(table.querySelector("tbody tr:has([data-pin])")?.children ?? [])].filter((c) => c.matches("[data-pin]") && getComputedStyle(c).position === "sticky");
+      const one = list.hasAttribute("data-one") ? stay.findIndex((c) => c.matches(NAMES)) + 1 : stay.length;
       return stay.slice(0, one).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
     };
     /** Beside an open panel two columns that stay could leave no room for the figures: then only the first one stays. */
     const enough = () => {
       const wide = (h: HTMLElement) => h.getBoundingClientRect().width;
       const heads = [...(table.tHead?.rows[table.tHead.rows.length - 1]?.children ?? [])] as HTMLElement[];
-      const [pins, move] = [heads.filter((h) => h.hasAttribute("data-pin")), heads.filter((h) => !h.matches("[data-pin], .hd-lead"))];
+      const [pins, move] = [heads.filter((h) => h.matches(NAMES)), heads.filter((h) => !h.matches("[data-pin], .hd-lead"))];
       const left = box.clientWidth - heads.filter((h) => !move.includes(h)).reduce((sum, h) => sum + wide(h), 0);
       list.toggleAttribute("data-one", pins.length > 1 && left < 2 * Math.max(0, ...move.map(wide)));
     };

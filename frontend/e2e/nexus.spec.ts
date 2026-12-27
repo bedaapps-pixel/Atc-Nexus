@@ -41,6 +41,7 @@ const figures = async (page: Page, where: string) =>
       const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let t = texts.nextNode(); t; t = texts.nextNode()) {
         const of = t.parentElement!;
+        if (!of.checkVisibility({ visibilityProperty: true })) continue; // on a phone the list stays unseen under the panel that stands in its place
         if (of.closest(".nx-one, .nx-lines-2, .nx-name[title], .hd-sr, .hd-tabs")) continue; // a description is cut on purpose, and whole in its title; the row of tabs moves under a thumb
         for (const found of t.nodeValue!.matchAll(/−?\d(?:[\d,.]*\d)?/g)) {
           const line = document.createRange();
@@ -356,7 +357,7 @@ test("holds as many materials as a plant has, with long codes and names, on ever
     await page.setViewportSize({ width, height: 900 });
     await picture(page, `16-many-${width}`);
   }
-  // On paper every row stands, not only those in sight (hadi-ui 0.17.6), under the name of the page and the day of its files.
+  // On paper every row stands, not only those in sight (hadi-ui), under the name of the page and the day of its files.
   await page.goto("/materials");
   const short = page.getByRole("table", { name: /^Material Explorer/ });
   await expect(short.locator("tbody tr").nth(20)).toBeVisible();

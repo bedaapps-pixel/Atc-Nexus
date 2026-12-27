@@ -41,6 +41,12 @@ const open = (at: string) => {
   render(<RouterProvider router={router} />);
   return router;
 };
+/** The first six stand there, and the others when they are asked for. */
+const whole = async (dialog: HTMLElement) => {
+  const more = within(dialog).queryByRole("button", { name: /^Show \d+ more/ });
+  if (more) await userEvent.click(more);
+  return within(dialog);
+};
 const news = () => screen.findByRole("dialog", { name: NEWS.title }, { timeout: 5000 });
 const there = async (page: string) => screen.findByRole("heading", { level: 1, name: page }, { timeout: 5000 });
 const gone = () => waitFor(() => expect(screen.queryByRole("dialog", { name: NEWS.title })).toBeNull());
@@ -82,7 +88,7 @@ describe("the window", () => {
   it("tells whoever missed several releases all of them, the newest first", async () => {
     serve([], { tour: 1, news: RELEASES[2]!.at });
     open("/orders");
-    const titles = within(await news()).getAllByRole("listitem").map((li) => li.querySelector("b")!.textContent);
+    const titles = (await whole(await news())).getAllByRole("listitem").map((li) => li.querySelector("b")!.textContent);
     expect(titles).toEqual([...RELEASES[0]!.notes, ...RELEASES[1]!.notes].map((n) => n.title));
   });
 
@@ -173,7 +179,7 @@ describe("the window", () => {
   it("stands in the menu of the account with every release, and a way to each page closes it", async () => {
     serve([], { tour: 1, news: NEWEST });
     const router = open("/materials");
-    const it_ = within(await fromMenu());
+    const it_ = await whole(await fromMenu());
     expect(it_.getAllByRole("listitem")).toHaveLength(RELEASES.flatMap((r) => r.notes).length);
     await userEvent.click(it_.getByRole("link", { name: NEWS.open(PAGE.following) }));
     await gone();
@@ -184,7 +190,7 @@ describe("the window", () => {
   it("tells nobody of what their account may not use", async () => {
     serve(["reads"], { tour: 1, news: NEWEST });
     open("/materials");
-    const it_ = within(await fromMenu());
+    const it_ = await whole(await fromMenu());
     expect(it_.queryByText(`${AI.name} keeps your chats`)).toBeNull();
     expect(it_.getByText("Orders over the dates")).toBeTruthy();
   });
