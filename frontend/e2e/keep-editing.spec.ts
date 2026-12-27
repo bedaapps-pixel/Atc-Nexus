@@ -1,4 +1,4 @@
-/** What is written in a form stays when “Keep editing” is pressed twice, by mouse, finger or key (A174, src/Dialog.tsx). */
+/** What is written in a form stays when “Keep editing” is pressed twice, by mouse, finger or key (A174; the `Dialog` of hadi-ui). */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { choose } from "./choose";
 import { PHONE, test } from "./made";

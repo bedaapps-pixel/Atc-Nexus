@@ -335,7 +335,7 @@ const codeColumn = <T extends { code: string; uom: string }>(phone: boolean, nar
       {phone && <span className="nx-marks-small"><MarksSmall marks={marks} of={keyOf(r)} /></span>}
     </>
   ),
-  width: narrow ? 96 : phone ? 126 : wide ? 150 : 137, // at 1440 the ticks, the marks and three whole months stand beside it
+  width: narrow ? 96 : phone ? 126 : wide ? 150 : 135, // at 1440 the ticks, the marks and three whole months stand beside it
   pinned: true,
   filterable: false,
 });
@@ -349,7 +349,7 @@ const nameColumn = <T extends { name: string }>(phone: boolean, wide: boolean, u
       <span className="hd-note nx-needs">{under(r)}</span>
     </span>
   ),
-  width: wide ? 300 : 196, // “KG, needed 16 Nov 2026” on one line, and on a wide screen most names
+  width: wide ? 300 : 195, // “KG, needed 16 Nov 2026” on one line, and on a wide screen most names
   pinned: !phone, // two of them would leave no room there
   filterable: false,
 });
@@ -360,7 +360,7 @@ const Unit = ({ of, more }: { of: string; more?: boolean }) => <span className="
 /**
  * Page 17: two columns that stand still, what there is, and three for each month. On a screen of 1440
  * they and three whole months are in sight, also with seven figures below zero, and 18 stay free. In the letters of the
- * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell. Each head names its month itself, so
+ * system, which are wider, “9,999,999” is 67 wide and “−9,999,999”, which is bold, 84: beside them stand 8 of the cell and 1 of the line between two columns. Each head names its month itself, so
  * that it is known also when the list has moved, in the choice of columns and to who hears it.
  */
 function columnsOf({ by, periods, rows, since, later, format, phone, narrow, wide, marks, onOpen }: Layout): Column<Row>[] {
@@ -402,7 +402,7 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, wid
               {i === 0 && !!r.older && <span className="nx-old"><span className="hd-sr">, {inList(r.older)} {OLDER(format.month(m))}</span><span aria-hidden>{inList(r.older)}</span></span>}
             </Figure>
           ),
-          width: i ? 75 : 77,
+          width: i ? 75 : 77, // what is from before is bold
         },
         { ...plain, id: `i${i}`, header: `Incoming ${of}`, value: (r) => r.incoming[i], cell: (r) => (
             <Figure of={r.incoming[i]} onOpen={() => onOpen(r, `incoming:${m}`)}>
@@ -419,7 +419,7 @@ function columnsOf({ by, periods, rows, since, later, format, phone, narrow, wid
               <Below r={r} i={i} format={format} />
             </Figure>
           ),
-          width: last ? 104 : rows.some((r) => missedAt(r, i)) ? MISSED : 92,
+          width: last ? 105 : rows.some((r) => missedAt(r, i)) ? MISSED : 93,
         },
       ];
     }),
@@ -460,7 +460,7 @@ function periodColumn(t: Span, i: number, { by, periods, rows, format, onOpen }:
       </Figure>
     ),
     // The line before a month takes 1.
-    width: rows.some((r) => missedAt(r, i)) ? MISSED : i === periods.length - 1 ? 104 : begins(t) ? 93 : 92,
+    width: rows.some((r) => missedAt(r, i)) ? MISSED : i === periods.length - 1 ? 105 : begins(t) ? 94 : 93,
   };
 }
 const idleColumns = (phone: boolean, narrow: boolean, wide: boolean, marks: Marks | null, onOpen: (r: IdleMaterial) => void): Column<IdleMaterial>[] => [

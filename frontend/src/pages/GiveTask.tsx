@@ -1,11 +1,10 @@
-import { Button, DateInput, Field, Fold, Notice, Textarea, TextInput, useToast } from "hadi-ui";
+import { Button, DateInput, Dialog, Field, Fold, Notice, Textarea, TextInput, useToast } from "hadi-ui";
 import { useState, type ReactNode } from "react";
 import { people } from "../api/accounts";
 import { helped, type ApiError } from "../api/call";
 import { person } from "../api/session";
 import { changeTask, giveTask, handOver, taskThere, type AboutKey, type TaskDetail, type TaskForm } from "../api/tasks";
 import { Chooser } from "../Chooser";
-import { Dialog } from "../Dialog";
 import { useAct, useLoad } from "../hooks";
 import { usePress } from "../press";
 import { FORM, KIND, LETTERS, PANEL, TASKS } from "../words/tasks";

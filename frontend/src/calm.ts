@@ -76,7 +76,7 @@ export function useCalm(within: RefObject<HTMLElement | null>): void {
     const tell = () => {
       if (box.scrollTop === knows.current!.top) return;
       box.dispatchEvent(tellsLate());
-      // The rows in sight were held where they are (rows.ts): that is no move.
+      // The rows in sight were held where they are as they took their height: that is no move.
       stood = knows.current!.top = box.scrollTop;
     };
     const move = (e: Event) => {

@@ -40,13 +40,14 @@ for (const { name, of } of SCREENS)
         await page.goto("/orders?made=news");
         await stands(page);
         if (name === "390") expect((await news(page).boundingBox())!.width).toBe(390);
-        await expect(news(page).locator("p").first()).toBeFocused();
+        await expect(news(page).getByRole("heading", { level: 3 }).first()).toBeFocused();
         await readable(page, ".hd-dialog");
         await news(page).getByRole("button", { name: "Got it" }).click();
         await expect(news(page)).toHaveCount(0);
         await fromMenu(page, name === "390");
         await stands(page);
         await readable(page, ".hd-dialog");
+        await news(page).getByRole("button", { name: /^Show \d+ more/ }).click();
         const last = news(page).getByRole("listitem").last();
         await last.scrollIntoViewIfNeeded();
         await stands(page);

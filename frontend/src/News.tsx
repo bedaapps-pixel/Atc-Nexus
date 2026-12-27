@@ -66,14 +66,15 @@ export function News({ user, own, ready, asked, onClose }: NewsProps) {
     <WhatsNew
       open={told.length > 0}
       onClose={close}
-      items={told.map(({ id, at, title, text, page, href, right }, n): Item => {
+      items={told.map(({ id, at, title, text, page, href, right }): Item => {
         const Sign = page && SIGNS[page];
         const way = page && (href ?? to[page]());
         return {
           id,
           date: at.slice(0, 10),
           title,
-          body: <><span className="nx-news-sign" aria-hidden>{Sign ? <Sign /> : right === "assistant" ? <Sparkles /> : <Mark size={26} />}</span><p className="nx-news" tabIndex={-1} data-autofocus={n === 0 || undefined}>{text}</p></>,
+          sign: <span className="nx-news-sign" aria-hidden>{Sign ? <Sign /> : right === "assistant" ? <Sparkles /> : <Mark size={26} />}</span>,
+          body: <p className="nx-news">{text}</p>,
           href: way && isOpen(way) ? way : undefined,
         };
       })}

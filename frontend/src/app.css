@@ -273,6 +273,10 @@ body {
     inset-inline: auto calc(var(--nx-beside) - 6px);
     z-index: calc(var(--hd-z-panel) + 6);
   }
+  /* The library draws one for the assistant too. Its width does not grow with the size of the letters, so ours stays. */
+  .hd-main > .hd-edge {
+    display: none;
+  }
 }
 /* Between two heads a thin line says that a column can be pulled there. Hadi shows its grip only under the mouse. */
 .nx-list .hd-grip:not(:hover, :focus-visible) {
@@ -327,8 +331,8 @@ body {
 .hd-panel .hd-scroll {
   overscroll-behavior-inline: none;
 }
-/* A long list draws only its rows in sight. While it took the others for lower than ours are (rows.ts), that and the browser's
-   own way of holding a list in place answered each other without an end at its foot, and the last rows shook. */
+/* A long list draws only its rows in sight, and learns the height of the others as they come. At its foot that and the browser's
+   own way of holding a list in place can answer each other without an end, and the last rows shake. */
 .nx-list[data-last] .hd-scroll {
   overflow-anchor: none;
 }
@@ -368,6 +372,11 @@ body {
   text-overflow: ellipsis;
 }
 @media screen {
+  /* The library fades every table at its edges. In a list ours stands, which knows when only one column stays (`data-one`). */
+  .nx-list .hd-table-wrap::before,
+  .nx-list .hd-table-wrap::after {
+    display: none;
+  }
   .nx-list[data-more]::after,
   .nx-list[data-moved]::before {
     content: "";
@@ -2109,9 +2118,9 @@ a.nx-over-bar:hover {
 .nx-tight .hd-th-menu {
   inline-size: 24px;
 }
-/* Where a month begins. */
-.nx-tight tbody td:has([data-starts]) {
-  border-inline-start: 1px solid var(--hd-border);
+/* Where a month begins: stronger than the line that the library draws between any two of many columns. */
+.nx-tight .hd-table.hd-table tbody tr > td[data-column]:has([data-starts]) {
+  border-inline-start: 1px solid color-mix(in srgb, var(--hd-border), var(--hd-text) 32%);
 }
 .nx-fig {
   display: inline-grid;
@@ -2194,21 +2203,8 @@ a.nx-over-bar:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-/* The tick, or the arrow, before a row stays beside the name that stays: the library keeps the name 40px from the edge
-   for each of them and lets them go. On a phone, where the name goes too, so do they. */
 @media screen and (min-width: 641px) {
-  .hd-table tr > .hd-lead {
-    position: sticky;
-    inset-inline-start: 0;
-    z-index: 1;
-  }
-  .hd-table tr > .hd-lead + .hd-lead {
-    inset-inline-start: 40px;
-  }
-  .hd-table thead tr > .hd-lead {
-    z-index: calc(var(--hd-z-sticky) + 1);
-  }
-  /* So a row is unfolded wherever the list was moved to, and what comes under it stands in sight, clear of the fade. */
+  /* A row is unfolded wherever the list was moved to, and what comes under it stands in sight, clear of the fade. */
   .hd-expanded > td {
     overflow: clip; /* what is hidden would hold it in the cell */
   }
@@ -2220,14 +2216,14 @@ a.nx-over-bar:hover {
     max-inline-size: max(200px, calc((var(--edge-wide, 100vw) - var(--clear) - var(--edge)) / var(--edge-drawn, 1)));
   }
 }
-/* Set by edge.ts where two of them would leave no room for the figures: only the first one stays. */
-.nx-list[data-one] [data-pin] ~ [data-pin] {
+/* Set by edge.ts where two of them would leave no room for the figures: only the first one stays, with the tick before it. */
+.nx-list[data-one] [data-pin]:not(.hd-lead) ~ [data-pin] {
   inset-inline-start: auto !important;
 }
-.nx-list[data-one] tbody [data-pin] ~ [data-pin] {
+.nx-list[data-one] tbody [data-pin]:not(.hd-lead) ~ [data-pin] {
   z-index: auto;
 }
-.nx-list[data-one] thead [data-pin] ~ [data-pin] {
+.nx-list[data-one] thead [data-pin]:not(.hd-lead) ~ [data-pin] {
   z-index: var(--hd-z-sticky);
 }
 /* A thumb copies from the panel, where the button is as large as it has to be. */

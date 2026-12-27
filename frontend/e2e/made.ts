@@ -82,7 +82,7 @@ export const cut = (page: Page) =>
           if (width && (left < at.left + parseFloat(css.paddingLeft) - 0.05 || end > at.right - parseFloat(css.paddingRight) + 0.05)) out.push(`“${t.nodeValue}” is cut by its cell`);
         }
         if (cell.hasAttribute("data-pin")) continue;
-        const still = Math.max(...[...cell.parentElement!.querySelectorAll<HTMLElement>("[data-pin]")].map((p) => (list.hasAttribute("data-one") && p.matches("[data-pin] ~ [data-pin]") ? 0 : p.getBoundingClientRect().right)));
+        const still = Math.max(...[...cell.parentElement!.querySelectorAll<HTMLElement>("[data-pin]")].map((p) => (list.hasAttribute("data-one") && p.matches("[data-pin]:not(.hd-lead) ~ [data-pin]") ? 0 : p.getBoundingClientRect().right)));
         if (!list.hasAttribute("data-moved") && at.left < still - 1 && at.right > still + 1) out.push(`“${cell.textContent}” is half under a column that stays`);
         if (!list.hasAttribute("data-more") && at.left < right - 1 && at.right > right + 1) out.push(`“${cell.textContent}” is half out of sight`);
       }

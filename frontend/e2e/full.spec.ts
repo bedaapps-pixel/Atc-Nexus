@@ -58,7 +58,7 @@ const leads = (page: Page) =>
   box(page).evaluate((b) => {
     const from = b.getBoundingClientRect().left + b.clientLeft;
     const rows = [b.querySelector("thead tr:last-child")!, ...[...b.querySelectorAll("tbody tr")].filter((r) => r.querySelector(":scope > .hd-lead")).slice(0, 5)];
-    return rows.map((r) => [r.querySelector(".hd-lead")!, r.querySelector("[data-pin]")!].map((c) => Math.round(c.getBoundingClientRect().left - from)));
+    return rows.map((r) => [r.querySelector(".hd-lead")!, r.querySelector("[data-pin]:not(.hd-lead)")!].map((c) => Math.round(c.getBoundingClientRect().left - from)));
   });
 for (const [name, viewport, zoom] of [["1440", { width: 1440, height: 900 }, 1], ["1024 and drawn larger", { width: 1024, height: 768 }, 2], ["700", { width: 700, height: 900 }, 0]] as const)
   test(`the tick of a row stays beside its name when the list is moved, ${name}`, async ({ page }) => {
@@ -82,7 +82,7 @@ for (const [name, viewport, zoom] of [["1440", { width: 1440, height: 900 }, 1],
       // And the fade of what lies under the columns that stay begins where they end.
       const fade = await page.locator(".nx-list").evaluate((e) => {
         const [first] = e.querySelectorAll("tbody tr:has([data-pin])");
-        const stay = [...first!.querySelectorAll("[data-pin]")].slice(0, e.hasAttribute("data-one") ? 1 : undefined);
+        const stay = [...first!.querySelectorAll("[data-pin]:not(.hd-lead)")].slice(0, e.hasAttribute("data-one") ? 1 : undefined);
         return Math.abs(stay.at(-1)!.getBoundingClientRect().right - e.getBoundingClientRect().left - parseFloat(getComputedStyle(e, "::before").insetInlineStart));
       });
       expect(fade, at).toBeLessThanOrEqual(1);

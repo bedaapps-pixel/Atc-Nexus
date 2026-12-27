@@ -48,6 +48,12 @@ export const BEGAN = "2026-12-26T17:23";
 /** The newest first. */
 export const RELEASES: Release[] = [
   {
+    at: "2026-12-27T16:20",
+    notes: [
+      { title: "Wide tables are easier to follow", text: "In a table of many columns a thin line stands between them and a stronger one where a month begins, the headings are darker, and the figures a little bolder.", page: "materials" },
+    ],
+  },
+  {
     at: "2026-12-27T14:10",
     notes: [
       { title: "Long lists move smoothly", text: "In Material Explorer, MO Readiness, Shortage Analysis, Procurement and Material Plan, scrolling asks a quarter or less of your computer than before, and the rows stay where you see them.", page: "materials" },

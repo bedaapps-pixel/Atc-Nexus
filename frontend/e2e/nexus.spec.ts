@@ -356,7 +356,7 @@ test("holds as many materials as a plant has, with long codes and names, on ever
     await page.setViewportSize({ width, height: 900 });
     await picture(page, `16-many-${width}`);
   }
-  // On paper every row stands, not only those in sight (hadi-ui 0.17.6), under the name of the page and the day of its files.
+  // On paper every row stands, not only those in sight (hadi-ui), under the name of the page and the day of its files.
   await page.goto("/materials");
   const short = page.getByRole("table", { name: /^Material Explorer/ });
   await expect(short.locator("tbody tr").nth(20)).toBeVisible();
