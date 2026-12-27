@@ -125,18 +125,23 @@ function ActionsView({ plan, active, user, onStop, views }: PageProps & { views:
     });
   };
 
+  // Thousands of names in their order, worked out anew only for another plan or another choice, not for every letter.
+  const inSuppliers = useMemo(() => withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) }))), [data, who]);
+  const inCountries = useMemo(() => withChosen(country, countriesOf(data?.calls ?? [], country)), [data, country]);
+  const allMaterials = useMemo(() => materialsOf(data?.materials ?? []), [data]);
+  const inMaterials = useMemo(() => withChosen(material, allMaterials), [material, allMaterials]);
   const more = [
     <Field key="supplier" label="Supplier">
-      <Chooser label="Supplier" several="suppliers" all="All suppliers" value={who} onChange={(v) => view.set({ supplier: v })} options={withChosen(who, (data?.calls ?? []).map((c) => ({ value: c.key, label: nameOf(c) })))} />
+      <Chooser label="Supplier" several="suppliers" all="All suppliers" value={who} onChange={(v) => view.set({ supplier: v })} options={inSuppliers} />
     </Field>,
     <Field key="origin" label="Purchase type">
       <Chooser label="Purchase type" several="types" all="All types" value={origin} onChange={(v) => view.set({ origin: v })} options={(Object.keys(ORIGIN) as Origin[]).map((value) => ({ value, label: ORIGIN[value].label }))} />
     </Field>,
     <Field key="country" label="Country">
-      <Chooser label="Country" several="countries" all="All countries" value={country} onChange={(v) => view.set({ country: v })} options={withChosen(country, countriesOf(data?.calls ?? [], country))} />
+      <Chooser label="Country" several="countries" all="All countries" value={country} onChange={(v) => view.set({ country: v })} options={inCountries} />
     </Field>,
     <Field key="material" label="Material">
-      <Chooser label="Material" several="materials" all="All materials" value={material} onChange={(v) => view.set({ material: v })} options={withChosen(material, materialsOf(data?.materials ?? []))} />
+      <Chooser label="Material" several="materials" all="All materials" value={material} onChange={(v) => view.set({ material: v })} options={inMaterials} />
     </Field>,
   ];
   const chosen = [who, origin, country, material].filter(Boolean).length;
@@ -458,6 +463,8 @@ const Box = ({ label, keys, on, of, onTick }: { label: string; keys: () => strin
   <input type="checkbox" className="hd-box" aria-label={label} checked={on === of} ref={(el) => { if (el) el.indeterminate = on > 0 && on < of; }} onChange={() => onTick(keys(), on < of)} />
 );
 
+/** A letter in the search makes every group anew, and most of them hold what they held: those are not drawn again. */
+const sameGroup = (a: Group, b: Group) => a === b || (a.key === b.key && a.call === b.call && a.material === b.material && a.rows.length === b.rows.length && a.rows.every((r, i) => r === b.rows[i]));
 const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick }: { ticks: GroupedProps["ticks"]; onTick: GroupedProps["onTick"]; group: Group; cells: Cell[]; by: By; /** Its own panel is open. */ opened: boolean; /** The panel of one of its rows is. */ open: string | null }) {
   const { format } = useHadi();
   const id = `g-${group.key || "none"}`;
@@ -503,7 +510,7 @@ const Rows = memo(function Rows({ group, cells, by, opened, open, ticks, onTick 
       })}
     </tbody>
   );
-});
+}, ({ group: was, ...before }, { group, ...now }) => sameGroup(was, group) && (Object.keys(now) as (keyof typeof now)[]).every((k) => Object.is(before[k], now[k])));
 /** One material can be late twice, also in one PO: the day tells them apart. */
 const nameOfRow = (r: ActionRow, by: By, format: Format) => [ACTIONS[r.action].label, r.code, by === "material" && r.supplierKey && r.supplier, r.po || r.transfer || r.uom, r.due && format.date(r.due)].filter(Boolean).join(", ");
 /** What a heading says, in words. */

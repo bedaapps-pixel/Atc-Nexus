@@ -333,7 +333,7 @@ body {
   overflow-anchor: none;
 }
 /* And as much room as one of our rows is higher than it takes them for, or the last one could not be reached. */
-.nx-list .hd-scroll:has(tr[aria-rowindex])::after {
+.nx-list .hd-scroll:has(> [aria-rowcount])::after {
   content: "";
   display: block;
   block-size: 72px;

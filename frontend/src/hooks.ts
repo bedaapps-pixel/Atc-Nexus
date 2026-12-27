@@ -365,7 +365,9 @@ interface Moved {
 }
 /** Of a long table only the rows near the sight are drawn: they have a number, and the room for the others has none. */
 const linesOf = (box: Element) => {
-  const all = [...box.querySelectorAll("li, tbody tr")], numbered = all.filter((l) => l.hasAttribute("aria-rowindex"));
+  const table = box.firstElementChild;
+  // The rows of a table are at hand: to look for them would go through every cell of thousands of them.
+  const all: Element[] = table instanceof HTMLTableElement ? [...table.tBodies].flatMap((part) => [...part.rows]) : [...box.querySelectorAll("li, tbody tr")], numbered = all.filter((l) => l.hasAttribute("aria-rowindex"));
   return numbered.length ? numbered : all;
 };
 /** So a row goes by its number, and not by its turn among those that are drawn. */
@@ -373,7 +375,14 @@ const numberOf = (line: Element, turn: number) => Number(line.getAttribute("aria
 const overOf = (box: Element, line: Element) => box.getBoundingClientRect().top - line.getBoundingClientRect().top;
 const movedOf = (box: Element): Moved => {
   const lines = box.scrollTop ? linesOf(box) : [];
-  const turn = lines.findLastIndex((l) => l.clientHeight && overOf(box, l) >= 0);
+  const from = box.getBoundingClientRect().top;
+  const under = (el: Element) => el.getBoundingClientRect().top > from;
+  // A part that begins further down has no line further up, so its lines are not measured one by one.
+  let part: { of: Element | null; under: boolean } | undefined;
+  const turn = lines.findLastIndex((l) => {
+    if (part?.of !== l.parentElement) part = { of: l.parentElement, under: !!l.parentElement && under(l.parentElement) };
+    return !part.under && l.clientHeight && !under(l);
+  });
   return { top: box.scrollTop, ...(turn < 0 ? { line: -1, over: 0 } : { line: numberOf(lines[turn]!, turn), over: overOf(box, lines[turn]!) }) };
 };
 /** False: what it was moved to is not there yet. Lines out of sight have a height that is guessed (app.css), so the line counts and not the way to it. */
@@ -656,7 +665,8 @@ export function useBack(): void {
     last.current = key;
     forgetLed();
     write(left, key, now);
-    const note = () => WHOLE.forEach((one) => { const box = document.querySelector(one); if (box) now[one] = movedOf(box); });
+    // Asked at each turn of the wheel: by its class alone the browser remembers what it found.
+    const note = () => WHOLE.forEach((one) => { const box = document.getElementsByClassName(one.slice(1))[0]; if (box) now[one] = movedOf(box); });
     /** They stand there when nothing came any more for a moment: a panel that begins at a part of it moves itself there first. */
     let waits = before ? WHOLE.filter((one) => (now[one] as Moved | undefined)?.top) : [];
     let goal = before?.pressed as Pressed | undefined;
