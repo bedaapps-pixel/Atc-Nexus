@@ -1,4 +1,4 @@
-/** What is written in a form stays when “Keep editing” is pressed twice, by hand or by key (A174, src/Dialog.tsx). */
+/** What is written in a form stays when “Keep editing” is pressed twice, by mouse, finger or key (A174, src/Dialog.tsx). */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { choose } from "./choose";
 import { PHONE, test } from "./made";
@@ -7,13 +7,15 @@ import { PHONE, test } from "./made";
 const rest = (page: Page) => page.waitForTimeout(600);
 
 /** Leaves the form, is asked, and presses “Keep editing” twice in one place, `at` so far along the button. */
-async function keepsTwice(page: Page, box: Locator, at: number) {
+async function keepsTwice(page: Page, box: Locator, at: number, finger: boolean) {
   await box.getByRole("button", { name: "Close", exact: true }).click();
   const keep = box.getByRole("button", { name: "Keep editing" });
   await expect(keep).toBeVisible();
   await rest(page);
   const b = (await keep.boundingBox())!;
-  await page.mouse.dblclick(b.x + b.width * at, b.y + b.height / 2, { delay: 20 });
+  const [x, y] = [b.x + b.width * at, b.y + b.height / 2];
+  if (finger) for (let i = 0; i < 2; i++) await page.touchscreen.tap(x, y);
+  else await page.mouse.dblclick(x, y, { delay: 20 });
   await rest(page);
   await expect(keep).toHaveCount(0);
   await expect(box).toBeVisible();
@@ -64,7 +66,7 @@ for (const [screen, of] of [["1440", {}], ["390", PHONE]] as const)
         await field.fill(words);
         await rest(page);
         for (const at of [0.1, 0.5, 0.9]) {
-          await keepsTwice(page, box, at);
+          await keepsTwice(page, box, at, screen === "390");
           await expect(field).toHaveValue(words);
         }
         // By key: one Enter too many does nothing.

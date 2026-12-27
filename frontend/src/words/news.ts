@@ -49,7 +49,7 @@ export const BEGAN = "2026-12-26T17:23";
 export const RELEASES: Release[] = [
   {
     at: "2026-12-27T12:40",
-    notes: [{ title: "“Keep editing” keeps what you wrote", text: "When you leave a form and then press “Keep editing” twice, it stays open with your words, in tasks, reasons, the names of chats and your ring." }],
+    notes: [{ title: "“Keep editing” keeps what you wrote", text: "When you leave a form and then press “Keep editing” twice, it stays open with your words." }],
   },
   {
     at: "2026-12-27T11:15",

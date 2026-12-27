@@ -7,20 +7,20 @@
 import { Dialog as Window } from "hadi-ui";
 import { Fragment, useRef, type ComponentProps, type MouseEvent } from "react";
 
-/** As long as a computer waits for the second press of a double one. */
-const TWICE = 500;
+/** Two presses this close are a double one. Where the computer itself counts them as one, as somebody set it for a slow hand, it may take longer. */
+const TWICE = 500, SLOWLY = 1000;
 
 export function Dialog({ actions, ...rest }: ComponentProps<typeof Window>) {
-  const last = useRef(-Infinity);
+  const answered = useRef(-Infinity);
   const once = (e: MouseEvent) => {
-    if (!e.detail) return; // a key, which a double press of the hand is not
-    const button = (e.target as Element).closest("button");
-    if (button && e.timeStamp - last.current < TWICE) {
+    const row = (e.target as Element).closest("button")?.closest(".hd-actions");
+    if (!row || !e.detail) return; // a key has no `detail`
+    // The row that asks is the one that says so aloud. Two quick presses on the form's own buttons are both meant.
+    if (row.querySelector(":scope > [role=alert]")) answered.current = e.timeStamp;
+    else if (e.timeStamp - answered.current < (e.detail > 1 ? SLOWLY : TWICE)) {
       e.preventDefault();
       e.stopPropagation();
     }
-    // Only from the buttons under the form: what is pressed in it may be pressed fast.
-    if (button?.closest(".hd-actions")) last.current = e.timeStamp;
   };
   return (
     // The window is drawn elsewhere in the page, but its presses come through here.
