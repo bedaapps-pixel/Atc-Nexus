@@ -2167,6 +2167,32 @@ a.nx-over-bar:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* The tick, or the arrow, before a row stays beside the name that stays: the library keeps the name 40px from the edge
+   for each of them and lets them go. On a phone, where the name goes too, so do they. */
+@media screen and (min-width: 641px) {
+  .hd-table tr > .hd-lead {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+  }
+  .hd-table tr > .hd-lead + .hd-lead {
+    inset-inline-start: 40px;
+  }
+  .hd-table thead tr > .hd-lead {
+    z-index: calc(var(--hd-z-sticky) + 1);
+  }
+  /* So a row is unfolded wherever the list was moved to, and what comes under it stands in sight, clear of the fade. */
+  .hd-expanded > td {
+    overflow: clip; /* what is hidden would hold it in the cell */
+  }
+  .hd-expanded .nx-from {
+    --clear: calc(var(--edge-held, 0px) + var(--edge));
+    position: sticky;
+    inset-inline-start: calc(var(--clear) / var(--edge-drawn, 1));
+    inline-size: fit-content;
+    max-inline-size: max(200px, calc((var(--edge-wide, 100vw) - var(--clear) - var(--edge)) / var(--edge-drawn, 1)));
+  }
+}
 /* Set by edge.ts where two of them would leave no room for the figures: only the first one stays. */
 .nx-list[data-one] [data-pin] ~ [data-pin] {
   inset-inline-start: auto !important;
