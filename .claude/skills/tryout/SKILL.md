@@ -65,12 +65,12 @@ It wants a new database, since its first test chooses the password of `ann`.
 `NEXUS_PASSWORD=… npm run speed -- http://localhost:8020` in `frontend`, with the files of `$T/many` published and nothing else running; `CHROMIUM=/path` takes a browser that is there already. A small sample hides the causes: it has the size of a plant.
 | What somebody waits for | Rows | First measured | Target | Last measured |
 |---|---|---|---|---|
-| Open Material Explorer | 1,700 | 1,378 ms | 1,000, assumed; the opening mark holds it, and the owner keeps the mark | 1,381 ms, 27 December 2026 |
-| Open MO Readiness | 9,300 | 1,381 ms | the same | 1,364 ms |
-| Search Material Explorer | 1,700 | 723 ms | 1,000, assumed | 415 ms |
-| Search MO Readiness | 9,300 | 586 ms | 1,000, assumed | 339 ms |
-| Ten turns of the wheel in Material Explorer: how long no new picture came | 1,700 | 1,643 ms | a third, the owner's | 130 ms |
-| The same in MO Readiness | 9,300 | 445 ms | a third, the owner's | 54 ms |
+| Open Material Explorer | 1,700 | 1,378 ms | 1,000, assumed; the opening mark holds it, and the owner keeps the mark | 1,404 ms, 27 December 2026, with `hadi-ui` 0.21.0, as all below |
+| Open MO Readiness | 9,300 | 1,381 ms | the same | 1,363 ms |
+| Search Material Explorer | 1,700 | 723 ms | 1,000, assumed | 451 ms |
+| Search MO Readiness | 9,300 | 586 ms | 1,000, assumed | 353 ms |
+| Ten turns of the wheel in Material Explorer: how long no new picture came | 1,700 | 1,643 ms | a third, the owner's | 205 ms; 128 with 0.17.6 on the same day, which was not drawn once more at the rest |
+| The same in MO Readiness | 9,300 | 445 ms | a third, the owner's | 58 ms |
 
 ## 6. Afterwards
 ```

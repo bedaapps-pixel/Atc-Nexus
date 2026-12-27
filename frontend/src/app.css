@@ -2118,9 +2118,18 @@ a.nx-over-bar:hover {
 .nx-tight .hd-th-menu {
   inline-size: 24px;
 }
-/* Where a month begins: stronger than the line that the library draws between any two of many columns. */
-.nx-tight .hd-table.hd-table tbody tr > td[data-column]:has([data-starts]) {
-  border-inline-start: 1px solid color-mix(in srgb, var(--hd-border), var(--hd-text) 32%);
+/* Where a month begins: stronger than the line that the library draws between any two of many columns, and over it. The figure draws
+   it, and not its cell: a cell that is asked what it holds is asked again for each row that comes. */
+.nx-tight tbody td:not([data-pin]) {
+  position: relative;
+}
+.nx-tight tbody [data-starts]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 -1px;
+  inset-inline-start: -1px;
+  inline-size: 1px;
+  background: color-mix(in srgb, var(--hd-border), var(--hd-text) 32%);
 }
 .nx-fig {
   display: inline-grid;
