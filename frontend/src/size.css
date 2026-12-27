@@ -46,7 +46,7 @@
   }
 }
 /* The page behind stays clear while the size is chosen: it is what the choice is judged by. */
-.hd-root .hd-scrim:has(~ * .nx-size, ~ .hd-dialog .nx-size) {
+.hd-root .hd-scrim:has(~ .hd-dialog .nx-size) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

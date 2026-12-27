@@ -24,6 +24,8 @@ from .web import call, with_steps
 
 # What holds an order with lines that are equally severe: what is to be put right first, then what is to be bought.
 TURN = {kind.value: i for i, kind in enumerate((Kind.CHECK, Kind.BUY, Kind.CONFIRM, Kind.ADVANCE, Kind.START))}
+# What an entry of `_held` says of the thing itself: all but how much of it, and the row that asks.
+THING = ("key", "kind", "cause", "material", "name", "supplier", "uom", "due", "days")
 # A component that could not be read has no need. That it is there is said by what was found in the file.
 UNREAD = ("no_category", "no_code", "no_quantity", "no_unit")
 
@@ -42,8 +44,22 @@ def orders(request):
         "states": {state.value: count[state] for state in Status},
         "unconfirmed": sum(r["unconfirmed"] for r in rows),
         "notSearched": _not_searched(site.active, rows) if material else 0,
-        "rows": rows,
-    }
+    } | (shortened(rows) if request.GET.get("short") else {"rows": rows})
+
+
+def shortened(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """The same rows on the line: what holds hundreds of orders is said once, in `things`, and each order has the
+    places there with its own quantity after each. Half as much is sent. Pages that were opened before a release go on
+    asking without `short` and get the rows whole."""
+    things: dict[tuple, int] = {}
+    out = []
+    for row in rows:
+        held = []
+        for h in row["held"]:
+            of = tuple(h[k] for k in THING)
+            held += things.setdefault(of, len(things)), h["qty"]
+        out.append({**row, "held": held})
+    return {"things": [dict(zip(THING, of, strict=True)) for of in things], "rows": out}
 
 
 # ------------------------------------------------------------------ the rows

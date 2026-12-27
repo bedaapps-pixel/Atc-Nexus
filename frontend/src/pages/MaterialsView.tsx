@@ -91,6 +91,12 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
     [data, range.every[0], format, phone, narrow, wide, marks],
   );
 
+  const ofIdle = useMemo(
+    () => idleColumns(phone, narrow, wide, marks, (r) => show(keyOf(r))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [phone, narrow, wide, marks],
+  );
+
   const absent = data ? partsOf(category).filter((c) => !data.rows.some((r) => r.category === c)).map((c) => `the category “${c}”`) : [];
   const kept = useKept({
     page: "materials", view: { get, set }, columns, absent, first: active.cutoff, onStop,
@@ -105,7 +111,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
   });
 
   const many = (now: Chosen) => leaves(now).filter((r) => has(r, tab.of)).length;
-  const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: many({ category, todo: value, marked }) }));
+  const todos = Object.entries(DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: () => many({ category, todo: value, marked }) }));
   const words = [tab.label, either(partsOf(todo).flatMap((a) => DO[a as ActionKind]?.label ?? [])), category && `Category ${either(partsOf(category))}`, either(markSaid(mark)), text && `“${text}”`].filter(Boolean).join(", ");
   const opened = open && data?.rows.find((r) => keyOf(r) === open);
   const unasked = open && nobody.data?.rows.find((r) => keyOf(r) === open);
@@ -144,7 +150,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
       {!idle && (
         <>
           <Chooser label="Action" several="actions" all="All actions" value={todo} onChange={(v) => set({ do: v })} options={todos} />
-          <Chooser label="Category" several="categories" all="All categories" value={category} onChange={(v) => set({ category: v })} options={categories.map((c) => ({ value: c, label: c, count: many({ category: c, todo, marked }) }))} />
+          <Chooser label="Category" several="categories" all="All categories" value={category} onChange={(v) => set({ category: v })} options={categories.map((c) => ({ value: c, label: c, count: () => many({ category: c, todo, marked }) }))} />
           <MarkFilter marks={marks} value={mark} onChange={(v) => set({ mark: v })} many={(by) => many({ category, todo, marked: by })} />
           <Periods of={range} plan={plan} format={format} set={set} />
         </>
@@ -205,7 +211,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
               answer={nobody}
               failed="What is in stock could not be read"
               label={`Material Explorer: ${IDLE.label}`}
-              columns={idleColumns(phone, narrow, wide, marks, (r) => show(keyOf(r)))}
+              columns={ofIdle}
               rows={nobody.data?.rows ?? []}
               total={nobody.data?.total}
               rowKey={keyOf}
@@ -264,7 +270,7 @@ export function MaterialsView({ plan, active, user, onStop }: PageProps) {
           )
         ) : null),
         open,
-        () => (idle ? shown(nobody.data?.rows ?? [], idleColumns(phone, narrow, wide, marks, () => undefined), idleTable.state).rows : shown(rows, columns, list.state).rows).map(keyOf),
+        () => (idle ? shown(nobody.data?.rows ?? [], ofIdle, idleTable.state).rows : shown(rows, columns, list.state).rows).map(keyOf),
         (key) => show(key),
       )}
     />

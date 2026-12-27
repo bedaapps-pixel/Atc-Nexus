@@ -116,7 +116,7 @@ function ThisPlan({ plan, active, user, onStop }: PageProps) {
       <Among label="Category" several="categories" all="All categories" value={category} of={all.map((r) => r.category)} many={(v) => leaves({ category: v }).length} onChange={(v) => set({ category: v })} />
       <Among label="Product group" several={GROUP.several} all={GROUP.all} value={group} of={(data?.asks ?? []).map((a) => a.group || NONE)} name={(v) => named(v, GROUP.none)} many={(v) => leaves({ group: v, sec: secsIn(v) }).length} onChange={(v) => set({ group: v, sec: secsIn(v) })} />
       <Among label="SEC item" several="SEC items" all="All SEC items" value={sec} of={secsOf(group)} name={(v) => named(v, NO_SEC)} many={(v) => leaves({ sec: v }).length} onChange={(v) => set({ sec: v })} />
-      <Chooser label="Action" several="actions" all="All actions" value={action} onChange={(v) => set({ action: v })} options={Object.entries(TO_DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: leaves({ action: value }).length }))} />
+      <Chooser label="Action" several="actions" all="All actions" value={action} onChange={(v) => set({ action: v })} options={Object.entries(TO_DO).map(([value, a]) => ({ value, label: a.label, tone: a.tone, count: () => leaves({ action: value }).length }))} />
       <MarkFilter marks={marks} value={mark} onChange={(v) => set({ mark: v })} many={(by) => leaves({ marked: by }).length} />
     </>
   );

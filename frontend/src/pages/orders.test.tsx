@@ -136,7 +136,7 @@ describe("a link from another page opens exactly its rows", () => {
     open(to.orders({ months: 1 }));
     await waitFor(() => expect(foot()).toBe(new Plant().list(1, 7).rows.length));
     expect(screen.getByRole<HTMLButtonElement>("combobox", { name: "Period" }).textContent).toBe("1 month");
-    expect(asked.some((a) => /\/api\/orders\?.*months=1$/.test(a.url))).toBe(true);
+    expect(asked.some((a) => /\/api\/orders\?.*months=1&/.test(a.url))).toBe(true);
   });
   it("the orders that ask for one component", async () => {
     const code = "BL-0010";

@@ -46,8 +46,10 @@ export function ahead(href: string, plan?: Plan, all = true): Promise<unknown> {
 
 /** So long the pointer has to rest on a link: whoever only moves over the menu asks for nothing. */
 const RESTS = 60;
-/** After so long without anything on its way the other pages of the menu are fetched, one after the other. */
+/** After so long the other pages of the menu are fetched, one after the other, and each only while nobody has moved or pressed anything for as long: a list of ten thousand orders takes the line, and then the page for a moment, away from what somebody does. */
 const QUIET = 2500;
+/** What says that somebody is at work on the page. */
+const BUSY = ["pointerdown", "keydown", "wheel", "touchmove"];
 /**
  * On a fast line the lists of the menu come in a quiet moment. On a slow one, and where somebody saves, a list comes
  * when its link is pressed and not before: whoever rests on three links would wait for three lists. Not every browser
@@ -83,19 +85,33 @@ export function useAhead(plan: Plan | null, pages: string[]): void {
   }, []);
 
   const revision = plan?.revision;
-  const others = useEffectEvent(async (gone: () => boolean) => {
+  const others = useEffectEvent(async (still: () => Promise<void>, gone: () => boolean) => {
     for (const page of pages) {
+      await still();
       if (gone() || line() !== "fast" || document.visibilityState !== "visible") return;
       await ahead(page, plan!);
     }
   });
   useEffect(() => {
     if (!revision) return;
-    let gone = false;
-    const timer = setTimeout(() => void others(() => gone), QUIET);
+    let [gone, last] = [false, Date.now()];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const works = () => void (last = Date.now());
+    /** When nobody has done anything for a while. */
+    const still = () => new Promise<void>((then) => {
+      const look = () => {
+        const left = last + QUIET - Date.now();
+        if (left > 0) timer = setTimeout(look, left);
+        else then();
+      };
+      look();
+    });
+    for (const what of BUSY) document.addEventListener(what, works, { passive: true, capture: true });
+    void others(still, () => gone);
     return () => {
       gone = true;
       clearTimeout(timer);
+      for (const what of BUSY) document.removeEventListener(what, works, { capture: true });
     };
   }, [revision]);
 }

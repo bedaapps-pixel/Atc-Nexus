@@ -48,3 +48,11 @@ it("no rule asks for a colour that is not there", () => {
   expect(used.size).toBeGreaterThan(20);
   expect([...used].filter((name) => !new RegExp(`${name}\\s*:`).test(library + ours)).sort()).toEqual([]);
 });
+
+/** `:has(> :nth-child(7))` and `:has(~ * .nx-size)` fit whatever comes anywhere on the page: with either of them the browser styled a table of Material Explorer five times over while it was moved (27 December). What is asked for there needs a name. */
+it("no rule asks what is inside it by a sign that every element has", () => {
+  const asks = globSync("src/**/*.css").flatMap((f) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").match(/:has\((?:[^()]|\([^()]*\))*\)/g) ?? []);
+  expect(asks.length).toBeGreaterThan(40);
+  const nameless = /(?:^|[\s>+~,(])(?:\*|:(?:nth|first|last|only|not)[\w-]*(?:\([^()]*\))?)(?=$|[\s,)])/;
+  expect(asks.map((a) => a.slice(5, -1).replaceAll("> * >", ">")).filter((a) => nameless.test(a))).toEqual([]);
+});

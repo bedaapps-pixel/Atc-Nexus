@@ -119,4 +119,15 @@ describe("the pointer", () => {
     await rest(3000);
     expect(lists()).toEqual(["/api/orders", "/api/reports"]);
   });
+  it("nothing comes while somebody is at work on the page", async () => {
+    on({ effectiveType: "4g", downlink: 10 });
+    render(<Menu />);
+    for (let i = 0; i < 5; i++) {
+      await rest(1000);
+      fireEvent.wheel(screen.getByText("Other"));
+    }
+    expect(lists()).toEqual([]);
+    await rest(3000);
+    expect(lists()).toEqual(["/api/orders", "/api/reports"]);
+  });
 });
